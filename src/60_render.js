@@ -153,6 +153,47 @@ function liftedSource(C, s, lat) {
   }
   return u;
 }
+// Crevasse looks. Seen from up the slope, the near (uphill) wall is hidden under its lip and the far
+// (downhill) wall faces you: u runs 0 at the near lip to 1 at the far lip, ed is how far in from its ends
+// 0 flat slot (old), 1 ice wall, 2 rock ravine, 3 ice wall with hazard markings, 4 glowing ice
+let CRACK_LOOK = 1;
+function crackPaint(c, u, ed, lat, n1, out) {
+  const L = CRACK_LOOK, w = c.w, us = u * w, uf = (1 - u) * w; // distance from the near and far lips
+  const mix = (a, b, t) => { out[0] = a[0] + (b[0] - a[0]) * t; out[1] = a[1] + (b[1] - a[1]) * t; out[2] = a[2] + (b[2] - a[2]) * t; };
+  if (L === 0) { const cd = Math.min(us, uf, ed); if (cd < 2.5) mix([170, 214, 240], [170, 214, 240], 0); else mix([96, 156, 204], [14, 28, 56], Math.min(1, (cd - 2.5) / 18)); return; }
+  const glow = L === 4, rock = L === 2;
+  // the near lip: an overhanging cornice, bright, with a hard shadow under it
+  if (us < 3.5) { mix([244, 249, 255], [214, 230, 246], us / 3.5); return; }
+  // the far face takes the far 55% of the slot (more on a narrow one), the rest is the dark gap under the near lip
+  const face = Math.min(w * 0.62, Math.max(w * 0.5, 22));
+  const ends = Math.min(1, ed / 10); // the slot pinches shut at its ends
+  if (uf < 3) { mix(rock ? [236, 240, 246] : [238, 246, 255], [255, 255, 255], 0); return; } // snow cap on the far lip
+  if (uf > face) {
+    // the gap: near black, a little lighter right under the cornice where its shadow edge falls
+    const t = Math.min(1, (us - 3.5) / 8);
+    if (glow) mix([40, 170, 230], [8, 26, 60], t);
+    else mix(rock ? [40, 40, 52] : [30, 52, 92], rock ? [8, 8, 14] : [6, 14, 34], t);
+    out[0] += (1 - ends) * 60; out[1] += (1 - ends) * 70; out[2] += (1 - ends) * 70;
+    return;
+  }
+  // the far wall: lit from above, darker toward the bottom, banded by strata or ice layers, with streaks down it
+  const h = 1 - (uf - 3) / (face - 3); // 1 at the top of the face, 0 at its foot
+  const band = Math.sin(uf * (rock ? 0.75 : 0.5) + 2.5 * n1 + lat * 0.012), streak = Math.sin(lat * 0.9 + n1 * 4);
+  if (rock) {
+    mix([24, 22, 30], [138, 130, 136], Math.pow(h, 0.8));
+    const k = 1 + 0.16 * band - (band > 0.82 ? 0.3 : 0) + 0.05 * streak;
+    out[0] *= k; out[1] *= k; out[2] *= k;
+    if (h > 0.88 && streak > 0.3) { out[0] = 236; out[1] = 240; out[2] = 246; } // snow caught on ledges
+  } else if (glow) {
+    mix([10, 40, 90], [120, 236, 255], Math.pow(h, 1.4));
+    const k = 1 + 0.12 * band + 0.06 * streak; out[0] *= k; out[1] *= k; out[2] = Math.min(255, out[2] * k);
+  } else {
+    mix([14, 34, 72], [168, 220, 244], Math.pow(h, 0.9));
+    const k = 1 + 0.1 * band + (streak > 0.75 ? 0.12 * h : 0); // icicles hang from the top
+    out[0] *= k; out[1] *= k; out[2] = Math.min(255, out[2] * k);
+  }
+  out[0] += (1 - ends) * 40; out[1] += (1 - ends) * 40; out[2] += (1 - ends) * 30;
+}
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);
 function paintChunk(G, cx, cy) {
@@ -255,10 +296,16 @@ function paintChunk(G, cx, cy) {
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
       }
       // a crevasse: an icy lip, then blue going to black down the slot
-      if (C.F.crack.length && crackAt(C, s, lat)) {
-        const cd = crackAt.d;
-        if (cd < 2.5) { r = 170; g = 214; b = 240; }
-        else { const t = Math.min(1, (cd - 2.5) / 18); r = 96 - 82 * t; g = 156 - 128 * t; b = 204 - 148 * t; } // ice walls going dark
+      if (C.F.crack.length) {
+        const ck = crackAt(C, s, lat);
+        if (ck) { crackPaint(ck, crackAt.u, crackAt.e, lat, n1, _col); r = _col[0]; g = _col[1]; b = _col[2]; }
+        else if (CRACK_LOOK === 3) {
+          // a sprayed hazard line on the snow just above the lip, dashed across the run
+          for (let j = 0; j < C.F.crack.length; j++) {
+            const c = C.F.crack[j], d = crackEdge(c, lat) - s;
+            if (d > 7 && d < 10 && lat > c.l0 - 4 && lat < c.l1 + 4 && (Math.floor(lat / 7) & 1)) { r = 255; g = 92; b = 40; }
+          }
+        }
       }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }

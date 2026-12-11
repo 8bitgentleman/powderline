@@ -6,7 +6,8 @@ const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
 const sb = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
 vm.createContext(sb);
-const files = fs.readdirSync(path + '/vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(['src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/40_course.js', 'src/45_world.js', 'src/50_sim.js']);
+// the sim and world, plus whatever helper files they lean on (cues, fx); not the renderer, audio, UI or main loop
+const files = fs.readdirSync(path + '/vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync(path + '/src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
 let code = files.map(f => fs.readFileSync(path + '/' + f, 'utf8')).join('\n');
 code += `
 for (const def of COURSES) {

@@ -276,7 +276,7 @@ function locateAny(C, x, y) {
 
 // ----- crevasses and secret lanes -----
 // a crevasse's uphill edge at lat: skewed, and jagged so it reads as a crack rather than a ditch
-function crackEdge(c, lat) { return c.s + c.sk * lat + 6 * Math.sin(lat * 0.23 + c.s * 0.01) + 4 * Math.sin(lat * 0.61 + 1.7); }
+function crackEdge(c, lat) { return c.s + c.sk * lat + 6 * Math.sin(lat * 0.045 + c.s * 0.01) + 3 * Math.sin(lat * 0.13 + 1.7) + 1.2 * Math.sin(lat * 0.41); }
 // the crevasse under (s, lat), or null; how far inside it is (for painting) goes in crackAt.d
 function crackAt(C, s, lat) {
   const L = C.F.crack;
@@ -284,11 +284,11 @@ function crackAt(C, s, lat) {
     const c = L[j];
     if (lat < c.l0 || lat > c.l1) continue;
     const e = crackEdge(c, lat);
-    if (s > e && s < e + c.w) { crackAt.d = Math.min(s - e, e + c.w - s, lat - c.l0, c.l1 - lat); return c; }
+    if (s > e && s < e + c.w) { crackAt.d = Math.min(s - e, e + c.w - s, lat - c.l0, c.l1 - lat); crackAt.u = (s - e) / c.w; crackAt.e = Math.min(lat - c.l0, c.l1 - lat); return c; }
   }
   return null;
 }
-crackAt.d = 0;
+crackAt.d = 0; crackAt.u = 0; crackAt.e = 0;
 // a secret lane's middle at s: eases out from the piste edge, holds, eases back in
 function secretLat(q, s) {
   const u = s - q.s0, v = q.s1 - s;

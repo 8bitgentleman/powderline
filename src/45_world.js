@@ -60,6 +60,12 @@ function buildWorld(C) {
       }
     }
   }
+  // crevasse hazard markers (look 3): poles along the near lip
+  if (typeof CRACK_LOOK !== 'undefined' && CRACK_LOOK === 3) for (const c of C.F.crack) {
+    for (let lat = Math.max(c.l0, -260) + 6; lat < Math.min(c.l1, 260) - 6; lat += 30) {
+      const s = crackEdge(c, lat) - 12, P = at(s, lat); add(mi('snowpole'), P.x, P.y, 0);
+    }
+  }
   // piste edge poles
   for (let s = 200; s < C.finishS; s += 210) for (const side of [-1, 1]) {
     if (C.F.secret.some(L => s > L.s0 - 40 && s < L.s1 + 40 && Math.sign(L.lat) === side)) continue; // a secret lane's mouth stays open
