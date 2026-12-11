@@ -9,5 +9,18 @@ def('cottage_blue', { N: 96, col: [10, 8], night: true }, (n) => vHouse({ w: 18,
 def('snowman', { N: 16, col: 3, knock: true }, () => { const v = new Vox(8, 8, 13); v.ell(4, 4, 3, 3.6, 3.6, 3.2, 0xf4f8fc); v.ell(4, 4, 7.5, 2.7, 2.7, 2.4, 0xf4f8fc); v.ell(4, 4, 10.8, 1.9, 1.9, 1.8, 0xf4f8fc); v.set(4, 6, 11, 0xf08a2c); v.set(3, 5, 11, 0x1b1b20); v.set(5, 5, 11, 0x1b1b20); v.box(2, 2, 12, 6, 6, 13, 0x1b1b20); v.box(3, 3, 12, 5, 5, 13, 0x2a2a30); v.set(4, 6, 8, 0x1b1b20); v.set(4, 6, 6, 0x1b1b20); return v; });
 def('icehut', { N: 48, col: [5, 5] }, () => { const v = vHouse({ w: 9, d: 9, wallH: 7, roof: 'gable', wall: 0xd98a2c, roofC: 0x3a3a42, door: 0x5a3a26, floors: 0, snow: 0.9 }, false); return v; });
 def('snowpole', { N: 1, col: 1, knock: true, shadow: false }, () => { const v = new Vox(4, 4, 12); v.box(1, 1, 0, 3, 3, 12, (x, y, z) => z > 8 ? 0x1b1b20 : (z > 5 ? 0xf6c62c : 0xf06a1e)); return v; });
-def('woodpile', { N: 48, col: [7, 4] }, () => { const v = new Vox(14, 7, 8); v.box(0, 1, 0, 14, 6, 6, (x, y, z) => hashf(x, z, 4) < 0.35 ? 0xd9b98a : 0x7c5838); v.box(0, 0, 6, 14, 7, 7, 0xf4f8fc); v.box(1, 1, 7, 13, 6, 8, 0xf4f8fc); return v; });
+// woodpile: firewood rounds stacked in a pyramid between two stakes, pale cut ends with a dark
+// bark ring and growth rings, snow on the top row. 16 x 10 x 9
+def('woodpile', { N: 48, col: [7, 4] }, () => {
+  const v = new Vox(16, 10, 9), logs = [[2, 1.6], [5, 1.6], [8, 1.6], [3.5, 4.3], [6.5, 4.3], [5, 7]];
+  for (const [cy, cz] of logs) for (let x = 1; x < 15; x++) for (let z = 0; z < 9; z++) for (let y = 0; y < 10; y++) {
+    const d = Math.hypot(y + 0.5 - cy, z + 0.5 - cz);
+    if (d > 1.55) continue;
+    const end = x === 1 || x === 14;
+    v.set(x, y, z, end ? (d > 1.1 ? 0x5a3c27 : d > 0.6 ? 0xd9b98a : 0xb08a5a) : (hashf(x, z, cy | 0) < 0.3 ? 0x5a3c27 : 0x7c5838));
+  }
+  for (const x of [0, 15]) v.box(x, 0, 0, x + 1, 1, 9, 0x6a4a2c), v.box(x, 9, 0, x + 1, 10, 9, 0x6a4a2c);
+  for (let x = 2; x < 14; x++) for (let y = 4; y < 7; y++) if (hashf(x, y, 8) < 0.75) v.set(x, y, 8, 0xf4f8fc);
+  return v;
+});
 def('snowdrift', { N: 24, outline: 'soft', shadow: false }, () => { const v = new Vox(16, 12, 5); v.ell(8, 6, 0, 7.5, 5.5, 4, (x, y, z) => hashf(x, y, 3) < 0.2 ? 0xdfeaf6 : 0xf7fbff); return v; });

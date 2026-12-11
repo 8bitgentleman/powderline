@@ -330,6 +330,15 @@ function auTick() {
     BEAT.next += spb; BEAT.step++;
   }
 }
+// where the music is in its bar, for things that dance to it: beat index (one per kick, 4 steps)
+// and pulse, 1 on the kick decaying to 0. Falls back to a free-running 128 bpm clock when silent.
+function auBeat(tFallback) {
+  let pos;
+  if (AU.ctx && BEAT.on) pos = (BEAT.step - (BEAT.next - AU.ctx.currentTime) / (60 / 128 / 4)) / 4;
+  else pos = tFallback * 128 / 60;
+  const f = pos - Math.floor(pos);
+  return { i: Math.floor(pos), pulse: Math.pow(1 - f, 3) };
+}
 // the announcer: say(id) plays a generated clip; unknown ids or undecoded clips fall back to speechSynthesis
 let _sayT = 0;
 const pickOne = a => a[(Math.random() * a.length) | 0];

@@ -99,6 +99,18 @@ function puffSprite(col, r) {
   }
   return s;
 }
+// a music note, 6 x 8 pixels with a dark outline: a quaver, or two beamed when dbl
+function noteSprite(col, dbl) {
+  const key = 'note' + col + dbl;
+  if (_puffs[key]) return _puffs[key];
+  const rows = dbl ? ['.#####', '.#...#', '.#...#', '.#...#', '##..##', '##..##', '......', '......']
+                   : ['.##...', '.#.#..', '.#..#.', '.#....', '##....', '##....', '......', '......'];
+  const c = makeCanvas(8, 10), x = c.getContext('2d');
+  for (let pass = 0; pass < 2; pass++) for (let r = 0; r < 8; r++) for (let k = 0; k < 6; k++) if (rows[r][k] === '#') {
+    if (pass === 0) { x.fillStyle = '#1b1b20'; x.fillRect(k, r, 3, 3); } else { x.fillStyle = col; x.fillRect(k + 1, r + 1, 1, 1); }
+  }
+  return (_puffs[key] = c);
+}
 function drawParticles(ctx) {
   for (let i = 0; i < P.n; i++) {
     const sx = scrX(P.x[i], P.y[i]), sy = scrY(P.x[i], P.y[i]) - zLift(P.z[i]);
@@ -110,6 +122,9 @@ function drawParticles(ctx) {
       ctx.globalAlpha = t * 0.8; ctx.strokeStyle = P.col[i]; ctx.lineWidth = P.size[i];
       const ex = sx - (cam.a * P.vx[i] + cam.c * P.vy[i]) * 0.05, ey = sy - (cam.b * P.vx[i] + cam.d * P.vy[i]) * 0.05;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    } else if (kd === 3) {
+      ctx.globalAlpha = Math.min(1, t * 2.5);
+      ctx.drawImage(noteSprite(P.col[i], P.size[i] > 1.5), (sx | 0) - 2, (sy | 0) - 7);
     } else {
       const r = Math.max(1, Math.min(10, P.size[i] | 0));
       ctx.globalAlpha = Math.round(Math.min(1, t * 1.6) * 5) / 5 * 0.7;
@@ -404,6 +419,7 @@ function renderFrame(G, dt) {
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
   // --- sprites back to front ---
   const tAnim = G.time * 4;
+  G.beat = auBeat(G.time);
   for (let q = 0; q < n; q++) {
     const i = _ord[q], o = _item[i];
     if (o >= 0) {
@@ -412,7 +428,9 @@ function renderFrame(G, dt) {
         const dxw = ox[o] - G.rx, dyw = oy[o] - G.ry;
         if (dxw * dxw + dyw * dyw < 320 * 320 && ((tAnim + world.oph[o] * 0.05) & 1)) m = models[om[o] + 1] || m;
       }
-      drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o], world.orot[o] + cam.phi);
+      // speakers hop on the kick drum
+      const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
+      drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi);
     } else if (o === -1) {
       drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 1, true, G.rz - G.rgz);
     } else if (o === -2) {
@@ -483,8 +501,19 @@ function stepEmitters(W, rider, dt) {
   for (const e of W.emit) {
     const dx = e.x - rider.x, dy = e.y - rider.y;
     if (dx * dx + dy * dy > 700 * 700) continue;
+    if (e.kind === 'note') {
+      // a note or two on each kick drum, floating up and drifting off
+      const b = auBeat(GAME.G ? GAME.G.time : 0);
+      if (b.i !== e.last) {
+        e.last = b.i;
+        if (Math.random() < 0.7) {
+          const a = Math.random() * TAU, cols = ['#ffd23f', '#ff3d7f', '#4fd8ff', '#f4f8fc'];
+          spawnP(3, e.x, e.y, e.z, Math.cos(a) * 14, Math.sin(a) * 14, 26 + Math.random() * 10, 1.4, Math.random() < 0.35 ? 2 : 1, 0, cols[(Math.random() * 4) | 0]);
+        }
+      }
+    }
     if (e.kind === 'snow') {
-      const n = Math.random() < 30 * dt ? 2 : 0, gz = e.z - 14;
+      const n = Math.random() < 30 * dt ? 2 : 0, gz = e.z - 9;
       for (let i = 0; i < n; i++) {
         const a = e.a + (Math.random() - 0.5) * 0.5, v = 110 + Math.random() * 70;
         spawnP(0, e.x, e.y, e.z, Math.cos(a) * v, Math.sin(a) * v, 25 + Math.random() * 30, 1.1 + Math.random() * 0.5, 1.5, 7, Math.random() < 0.3 ? '#dfeaf6' : '#ffffff', gz);

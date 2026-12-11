@@ -157,7 +157,7 @@ function vHelipad() {
     if (!oct(x, y, 27.5)) continue;
     v.set(x, y, 0, PR_CONC2);
     const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
-    const H = (Math.abs(x + 0.5 - c) < 9 && (Math.abs(y + 0.5 - (c - 7)) < 1.6 || Math.abs(y + 0.5 - (c + 7)) < 1.6)) || (Math.abs(y + 0.5 - c) < 1.6 && Math.abs(x + 0.5 - c) < 7);
+    const H = (Math.abs(x + 0.5 - c) < 9 && (Math.abs(y + 0.5 - (c - 7)) < 1.6 || Math.abs(y + 0.5 - (c + 7)) < 1.6)) || (Math.abs(x + 0.5 - c) < 1.6 && Math.abs(y + 0.5 - c) < 7);
     let col = PR_CONC;
     if (!oct(x, y, 25.5)) col = (Math.floor(Math.atan2(y - c, x - c) * 8 / Math.PI) & 1) ? PR_LEMON : PR_INK;
     else if (d > 17 && d < 19.5) col = PR_LEMON;
@@ -473,3 +473,17 @@ Object.assign(PROPS, {
     },
   },
 });
+
+// ----- "you can't ride through this": a hazard band on man-made solids -----
+// Solid built props get tangerine and ink stripes round their base, so their footprint reads the
+// same everywhere. Rideable things (rails, boxes, decks, ramps, troughs) never carry the band; they
+// keep lemon or cyan tops. Gaps you are meant to take are marked with chevron boards.
+function prHazard(v, z1) {
+  return v.paint((x, y, z, c, top, side) => side && z < z1 ? (((x + y + z) >> 1) & 1 ? PR_TANG : PR_INK) : null);
+}
+for (const [name, z1] of [['prop_pylon', 3], ['prop_watertank', 4], ['prop_lifttower', 2], ['prop_sawmill', 3],
+  ['prop_snowgun', 2], ['prop_cranemast', 2], ['prop_pumphut', 3], ['prop_radiomast', 2], ['prop_bridgetower', 3],
+  ['prop_liftstation', 3], ['prop_scaffold', 2]]) {
+  const d = MODEL_DEFS[name], b = d.build;
+  d.build = n => prHazard(b(n), z1);
+}

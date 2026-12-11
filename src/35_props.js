@@ -90,13 +90,14 @@ function vSnowpipe() {
   return v;
 }
 def('prop_snowpipe', { N: 32, outline: 'soft' }, () => vSnowpipe());
-// the fan gun at the end of the main: tangerine barrel on a pole, lemon work light. 12 x 9 x 18
+// the fan gun at the end of the main: tangerine barrel on a short braced tower, lemon work light. 12 x 9 x 13
 function vSnowgun() {
-  const v = new Vox(12, 9, 18);
+  const v = new Vox(12, 9, 13);
   v.box(1, 1, 0, 8, 8, 1, PR_STEEL2);
-  v.cyl(4.5, 4.5, 1, 12, 0.9, (x, y, z) => z % 4 === 0 ? 0xffd23f : PR_STEEL);
-  prLogX(v, 3, 12, 4.5, 14, t => lerp(3.2, 2.2, t), (x, y, z) => x < 5 ? 0x1b1b20 : x === 11 ? 0x2a2a34 : (z > 15 ? 0xff8a2c : 0xff7a1a));
-  v.box(4, 4, 17, 5, 5, 18, 0xffe14d, 2);
+  v.box(3, 3, 1, 6, 6, 7, (x, y, z) => z % 3 === 0 ? 0xffd23f : PR_STEEL);   // stubby tower
+  v.line(1, 1, 1, 4, 4, 6, PR_STEEL); v.line(7, 7, 1, 5, 5, 6, PR_STEEL);     // braces
+  prLogX(v, 2, 12, 4.5, 8.5, t => lerp(3.4, 2.4, t), (x, y, z) => x < 4 ? 0x1b1b20 : x === 11 ? 0x2a2a34 : (z > 10 ? 0xff8a2c : 0xff7a1a));
+  v.box(4, 4, 12, 5, 5, 13, 0xffe14d, 2);
   return v;
 }
 def('prop_snowgun', { N: 32, col: 4, outline: 'soft' }, () => vSnowgun());
@@ -179,20 +180,43 @@ function vWaterTank() {
 }
 def('prop_watertank', { N: 32, col: 12, outline: 'soft' }, () => vWaterTank());
 
-// ----- Coldwater weir: concrete dam wall in 20-long blocks, plus an ice apron for the spillway -----
-// wall block 20 x 10 x 16 (x runs across the run when placed), apron 16 x 48 x 2
+// ----- Coldwater weir: a forced gate. Concrete crest blocks with the reservoir frozen behind them
+// and the overflow frozen down their downhill face; the only way through is the iced spillway.
+// wall block 20 x 10 x 16 (x across the run when placed, y = 0 the downhill face), pool 20 x 28 x 1,
+// apron 16 x 48 x 2
 function vWeirWall() {
   const v = new Vox(20, 10, 16);
-  v.box(0, 0, 0, 20, 10, 14, (x, y, z) => z < 3 ? (hashf(x, y, z) < 0.3 ? PR_ICE : 0x6e7682) : z % 4 === 0 ? PR_CONC2 : PR_CONC);
-  v.box(0, 1, 14, 20, 9, 15, 0xd2dbe6);                              // walkway
-  for (let x = 1; x < 20; x += 6) for (const y of [1, 8]) v.box(x, y, 15, x + 1, y + 1, 16, 0xffd23f); // railing posts
-  for (let x = 0; x < 20; x += 3) if (hashf(x, 3, 2) < 0.6) v.box(x, 0, 9 - ((hashf(x, 1, 1) * 4) | 0), x + 1, 1, 13, PR_ICE); // icicles down the face
+  v.box(0, 2, 0, 20, 10, 13, (x, y, z) => z % 4 === 0 ? PR_CONC2 : PR_CONC);
+  // the overflow, frozen mid-fall: an ice sheet over the crest and down the face, bulging at the foot
+  for (let x = 0; x < 20; x++) {
+    const streak = hashf(x, 0, 31) < 0.35;
+    for (let z = 0; z < 14; z++) {
+      const t = z < 3 ? 2 : 1;                                       // thicker at the foot
+      v.box(x, 2 - t, z, x + 1, 2, z + 1, streak ? PR_WHITE : (z + x) % 5 === 0 ? 0xc8ecf8 : PR_ICE);
+    }
+    if (hashf(x, 1, 33) < 0.5) v.set(x, 0, 0, PR_WHITE);           // foam frozen at the base
+  }
+  v.box(0, 1, 13, 20, 10, 14, (x, y) => y < 4 ? 0xc8ecf8 : PR_ICE);  // crest under a skin of ice
+  v.box(0, 6, 14, 20, 10, 15, (x) => ((x >> 1) & 1) ? 0xff7a1a : 0x1b1b20); // hazard lip, uphill edge
+  for (let x = 1; x < 20; x += 6) v.box(x, 8, 15, x + 1, 9, 16, 0xffd23f);  // railing posts
   return v;
 }
 def('prop_weirwall', { N: 32, col: 10, outline: 'soft' }, () => vWeirWall());
+// the reservoir held back behind a block: flat ice with wind ripples and a snow rim. 20 x 28 x 1
+function vWeirPool() {
+  const v = new Vox(20, 28, 1);
+  v.box(0, 0, 0, 20, 28, 1, (x, y) => y > 25 ? 0xdfeaf6 : ((x * 2 + y * 3) % 13 === 0 ? 0xc8ecf8 : hashf(x >> 2, y >> 1, 5) < 0.3 ? 0x7ec4e0 : PR_ICE), 3);
+  return v;
+}
+def('prop_weirpool', { N: 16, col: 0, outline: false, shadow: false }, () => vWeirPool());
+// the spillway: ice with lemon chevrons pointing downhill (+x), concrete sills each side
 function vWeirApron() {
   const v = new Vox(16, 48, 2);
-  v.box(0, 0, 0, 16, 48, 1, (x, y) => y < 2 || y > 45 ? PR_CONC2 : ((x + y) % 9 === 0 ? 0xf4f8fc : PR_ICE), 3);
+  v.box(0, 0, 0, 16, 48, 1, (x, y) => {
+    if (y < 2 || y > 45) return PR_CONC2;
+    const k = (x + 64 - Math.abs(y + 0.5 - 24) / 2) % 8;
+    return Math.abs(y + 0.5 - 24) < 14 && k < 2 ? 0xffd23f : (x + y) % 9 === 0 ? 0xf4f8fc : PR_ICE;
+  }, 3);
   v.box(0, 0, 1, 16, 2, 2, PR_CONC); v.box(0, 46, 1, 16, 48, 2, PR_CONC);
   return v;
 }
@@ -307,8 +331,8 @@ const PROPS = {
       const n = (o && o.n) || 2, out = [];
       for (let k = 0; k < n; k++) out.push({ m: prM('prop_snowpipe'), ds: 30 + 60 * k, dl: 0, rot: 0, col: 0, sort: 'low' });
       out.push({ m: prM('prop_snowhose'), ds: 60 * n + 2, dl: 5, rot: 0, col: 0, sort: 'low' });
-      // fx: the gun blows a snow plume from the barrel tip (5 ahead of the piece, 14 up), see stepEmitters
-      out.push({ m: prM('prop_snowgun'), ds: 60 * n + 8, dl: 10, rot: 0, col: 4, sort: 'up', fx: { kind: 'snow', dx: 6, dz: 14 } });
+      // fx: the gun blows a snow plume from the barrel tip (6 ahead of the piece, 9 up), see stepEmitters
+      out.push({ m: prM('prop_snowgun'), ds: 60 * n + 8, dl: 10, rot: 0, col: 4, sort: 'up', fx: { kind: 'snow', dx: 6, dz: 9 } });
       return out;
     },
     rails(o) { const n = (o && o.n) || 2; return [{ ds: 0, len: 60 * n, lats: [0], hs: [4, 4], mat: 'metal', bar: false }]; },
@@ -352,7 +376,7 @@ const PROPS = {
     pieces() { return [{ m: prM('prop_watertank'), ds: 0, dl: 0, rot: 0, col: 12, sort: 'up' }]; },
   },
   weir: {
-    name: 'Coldwater weir', what: 'a concrete dam wall across the run with one iced spillway gap: a forced gate',
+    name: 'Coldwater weir', what: 'a weir across the run, reservoir frozen behind it and the overflow frozen down its face; one iced spillway gap marked by chevrons is the only way through',
     role: ['shortcut-gate', 'obstacle', 'landmark'], size: [20, 10, 16], token: 'Pweir[@gapLat][:span]',
     opts: { span: 240, gap: 48 },
     // span: total wall width centred on the run (lat 0); the anchor lat is where the gap goes, and
@@ -364,8 +388,12 @@ const PROPS = {
         const l = gl + sd * d;
         if (Math.abs(l) - 10 >= span / 2) break;
         out.push({ m: prM('prop_weirwall'), ds: 0, dl: sd * d, rot: Math.PI / 2, col: 10, sort: 'up' });
+        out.push({ m: prM('prop_weirpool'), ds: -19, dl: sd * d, rot: Math.PI / 2, col: 0, sort: 'low' });
       }
       out.push({ m: prM('prop_weirapron'), ds: 4, dl: 0, rot: 0, col: 0, sort: 'low' });
+      // chevron boards uphill of the wall, either side of the gap, pointing into it (36_props_more)
+      out.push({ m: prM('prop_chev_r'), ds: -16, dl: -(gap / 2 + 4), rot: 0, col: 3, sort: 'up' });
+      out.push({ m: prM('prop_chev_l'), ds: -16, dl: gap / 2 + 4, rot: 0, col: 3, sort: 'up' });
       return out;
     },
   },

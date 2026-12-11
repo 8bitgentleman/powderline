@@ -1,6 +1,6 @@
 // ==== 45_world.js ====
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
-const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32;
+const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64;
 const WG = 96; // grid cell size
 
 function buildWorld(C) {
@@ -126,7 +126,8 @@ function buildWorld(C) {
           mi('fanup' + f);
         }
       }
-      const P = at(cr.s, side * (hwAt(cr.s) + 80)); add(mi('speaker'), P.x, P.y, P.a + (side > 0 ? Math.PI : 0) + Math.PI / 2);
+      const P = at(cr.s, side * (hwAt(cr.s) + 80)); add(mi('speaker'), P.x, P.y, P.a + (side > 0 ? Math.PI : 0) + Math.PI / 2, OB_SPEAKER);
+      W.emit.push({ kind: 'note', x: P.x, y: P.y, z: W.oz[W.oz.length - 1] + 18, a: P.a, last: -1 });
     }
   }
   { const P = at(60, -(hwAt(60) + 170)); add(mi('lodge'), P.x, P.y, P.a + Math.PI / 2); }
