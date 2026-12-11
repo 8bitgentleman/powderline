@@ -380,12 +380,12 @@ const COURSES = [
     id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
     blurb: 'Wide, groomed and forgiving. Learn to load a jump and land it straight.',
     script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 Plift@-165:5 s100
-      g0.24 Ppipe@0:2 s320 Ppipe@-45:2 s320 Ppipe@35:2 s300 K1 s500 Pcat@165:20 Ppipe@-30:3 s450 o7 s250 K1@20 s520
+      g0.24 Ppipe@0:2 s320 Ppipe@-45:2 s320 Ppipe@35:2 s300 R200@-20,20^b s450 K1 s500 Pcat@165:20 Ppipe@-30:3 s450 o7 s250 K1@20 s520
       b30l40:600 s100 Ppipe@20:2 s250 br35:600 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
-      c Ptank@-190 l18:900 s150 Pfence@-50:3 s450 Pfence@10:3 s400 K1@-10 s500 Plog@30 s400 Plog@-20 s300 B@-35 s300 o8 s250 K2 s750
-      t:pow w300 r20:800 Pfence@-60:4 s450 Pfence@-10:3 s380 B@-40 s320 K1@-20 s500 Plog@20 s350 Plog@-20 s300 t:pack w250 K2@-20 s750
+      c Ptank@-190 l18:900 w300 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w250 s250 K2 s750 o6 s350 o6 s300
+      t:pow w300 r20:800 Pfence@-60:4 s450 B@-40 s320 K1@-20 s500 Plog@20 s300 t:pack w250 K2@-20 s750
       c bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
-      c g0.3 Plift@170:4 s100 K2@-20 s900 Ppipe@-30:2 s350 K1@-20 s500 B@-10 s300 K2 s800 Pfence@-30:3 s300 s200 D20 s200 K1@-10 s500
+      c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s550 g0.3 Plift@170:4 s100 K2@-20 s900 Ppipe@-30:2 s350 K1@-20 s500 B@-10 s300 K2 s800 Pfence@-30:3 s300 s200 D20 s200 K1@-10 s500
       g0.32 r16:900 s200 K2 s800 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
   },
   {
