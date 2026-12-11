@@ -1,5 +1,7 @@
 # Setpieces
 
+> Research and design notes. The `P` token, both prop batches and the groomer are built: the working reference is [props.md](props.md). Sections 3 ("Proposed DSL", "Designs only") describe the plan as it stood before they were built.
+
 The playtest said the courses feel sparse and samey. This doc mines the beat digest
 (`tricky_mods/authoring/tools/beat/beat_strip.md`, 32 courses: 15 On Tour, 10 Tricky, 7 Snocross)
 for the *kinds* of setpiece those games build runs around, says where in a run each kind sits, and

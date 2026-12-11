@@ -1,5 +1,7 @@
 # Phase 2 plan: playtest feedback
 
+> **Historical.** Written 2026-12-10 after playtest 1. Sections A, B, D and terrain priorities 1-2 are built; the file:line references are stale. Current behaviour is in [architecture.md](architecture.md), [course-dsl.md](course-dsl.md) and [terrain.md](terrain.md); open items are in HANDOFF.md.
+
 These are condensed from four planning agents. The file:line references are as of 2026-12-10, before any phase-2 edits. Pacing targets are in `beat_findings.md`.
 
 ## A. Board feel: readable flips, scale with height, switch
