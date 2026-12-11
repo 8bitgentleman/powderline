@@ -250,11 +250,12 @@ function paintChunk(G, cx, cy) {
         // drops: a bright lip on the plateau edge, and the cliff's shadow on the snow below it
         for (let j = 0; j < drops.length; j++) {
           // the lip sits on the last plateau sample (d.e); the cliff face below it is one STEP long
-          const d = drops[j], e0 = s - d.e, e = d.L ? s - d.s : e0 - STEP;
+          // a partial cliff is a cliff across its span and its ride-around ramp elsewhere
+          const d = drops[j], pw = d.part ? dropW(d, lat) : 1, L = pw < 0.5 ? d.Lr : d.L, e0 = s - d.e, e = L ? s - d.s : e0 - STEP;
           // the line marks the run: it fades out past the piste edge instead of crossing the backcountry
-          if (!d.L && e0 > -3 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -1.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1); }
-          else if (e >= 0 && e < d.L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - d.L) / (d.h * 1.4));
-          if (d.L && e > -d.L * 0.15 && e < d.L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / d.L, 0, 1));
+          if (!L && e0 > -3 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -1.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1) * clamp((pw - 0.5) * 3, 0, 1); }
+          else if (e >= 0 && e < L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - L) / (d.h * 1.4));
+          if (L && e > -L * 0.15 && e < L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / L, 0, 1));
         }
       }
       const n1 = vnoise(nx * 0.045, ny * 0.045, seed), n2 = vnoise(nx * 0.011, ny * 0.011, seed + 7);

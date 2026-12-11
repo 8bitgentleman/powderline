@@ -18,8 +18,10 @@
 //   H<len>[:<deg>]    half-pipe over the next len units (walls default 35 deg; lips launch you)
 //   Q<len><l|r>[:<deg>] quarter-pipe wall on one side over the next len units
 //   V<len>[:<deg>]    V-shaped chute over the next len units (sides default 12 deg)
-//   D<h>[:<len>]      drop: the run falls away by h here, a cliff, or a convex roll-over len long.
-//                     The ground before it is lifted gently so the run keeps its overall line.
+//   D<h>[:<len>][@<lat0>,<lat1>]  drop: the run falls away by h here, a cliff, or a convex roll-over len
+//                     long. The ground before it is lifted gently so the run keeps its overall line.
+//                     With @lat0,lat1 it is a partial cliff: only that span drops off (a cliff, or the
+//                     roll-over len); the rest of the width rolls down a gentle ride-around ramp
 //   h[<w>][@lat][^z]  hanging banner across the run, its bottom z above the snow (default 30): only
 //                     hits you in the air. w = 0 or omitted spans the whole piste
 //   B[<r>][@lat]      inflatable: bounces you up into the air (r = radius, default 13)
@@ -110,7 +112,12 @@ function buildCourse(def) {
     else if ((m = tok.match(/^H(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_PIPE, side: 1, deg: +(m[2] || 35), wf: 0.7 });
     else if ((m = tok.match(/^Q(\d+)([lr])(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_WALL, side: m[2] === 'l' ? -1 : 1, deg: +(m[3] || 40), wf: 0.5 });
     else if ((m = tok.match(/^V(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_V, side: 1, deg: +(m[2] || 12) });
-    else if ((m = tok.match(/^D(\d+)(?::(\d+))?$/))) F.drop.push({ s, h: +m[1], L: +(m[2] || 0) });
+    else if ((m = tok.match(/^D(\d+)(?::(\d+))?(?:@(-?\d+),(-?\d+))?$/))) {
+      const d = { s, h: +m[1], L: +(m[2] || 0) };
+      // a partial cliff: the span l0..l1 drops as written, the rest of the width rolls down over Lr
+      if (m[3] != null) Object.assign(d, { part: true, l0: Math.min(+m[3], +m[4]), l1: Math.max(+m[3], +m[4]), Lr: Math.max(300, d.h * 10, d.L * 1.5) });
+      F.drop.push(d);
+    }
     else if ((m = tok.match(/^h(\d+)?(?:@(-?\d+))?(?:\^(\d+))?$/))) F.hang.push({ s, w: +(m[1] || 0), lat: +(m[2] || 0), z: +(m[3] || 30) });
     else if ((m = tok.match(/^B(\d+)?(?:@(-?\d+))?$/))) F.bounce.push({ s, r: +(m[1] || 13), lat: +(m[2] || 0) });
     else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) });
@@ -359,17 +366,41 @@ function bakeTerrain(C) {
     }
   }
   // drops: a cliff (or a convex roll-over) with the ground before it eased up by its height
+  // A partial cliff bakes its ride-around ramp (Lr) into gz; dropX takes the cliff span down from that.
+  // H (bridges): the ground holds at full height for H before the edge, after a lead-in R long
   for (const d of C.F.drop) {
-    const R = Math.max(300, d.h * 12);
-    for (let i = Math.max(0, Math.ceil((d.s - R) / STEP)); i < n; i++) {
+    const R = d.R || Math.max(300, d.h * 12), H = d.H || 0, L = d.part ? d.Lr : d.L;
+    for (let i = Math.max(0, Math.ceil((d.s - H - R) / STEP)); i < n; i++) {
       const s = i * STEP;
-      if (s < d.s) C.gz[i] += d.h * smooth((s - d.s + R) / R);
-      else if (s < d.s + d.L) C.gz[i] += d.h * 0.5 * (1 + Math.cos(Math.PI * (s - d.s) / d.L));
+      if (s < d.s - H) C.gz[i] += d.h * smooth((s - d.s + H + R) / R);
+      else if (s < d.s) C.gz[i] += d.h;
+      else if (s < d.s + L) C.gz[i] += d.h * 0.5 * (1 + Math.cos(Math.PI * (s - d.s) / L));
       else break;
     }
     // the last sample still on top: ground is blended between samples, so the cliff face spans one STEP
     d.R = R; d.e = (Math.ceil(d.s / STEP) - 1) * STEP;
   }
+  C.pd = C.F.drop.filter(d => d.part);
+}
+// how much of a partial cliff's drop applies at lat: all of it across its span, easing to none over DPB
+const DPB = 20;
+function dropW(d, lat) {
+  const o = lat < d.l0 ? d.l0 - lat : lat > d.l1 ? lat - d.l1 : 0;
+  return o <= 0 ? 1 : o >= DPB ? 0 : 1 - smooth(o / DPB);
+}
+// the cliff span of partial drops, below the ride-around ramp baked into gz, at fractional sample f.
+// Sampled on the course grid and blended like gz, so the cliff face spans one STEP as a full drop does
+function dropX(C, f, lat) {
+  let z = 0;
+  for (const d of C.pd) {
+    const j = Math.floor(f), s0 = j * STEP;
+    if (s0 + STEP < d.s || s0 > d.s + d.Lr) continue;
+    const w = dropW(d, lat);
+    if (!w) continue;
+    const at = (s) => s < d.s ? 0 : (d.L ? d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - d.s) / d.L))) : 0) - d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - d.s) / d.Lr)));
+    z += w * lerp(at(s0), at(s0 + STEP), f - j);
+  }
+  return z;
 }
 // height across the run at sample i, lateral offset lat; also its slope d(z)/d(lat).
 // Past the piste edge the lip blends over at least DKB units into the off-piste snow level C.dk.
@@ -416,7 +447,7 @@ function lipAt(C, i, side) {
 // terrain height (no rollers or kickers) at course position s, lat
 function terrainSL(C, s, lat) {
   const f = clamp(s / STEP, 0, C.n - 1.001), j = Math.floor(f);
-  return lerp(C.gz[j], C.gz[j + 1], f - j) + crossF(C, f, lat).z;
+  return lerp(C.gz[j], C.gz[j + 1], f - j) + crossF(C, f, lat).z + (C.pd.length ? dropX(C, f, lat) : 0);
 }
 function terrainAt(C, x, y) { const q = locateAny(C, x, y); return q.i < 0 ? 0 : terrainSL(C, q.s, q.lat); }
 
@@ -432,7 +463,7 @@ function groundAt(C, x, y, i, kicks) {
   const a = C.a[i], dx = x - C.x[i], dy = y - C.y[i], ca = Math.cos(a), sa = Math.sin(a);
   const f = clamp(i + (dx * ca + dy * sa) / STEP, 0, C.n - 1.001), j = Math.floor(f);
   const lat = -dx * sa + dy * ca, X = crossF(C, f, lat);
-  _g.tz = lerp(C.gz[j], C.gz[j + 1], f - j) + X.z; _g.sl = X.sl; _g.lat = lat; _g.j = Math.round(f);
+  _g.tz = lerp(C.gz[j], C.gz[j + 1], f - j) + X.z + (C.pd.length ? dropX(C, f, lat) : 0); _g.sl = X.sl; _g.lat = lat; _g.j = Math.round(f);
   _g.z += _g.tz;
   for (const k of kicks) {
     const dx = x - k.x, dy = y - k.y;
@@ -482,7 +513,7 @@ const COURSES = [
       c g0.32 s600 Ppylon@-50:3 s900 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@0 s400 t:pack s600 br30:700 s300
       c w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 R240@140 s1200 R200@-140 o9 K2@140 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
       c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s700 K1@20 s550 Pflume@0:4 s950 K2@-20 s800 R180@-30,30:wood s800 K1@-20 s900 Pmill@45 s700 Pfence@0:3 s900 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
-      c w220 g0.34 D40 t:ice s300 o8 s300 t:pow K2 s800 t:ice br30:560 s300 t:pack s300 X60@-300,-12/0.3 X60@12,300/0.3 s200 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800
+      c w220 g0.34 D40@-200,15 t:ice s300 o8 s300 t:pow K2 s800 t:ice br30:560 s300 t:pack s300 X60@-300,-12/0.3 X60@12,300/0.3 s200 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800
       c t:ice s300 Pfin@0 s350 l15:900 s300 t:pow s500 D30 s300 t:pack br35:520 s80 b-14l25:520 s80 br35:520 s80 b-14l25:520 s80 bl35:520 s700
       c g0.44 Pstand@-210:-1 K4 s250 X120 s1000 K3@-30 s700 D80:240 s400 b-10r15:900 s100 K3 s1000 g0.22 Pstand@210 x s800`,
   },

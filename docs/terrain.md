@@ -27,7 +27,9 @@ in ragged patches (`cueSurface` in `58_cues.js`).
 - **Half-pipe `H`, quarter-pipe `Q`, V-chute `V`**: cross-section profiles over a length. Pipe lips
   launch you; carving in a pipe counts as no beat in the bot's pacing check.
 - **Drops `D`**: the run falls away (cliff, or roll-over with a length). Ground before it is lifted
-  gently. Always full width; partial-width cliffs are not built yet.
+  gently. A partial cliff (`D40@-200,15`) drops only across its span; the rest rolls down a
+  ride-around ramp baked into `C.gz`, and `dropX` (in `40_course.js`) takes the cliff span down from
+  it. `terrainSL` and `groundAt` both add `dropX`, so the sim, bots and painter all see it.
 - **Rollers `o`**: bumps across the piste, the filler for flats.
 - **Meander `M`**: the heading sways slowly so straights wander; turning per 10 s is now
   roughly 75/125/126° on the three courses.

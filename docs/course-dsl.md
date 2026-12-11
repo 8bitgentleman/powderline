@@ -59,7 +59,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `H<len>[:<deg>]` | half-pipe over len (walls default 35°; lips launch you) |
 | `Q<len><l\|r>[:<deg>]` | quarter-pipe wall on one side |
 | `V<len>[:<deg>]` | V-chute (sides default 12°) |
-| `D<h>[:<len>]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. Always full width |
+| `D<h>[:<len>][@<lat0>,<lat1>]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. With `@lat0,lat1` it is a **partial cliff**: only that span drops as written; the rest of the width rolls down a gentle ride-around ramp (`max(300, 10h)` long), blended over 20 units at the span's edges. Use a span past the piste edge (e.g. `@-200,15`) to cliff one whole side |
 | `o<h>` | roller across the whole piste, h tall |
 | `X<w>[@<lat0>,<lat1>][/<skew>]` | crevasse: a jagged slot w long across the run (default the whole width). Jump it or bail. Leave a gap between two `X` for a snow bridge. skew tilts it (its edge sits skew × lat further down) |
 
@@ -84,6 +84,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 - **A secret lane:** `S1900@-280:38 ... R260@-280^b ... K1@-280` with features at the lane's lat.
 - **A berm chicane:** `bl35:600 s100 ... br35:600 s250 ...`; off-camber with a negative bank.
 - **A crevasse with a snow bridge:** `X45@-300,-28 X45@28,300` leaves the middle 56 units rideable.
+- **A partial cliff:** `D40@-200,15` on a 220-wide run: huck the left two-thirds, or ride the ramp on the right.
 - **Big air finale:** `K4 s260 X110 s1000`: a mega kicker straight over a crevasse.
 
 ## Gotchas

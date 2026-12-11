@@ -188,7 +188,7 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
 
 // on a drop's lead-in, edge or roll-over, where the ground may fall away from under you
 function nearDrop(C, s) {
-  for (const d of C.F.drop) if (s > d.s - d.R * 0.3 && s < d.s + d.L + 2 * STEP) return true;
+  for (const d of C.F.drop) if (s > d.s - d.R * 0.3 && s < d.s + Math.max(d.L, d.Lr || 0) + 2 * STEP) return true;
   return false;
 }
 
