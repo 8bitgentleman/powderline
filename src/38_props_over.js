@@ -252,3 +252,164 @@ PROPS.liftcross = {
   },
   line(o) { return liftXSpec(o); },
 };
+
+// ===== Old jump: a kicker left over from some other event =====
+// a faded start flag on a leaning pole (knock it over). 8 x 3 x 22
+def('prop_oldflag', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => {
+  const v = new Vox(8, 4, 22);
+  for (const y of [1, 2]) v.line(1, y, 0, 2, y, 21, 0x5a5048);
+  v.box(2, 1, 14, 8, 3, 20, (x, y, z) => (x + z) % 5 === 0 ? -1 : z > 17 ? 0xc89aa8 : 0x9ab8c0);  // tattered, sun-faded
+  return v;
+});
+// a broken length of slat fence, half drifted over. 20 x 3 x 6
+def('prop_oldfence', { N: 32, outline: 'soft' }, () => {
+  const v = new Vox(20, 3, 6);
+  for (let x = 0; x < 20; x += 3) if (x !== 9) v.box(x, 1, 0, x + 1, 2, 3 + ((x * 7) % 4), 0x7a6a58);
+  v.box(0, 1, 3, 8, 2, 4, 0x8a7a64); v.line(12, 1, 4, 19, 1, 1, 0x8a7a64);
+  v.box(0, 0, 0, 20, 3, 2, (x, y) => hashf(x, y, 3) < 0.6 ? 0xf2f6fb : -1);
+  return v;
+});
+// the old lip board, weathered, propped in the snow beside the take-off. 4 x 16 x 7
+def('prop_oldboard', { N: 16, outline: 'soft' }, () => {
+  const v = new Vox(4, 16, 7);
+  v.box(1, 0, 0, 3, 16, 6, (x, y, z) => (y >> 2) % 2 ? 0xb8a890 : 0x8a8478);
+  v.box(1, 3, 2, 3, 13, 4, (x, y, z) => (y + z) % 3 ? 0xd8b070 : 0x9a8060);   // faded chevrons
+  v.box(0, 0, 6, 4, 16, 7, 0xf2f6fb);
+  return v;
+});
+PROPS.remnant = {
+  name: 'Old jump', what: 'a kicker left from some other event: faded start flags, a weathered lip board and broken fencing half drifted over. The kicker is real',
+  role: ['air', 'decor'], size: [8, 4, 22], token: 'Premnant[@lat][:size]',
+  opts: { size: 2 },
+  pieces(o) {
+    const k = KICK[(o && o.size) || 2], w = k.W / 2;
+    return [
+      { m: prM('prop_oldflag'), ds: -26, dl: -w - 6, rot: 0.2, col: 0.8, sort: 'up' },
+      { m: prM('prop_oldflag'), ds: -30, dl: w + 6, rot: -0.3, col: 0.8, sort: 'up' },
+      { m: prM('prop_oldboard'), ds: k.L * 0.5, dl: -w - 8, rot: 0.15, col: 0, sort: 'low' },
+      { m: prM('prop_oldfence'), ds: k.L + 30, dl: -w - 14, rot: 0.3, col: 0, sort: 'low' },
+      { m: prM('prop_oldfence'), ds: k.L + 60, dl: w + 12, rot: -0.2, col: 0, sort: 'low' },
+    ];
+  },
+  kicks(o) { return [{ ds: 0, dl: 0, size: (o && o.size) || 2 }]; },
+};
+
+// ===== Wooden trestle ramp: a plank rail that climbs on timber legs, then just ends =====
+// a ramp leg of height h: two posts and a cross tie under the plank. 4 x 12 x h
+function vRampLeg(h) {
+  const v = new Vox(4, 12, h + 1);
+  for (const y of [2, 9]) v.box(1, y, 0, 3, y + 1, h, (x, y2, z) => z === 0 ? PR_CONC : z % 4 === 0 ? PR_TIMBD : PR_TIMB);
+  if (h > 6) v.line(1, 2, 1, 1, 9, h - 2, PR_TIMBD);
+  v.box(0, 1, h - 1, 4, 11, h + 1, (x, y, z) => z === h && hashf(x, y, h) < 0.5 ? 0xf2f6fb : PR_TIMB2);
+  return v;
+}
+const RAMP_HS = [2, 6, 11, 16, 20];
+RAMP_HS.forEach((h, i) => def('prop_rampleg' + i, { N: 16, outline: 'soft' }, () => vRampLeg(h)));
+PROPS.trestleramp = {
+  name: 'Trestle ramp', what: 'a wooden plank rail climbing on timber legs from snow level to 20 high, ending in mid-air: grind up it and send off the end',
+  role: ['grindable', 'air'], size: [4, 12, 3], token: 'Pramp[@lat][:len]',
+  opts: { len: 160 },
+  pieces(o) {
+    const len = (o && o.len) || 160, out = [];
+    for (let i = 0; i < RAMP_HS.length; i++) out.push({ m: prM('prop_rampleg' + i), ds: len * i / (RAMP_HS.length - 1) - (i === RAMP_HS.length - 1 ? 3 : 0), dl: 0, rot: 0, col: 0, sort: 'low' });
+    return out;
+  },
+  rails(o) { const len = (o && o.len) || 160; return [{ ds: 0, len, lats: [0], hs: RAMP_HS.map(h => h + 1), mat: 'wood' }]; },
+};
+
+// ===== Ski jump: the scaffold inrun tower and the judges' tower, beside the run =====
+// the inrun: a lattice scaffold under a ramp that slopes down along +x, start hut on top. 46 x 16 x 48
+function vSkiJump() {
+  const v = new Vox(46, 16, 48);
+  const top = x => Math.round(lerp(44, 6, Math.pow(x / 45, 0.85)));
+  for (let x = 0; x < 46; x++) {
+    const z = top(x);
+    v.box(x, 3, z - 1, x + 1, 13, z + 1, (x2, y) => y === 3 || y === 12 ? PR_TANG : (x2 % 3 ? PR_WHITE : 0xdfe8f2)); // the track
+    v.box(x, 2, z + 1, x + 1, 3, z + 3, PR_INK); v.box(x, 13, z + 1, x + 1, 14, z + 3, PR_INK);                    // side walls
+  }
+  for (let x = 2; x < 44; x += 7) for (const y of [4, 11]) {                           // scaffold
+    const z = top(x) - 1;
+    v.box(x, y, 0, x + 1, y + 1, z, (x2, y2, z2) => z2 % 6 === 0 ? PR_LEMON : PR_STEEL);
+    if (x + 7 < 44) v.line(x, y, Math.max(0, z - 12), x + 7, y, Math.max(0, top(x + 7) - 2), PR_STEEL2);
+  }
+  for (let x = 2; x < 44; x += 7) for (let z = 6; z < top(x) - 2; z += 8) v.box(x, 4, z, x + 1, 12, z + 1, PR_STEEL2);
+  v.box(0, 1, 42, 8, 15, 47, (x, y, z) => z === 44 && (y === 1 || y === 14) ? 0x2a3a50 : PR_VIO); // start hut
+  v.box(0, 1, 47, 8, 15, 48, PR_WHITE);
+  return prHazard(v.snow(0.3, 59), 2);
+}
+def('prop_skijump', { N: 48, col: [20, 7], outline: 'soft' }, () => vSkiJump());
+// judges' tower: legs, then a glazed cabin on top with a scoreboard. 16 x 18 x 36
+function vJudges() {
+  const v = new Vox(16, 18, 36);
+  for (const [x, y] of [[1, 1], [13, 1], [1, 15], [13, 15]]) v.box(x, y, 0, x + 2, y + 2, 24, (x2, y2, z) => z % 6 < 1 ? PR_LEMON : PR_STEEL);
+  for (let z = 6; z < 24; z += 8) { v.line(1, 1, z, 14, 16, z + 6, PR_STEEL2); v.line(14, 1, z, 1, 16, z + 6, PR_STEEL2); }
+  v.box(0, 0, 24, 16, 18, 26, PR_CONC2);
+  v.box(1, 1, 26, 15, 17, 33, (x, y, z) => (x === 1 || x === 14 || y === 1 || y === 16) && z > 27 && z < 32 ? (x === 1 ? 0x8ad8ff : 0x2a3a50) : PR_WHITE);
+  v.box(0, 0, 33, 16, 18, 35, PR_PINK); v.box(2, 2, 35, 14, 16, 36, PR_WHITE);
+  v.box(0, 4, 18, 1, 14, 23, (x, y, z) => (y + z) % 3 === 0 ? 0xffe14d : PR_INK, 2); // scoreboard
+  return prHazard(v.snow(0.25, 61), 2);
+}
+def('prop_judges', { N: 32, col: 9, outline: 'soft' }, () => vJudges());
+PROPS.skijump = {
+  name: 'Ski jump', what: "a big jump-hill inrun on lattice scaffold beside the run, a judges' tower and two flood masts: pure landmark, lit at night",
+  role: ['landmark'], size: [46, 16, 48], token: 'Pskijump[@lat][:side]',
+  opts: { side: 1 },
+  pieces(o) {
+    const sd = (o && o.side) < 0 ? -1 : 1, d = ((o && o.hw) || 60) + 40;
+    return [
+      // turned across the run so the inrun's profile reads: it drops toward the piste
+      { m: prM('prop_skijump'), ds: 0, dl: sd * (d + 16), rot: -sd * Math.PI / 2, col: 9, sort: 'up' },
+      { m: prM('prop_judges'), ds: 90, dl: sd * (d + 4), rot: 0, col: 9, sort: 'up' },
+      { m: getModel('floodmast'), ds: 40, dl: sd * (d - 14), rot: 0, col: 2, sort: 'up' },
+      { m: getModel('floodmast'), ds: 140, dl: sd * (d - 14), rot: 0, col: 2, sort: 'up' },
+    ];
+  },
+  clear(o) { const sd = (o && o.side) < 0 ? -1 : 1, d = ((o && o.hw) || 60) + 40; return sd > 0 ? [-40, 170, d - 30, d + 60] : [-40, 170, -d - 60, -d + 30]; },
+};
+
+// ===== Jump lane: a fenced lane with lamp posts down both sides, ending in a big kicker =====
+// knock-down lane fence: orange mesh on ink posts. 18 x 2 x 7
+def('prop_lanefence', { N: 32, col: 3, knock: true, outline: 'soft' }, () => {
+  const v = new Vox(18, 2, 7);
+  v.box(0, 0, 0, 18, 1, 7, (x, y, z) => (x === 0 || x === 17) ? PR_INK : z === 6 ? PR_TANG : ((x + z) & 1 ? 0xff8a2c : -1));
+  return v;
+});
+PROPS.jumplane = {
+  name: 'Jump lane', what: 'a fenced lane down the middle of the run, lamp posts on both sides, finishing in a big kicker; the mesh fence knocks over if you clip it',
+  role: ['air', 'line'], size: [18, 2, 7], token: 'Plane[@lat][:len]',
+  opts: { len: 280, w: 64 },
+  pieces(o) {
+    const len = (o && o.len) || 280, w = ((o && o.w) || 64) / 2, out = [];
+    for (let d = 0; d < len; d += 18) for (const sd of [-1, 1]) out.push({ m: prM('prop_lanefence'), ds: d + 9, dl: sd * w, rot: 0, col: 3, sort: 'up' });
+    for (let d = 20; d < len + 60; d += 90) for (const sd of [-1, 1]) out.push({ m: getModel('lamppost'), ds: d, dl: sd * (w + 8), rot: sd > 0 ? Math.PI : 0, col: 1.2, sort: 'up' });
+    return out;
+  },
+  kicks(o) { return [{ ds: ((o && o.len) || 280) - 30, dl: 0, size: 3 }]; },
+};
+
+// ===== Slalom gates: knock-down poles in pairs, a zig-zag down the run =====
+// a pole with its panel flying toward +y (turn it PI for the other pole of the pair). 4 x 10 x 20.
+// Even box sizes and 2-voxel poles: a 1-voxel post at a half-pixel offset drops out of the bake
+function vGatePole(c) {
+  const v = new Vox(4, 10, 20);
+  v.box(1, 1, 0, 3, 3, 20, (x, y, z) => (z >> 2) % 2 ? c : PR_WHITE);
+  v.box(1, 1, 19, 3, 3, 20, c);
+  v.box(1, 3, 11, 3, 10, 18, (x, y, z) => (y + z) % 6 < 2 ? PR_WHITE : PR_LEMON);
+  return v;
+}
+def('prop_gatepole_r', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vGatePole(PR_PINK));
+def('prop_gatepole_b', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vGatePole(PR_VIO));
+PROPS.gateflags = {
+  name: 'Slalom gates', what: 'five pairs of pink and violet poles with lemon panels, zig-zagging down the run; the poles knock over',
+  role: ['line', 'decor'], size: [4, 10, 20], token: 'Pslalom[@lat][:n]',
+  opts: { n: 5 },
+  pieces(o) {
+    const n = (o && o.n) || 5, out = [];
+    for (let i = 0; i < n; i++) {
+      const c = i % 2 ? 'b' : 'r', dl = (i % 2 ? 1 : -1) * 26;
+      out.push({ m: prM('prop_gatepole_' + c), ds: i * 70, dl: dl - 9, rot: 0, col: 0.8, sort: 'up' });
+      out.push({ m: prM('prop_gatepole_' + c), ds: i * 70, dl: dl + 9, rot: Math.PI, col: 0.8, sort: 'up' });
+    }
+    return out;
+  },
+};
