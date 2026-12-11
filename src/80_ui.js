@@ -109,7 +109,7 @@ const HUD = {
     // countdown
     const cd = this.el['h-count'];
     if (GAME.state === 'paused') cd.textContent = '';
-    else if (!run.live && !run.done && run.t < 0) cd.textContent = String(Math.ceil(-run.t - 0.2) || '');
+    else if (!run.live && !run.done && run.t < 0) cd.textContent = String(Math.min(3, Math.ceil(-run.t))); // in step with the voice: "three" at -3 s
     else if (run.live && run.t < 0.8) cd.textContent = 'GO!';
     else cd.textContent = '';
     if (this.msgT > 0) this.msgT -= dt;
@@ -193,7 +193,9 @@ const MENU = {
   },
   results(res) {
     const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
-    say(res.pb ? 'record' : [, 'bronze', 'silver', 'gold'][md], true);
+    // the medal the screen shows, then "New record!" for a new best
+    if (md) say([, 'bronze', 'silver', 'gold'][md], true);
+    if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results') say('record', true); }, 1200); else say('record', true); }
     const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
     const nextMedal = md < 3 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: ${fmtDelta(res.time - par[md + 1])} to find.</div>` : '<div class="tag">Gold. The mountain is yours.</div>';
     this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>

@@ -339,13 +339,20 @@ function auBeat(tFallback) {
   const f = pos - Math.floor(pos);
   return { i: Math.floor(pos), pulse: Math.pow(1 - f, 3) };
 }
-// the announcer: say(id) plays a generated clip; unknown ids or undecoded clips fall back to speechSynthesis
-let _sayT = 0;
+// the announcer: say(id) plays a generated clip; unknown ids or undecoded clips fall back to speechSynthesis.
+// force cuts in over anything; otherwise a line within 2.5 s of the last is dropped, unless queue (ms) is given:
+// then it waits for the current line to end and is dropped only if that takes longer than queue ms.
+let _sayT = 0, _sayQ = null;
 const pickOne = a => a[(Math.random() * a.length) | 0];
-function say(id, force) {
+function sayTick() {
+  if (_sayQ && performance.now() > _sayQ.until) _sayQ = null;
+  if (_sayQ && !VOICE.src && performance.now() - _sayT > 900) { const id = _sayQ.id; _sayQ = null; say(id, true); }
+}
+function say(id, force, queue) {
   if (!id || AU.vol.mute || !AU.vol.voice) return;
   const now = performance.now();
-  if (!force && now - _sayT < 2500) return;
+  if (!force && now - _sayT < 2500) { if (queue) _sayQ = { id, until: now + queue }; return; }
+  _sayQ = null;
   const b = VOICE.buf[id], c = AU.ctx;
   if (b && c && c.state === 'running') {
     _sayT = now;

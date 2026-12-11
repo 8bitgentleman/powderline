@@ -459,7 +459,7 @@ const OOB_T = 2.5; // seconds allowed far outside the run
 function bail(r, msg, respawn, why) {
   if (r.bail > 0) return;
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
-  r.bailSpeed = speedOf(r); r.respawn = !!respawn;
+  r.bailSpeed = speedOf(r); r.respawn = !!respawn; r.bailWhy = msg;
   const c = r.combo;
   if (c.mult) emit(r, { k: 'lost', pts: c.pts * c.mult });
   c.mult = 0; c.pts = 0; c.names = [];
@@ -488,6 +488,7 @@ function stepBail(C, r, run) {
     const sp = Math.max(90, r.bailSpeed * 0.35);
     r.a = a; r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp; r.pa = a;
     r.hitT = 0.8; // a moment of no collisions so you do not chain-bail into the same tree
+    emit(r, { k: 'recover', respawn: r.respawn, why: r.bailWhy });
   }
 }
 
@@ -557,7 +558,7 @@ function collideMovers(W, r, sp, air) {
     // lowered (arrow) or still low: a ramp that throws you; raised (X): a wall
     if (along > -24 && along < -10 && vin > 40 && !air && m.b < 0.5) {
       launch(r, lerp(220, 150, m.b * 2) + Math.min(80, vin * 0.15), 'blade');
-      emit(r, { k: 'bounce' });
+      emit(r, { k: 'bounce', blade: true });
       continue;
     }
     if (along > -24 && along < -10 && !air && r.hitT <= 0) {
