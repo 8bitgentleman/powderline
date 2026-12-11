@@ -384,16 +384,19 @@ const PROPS = {
     pieces(o) {
       const span = (o && o.span) || 240, gap = 48, gl = (o && o.lat) || 0, out = [];
       // blocks walk outward from each side of the gap until they pass the span's edge
-      for (const sd of [-1, 1]) for (let d = gap / 2 + 10; ; d += 20) {
+      // the first block sits 4 back from the apron edge so its collision circle (10 + the rider's 4)
+      // stops at the edge and never narrows the spillway
+      for (const sd of [-1, 1]) for (let d = gap / 2 + 14; ; d += 20) {
         const l = gl + sd * d;
         if (Math.abs(l) - 10 >= span / 2) break;
         out.push({ m: prM('prop_weirwall'), ds: 0, dl: sd * d, rot: Math.PI / 2, col: 10, sort: 'up' });
         out.push({ m: prM('prop_weirpool'), ds: -19, dl: sd * d, rot: Math.PI / 2, col: 0, sort: 'low' });
       }
       out.push({ m: prM('prop_weirapron'), ds: 4, dl: 0, rot: 0, col: 0, sort: 'low' });
-      // chevron boards uphill of the wall, either side of the gap, pointing into it (36_props_more)
-      out.push({ m: prM('prop_chev_r'), ds: -16, dl: -(gap / 2 + 4), rot: 0, col: 3, sort: 'up' });
-      out.push({ m: prM('prop_chev_l'), ds: -16, dl: gap / 2 + 4, rot: 0, col: 3, sort: 'up' });
+      // chevron boards uphill of the wall blocks either side of the gap, pointing into it; no collision
+      // of their own (the wall behind is solid), so they never narrow the gap (36_props_more)
+      out.push({ m: prM('prop_chev_r'), ds: -16, dl: -(gap / 2 + 16), rot: 0, col: 0, sort: 'up' });
+      out.push({ m: prM('prop_chev_l'), ds: -16, dl: gap / 2 + 16, rot: 0, col: 0, sort: 'up' });
       return out;
     },
   },
