@@ -1,0 +1,79 @@
+// Headless: every kind of reset (crash, off course, crevasse, rewind) puts the rider back no further
+// along the run than where they went down, in a lane with a clear run-up, and the clean bot can ride
+// on from there without crashing again straight away. Exits 1 on failure.
+const fs = require('fs'), vm = require('vm');
+const noop = () => {};
+const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
+const sandbox = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
+vm.createContext(sandbox);
+const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
+let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
+code += `
+let fails = 0, checks = 0;
+const fail = (m) => { fails++; if (fails <= 25) console.log('  FAIL ' + m); };
+// put a live rider at (s, lat), riding down the run at speed
+function placed(C, W, s, lat, sp) {
+  const run = makeRun(C, W); run.t = 0.01; run.live = true;
+  const r = run.rider, P = trackPoint(C, s, lat);
+  r.x = r.px = P.x; r.y = r.py = P.y; r.a = P.a; r.vx = Math.cos(P.a) * sp; r.vy = Math.sin(P.a) * sp;
+  const q = locate(C, r.x, r.y, clamp(Math.round(s / STEP), 0, C.n - 1)); r.i = q.i; r.s = q.s; r.lat = q.lat; r.gi = q.i; r.glat = q.lat;
+  refreshNear(C, r); return run;
+}
+// step until the reset is over; then ride the clean bot for a while and count crashes
+function after(run, C, ride) {
+  const r = run.rider, mem = {}, inp0 = { steer: 0, up: false, down: false, jump: false, grab: false, boost: false };
+  while (r.bail > 0) stepRun(run, inp0);
+  const q = locate(C, r.x, r.y, r.i), out = { s: q.s, lat: q.lat, bails: [] };
+  r.events.length = 0;
+  const t0 = run.t;
+  while (run.t - t0 < ride && !run.done) {
+    stepRun(run, botInput(C, r, 'clean', mem));
+    for (const e of r.events) if (e.k === 'bail') { out.bails.push(e.why + '@' + r.s.toFixed(0)); out.bailS = r.s; }
+    r.events.length = 0; if (out.bails.length) break;
+  }
+  out.passed = r.s;
+  return out;
+}
+for (const def of COURSES) {
+  const C = buildCourse(def), W = buildWorld(C);
+  let n = 0, back = 0, moved = 0;
+  for (let s = C.startS + 150; s < C.finishS - 300; s += 130) {
+    const i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i];
+    for (const lat of [-hw * 0.7, 0, hw * 0.7]) {
+      for (const kind of ['WIPEOUT', 'OFF COURSE', 'REWIND']) {
+        for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
+        const run = placed(C, W, s, lat, 380), r = run.rider;
+        if (kind === 'OFF COURSE') { r.gi = Math.min(C.n - 1, i + 3); } // the last clean spot can be a step ahead of where you went off
+        bail(r, kind, kind !== 'WIPEOUT', 'test');
+        const crashS = r.bailS, a = after(run, C, 2);
+        checks++; n++;
+        if (a.s > crashS + 2) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + ', ahead of the crash');
+        if (!respawnClear(C, W, a.s, a.lat)) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ' in front of something');
+        // the promise is a clear run-up: a crash further on is the bot's own steering
+        if (a.bails.length && a.bailS - a.s < RESPAWN_RUN) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ', crashed again ' + a.bails[0]);
+        back = Math.max(back, crashS - a.s); if (Math.abs(a.s - crashS) > 2 || Math.abs(a.lat - lat) > 2) moved++;
+      }
+    }
+  }
+  // crevasses: fall in across each one; from the respawn the clean bot must get over it
+  let cr = 0;
+  for (const ck of C.F.crack) {
+    for (const lat of [-80, -20, 0, 20, 80]) {
+      if (lat < ck.l0 || lat > ck.l1) continue;
+      const e = crackEdge(ck, lat), run = placed(C, W, e + ck.w / 2, lat, 300), r = run.rider;
+      const q = locate(C, r.x, r.y, r.i); if (!crackAt(C, q.s, q.lat)) continue;
+      crackBail(C, r, ck);
+      const crashS = r.bailS, a = after(run, C, 12);
+      checks++; cr++;
+      if (a.s > crashS + 2) fail(def.id + ' crevasse at ' + e.toFixed(0) + '/' + lat + ': back on at ' + a.s.toFixed(0) + ', ahead of the lip');
+      if (!respawnClear(C, W, a.s, a.lat)) fail(def.id + ' crevasse at ' + e.toFixed(0) + '/' + lat + ': back on in front of something');
+      if (a.bails.length) fail(def.id + ' crevasse at ' + e.toFixed(0) + '/' + lat + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ', then ' + a.bails[0]);
+      else if (a.passed < e + ck.w) fail(def.id + ' crevasse at ' + e.toFixed(0) + '/' + lat + ': never got past it');
+    }
+  }
+  console.log(def.name.padEnd(16) + ' resets ' + n + ' (moved ' + moved + ', furthest back ' + back.toFixed(0) + ') crevasse falls ' + cr);
+}
+console.log(checks + ' checks, ' + fails + ' failures');
+process.exitCode = fails ? 1 : 0;
+`;
+vm.runInContext(code, sandbox);

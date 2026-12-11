@@ -74,7 +74,7 @@ function stepRider(C, W, r, inp, run) {
     r.oobT = Math.abs(r.lat) > hw + 60 && !sec ? (r.oobT || 0) + DT : 0;
     if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true, 'oob-timer'); }
   }
-  if (r.bail > 0) return stepBail(C, r, run);
+  if (r.bail > 0) return stepBail(C, W, r, run);
   if (r.rail) return stepGrind(C, r, inp, run);
   if (r.air) return stepAir(C, W, r, inp, run);
 
@@ -220,9 +220,11 @@ function nearDrop(C, s) {
 
 // fell into a crevasse: back on the snow just past it
 function crackBail(C, r, ck, why) {
+  // back up the run, never past it: respawnSpot finds a clear lane before the lip (and before its kicker)
   const lat = clamp(r.lat, -C.hw[r.i] * 0.5, C.hw[r.i] * 0.5);
-  r.gi = clamp(Math.round((crackEdge(ck, lat) + ck.w + 70) / STEP), 0, C.n - 1); r.glat = lat;
+  r.gi = clamp(Math.round((crackEdge(ck, lat) - 40) / STEP), 0, C.n - 1); r.glat = lat;
   bail(r, 'CREVASSE', true, why || 'crevasse');
+  r.bailS = Math.min(r.bailS, r.gi * STEP); r.bailCrack = ck;
 }
 
 function launch(r, vz, tag) {
@@ -460,36 +462,90 @@ function bail(r, msg, respawn, why) {
   if (r.bail > 0) return;
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
   r.bailSpeed = speedOf(r); r.respawn = !!respawn; r.bailWhy = msg;
+  r.bailS = r.s; r.bailCrack = null; // where you went down: no reset puts you further along than this
   const c = r.combo;
   if (c.mult) emit(r, { k: 'lost', pts: c.pts * c.mult });
   c.mult = 0; c.pts = 0; c.names = [];
   emit(r, { k: 'bail', msg, why: why || msg });
 }
 
-function stepBail(C, r, run) {
+function stepBail(C, W, r, run) {
   r.bail -= DT;
+  // tumble to a stop, but never along the run past where you went down (a crash can't carry you
+  // through a tree or over a crevasse)
   const f = Math.exp(-2.6 * DT);
   r.vx *= f; r.vy *= f;
   r.x += r.vx * DT; r.y += r.vy * DT;
+  const q0 = locate(C, r.x, r.y, r.i);
+  if (q0.s > r.bailS) { const P = trackPoint(C, r.bailS, q0.lat); r.x = P.x; r.y = P.y; const tx = Math.cos(P.a), ty = Math.sin(P.a), va = r.vx * tx + r.vy * ty; if (va > 0) { r.vx -= tx * va; r.vy -= ty * va; } q0.s = r.bailS; }
+  r.i = q0.i;
   r.z = groundAt(C, r.x, r.y, r.i, r.kicks).z; r.speed = speedOf(r);
   if (r.bail <= 0) {
     r.bail = 0;
     const q = locate(C, r.x, r.y, r.i);
-    if (r.respawn && r.gi != null) {
-      // off course: back to the last spot you were cleanly on the run
-      const P = trackPoint(C, r.gi * STEP, clamp(r.glat, -C.hw[r.gi] * 0.5, C.hw[r.gi] * 0.5));
-      r.x = P.x; r.y = P.y; r.px = P.x; r.py = P.y; r.i = r.gi;
-      q.i = r.gi;
-    } else if (r.respawn || Math.abs(q.lat) > C.hw[q.i] + 60) {
-      const P = trackPoint(C, q.s, clamp(q.lat, -C.hw[q.i] * 0.5, C.hw[q.i] * 0.5));
-      r.x = P.x; r.y = P.y; r.px = P.x; r.py = P.y; r.i = q.i;
-    }
-    const a = C.a[q.i];
-    const sp = Math.max(90, r.bailSpeed * 0.35);
+    // where to pick up: off course and crevasses go back to the last clean spot; any other crash
+    // stays where it stopped if that lane is clear ahead, else the nearest clear lane at or behind it
+    let s0 = Math.min(q.s, r.bailS), lat0 = q.lat;
+    if (r.respawn && r.gi != null) { s0 = Math.min(r.gi * STEP, r.bailS); lat0 = r.glat; }
+    const stay = !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat);
+    const P = stay ? null : respawnSpot(C, W, s0, lat0, r.bailCrack);
+    if (P) { r.x = P.x; r.y = P.y; r.i = locate(C, P.x, P.y, P.i).i; }
+    r.px = r.x; r.py = r.y;
+    const a = C.a[r.i];
+    // a reset gets a rolling start (enough to clear a crevasse off its kicker); a crash where you stopped picks up slower
+    const sp = r.respawn || P ? Math.max(200, r.bailSpeed * 0.5) : Math.max(90, r.bailSpeed * 0.35);
     r.a = a; r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp; r.pa = a;
+    r.gi = r.i; r.glat = locate(C, r.x, r.y, r.i).lat;
     r.hitT = 0.8; // a moment of no collisions so you do not chain-bail into the same tree
     emit(r, { k: 'recover', respawn: r.respawn, why: r.bailWhy });
   }
+}
+
+// ----- where a reset puts you -----
+// Clear: on the piste with room each side, and nothing in the next RESPAWN_RUN units of that lane
+// that stops you: a solid (tree, rock, built prop), an inflatable, a tree island, the groomer's
+// stretch, a crevasse.
+const RESPAWN_RUN = 260;
+function respawnClear(C, W, s, lat) {
+  for (let d = 0; d <= RESPAWN_RUN; d += 20) {
+    const ss = s + d, i = clamp(Math.round(ss / STEP), 0, C.n - 1);
+    if (Math.abs(lat) > C.hw[i] - 24) return false;
+    for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
+    if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
+    if (W) {
+      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50) return false;
+      // the lane widens ahead: you will steer a little as you get going
+      const P = trackPoint(C, ss, lat), band = 20 + d * 0.15;
+      let hit = false;
+      forNear(W, P.x, P.y, 48 + band, (o) => {
+        const fl = W.ofl[o];
+        if (hit || fl & (OB_GONE | OB_NOCOL | OB_HANG | OB_KNOCK)) return;
+        const rad = W.ocol[o];
+        if (rad && Math.hypot(P.x - W.ox[o], P.y - W.oy[o]) < rad + band) hit = true;
+      });
+      if (hit) return false;
+    }
+  }
+  return true;
+}
+// The nearest clear lane at s0 or behind it (never ahead). Before a crevasse that a kicker is there to
+// carry you over, start before that kicker.
+function respawnSpot(C, W, s0, lat0, ck) {
+  if (ck && ck.w >= 60) {
+    const e = crackEdge(ck, clamp(lat0, ck.l0, ck.l1));
+    const k = C.F.kick.filter(k => k.s < e && k.s > e - 700).pop();
+    if (k) { s0 = Math.min(s0, k.s - 320); lat0 = k.lat; }
+  }
+  for (let back = 0; back <= 2000; back += 40) {
+    const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i] - 30;
+    const pref = clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref]; // toward the middle: more room to steer
+    for (let l = -hw; l <= hw; l += 20) lats.push(l);
+    lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
+    for (const l of lats) if (respawnClear(C, W, s, l)) { const P = trackPoint(C, s, l); P.i = i; return P; }
+    if (s <= C.startS) break;
+  }
+  const s = Math.max(C.startS, s0 - 200), P = trackPoint(C, s, 0); P.i = clamp(Math.round(s / STEP), 0, C.n - 1);
+  return P;
 }
 
 // Rider height for overhead things: crouched in the air, tucked or loading low on the snow.
@@ -626,7 +682,9 @@ function botInput(C, r, skill, mem) {
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
   if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
   for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
-    const side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
+    let side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
+    // already beside it (put back there after a crash): stay on this side, never cut through the trees
+    if (r.s > isl.s0 - (skill === 'pro' ? 20 : 300) && Math.abs(r.lat - isl.lat) > isl.hw) side = Math.sign(r.lat - isl.lat);
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
     if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
   }

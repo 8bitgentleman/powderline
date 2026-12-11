@@ -109,6 +109,10 @@ match the screen, never saw the groomer (it was placed after v0.8.0, in b9f3d84)
 - Medals (b3e9ea1): pars came from bots with no scenery and gold was the pro bot × 1.02. Now from
   world runs; gold pro × 1.05, silver clean × 1.06, bronze clean × 1.22. Average human: bronze clean,
   silver with tricks. Formula in docs/testing.md.
+- Respawns (Matt: a crash could skip a hard bit): crevasses used to put you past the crack, and a
+  crash tumbled on with collisions off. Now no reset puts you further along than where you went down, and
+  `respawnSpot` picks the nearest lane at or behind it with a clear 260-unit run-up (before a crevasse's
+  kicker if it has one). `node test/respawn.js`.
 - Voice (98b8b19): cue map in docs/voice.md. Six new lines proposed there, not generated (Gemini).
 
 **2026-12-11, Matt.** Commit as you go in small commits; hold publishing until he says so. Ideas
