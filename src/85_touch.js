@@ -22,9 +22,15 @@ function thumbVec(t) {
 // st: { air, rail }. Returns the input fields plus `any` (a thumb is down) and `tag` (what the thumbs mean right now).
 function touchGesture(T, st) {
   const o = { steer: 0, up: false, down: false, jump: false, grab: false, boost: false, any: false, tag: '' };
-  const L = T.L && thumbVec(T.L), R = T.R && thumbVec(T.R);
-  if (!L && !R) return o;
+  if (!T.L && !T.R) { T.both = false; return o; }
   o.any = true;
+  // both -> one (the pop, or letting go of a grab): the thumb still down is spent, so a pop
+  // does not turn into a spin. It wakes up again once it moves half a stick from there.
+  if (T.both && !(T.L && T.R)) { const t = T.L || T.R; t.spent = true; t.ox = t.x; t.oy = t.y; }
+  T.both = !!(T.L && T.R);
+  let L = T.L && thumbVec(T.L), R = T.R && thumbVec(T.R);
+  for (const [k, v] of [['L', L], ['R', R]]) if (v && T[k].spent) { if (Math.hypot(v.x, v.y) > 0.5) T[k].spent = false; else if (k === 'L') L = null; else R = null; }
+  if (!L && !R) return o;
   if (L && R) {
     const ax = (L.x + R.x) / 2, ay = (L.y + R.y) / 2;
     o.steer = clamp(ax * 1.2, -1, 1);
@@ -45,7 +51,8 @@ function touchGesture(T, st) {
     else if (v.y > 0) { o.boost = true; o.tag = 'BOOST'; }
     else if (!st.rail) { o.down = true; o.tag = 'SCRUB'; }
   } else if (st.air) {
-    o.steer = side; o.tag = side < 0 ? 'SPIN LEFT' : 'SPIN RIGHT';
+    o.steer = Math.abs(v.x) > 0.3 ? Math.sign(v.x) : side; // a slide picks the way, a still hold spins to its side
+    o.tag = o.steer < 0 ? 'SPIN LEFT' : 'SPIN RIGHT';
   } else {
     o.steer = clamp(side * (st.rail ? THUMB.RAIL : THUMB.LEAN) + v.x * (st.rail ? 0.9 : 0.6), -1, 1);
     o.tag = st.rail ? 'BALANCE' : 'CARVE';
@@ -87,7 +94,7 @@ function touchInit() {
   $('t-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); GAME.togglePause(); });
   TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') };
 }
-function touchReset() { TP.L = TP.R = null; TOUCHUI.tag = ''; }
+function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }
 
 // One sim step's touch input for rider r.
 function touchRead(r) {
@@ -97,8 +104,9 @@ function touchRead(r) {
   // nothing pressed on the snow: tuck and let it run
   if (!st.air && !st.rail && !g.steer && !g.down) g.up = true;
   TOUCHUI.tag = g.tag;
-  if (r && GAME.state === 'race') {
-    if (st.air && r.airT > 0.25) touchHint('air');
+  if (r && GAME.state === 'race' && GAME.G.run.live) {
+    if (!(SAVE.set.hints && SAVE.set.hints.start)) touchHint('start');
+    else if (st.air && r.airT > 0.25) touchHint('air');
     else if (st.rail) touchHint('rail');
     else if (r.hype >= 0.5) touchHint('hype');
   }

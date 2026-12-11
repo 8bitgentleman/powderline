@@ -37,6 +37,7 @@ An original top-down voxel snowboard racer in the spirit of arcade snowboarding 
 **Controls:**
 - **Keyboard:** ←/→ steer or spin; ↑ tuck or front flip; ↓ carve/brake or back flip; Space jump (hold to load); J or X grab; K, C or Shift boost; Esc or P pause; R restart; M mute.
 - **Gamepad:** A jump, X grab, B or RT boost, Start pause.
+- **Touch (two thumbs, `src/85_touch.js`):** each screen half is one floating thumb stick. Hold a side = lean/carve (slide out = harder); both = crouch, lift one = pop (the other thumb is "spent" until it moves, so a pop doesn't spin); thumb up = boost, down = scrub. Air: hold a side = spin (a slide picks direction), up/down = front/back flip, diagonal = cork, both = grab (both up nose, both down tail), let go = stomp. Rails: slide a thumb to balance, both then lift = hop. Pause button under the timer, gesture name shown top-centre, four one-time hints (`SAVE.set.hints`). Settings has "Classic touch buttons" (`SAVE.set.touchButtons`). `node test/touch.js` checks the grammar headless. Not yet tried on a real phone.
 
 ## Decisions already made (don't relitigate)
 
