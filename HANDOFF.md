@@ -8,7 +8,7 @@ An original top-down voxel snowboard racer in the spirit of arcade snowboarding 
 
 | What | Where |
 |---|---|
-| Published artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · version `1796969015-0b6b` · read `owner` |
+| Published artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · version `1796998217-1f27` · read `owner` |
 | Source | `powderline/vendor/*.js` (engine carried over from Dustline), `powderline/src/*.js` (the game), `src/shell.html` (HTML/CSS + HUD markup) |
 | Build | `./build.sh` concatenates `vendor/*.js` then `src/*.js` into `shell.html` at `/*@@JS@@*/`, writes `index.html` (single file, ~146 KB), and runs `node --check` on the bundle |
 | Headless bot test | `node test/bots.js` runs the clean and pro bots down every course and prints time, score, bails, grinds, rails hit/total and jumps, plus a beat line (beats per 10 s, median/p90/max gap, `!REST>12` flag, split times) |
@@ -49,7 +49,7 @@ An original top-down voxel snowboard racer in the spirit of arcade snowboarding 
 
 Source: `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Pacing reference only; copy no layouts. All 25 board courses were parsed course by course; findings and the changes made are in `docs/beat_findings.md` under "Course-by-course pass". In short: forks are the norm (On Tour forks from the start with longer trick lines, Tricky has fewer, shorter savers), long rail runs are common, arena zones recur every 40-60 s, berm chains grow and off-camber share rises with difficulty, rests shrink with difficulty.
 
-Applied: every course now has an early or mid fork marked with `Pchev` boards, First Tracks has an opener rail garden, a breather and a mid-run arena, Glasswing has a second fork, a 4-berm serpentine and an arena, Couloir has an early fork, a 5-berm serpentine with two off-camber turns and a thinner last third. Pro bot: First Tracks 70.7 s, Glasswing 90.3 s, Couloir 117.9 s, 0 bails, with or without the world. Bot test now counts berms as beats and prints a `shape:` line; `BEATS=1` dumps beat times. Pro scores dropped (First Tracks 89k to 70k, Couloir 204k to 126k) because forks split the rails between lanes. Not yet played by hand or published.
+Applied: every course now has an early or mid fork marked with `Pchev` boards, First Tracks has an opener rail garden, a breather and a mid-run arena, Glasswing has a second fork, a 4-berm serpentine and an arena, Couloir has an early fork, a 5-berm serpentine with two off-camber turns and a thinner last third. Pro bot: First Tracks 70.7 s, Glasswing 90.3 s, Couloir 117.9 s, 0 bails, with or without the world. Bot test now counts berms as beats and prints a `shape:` line; `BEATS=1` dumps beat times. Pro scores dropped (First Tracks 89k to 70k, Couloir 204k to 126k) because forks split the rails between lanes. Published as `1796998217-1f27` together with the props thread's 12 new props. Not yet played by hand.
 
 ## Known issues / next up
 
