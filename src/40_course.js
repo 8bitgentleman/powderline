@@ -573,30 +573,27 @@ const COURSES = [
     // seven rooms (docs/courses/glass.md): the light walks gold to violet down the run
     rooms: {
       crest: { col: '#f6eaf0', tint: 0.5, pat: 'sastrugi', amb: '#ffe6dc', clear: true,
-        edge: [{ m: ['snowrock0', 'snowrock1', 'snowrock2'], d0: 24, rows: 3, gap: 10, skip: 0.2, sides: [-1] }],
-        rows: [{ m: ['snowbank'], step: 20, lats: ['R'], d: 2 }, { m: ['parkflag'], step: 60, lats: ['L', 'R'], d: 4, ds1: 1500 }] },
-      fins: { col: '#f0e0ea', tint: 0.5, pat: 'sastrugi', amb: '#ffd8d4', clear: true,
-        rows: [{ m: ['snowbank'], step: 70, lats: [-70, 70], ds0: 300, ds1: 2000 }, { m: ['snowbank'], step: 25, lats: ['L', 'R'], d: 2 }],
-        edge: [{ m: ['serac', 'snowrock1', 'serac', 'snowspruce0'], d0: 40, rows: 3, gap: 14, skip: 0.35 }] },
+        edge: [{ m: ['snowrock0', 'snowrock1', 'snowrock2'], d0: 24, rows: 3, gap: 10, skip: 0.2, sides: [-1] },
+          { m: ['snowbank', 'snowdrift'], d0: 1, rows: 2, gap: 14, skip: 0.3, jit: 12, sides: [1] }],
+        rows: [{ m: ['parkflag'], step: 60, lats: ['L', 'R'], d: 4, ds1: 1500 }] },
+      fins: { col: '#f0e0ea', tint: 0.5, pat: 'sastrugi', wallPat: 'glass', amb: '#ffd8d4', clear: true,
+        edge: [{ m: ['serac', 'snowrock1', 'serac', 'snowspruce0'], d0: 40, rows: 3, gap: 14, skip: 0.35 }, { m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 }] },
       icefall: { col: '#c8dce6', tint: 0.6, pat: 'ice', amb: '#f8b8b0', clear: true,
         edge: [{ m: ['serac', 'serac', 'snowrock2'], d0: 34, rows: 2, gap: 22, rowGap: 26, skip: 0.35, ds1: 4200 },
-          { m: ['snowdrift', 'snowbank'], d0: 10, rows: 2, gap: 20, skip: 0.3, ds0: 4200 }],
-        rows: [{ m: ['snowbank'], step: 25, lats: ['L', 'R'], d: 3 }] },
+          { m: ['snowdrift', 'snowbank'], d0: 10, rows: 2, gap: 20, skip: 0.3, ds0: 4200 }, { m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 }],
+        rows: [] },
       timber: { col: '#e8bca8', tint: 0.5, pat: 'cord', amb: '#f0b0b0', light: '#ffb060', lightStep: 390, lightA: 0.6,
-        rows: [{ m: ['snowbank', 'snowdrift'], step: 20, lats: ['L', 'R'], d: 3 }],
-        edge: [{ m: ['snowspruce1', 'snowpine', 'snowspruce0'], d0: 14, rows: 2, gap: 16, skip: 0.25 }] },
-      spill: { col: '#d8b0b8', tint: 0.5, pat: 'sastrugi', amb: '#e0a8c0',
-        rows: [{ m: ['snowbank', 'snowdrift'], step: 26, lats: ['L', 'R'], d: 3 }] },
+        edge: [{ m: ['snowspruce1', 'snowpine', 'snowspruce0'], d0: 14, rows: 2, gap: 16, skip: 0.25 }, { m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 }] },
+      spill: { col: '#d8b0b8', tint: 0.5, pat: 'sastrugi', amb: '#e0a8c0', edge: [{ m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 }] },
       pipe: { col: '#a8c8e8', tint: 0.6, pat: 'glass', amb: '#c8a8d8', clear: true,
-        edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 },
+        edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 }, { m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 },
           { m: ['snowdrift', 'snowbank'], d0: 10, rows: 2, gap: 20, skip: 0.3, ds0: 3800 }],
-        rows: [{ m: ['parkflag2'], step: 140, lats: ['L', 'R'], d: 2, ds0: 2200, ds1: 3600 }, { m: ['snowbank', 'snowdrift'], step: 22, lats: ['L', 'R'], d: 3, ds1: 2200 }] },
-      wing: { col: '#c0b0e0', tint: 0.55, pat: 'powder', amb: '#b8a0e0', clear: true,
-        edge: [{ m: ['snowdrift', 'snowbank'], d0: 30, rows: 2, gap: 30, skip: 0.4 }],
-        rows: [{ m: ['snowbank'], step: 24, lats: ['L', 'R'], d: 3 }, { m: ['snowbank'], step: 60, lats: [-110, 110] }] },
+        rows: [{ m: ['parkflag2'], step: 140, lats: ['L', 'R'], d: 2, ds0: 2200, ds1: 3600 }] },
+      wing: { col: '#c0b0e0', tint: 0.55, pat: 'powder', wallPat: 'glass', amb: '#b8a0e0', clear: true,
+        edge: [{ m: ['snowdrift', 'snowbank'], d0: 30, rows: 2, gap: 30, skip: 0.4 }, { m: ['snowdrift', 'snowbank', 'snowdrift', 'snowrock0'], d0: 2, rows: 1, gap: 24, skip: 0.45, jit: 22 }] },
     },
     script: `Zcrest w240 g0.3 Pstand@-225:-1 Pstand@225 s300 x s50 Pwings@0:224 s190 M8:1400 Pwings@0:156 K3 s1600 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
-      Zfins w340 s200 Q320l:45 s160 Pwingwall@-190:-1 s240 Q320r:45 s160 Pwingwall@190:1 s240 Q320l:45 s160 Pwingwall@-190:-1 s240 Q320r:45 s160 Pwingwall@190:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
+      Zfins w280 s200 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
       c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s300 K2@-10 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
       c Ztimber w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
       c Zspill Ptank@-200 Pstand@225 x s300 g0.32 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s1650 R180@-45,45^d s400 K1 s500 w260 o8 s1000 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200

@@ -47,7 +47,7 @@
       "ground": "scoured crust",
       "col": "#f0e0ea",
       "edge": "ice fins",
-      "width": "bowl",
+      "width": "normal",
       "density": 2,
       "job": "build",
       "kit": [

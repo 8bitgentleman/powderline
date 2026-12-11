@@ -299,7 +299,7 @@ function paintChunk(G, cx, cy) {
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
       }
       // rooms: each stretch's own ground tint and pattern (47_rooms.js)
-      if (RM && lat < 1e3) { const R = roomAt(C, s); if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
+      if (RM && lat < 1e3) { const R = roomAt(C, s); if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs, i); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
       // a crevasse: an icy lip, then blue going to black down the slot
       if (C.F.crack.length) {
         const ck = crackAt(C, s, lat);

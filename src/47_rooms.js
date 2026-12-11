@@ -3,6 +3,7 @@
 // as places rather than one long strip (method and reasons: docs/course_method.md).
 //
 // The script marks where a room starts with `Z<name>`; def.rooms[name] says what the room is:
+//   wallPat             pattern for the room's walls (quarter-pipes, berm faces), e.g. glass
 //   col, tint, pat      ground tint over the piste (hex, 0..1) and a pattern: cord, half, sastrugi, ice, glass, powder, race
 //   offTint, offPat     the same for the snow beside the piste (default a lighter tint, no pattern)
 //   amb                 ambient light (hex) at dusk or night; eased in over the room's first 400 units
@@ -39,12 +40,14 @@ const roomClears = (C, s) => { const r = roomAt(C, s); return !!(r && r.clear); 
 
 // ---------- ground ----------
 // cs is [r,g,b] in and out; on: on the piste; hw: half-width here
-function roomPaint(C, R, s, lat, on, hw, cs) {
+function roomPaint(C, R, s, lat, on, hw, cs, i) {
   let r = cs[0], g = cs[1], b = cs[2];
   if (r < 60 && g < 60) return; // slots and dark paint stay
   const t = on ? (R.tint != null ? R.tint : 0.5) : (R.offTint != null ? R.offTint : 0.3);
   if (R.rgb) { r = r * (1 - t) + r * R.rgb[0] / 255 * t; g = g * (1 - t) + g * R.rgb[1] / 255 * t; b = b * (1 - t) + b * R.rgb[2] / 255 * t; }
-  const pat = on ? R.pat : R.offPat;
+  // a room can dress its walls (quarter-pipes, berms) in their own surface: Glasswing's wing walls are glass
+  const wall = on && R.wallPat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
+  const pat = wall ? R.wallPat : on ? R.pat : R.offPat;
   let f = 1;
   if (pat) {
     const L = lat + 1000, h = hashf(Math.floor(s / 2), Math.floor(L / 2), 5);
@@ -52,7 +55,7 @@ function roomPaint(C, R, s, lat, on, hw, cs) {
     else if (pat === 'half') f = lat < -10 ? ((L % 5) < 2.2 ? 0.92 : 1.02) : lat < 0 ? 1.04 : 0.95 + h * 0.08;
     else if (pat === 'sastrugi') { // wind ripples in blue-violet shadow, never sandy
       const w = Math.sin(s * 0.11 + 3 * Math.sin(lat * 0.025) + lat * 0.03);
-      if (w > 0.8) { r *= 0.9; g *= 0.93; b = Math.min(255, b * 1.02); } else if (w > 0.55) f = 1.04;
+      if (w > 0.9) { r *= 0.96; g *= 0.97; b = Math.min(255, b * 1.01); } else if (w > 0.8) f = 1.02;
     } else if (pat === 'ice' || pat === 'glass') {
       const ic = pat === 'glass' ? [150, 205, 240] : [175, 215, 230], k = pat === 'glass' ? 0.6 : 0.45;
       r += (ic[0] - r) * k; g += (ic[1] - g) * k; b += (ic[2] - b) * k;
