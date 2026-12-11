@@ -33,6 +33,8 @@
 //   S<len>@<lat>:<hw> secret lane: a groomed track that peels off the piste behind a screen of trees,
 //                     its middle lat right of centre, half-width hw, and rejoins len later. Features placed at
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
+//   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
+//                     (default 1400), eased in; M0 straightens it out again
 //   c                 checkpoint gate
 //   x                 crowd here
 const STEP = 4;
@@ -63,9 +65,33 @@ function buildCourse(def) {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
     hw += clamp(hwT - hw, -hwRate, hwRate); gr += clamp(grT - gr, -grRate, grRate);
   };
+  // meander: a slow sway of the heading laid over everything, so straights wander like a real run.
+  // mA eases toward its target over 600 units; mo is the sway applied so far
+  let mA = 0, mAT = 0, mL = 1400, mo = 0;
+  // where the sway must be gone: tree-island splits and solid or gate props, from a little before them
+  const quiet = [];
+  { let ss = 0;
+    for (const tok of def.script.trim().split(/\s+/)) {
+      let q;
+      if (/^s\d+$/.test(tok)) ss += +tok.slice(1);
+      else if ((q = tok.match(/^(?:b-?\d*)?[lr](\d+):(\d+)$/))) ss += +q[1] * Math.PI / 180 * +q[2];
+      else if ((q = tok.match(/^i(\d+)@/))) quiet.push([ss - 1200, ss + +q[1] + 300]);
+      else if ((q = tok.match(/^P([a-z]+)/)) && PROP_TOK[q[1]] && typeof PROPS !== 'undefined' && PROPS[PROP_TOK[q[1]][0]]) {
+        const ro = PROPS[PROP_TOK[q[1]][0]].role || [];
+        if (ro.includes('obstacle') || ro.includes('shortcut-gate') || q[1] === 'mill') quiet.push([ss - 1000, ss + 500]);
+      }
+    } }
   const walk = (len, turn) => { // turn: radians per unit
     const n = Math.max(1, Math.round(len / STEP));
-    for (let k = 0; k < n; k++) { push(); a += turn * STEP; x += Math.cos(a) * STEP; y += Math.sin(a) * STEP; s += STEP; }
+    for (let k = 0; k < n; k++) {
+      push();
+      // the sway dies away through tree-island splits and prop gates, so their lanes run true
+      const tgt = quiet.some(z => s > z[0] && s < z[1]) ? 0 : mAT;
+      mA += clamp(tgt - mA, -STEP / 600 * 0.35, STEP / 600 * 0.35);
+      const m = mA * Math.sin(s * TAU / mL);
+      a += turn * STEP + (m - mo); mo = m;
+      x += Math.cos(a) * STEP; y += Math.sin(a) * STEP; s += STEP;
+    }
   };
   push();
   for (const tok of def.script.trim().split(/\s+/)) {
@@ -89,6 +115,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^B(\d+)?(?:@(-?\d+))?$/))) F.bounce.push({ s, r: +(m[1] || 13), lat: +(m[2] || 0) });
     else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
+    else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
     else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
     else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
@@ -425,11 +452,11 @@ const COURSES = [
   {
     id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
     blurb: 'Wide, groomed and forgiving. Learn to load a jump and land it straight.',
-    script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 Plift@-165:5 s100
+    script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 M8:1600 Plift@-165:5 s100
       g0.24 Ppipe@0:2 s320 Ppipe@-45:2 s320 Ppipe@35:2 s300 R200@-20,20^b s450 K1 s500 Pcat@165:20 Ppipe@-30:3 s450 o7 s250 K1@20 s520
       b30l40:600 s100 Ppipe@20:2 s250 br35:600 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
       c Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w250 s250 K2 s750 o6 s350 o6 s300
-      t:pow w300 r20:800 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b B@-40 s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
+      t:pow w300 r20:800 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s550 g0.3 Plift@170:4 s100 K2@-20 s900 X45@-300,-28 X45@28,300 s350 Ppipe@-30:2 s350 K1@-20 s500 B@-10 s300 K2 s800 Pfence@-30:3 s300 s200 D20 s200 K1@-10 s500
       g0.32 r16:900 s200 K2 s800 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
@@ -437,7 +464,7 @@ const COURSES = [
   {
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
     blurb: 'Opens with a big air, then ice, a rail line and a split. Commit or carve.',
-    script: `w260 g0.3 Pstand@-225:-1 Pstand@225 s300 x s240 K3 s1000 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
+    script: `w260 g0.3 Pstand@-225:-1 Pstand@225 s300 x s240 M8:1400 K3 s1000 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1300@0:45 R160@-100 K1@100 s480 R160@-100 o8 s450 K1@100 s250 w260 s300 br30:650 s250 Pfin@0 s400 K2 s800
       c t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s480 R140@20 s450 K1@20 s450 o9 s300 t:pack br30:650 s200 h s200
       c w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 Plog@-100 s250 B@100 s350 Pflume@-104:3 K2@100 s700 R180@-90:wood s300 K1@100 s500 Pfence@-95:3 s300 K1@100 s450 Plog@-95 s400 w260 s250 bl30:700 s300 K1 s500
@@ -446,9 +473,9 @@ const COURSES = [
       c Pstand@225 r20:1000 s300 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
   {
-    id: 'couloir', name: 'Neon Couloir', diff: 'Expert', tod: 'night', seed: 37, cap: 5,
+    id: 'couloir', name: 'Neon Couloir', diff: 'Expert', tod: 'night', seed: 37, cap: 5, crack: 'rock',
     blurb: 'Steep, narrow and lit up. Ice-powder flips, a three-way split and a big-air finale.',
-    script: `w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s800
+    script: `w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 M9:1300 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s800
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 R140@-95^b K1@95 s550 B@95 s400 w220 s300 l20:800 s150 R160@0 s500 K2 s800
       Plift@150:3 s200 R140@-30 s400 K1@-30 s550 br30:600 s200 R160@20 s450 o9 s250 K2 s800
       c Plift@-150:4 w240 g0.26 s300 K1 s1300 w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000

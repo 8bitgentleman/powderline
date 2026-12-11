@@ -577,6 +577,11 @@ function botInput(C, r, skill, mem) {
   const rq = skill === 'pro' && !r.rail ? botRailPlan(C, r, mem) : null;
   let sl = r.s + look, gain = 2.6;
   if (rq && rq.s - r.s < 450 + sp * 0.3) { sl = r.s + Math.min(look, 60 + sp * 0.25); lat = botRailLat(rq, sl); gain = 4; }
+  // a solid prop on the line close ahead: pass it on whichever side we are already
+  for (const p of C.F.prop) {
+    if (p.gate || p.s < r.s - 40 || p.s > r.s + 150 + sp * 0.6 || !solidProp(p)) continue;
+    if (Math.abs(lat - p.lat) < 55) { lat = p.lat + (Math.sign(r.lat - p.lat) || -Math.sign(p.lat) || 1) * 60; break; }
+  }
   // a prop gate (weir spillway, rock fins) close ahead: thread the gap, whatever else was planned
   for (const p of C.F.prop) if (p.gate && p.s > r.s - 30 && p.s < r.s + 150 + sp * 0.6) { lat = p.lat; sl = r.s + look; gain = 2.6; break; }
   const P = trackPoint(C, sl, lat);
@@ -633,14 +638,18 @@ function botInput(C, r, skill, mem) {
   }
   // a crevasse coming up on our line: load an ollie and let go just before its edge
   for (const c of C.F.crack) {
-    if (r.lat < c.l0 - 6 || r.lat > c.l1 + 6) continue;
-    const d = crackEdge(c, r.lat) - r.s;
+    // drifting toward a crack's end counts: a bridge is only safe ridden down its middle
+    if (r.lat < c.l0 - 22 || r.lat > c.l1 + 22) continue;
+    const d = crackEdge(c, clamp(r.lat, c.l0, c.l1)) - r.s;
     if (d > -4 && d < sp * 0.55) { inp.jump = d > 8 + sp * 0.05; if (r.onKick) inp.jump = true; break; }
   }
   // keep low under a banner: no ollies or pops into it
   for (const b of C.F.hang) if (b.s > r.s - 20 && b.s < r.s + sp * 1.1) { inp.jump = false; break; }
   return inp;
 }
+
+// a prop the bots must steer round: an obstacle that is not itself ridden (logs and fins are), or the mill shed
+function solidProp(p) { const ro = PROPS[p.kind].role || []; return (ro.includes('obstacle') && !ro.includes('grindable')) || p.kind === 'sawmill'; }
 
 function botRailPlan(C, r, mem) {
   let q = mem.rail;
