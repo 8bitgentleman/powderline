@@ -283,25 +283,25 @@ Expert, night. Map `docs/maps/couloir.svg`.
 
 ## Comparison with the reference
 
-Reference times are at the digest's estimated 47 u/s; ours are measured. On Tour / Tricky columns are median [10th-90th percentile] over their courses (Pipedream, The Peak and The Village included). Beats are jump, rail-run and berm starts; rollers are left out on both sides because the reference does not list them one by one.
+Reference times are at the digest's estimated 47 u/s; ours are measured. On Tour / Tricky columns are median [10th-90th percentile] over their courses (Pipedream, The Peak and The Village included). Beats are jump, rail-run and berm starts. A jump is a course feature (kicker, drop or crevasse on our side; the survey's jumps and holes on theirs), so our bot's ollies off rail ends and roller pops are not counted. Rollers are left out on both sides because the reference does not list them one by one.
 
 | Metric | First Tracks | Glasswing Ridge | Neon Couloir | SSX On Tour (15) | SSX Tricky (10) |
 |---|---:|---:|---:|---:|---:|
 | Run time (s) | 72.5 | 97.4 | 130.2 | 115.4 [58.1-143.4] | 241 [79.2-345.7] |
-| Beats per 10 s | 5.9 | 4.9 | 5.3 | 2.4 [1.5-3.3] | 2.7 [1.8-3.3] |
-| Beat gap median (s) | 1.5 | 1.9 | 1.8 | 2.4 [2-4.4] | 3.6 [2.8-4.8] |
-| Beat gap p90 (s) | 3.2 | 4.1 | 3.2 | 9.7 [5.7-18.9] | 7.9 [6.4-13.1] |
-| Longest quiet (s) | 5.2 | 9.3 | 10.9 | 22.7 [12.7-30.2] | 13.4 [10.9-25.4] |
-| Rests of 7 s or more | 0 | 1 | 1 | 4 [2-6] | 9 [3-19] |
+| Beats per 10 s | 4.3 | 3.5 | 3.9 | 2.4 [1.5-3.3] | 2.7 [1.8-3.3] |
+| Beat gap median (s) | 1.9 | 2.3 | 2.1 | 2.4 [2-4.4] | 3.6 [2.8-4.8] |
+| Beat gap p90 (s) | 4.2 | 4.6 | 3.8 | 9.7 [5.7-18.9] | 7.9 [6.4-13.1] |
+| Longest quiet (s) | 8.8 | 11.4 | 10.9 | 22.7 [12.7-30.2] | 13.4 [10.9-25.4] |
+| Rests of 7 s or more | 1 | 2 | 2 | 4 [2-6] | 9 [3-19] |
 | Rail runs per minute | 9.1 | 5.5 | 6.9 | 5.1 [3.3-6.6] | 3.7 [3-5.9] |
 | Rail runs over 6 s | 0 | 1 | 0 | 1 [0-3] | 8 [1-11] |
 | Berms per 10 s | 0.8 | 1 | 1.4 | 0.3 [0.1-0.4] | 1.3 [0.7-2] |
 | Longest berm chain | 3 | 4 | 5 | 1 [1-1] | 3 [3-8] |
 | Shortcuts per minute | 1.7 | 1.8 | 1.8 | 7.9 [4.1-11.4] | 1.2 [0.2-1.6] |
 | Turning (deg per 10 s) | 78.6 | 139.7 | 141.1 | 108 [77.9-127] | 213.7 [186.4-351.9] |
-| Beats in last quarter (%) | 19 | 13 | 25 | 25 [17-37] | 25 [13-35] |
+| Beats in last quarter (%) | 26 | 15 | 33 | 25 [17-37] | 25 [13-35] |
 | Biggest air (% of run) | 96 | 95 | 93 | 48 [2-86] | 50 [3-96] |
 
-Rests (start, % of run): First Tracks none; Glasswing Ridge 73%; Neon Couloir 20%.
-Beats per quarter (%): First Tracks 30/19/33/19; Glasswing Ridge 27/29/31/13; Neon Couloir 25/23/28/25.
+Rests (start, % of run): First Tracks 32%; Glasswing Ridge 39%, 73%; Neon Couloir 20%, 48%.
+Beats per quarter (%): First Tracks 26/13/35/26; Glasswing Ridge 29/21/35/15; Neon Couloir 25/22/20/33.
 Biggest three airs (% of run): First Tracks 96/86/78; Glasswing Ridge 95/91/2; Neon Couloir 93/96/20.

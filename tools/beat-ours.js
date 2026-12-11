@@ -89,7 +89,9 @@ function railRunsOf(list) { const L = list.slice().sort((m, n) => m[0] - n[0]), 
 const turnPer10 = (a, step, T, len) => { let tot = 0; for (let i = 1; i < a.length; i++) { let d = a[i] - a[i - 1]; d = (d + Math.PI) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; tot += Math.abs(d - Math.PI); } return tot * 180 / Math.PI / T * 10; };
 
 function oursMetrics(c) {
-  const jumps = c.ev.filter(e => e.k === 'jump'), rails = c.ev.filter(e => e.k === 'rail'), berms = c.feat.filter(f => f.k === 'berm' || f.k === 'offcamber');
+  // count course features the way the reference survey does: kickers, drops and crevasses are jumps;
+  // the bot's ollies off rail ends and roller pops are not (the reference lists neither)
+  const jumps = [...c.ev.filter(e => e.k === 'jump' && (e.size || e.tag === 'drop')), ...c.feat.filter(f => f.k === 'crevasse').map(f => ({ t0: f.t0, air: 0 }))], rails = c.ev.filter(e => e.k === 'rail'), berms = c.feat.filter(f => f.k === 'berm' || f.k === 'offcamber');
   return metrics({ T: c.T, beats: [...jumps.map(e => e.t0), ...railRunsOf(rails.map(e => [e.t0, e.t1])).length ? mergedStarts(rails) : [], ...berms.map(f => f.t0)], airs: jumps.map(e => ({ t: e.t0, v: e.air })),
     railRuns: railRunsOf(rails.map(e => [e.t0, e.t1])), berms: berms.map(f => f.t0), forks: c.feat.filter(f => f.k === 'fork' || f.k === 'secret').length, turn: turnPer10(c.a, c.step, c.T, c.len) });
 }
@@ -179,7 +181,7 @@ const rows = [
 ];
 if (REFC.length) {
   L.push('## Comparison with the reference', '');
-  L.push('Reference times are at the digest\'s estimated 47 u/s; ours are measured. On Tour / Tricky columns are median [10th-90th percentile] over their courses (Pipedream, The Peak and The Village included). Beats are jump, rail-run and berm starts; rollers are left out on both sides because the reference does not list them one by one.', '');
+  L.push('Reference times are at the digest\'s estimated 47 u/s; ours are measured. On Tour / Tricky columns are median [10th-90th percentile] over their courses (Pipedream, The Peak and The Village included). Beats are jump, rail-run and berm starts. A jump is a course feature (kicker, drop or crevasse on our side; the survey\'s jumps and holes on theirs), so our bot\'s ollies off rail ends and roller pops are not counted. Rollers are left out on both sides because the reference does not list them one by one.', '');
   L.push('| Metric | ' + OURS.map(c => c.name).join(' | ') + ' | ' + groups.map(g => g[0] + ' (' + g[1].length + ')').join(' | ') + ' |');
   L.push('|---|' + OURS.map(() => '---:').join('|') + '|' + groups.map(() => '---:').join('|') + '|');
   for (const [lab, f] of rows) {
