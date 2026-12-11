@@ -26,6 +26,8 @@ function cuePrep(C) {
   C.cueBig = C.F.kick.filter(k => k.size >= 3);
   // cliffs you can huck (not roll-overs, not bridges): run-in arrows across the span
   C.cueCliff = C.F.drop.filter(d => !d.L && !d.bridge && d.h >= 20);
+  // crevasses: jump them (Matt: make the jump read), so they get the same run-in arrows across the slot
+  C.cueCrack = C.F.crack;
 }
 
 // base colour of the piste at (s, lat), with pack, powder and ice blended in ragged patches
@@ -116,6 +118,18 @@ function cueOverlay(C, s, lat, i, rgb, n1) {
     for (let j = 0; j < 3; j++) {
       const w = cueChev(s - (d.s - 40 - j * 60), v, 20, 0.6, 10);
       if (w >= 0) { _blend(rgb, CUE_RED, 0.6 - j * 0.13); break; }
+    }
+  }
+  // crevasses: three rows of red arrows before the lip, following its jagged, skewed edge, only across
+  // the span that cracks (a snow bridge between two stays clean); a kicker's own arrows take over in front of it
+  for (const c of C.cueCrack) {
+    if (lat < c.l0 + 10 || lat > c.l1 - 10) continue;
+    const ds = crackEdge(c, lat) - s;
+    if (ds < 22 || ds > 220) continue;
+    const v = ((lat % 56) + 84) % 56 - 28;
+    for (let j = 0; j < 3; j++) {
+      const w = cueChev(36 + j * 58 - ds, v, 18, 0.6, 10);
+      if (w >= 0) { _blend(rgb, CUE_RED, 0.62 - j * 0.13); break; }
     }
   }
   // big airs: three red run-in arrows on the snow, brightest nearest the ramp
