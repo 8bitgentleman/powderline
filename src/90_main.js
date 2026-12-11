@@ -44,10 +44,14 @@ const GAME = {
   G: null, ci: 0, state: 'menu', acc: 0, last: 0, pars: {}, finishT: 0, stats: null,
   par(i) {
     if (this.pars[i]) return this.pars[i];
-    const C = this.course(i).C;
-    const clean = simulateBot(C, 'clean').time || 120, pro = simulateBot(C, 'pro').time || clean;
+    // bot times with the scenery in (the props they steer round cost them time too, as they do you)
+    const C = this.course(i).C, W = this.world(i);
+    const bot = (skill) => { const t = simulateBot(C, skill, 400, W).time; for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; return t; };
+    const clean = bot('clean') || 120, pro = bot('pro') || clean;
     const r1 = (v) => Math.round(v * 10) / 10;
-    const gold = r1(Math.min(pro, clean) * 1.02), silver = r1(Math.max(gold * 1.05, clean * 1.03)), bronze = r1(silver * 1.1);
+    // gold: near the pro bot (tricks, boost, the rail lines); silver: a clean run with a little boost;
+    // bronze: an ordinary first run with a few bails (test/human.js, average player). See docs/testing.md.
+    const gold = r1(Math.min(pro, clean) * 1.05), silver = r1(Math.max(gold * 1.06, clean * 1.06)), bronze = r1(Math.max(silver * 1.12, clean * 1.22));
     return (this.pars[i] = [0, bronze, silver, gold]);
   },
   _courses: {},

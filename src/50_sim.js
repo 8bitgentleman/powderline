@@ -752,8 +752,8 @@ function botRailLat(q, s) {
   return q.lat0 + m0 * Math.max(d, -120);
 }
 
-function simulateBot(C, skill, maxT) {
-  const run = makeRun(C, null);
+function simulateBot(C, skill, maxT, W) {
+  const run = makeRun(C, W || null);
   const mem = {};
   run.rider.hype = 0;
   while (!run.done && run.t < (maxT || 400)) stepRun(run, botInput(C, run.rider, skill, mem));

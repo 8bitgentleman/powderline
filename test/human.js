@@ -20,7 +20,8 @@ const LEVELS = {
   average: { delay: 0.2,  noise: 0.3, lapse: 0.03, spinLate: 0.14, railDelay: 0.18, aim: 25 },
   good:    { delay: 0.14, noise: 0.15, lapse: 0.01, spinLate: 0.07, railDelay: 0.12, aim: 12 },
 };
-const PARGAME = { pars: {}, course: (i) => ({ C: CS[i] }), ${parSrc} };
+const WS = [];
+const PARGAME = { pars: {}, course: (i) => ({ C: CS[i] }), world: (i) => WS[i] || (WS[i] = buildWorld(CS[i])), ${parSrc} };
 const CS = COURSES.map(d => buildCourse(d));
 function human(C, W, L, seed, skill) {
   const rng = mulberry32(seed);
@@ -64,7 +65,7 @@ const level = process.env.LEVEL || 'average', L = LEVELS[level], N = +(process.e
 const all = {};
 CS.forEach((C, ci) => {
   if (process.env.COURSE && +process.env.COURSE !== ci) return;
-  const W = process.env.NOWORLD ? null : buildWorld(C);
+  const W = process.env.NOWORLD ? null : PARGAME.world(ci);
   const par = PARGAME.par(ci);
   const res = []; const why = {};
   for (let k = 0; k < N; k++) {
