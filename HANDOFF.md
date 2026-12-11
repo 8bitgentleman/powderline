@@ -33,6 +33,11 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Recent passes
 
+- **Course identity pass** (design only, waiting on Matt's sign-off): composition study of the reference courses,
+  method and checklist in docs/course_method.md, a design doc per course in docs/courses/ (rooms, three named
+  moments, motif, palette), sketch maps and lint (`tools/course-sketch.js`), frame test (`tools/course-frames.js`:
+  27-43% of portrait frames show no scenery today), in-engine mock-ups in project files `identity/`. No course rebuilt yet.
+
 - **Terrain gaps** (2026-12-11, unpublished): partial-width cliffs `D<h>[:len]@lat0,lat1` (Couloir
   icefall cliffs the left two-thirds, ride-around ramp on the right); self-crossing lines become
   overpasses, so true 360° spirals work (Glasswing's serpentine below the weir is now a spiral that
