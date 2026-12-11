@@ -457,6 +457,10 @@ function bakeTerrain(C) {
   }
   C.pd = C.F.drop.filter(d => d.part);
 }
+// a partial cliff's edge wanders down the run by 0..18 units across its span, so it reads as broken rock
+// rather than a ruled line; dropE is the last sample still on top (the lip) at lat
+function dropJag(d, lat) { return d.part ? 9 + 6 * Math.sin(lat * 0.07 + d.s * 0.013) + 3 * Math.sin(lat * 0.19 + 1.3) : 0; }
+function dropE(d, lat) { return d.part ? (Math.ceil((d.s + dropJag(d, lat)) / STEP) - 1) * STEP : d.e; }
 // how much of a partial cliff's drop applies at lat: all of it across its span, easing to none over DPB
 const DPB = 20;
 function dropW(d, lat) {
@@ -472,7 +476,8 @@ function dropX(C, f, lat) {
     if (s0 + STEP < d.s || s0 > d.s + d.Lr) continue;
     const w = dropW(d, lat);
     if (!w) continue;
-    const at = (s) => s < d.s ? 0 : (d.L ? d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - d.s) / d.L))) : 0) - d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - d.s) / d.Lr)));
+    const e = d.s + dropJag(d, lat);
+    const at = (s) => s < d.s ? 0 : (s < e ? d.h : d.L ? d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - e) / d.L))) : 0) - d.h * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - d.s) / d.Lr)));
     z += w * lerp(at(s0), at(s0 + STEP), f - j);
   }
   return z;

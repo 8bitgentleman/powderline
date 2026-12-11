@@ -24,6 +24,8 @@ function cuePrep(C) {
   C.cueI = I; C.cueP = P;
   // the big airs, for run-in arrows
   C.cueBig = C.F.kick.filter(k => k.size >= 3);
+  // cliffs you can huck (not roll-overs, not bridges): run-in arrows across the span
+  C.cueCliff = C.F.drop.filter(d => !d.L && !d.bridge && d.h >= 20);
 }
 
 // base colour of the piste at (s, lat), with pack, powder and ice blended in ragged patches
@@ -104,6 +106,16 @@ function cueOverlay(C, s, lat, i, rgb, n1) {
           if (cueChev(d - 0.6 * ww, ph - P / 2, 12, 0.55, 2.6) >= 0) _blend(rgb, CUE_DEEP, env * 0.42);
         }
       }
+    }
+  }
+  // cliffs: rows of red run-in arrows across the drop span, brightest nearest the lip
+  for (const d of C.cueCliff) {
+    const ds = d.s - s;
+    if (ds < 24 || ds > 230 || (d.part && dropW(d, lat) < 0.95)) continue;
+    const v = ((lat % 64) + 96) % 64 - 32;
+    for (let j = 0; j < 3; j++) {
+      const w = cueChev(s - (d.s - 40 - j * 60), v, 20, 0.6, 10);
+      if (w >= 0) { _blend(rgb, CUE_RED, 0.6 - j * 0.13); break; }
     }
   }
   // big airs: three red run-in arrows on the snow, brightest nearest the ramp

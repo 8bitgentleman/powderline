@@ -146,10 +146,11 @@ function liftedSource(C, s, lat) {
   for (let k = 0; k < 3; k++) u = s - liftS(terrainSL(C, u, lat));
   // just past a drop both the low ground and the overhanging plateau land here: the plateau is nearer
   for (const d of C.F.drop) {
-    if (s < d.e || s > d.e + d.L + liftS(d.h + 60) + 2) continue;
+    const de = dropE(d, lat);
+    if (s < de || s > de + d.L + liftS(d.h + 60) + 2) continue;
     let v = s - liftS(d.h);
-    for (let k = 0; k < 3; k++) v = s - liftS(terrainSL(C, Math.min(v, d.e), lat));
-    if (v <= d.e && v < u && Math.abs(v + liftS(terrainSL(C, v, lat)) - s) < 1.5) u = v;
+    for (let k = 0; k < 3; k++) v = s - liftS(terrainSL(C, Math.min(v, de), lat));
+    if (v <= de && v < u && Math.abs(v + liftS(terrainSL(C, v, lat)) - s) < 1.5) u = v;
   }
   return u;
 }
@@ -251,9 +252,12 @@ function paintChunk(G, cx, cy) {
         for (let j = 0; j < drops.length; j++) {
           // the lip sits on the last plateau sample (d.e); the cliff face below it is one STEP long
           // a partial cliff is a cliff across its span and its ride-around ramp elsewhere
-          const d = drops[j], pw = d.part ? dropW(d, lat) : 1, L = pw < 0.5 ? d.Lr : d.L, e0 = s - d.e, e = L ? s - d.s : e0 - STEP;
-          // the line marks the run: it fades out past the piste edge instead of crossing the backcountry
-          if (!L && e0 > -3 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -1.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1) * clamp((pw - 0.5) * 3, 0, 1); }
+          const d = drops[j], pw = d.part ? dropW(d, lat) : 1, L = pw < 0.5 ? d.Lr : d.L, e0 = s - dropE(d, lat), e = L ? s - d.s : e0 - STEP;
+          // the line marks the run: it fades out past the piste edge instead of crossing the backcountry.
+          // A cliff gets a broad bright lip over a dark rim, and a hard shadow at its foot
+          if (!L && e0 > -6 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -2.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1) * clamp((pw - 0.5) * 3, 0, 1); }
+          // (the first liftS(h) past the lip is hidden under the overhanging top, so the shadow runs past it)
+          else if (!L && e >= 0 && e < liftS(d.h) + d.h * 1.8) dropShade = Math.max(dropShade, (e < liftS(d.h) + d.h * 0.6 ? 1.8 : 1.8 * (1 - (e - liftS(d.h) - d.h * 0.6) / (d.h * 1.2))) * clamp((pw - 0.3) * 2, 0, 1));
           else if (e >= 0 && e < L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - L) / (d.h * 1.4));
           if (L && e > -L * 0.15 && e < L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / L, 0, 1));
         }
@@ -439,6 +443,8 @@ function renderFrame(G, dt) {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if ((V.frame & 127) === 0) trimChunks(G, 220);
+  // overpasses stand up off the ground: shadow, walls, deck and railings, under the sprites
+  if (G.C.over.length) drawOverpasses(G, r, G.ghostPos, 0);
   // --- gather sprites ---
   const gx0 = Math.max(0, Math.floor((wcx - vr - 60) / WG) - world.gx0), gx1 = Math.min(world.gw - 1, Math.floor((wcx + vr + 60) / WG) - world.gx0);
   const gy0 = Math.max(0, Math.floor((wcy - vr - 60) / WG) - world.gy0), gy1 = Math.min(world.gh - 1, Math.floor((wcy + vr + 60) / WG) - world.gy0);
@@ -510,7 +516,7 @@ function renderFrame(G, dt) {
   }
   drawParticles(ctx);
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
-  if (G.C.over.length) drawOverpasses(G, r, gh);
+  if (G.C.over.length) drawOverpasses(G, r, gh, 1);
   // the rider shows faintly through trees in front
   drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
@@ -546,56 +552,88 @@ function renderFrame(G, dt) {
 }
 
 // ----- overpasses (see findCrossings in 40_course.js) -----
-// The deck is ordinary lifted ground in the chunks, so it already paints over the run below. What it
-// needs on top: its side walls (concrete, from the lower snow up to the deck), parapets with the
-// tangerine/ink band of a solid, and, while someone rides underneath, the deck redrawn over them
-// (the rider then shows faintly through it, like through trees).
-const _ovp = [];
-function overEdge(C, o, side, z0, lat) {
-  _ovp.length = 0;
-  for (let u = o.sU0 - 30; u <= o.sU1 + 30.01; u += 12) {
-    const P = trackPoint(C, u, side * lat), z = terrainSL(C, u, side * lat);
-    _ovp.push(scrX(P.x, P.y), scrY(P.x, P.y) - zLift(z0 == null ? z : z0));
-  }
-  return _ovp.slice();
+// A bridge is drawn like a raised object: lifted straight up the screen by its height. (The chunk
+// painter lifts raised ground along its own run, which at a crossing can run sideways on screen, so the
+// deck is re-blitted from the chunks, shifted to sit straight up.) Pass 0, before the sprites: its
+// shadow on the run below; the face toward the camera (a thin steel slab, under it a dark opening over
+// the lower piste and concrete abutments beside it, icicles off the slab); the deck; expansion joints;
+// railings on tangerine posts (solid). Pass 1, after the sprites and only while the player or ghost is
+// under it: the same without the shadow, so the rider below goes under the deck and shows through faintly.
+function ovEdge(C, o, lat, dz) { // screen points along the deck at lat, lifted dz px: x, y, u triples
+  const out = [];
+  for (let u = o.sU0 - 30; u <= o.sU1 + 30.01; u += 8) { const P = trackPoint(C, u, lat); out.push(scrX(P.x, P.y), scrY(P.x, P.y) - dz, u); }
+  return out;
 }
-function drawOverpasses(G, r, gh) {
-  const C = G.C, ctx = V.ctx, W = V.W, H = V.H;
+function ovPoly(ctx, A, B) { // A forward, then B backward
+  ctx.beginPath(); ctx.moveTo(A[0], A[1]);
+  for (let k = 3; k < A.length; k += 3) ctx.lineTo(A[k], A[k + 1]);
+  for (let k = B.length - 3; k >= 0; k -= 3) ctx.lineTo(B[k], B[k + 1]);
+  ctx.closePath();
+}
+// is a world point over the lower run's piste (searched near the crossing only)?
+function ovOverLow(C, o, x, y) {
+  let best = -1, bd = Infinity;
+  const i0 = Math.max(0, Math.floor((o.sL0 - 200) / STEP)), i1 = Math.min(C.n - 1, Math.ceil((o.sL1 + 200) / STEP));
+  for (let i = i0; i <= i1; i++) { const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  const a = C.a[best], lat = -(x - C.x[best]) * Math.sin(a) + (y - C.y[best]) * Math.cos(a);
+  return Math.abs(lat) < C.hw[best] + 4;
+}
+function drawOverpasses(G, r, gh, pass) {
+  const C = G.C, ctx = V.ctx, W = V.W, H = V.H, tod = TOD[C.def.tod];
   for (const o of C.over) {
     const Pm = trackPoint(C, o.sU, 0), mx = scrX(Pm.x, Pm.y), my = scrY(Pm.x, Pm.y);
     if (mx < -500 || mx > W + 500 || my < -500 || my > H + 500) continue;
-    const iu = clamp(Math.round(o.sU / STEP), 0, C.n - 1), hw = C.hw[iu];
-    // someone under it: redraw the deck's chunks clipped to the deck
-    const under = (r.s > o.sL0 && r.s < o.sL1) || (gh && gh.s != null && gh.s > o.sL0 && gh.s < o.sL1);
-    if (under) {
-      const L = overEdge(C, o, -1, null, hw + o.pad), R = overEdge(C, o, 1, null, hw + o.pad);
-      ctx.save(); ctx.beginPath();
-      ctx.moveTo(L[0], L[1]); for (let k = 2; k < L.length; k += 2) ctx.lineTo(L[k], L[k + 1]);
-      for (let k = R.length - 2; k >= 0; k -= 2) ctx.lineTo(R[k], R[k + 1]);
-      ctx.closePath(); ctx.clip();
-      ctx.setTransform(cam.a, cam.b, cam.c, cam.d, cam.e, cam.f);
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const u of [o.sU0 - 60, o.sU1 + 60]) for (const sd of [-1, 1]) { const P = trackPoint(C, u, sd * (hw + 40)); x0 = Math.min(x0, P.x); y0 = Math.min(y0, P.y); x1 = Math.max(x1, P.x); y1 = Math.max(y1, P.y); }
-      for (let cy = Math.floor(y0 / CS) - 1; cy <= Math.floor(y1 / CS) + 1; cy++) for (let cx = Math.floor(x0 / CS) - 1; cx <= Math.floor(x1 / CS) + 1; cx++) {
-        const ch = G.chunks.get(chunkKey(cx, cy)); if (ch) ctx.drawImage(ch.cv, ch.x0, ch.y0);
-      }
-      ctx.restore();
+    const near = (q) => q && q.s != null && q.s > o.sL0 - 60 && q.s < o.sL1 + 60;
+    if (pass === 1 && !near(r) && !near(gh)) continue;
+    const iu = clamp(Math.round(o.sU / STEP), 0, C.n - 1), hw = C.hw[iu], ew = hw + o.pad;
+    const lift = zLift(o.h), slab = 7;
+    const L0 = ovEdge(C, o, -ew, 0), R0 = ovEdge(C, o, ew, 0), L1 = ovEdge(C, o, -ew, lift), R1 = ovEdge(C, o, ew, lift);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // its shadow on the snow below, thrown away from the low sun
+    if (pass === 0) {
+      ctx.save(); ctx.translate(o.h * SH_DX * 1.3, o.h * SH_DY * 1.3);
+      ctx.fillStyle = 'rgba(30,40,72,' + Math.min(0.4, tod.shadow * 1.2).toFixed(2) + ')';
+      ovPoly(ctx, L0, R0); ctx.fill(); ctx.restore();
     }
-    // side walls and parapets, each side: the wall from the snow below up to the deck edge
+    // the face toward the camera: the deck edge lying lower on the screen than the middle
+    for (const [E0, sd] of [[L0, -1], [R0, 1]]) {
+      const mid = (E0.length / 3 >> 1) * 3;
+      if (E0[mid + 1] <= my) continue;
+      for (let k = 0; k + 3 < E0.length; k += 3) {
+        const x0 = E0[k], y0 = E0[k + 1], x1 = E0[k + 3], y1 = E0[k + 4];
+        const Pw = trackPoint(C, (E0[k + 2] + E0[k + 5]) / 2, sd * ew), open = ovOverLow(C, o, Pw.x, Pw.y);
+        // over the lower piste you look into the dark under the deck; beside it, a concrete abutment
+        ctx.beginPath(); ctx.moveTo(x0, y0 - lift + slab); ctx.lineTo(x1 + 0.5, y1 - lift + slab); ctx.lineTo(x1 + 0.5, y1); ctx.lineTo(x0, y0); ctx.closePath();
+        if (open) { const g = ctx.createLinearGradient(0, y0 - lift + slab, 0, y0); g.addColorStop(0, 'rgba(16,22,38,0.9)'); g.addColorStop(1, 'rgba(40,52,84,0.25)'); ctx.fillStyle = g; }
+        else ctx.fillStyle = (k / 3) % 4 === 0 ? '#8e96a2' : '#a6adb8';
+        ctx.fill();
+        // the slab: the deck's dark steel edge
+        ctx.fillStyle = '#34404f'; ctx.beginPath(); ctx.moveTo(x0, y0 - lift); ctx.lineTo(x1 + 0.5, y1 - lift); ctx.lineTo(x1 + 0.5, y1 - lift + slab); ctx.lineTo(x0, y0 - lift + slab); ctx.closePath(); ctx.fill();
+        if (open && (k / 3) % 2) { ctx.fillStyle = 'rgba(232,244,255,0.9)'; ctx.fillRect(Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2 - lift + slab), 1, 2 + ((k * 7) % 5)); }
+      }
+    }
+    // the deck: its painted snow, moved from where the chunk painter put it to straight up the screen
+    const P1 = trackPoint(C, o.sU + liftS(o.h), 0);
+    const tx = mx - scrX(P1.x, P1.y), ty = my - scrY(P1.x, P1.y) - lift;
+    ctx.save(); ovPoly(ctx, L1, R1); ctx.clip();
+    ctx.setTransform(cam.a, cam.b, cam.c, cam.d, cam.e + tx, cam.f + ty);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const u of [o.sU0 - 90, o.sU1 + 90]) for (const sd of [-1, 1]) { const P = trackPoint(C, u, sd * (ew + 60)); x0 = Math.min(x0, P.x); y0 = Math.min(y0, P.y); x1 = Math.max(x1, P.x); y1 = Math.max(y1, P.y); }
+    for (let cy = Math.floor(y0 / CS); cy <= Math.floor(y1 / CS); cy++) for (let cx = Math.floor(x0 / CS); cx <= Math.floor(x1 / CS); cx++) {
+      const ch = G.chunks.get(chunkKey(cx, cy)); if (ch) ctx.drawImage(ch.cv, ch.x0, ch.y0);
+    }
+    ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // expansion joints across the deck
+    ctx.strokeStyle = 'rgba(84,98,124,0.22)'; ctx.lineWidth = 1;
+    for (let k = 0; k < L1.length; k += 3) if (k % 36 === 18) { ctx.beginPath(); ctx.moveTo(L1[k], L1[k + 1]); ctx.lineTo(R1[k], R1[k + 1]); ctx.stroke(); }
+    // railings: an ink rail on tangerine posts along both edges (solid: the hazard colours)
     for (const sd of [-1, 1]) {
-      const lat = hw + o.pad, top = overEdge(C, o, sd, null, lat), base = overEdge(C, o, sd, 0, lat);
-      ctx.fillStyle = '#9aa4b0'; ctx.beginPath();
-      ctx.moveTo(top[0], top[1]); for (let k = 2; k < top.length; k += 2) ctx.lineTo(top[k], top[k + 1]);
-      for (let k = base.length - 2; k >= 0; k -= 2) ctx.lineTo(base[k], Math.max(base[k + 1], top[k + 1]));
-      ctx.closePath(); ctx.fill();
-      // parapet: ink under a tangerine top, dashed so it reads as a band
-      const pr = overEdge(C, o, sd, null, hw + o.pad * 0.6);
-      ctx.lineCap = 'butt';
-      ctx.strokeStyle = '#1c2430'; ctx.lineWidth = 5; ctx.beginPath();
-      ctx.moveTo(pr[0], pr[1]); for (let k = 2; k < pr.length; k += 2) ctx.lineTo(pr[k], pr[k + 1]); ctx.stroke();
-      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.beginPath();
-      ctx.moveTo(pr[0], pr[1] - 2); for (let k = 2; k < pr.length; k += 2) ctx.lineTo(pr[k], pr[k + 1] - 2); ctx.stroke();
-      ctx.setLineDash([]);
+      const B = ovEdge(C, o, sd * (hw + o.pad * 0.5), lift), T = ovEdge(C, o, sd * (hw + o.pad * 0.5), zLift(o.h + 8));
+      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 2;
+      for (let k = 0; k < B.length; k += 9) { ctx.beginPath(); ctx.moveTo(B[k], B[k + 1]); ctx.lineTo(T[k], T[k + 1]); ctx.stroke(); }
+      ctx.strokeStyle = '#1c2430'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(T[0], T[1]);
+      for (let k = 3; k < T.length; k += 3) ctx.lineTo(T[k], T[k + 1]);
+      ctx.stroke();
     }
   }
 }
