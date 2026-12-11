@@ -6,11 +6,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-11)
 
-- **Live artifact:** version `1796998217-1f27` (phase 1, feel pass, terrain engine, SFX rewrite,
-  Fenrir announcer, 24 props, course rescript, beat-strip pass).
-- **Committed but not published** (Matt said hold publishes): touch controls, the terrain pass
-  (crevasses, mega kicker, secret lanes, hairpins), meander, per-course crevasse looks, terrain cue
-  paint, interaction FX, the working groomer, weir and hazard-band tweaks, these docs.
+- **Live artifact:** version `1797002397-fd56` (2026-12-11, playtest build from commit `f1b2c7d`, built from
+  committed files only): everything before plus two-thumb touch controls, haptics, rewind, run strip
+  (replaces the minimap), full-screen button, the terrain pass (crevasses, mega kicker, secret lanes,
+  hairpins), meander, crevasse looks, terrain cue paint, interaction FX, working groomer, beat-analysis
+  course pass A-F. Previous: `1796998217-1f27`.
+- **Committed but not published:** nothing as of f1b2c7d. Ask Matt before each publish.
 - **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
   without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
   10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
@@ -21,7 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1796998217-1f27`. Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797002397-fd56`. Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
