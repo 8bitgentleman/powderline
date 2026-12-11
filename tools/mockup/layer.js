@@ -156,6 +156,45 @@ def('mk_chevron', { N: 32, col: 0 }, () => {
   v.box(0, 0, 8, 4, 14, 16, (x, y, z) => ((y + (z - 8) * (y < 7 ? 1 : -1)) % 6 + 6) % 6 < 3 ? PR_TANG : PR_WHITE);
   return v;
 });
+
+// rooftop line: flat-roofed chalet, rideable snowy roof with cyan lip, hazard band. 44 x 30 x 16
+def('mk_chalettop', { N: 48, col: [22, 15], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(44, 30, 17);
+  v.box(0, 0, 0, 44, 30, 14, (x, y, z) => z < 2 ? (((x + y) >> 2) % 2 ? PR_TANG : PR_INK) : (x === 0 || x === 43 || y === 0 || y === 29) && z % 4 === 1 ? 0xf4f8fc : z % 2 ? 0x8a5a3a : 0x9a6a44);
+  for (let x = 5; x < 40; x += 9) for (const y of [0, 29]) v.box(x, y, 6, x + 4, y + 1, 10, n ? 0xffe14d : 0x3a5a8a, n ? 2 : 1);
+  v.box(0, 0, 14, 44, 30, 15, (x, y) => x === 0 || x === 43 || y === 0 || y === 29 ? PR_CYAN : 0xf4f8fc);
+  v.box(1, 1, 15, 43, 29, 16, (x, y) => hashf(x, y, 61) < 0.6 ? 0xf7fbff : -1);
+  v.box(30, 20, 15, 34, 24, 17, 0x8a3a2a); // chimney stub
+  return v;
+});
+// snow ramp up onto a roof, red chevrons at the lip. 40 x 20 x 15
+def('mk_roofkick', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(40, 20, 15);
+  for (let x = 0; x < 40; x++) { const h = Math.round(1 + x * 13 / 39); v.box(x, 0, 0, x + 1, 20, h, (xx, y, z) => z === h - 1 && x > 28 && ((Math.abs(y - 9.5) * 0.5 + x) | 0) % 5 < 2 ? 0xff3048 : z === h - 1 ? 0xf7fbff : 0xe2eaf4, 1); }
+  return v;
+});
+// plank bridge from roof to roof (hung at roof height). 34 x 12 x 3
+def('mk_plank', { N: 32, col: 0 }, () => {
+  const v = new Vox(34, 12, 3);
+  v.box(0, 1, 0, 34, 11, 2, (x) => x % 3 === 0 ? PR_WOODD : PR_WOOD2);
+  v.box(0, 0, 1, 34, 1, 3, PR_CYAN); v.box(0, 11, 1, 34, 12, 3, PR_CYAN);
+  return v;
+});
+// wing wall: a tall glass fin you wallride, concave face toward +y; lemon foot, cyan chevrons up the face, white lip. 110 x 34 x 36
+def('mk_wingwall', { N: 64, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(110, 34, 36);
+  for (let x = 0; x < 110; x++) {
+    const t = x / 109, H = Math.round(4 + 32 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.1)), 0.7));
+    for (let z = 0; z < H; z++) {
+      const q = Math.min(1, z / 35), y = Math.round(33 - 30 * (1 - Math.sqrt(1 - q * q)) - z * 0.25);
+      for (let yy = Math.max(0, y - 3); yy <= y; yy++) {
+        const lip = z >= H - 2, chev = ((x + Math.abs(z - 14) * 0.9) % 14) < 3 && z > 3 && z < H - 3;
+        v.set(x, yy, z, lip ? 0xffffff : z < 3 ? PR_LEMON : chev ? PR_CYAN : hashf(x, z, 71) < 0.08 ? 0xffffff : (z < 14 ? 0x9adcf0 : 0xc8f0ff), (lip || chev || z < 3) ? 2 : 1);
+      }
+    }
+  }
+  return v;
+});
 // ---------- objects ----------
 const bw = buildWorld;
 buildWorld = function (C) {

@@ -55,18 +55,29 @@ LANES=[dict(b=-150,A=70,k=0.0042,ph=0.3,w=20),dict(b=20,A=90,k=0.0031,ph=2.2,w=2
 laneAt=lambda ln,s_: ln['b']+ln['A']*math.sin(s_*ln['k']+ln['ph'])
 village=[]
 S0,S1=26550,28650
+ROOF0,ROOF1=26700,28400
 for s_ in range(S0,S1,30):
     ls=sorted(laneAt(l,s_) for l in LANES)
     bounds=[-275]+ls+[275]
     for i in range(len(bounds)-1):
         lo,hi=bounds[i]+(30 if i>0 else 0),bounds[i+1]-30
         if hi-lo<26: continue
+        if i==1 and ROOF0<=s_<ROOF1: continue  # the rooftop line owns this block
         if R.random()<0.12: continue  # cross alleys
         # one or two houses deep, hugging the lanes so the terraces follow the curves
         for lat in ([lo+13,hi-13] if hi-lo>60 else [(lo+hi)/2]):
             # heading of the nearest lane: d(lat)/ds
             ln=min(LANES,key=lambda l:abs(laneAt(l,s_)-lat)); slope=ln['A']*ln['k']*math.cos(s_*ln['k']+ln['ph'])
             village.append(dict(type='obj',s=s_+R.uniform(-3,3),lat=lat,m=R.choice(['cottage_snow','cottage_blue','cottage_snow','cottage_blue','woodpile']),rot=1.5708+math.atan(slope)))
+
+def blockMid(s_):
+    ls=sorted(laneAt(l,s_) for l in LANES); return (ls[0]+ls[1])/2
+def blockRot(s_):
+    return math.atan((blockMid(s_+5)-blockMid(s_-5))/10)
+village.append(dict(type='obj',s=ROOF0-10,lat=blockMid(ROOF0-10),m='mk_roofkick',rot=blockRot(ROOF0)))
+for s_ in range(ROOF0+40,ROOF1,70):
+    village.append(dict(type='obj',s=s_,lat=blockMid(s_),m='mk_chalettop',rot=blockRot(s_)))
+    village.append(dict(type='obj',s=s_+35,lat=blockMid(s_+35),m='mk_plank',rot=blockRot(s_+35),fl=20,oz0=14))
 for k in range(8):
     s_=S0+150+k*250; village.append(dict(type='clump',s=s_,lat=laneAt(LANES[k%3],s_)+R.choice([-1,1])*34,n=2,r=6,m=['snowspruce1','snowman','prop_trailsign']))
 village+= [dict(type='row',s0=26400,s1=30800,step=48,lats=['L','R'],m=['cottage_snow','cottage_blue'],d=22,rot=1.5708),
@@ -98,6 +109,7 @@ pair('glass_4_wingspan','glass',37050,glass_rooms,
  replace=[['c Pstand@225 r20:1000 s300 K4','c Pstand@225 w250 r20:1000 s300 K4']],
  clear=[[36000,40400]],
  extra=[dict(type='obj',s=37290,lat=-132,m='mk_wingbig'),dict(type='obj',s=37270,lat=132,m='mk_wingbig',rot=3.14159),
+        *[dict(type='obj',s=36350+k*170,lat=(1 if k%2 else -1)*R.uniform(55,75),m='mk_wingwall',rot=(0 if k%2 else 3.14159)) for k in range(6)],
         dict(type='row',s0=36300,s1=37200,step=110,lats=['L','R'],m=['mk_wing'],d=10)])
 # ---- Couloir ----
 pair('couloir_1_lantern_switchbacks','couloir',1500,coul_rooms,
