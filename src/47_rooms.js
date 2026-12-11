@@ -13,6 +13,13 @@
 //   edge  [{ m, d0, rows, rowGap, gap, skip, jit, sides, ds0, ds1 }]   edge generator: rows of models from the piste edge out
 //   rows  [{ m, step, lats, d, rot, ds0, ds1 }]  models every step; lats 'L'/'R' (the edge, d beyond it) or numbers
 //   clumps [{ ds, lat, n, r, m }]                clustered fill
+//   scatter [{ m, per, w, ds0, ds1 }]           loose pieces inside the run (non-solid: drifts, wind crests), per per
+//                       1000 units, within w of the half-width, kept clear of kickers, rails and props
+//   threshold           a model set as a pair either side of the room's first metres: the doorway into it
+//   cornice { side, w, hold, boost }   a crumbling cornice along one edge (the 'risk' rule): the lip band w wide runs
+//                       fast (boost), cracks once you hold it, and gives way after hold seconds
+// Transitions: the ground blends into the next room over ROOM_BLEND units in ragged tongues, edges thin out over
+// the last and first ROOM_FADE units, the forest feathers in and out, and the ambient light eases over 400 units.
 // ds is measured from the room's start. Hooks: buildCourse (Z token), buildWorld (roomClears, roomDress),
 // paintChunk (roomPaint), renderFrame (roomTod, roomLights).
 
@@ -36,7 +43,17 @@ function roomAt(C, s) {
   let r = null; for (let k = 0; k < R.length; k++) { if (s >= R[k].s0) r = R[k]; else break; }
   return r;
 }
-const roomClears = (C, s) => { const r = roomAt(C, s); return !!(r && r.clear); };
+const ROOM_BLEND = 220, ROOM_FADE = 160;
+// the forest's edge is feathered across a room line, not cut
+const roomClears = (C, s) => { const r = roomAt(C, s + (hashf(Math.floor(s / 12), 7, 3) - 0.5) * 300); return !!(r && r.clear); };
+// the room whose ground paints this spot: the new room's ground pushes in tongues over its first ROOM_BLEND units
+function roomPaintAt(C, s, lat) {
+  const R = roomsOf(C); if (!R) return null;
+  let k = -1; for (let j = 0; j < R.length; j++) { if (s >= R[j].s0) k = j; else break; }
+  if (k < 0) return null;
+  if (k > 0) { const u = (s - R[k].s0) / ROOM_BLEND; if (u < 1 && vnoise(s * 0.02, lat * 0.02, 91 + k) * 1.1 - 0.05 > u) return R[k - 1]; }
+  return R[k];
+}
 
 // ---------- ground ----------
 // cs is [r,g,b] in and out; on: on the piste; hw: half-width here
@@ -48,6 +65,8 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   // a room can dress its walls (quarter-pipes, berms) in their own surface: Glasswing's wing walls are glass
   const wall = on && R.wallPat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
   const pat = wall ? R.wallPat : on ? R.pat : R.offPat;
+  // the cornice lip: brighter wind-slab, a hairline crack along its inner edge
+  if (R.cornice && on) { const K = R.cornice, d = K.side * lat - (hw - K.w); if (d > 0) { r = r * 0.7 + 255 * 0.3; g = g * 0.7 + 255 * 0.3; b = b * 0.7 + 255 * 0.3; if (d < 1.6 && (Math.floor(s / 3) % 5)) { r *= 0.62; g *= 0.68; b *= 0.82; } } }
   let f = 1;
   if (pat) {
     const L = lat + 1000, h = hashf(Math.floor(s / 2), Math.floor(L / 2), 5);
@@ -77,10 +96,24 @@ function roomDress(C, W, api) {
   const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
   for (const r of R) {
     const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
+    // edges thin out toward the room line and build back up after it (the first room has nothing before it)
+    const fade = (s) => Math.min(1, r.s0 > 0 ? (s - r.s0) / ROOM_FADE + 0.15 : 1, (r.s1 - s) / ROOM_FADE + 0.15);
+    if (r.threshold && r.s0 > 0) for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const P = at(r.s0 + 20 + k * 26 + rnd() * 10, sd * (hwAt(r.s0) + 18 + k * 14 + rnd() * 8));
+      if (!onPiste(P.x, P.y)) add(mi(k ? pick(['snowdrift', r.threshold]) : r.threshold), P.x, P.y, P.a + (sd > 0 ? Math.PI : 0));
+    }
+    for (const e of r.scatter || []) {
+      const [a, b] = span(e), n = Math.round((b - a) / 1000 * (e.per || 6));
+      for (let k = 0; k < n; k++) {
+        const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
+        if (rnd() > fade(s) || roomBusy(C, s, lat)) continue;
+        put(pick(e.m), s, lat, rnd() * TAU);
+      }
+    }
     for (const e of r.edge || []) {
       const [a, b] = span(e);
       for (let s = a; s < b; s += e.gap || 9) for (const sd of e.sides || [-1, 1]) for (let row = 0; row < (e.rows || 2); row++) {
-        if (rnd() < (e.skip != null ? e.skip : 0.1)) continue;
+        if (rnd() < (e.skip != null ? e.skip : 0.1) || rnd() > fade(s)) continue;
         const d = hwAt(s) + (e.d0 != null ? e.d0 : 4) + row * (e.rowGap || 14) + rnd() * (e.jit || 10);
         const P = at(clamp(s + rnd() * 6, 0, C.len), sd * d);
         if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, rnd() * TAU);
@@ -90,7 +123,7 @@ function roomDress(C, W, api) {
       const [a, b] = span(e);
       for (let s = a; s < b; s += e.step) for (const l of e.lats) {
         const lat = l === 'L' ? -(hwAt(s) + (e.d || 10)) : l === 'R' ? hwAt(s) + (e.d || 10) : l;
-        put(pick(e.m), s, lat, e.rot);
+        if (rnd() < fade(s)) put(pick(e.m), s, lat, e.rot);
       }
     }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
@@ -101,11 +134,40 @@ function roomDress(C, W, api) {
   }
 }
 
+// keep loose pieces off the lines people ride: near a kicker, rail or prop
+function roomBusy(C, s, lat) {
+  for (const k of C.F.kick) if (Math.abs(k.s - s) < 160 && Math.abs(k.lat - lat) < 45) return true;
+  for (const q of C.F.rail) if (s > q.s - 60 && s < q.s + q.len + 60 && q.lats.some(l => Math.abs(l - lat) < 40)) return true;
+  for (const p of C.F.prop) if (Math.abs(p.s - s) < 140 && Math.abs(p.lat - lat) < 70) return true;
+  return false;
+}
+
+// ---------- the crumbling cornice (sim) ----------
+// Called from stepRider on the ground. Holding the lip band runs fast but loads it: cracks at half its hold time,
+// gone at its hold time. Off it, the load bleeds away twice as fast.
+function roomRider(C, r, hw) {
+  const R = roomAt(C, r.s), K = R && R.cornice;
+  const on = K && !r.air && K.side * r.lat > hw - K.w && K.side * r.lat < hw + 6;
+  if (!on) { if (r.cornT) r.cornT = Math.max(0, r.cornT - DT * 2); return; }
+  r.cornT = (r.cornT || 0) + DT;
+  const f = 1 + (K.boost || 0.1) * DT; r.vx *= f; r.vy *= f;
+  if (r.cornT > (K.hold || 1.1)) { r.cornT = 0; r.glat = K.side * (hw - K.w - 24); bail(r, 'CORNICE!', true, 'cornice'); } // back on solid snow, inside the crack
+  else if (r.cornT > (K.hold || 1.1) * 0.5 && !r.cornWarn) { r.cornWarn = 1; emit(r, { k: 'cornice' }); }
+  if (r.cornT < 0.05) r.cornWarn = 0;
+}
+
 // ---------- light ----------
 // the time of day with the current room's ambient, eased in from the previous room's
 const _rtod = {};
+// per frame: the room's ambient (returned) and the cornice crumbling under a rider who holds it
 function roomTod(G, base) {
-  const R = roomsOf(G.C); if (!R || !base.amb) return base;
+  const R = roomsOf(G.C); if (!R) return base;
+  const rr = G.run.rider;
+  if (rr.cornT > 0.2 && typeof burst === 'function' && V.frame % 3 === 0) {
+    const K = roomAt(G.C, rr.s).cornice || { side: 1 }, hw = G.C.hw[clamp(Math.round(rr.s / STEP), 0, G.C.n - 1)], P = trackPoint(G.C, rr.s - 10, K.side * (hw + 2));
+    burst(P.x, P.y, terrainSL(G.C, rr.s - 10, K.side * (hw + 2)), 2 + Math.round(rr.cornT * 4), 30 + rr.cornT * 40, '#eef4ff', 0.6);
+  }
+  if (!base.amb) return base;
   const s = G.run.rider.s; let k = 0; while (k + 1 < R.length && s >= R[k + 1].s0) k++;
   const cur = R[k], prev = k ? R[k - 1] : cur;
   const A = cur.ambRGB || base.amb, B = prev.ambRGB || base.amb, t = clamp((s - cur.s0) / 400, 0, 1);

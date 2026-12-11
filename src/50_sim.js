@@ -73,6 +73,8 @@ function stepRider(C, W, r, inp, run) {
     }
     r.oobT = Math.abs(r.lat) > hw + 60 && !sec ? (r.oobT || 0) + DT : 0;
     if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true, 'oob-timer'); }
+    // rooms that change the ground under you (Glasswing's crumbling cornice, 47_rooms.js)
+    if (r.bail <= 0 && C.F.room.length) roomRider(C, r, hw);
   }
   if (r.bail > 0) return stepBail(C, W, r, run);
   if (r.rail) return stepGrind(C, r, inp, run);
