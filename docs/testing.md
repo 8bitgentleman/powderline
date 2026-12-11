@@ -16,8 +16,18 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `node test/terrain.js` | each crevasse: jumped (air), snow bridge, or hit (GROUND); each secret lane: found and scored, time in deep snow |
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
+| `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
 | `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |
+
+**Bail causes.** Every `bail` event carries `why`: `land-spin-held` / `-free` (still steering at
+touchdown, or let go), `land-flip-*`, `rail-balance`, `crevasse`, `crevasse-landed-in`, `oob-timer`,
+`oob-far`, `banner`, `groomer-blade`, `groomer-cab`, `hit:<model>`.
+
+**Medals.** `GAME.par` rides both bots with the world in: gold is the pro × 1.05, silver the larger of
+gold × 1.06 and clean × 1.06, bronze the larger of silver × 1.12 and clean × 1.22. Target (human.js,
+10 runs): an average player gets bronze riding clean and silver trying tricks, a good player silver,
+gold only near the pro bot.
 
 **What "passing" looks like:** 0 bails for both bots with and without `WORLD=1`; pro times near the
 targets in HANDOFF.md; beat median 2–3 s, p90 5–9 s, about 3 beats per 10 s, and two or three rests of 7–12 s per course

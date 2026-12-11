@@ -39,6 +39,14 @@ checks it headless.
 | Diagonal | | cork | |
 | Let go | ride flat | stomp the landing | |
 
+**Landing rules** (`PH` in `50_sim.js`). Let go before touchdown and the spin or flip eases to the
+nearest half turn, harder in the last 0.3 s (`settleLate`); only a near-sideways landing (`freeSpin`
+1.35 rad) or a flip well off (`freeFlip`) bails, anything less is sketchy. Still steering at
+touchdown, the old rule holds: off by more than `landSpin` 0.8 / `landFlip` 0.8 bails. A steer
+already held when you leave the snow (a carve off the lip) waits `spinCarry` 0.25 s before it spins
+you. Over a crevasse you get `crackGrace` 0.1 s to pop. A solid prop or tree only wipes you out
+head-on (`headOn`: more than 55% of your speed into it); a glancing hit shoulders you off with a scrape.
+
 - Tuning: `THUMB = { R: 58, DEAD: 10, LEAN, RAIL, VERT }` (px). The origin follows a thumb past the
   rim, so pulling back answers at once.
 - **Look:** each half glows faintly at its edge and turns pink while held; a dashed divider marks the middle; two small pads carry a custom SVG lean icon (tilted board + carve arc). The pads are hints only: the whole half is the hit area (an `elementFromPoint` grid found ~98% of the screen live; only pause/rewind are not). Pads and divider fade to 30% after 8 s (`#tz.quiet`).

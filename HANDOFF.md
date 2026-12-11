@@ -62,7 +62,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 ## Known issues / next up
 
 **Only Matt can check these (play by hand), tracked here until he has:**
-- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`)
+- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`, retuned 2026-12-11 against test/human.js)
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, the groomer cab): fair or cheap?
 - [ ] Voice and SFX in real play: do the announcer lines match what's on screen, is the mix right?
 - [ ] Haptics on a real phone (Android; iOS has none in Safari)
@@ -94,6 +94,17 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 ## Feedback log
 
 _Newest first, with what was changed._
+
+**2026-12-11, playtest 2 (Matt).** Never placed, wiped out about 12 times a run, voice lines didn't
+match the screen, never saw the groomer (it was placed after v0.8.0, in b9f3d84).
+- Wipeouts (146cb1e): `test/human.js` (noisy human-like bot) reproduced 9–13 bails a run; ~90% were
+  landings still mid-spin. Now: let go and only a near-sideways landing bails, late settle before
+  touchdown, a carve held off the lip doesn't spin for 0.25 s, 0.1 s crevasse grace, glancing prop
+  hits scrape instead of wiping out. Average human bot: about 1.5–3 bails a run. Rules in docs/controls.md.
+- Medals (b3e9ea1): pars came from bots with no scenery and gold was the pro bot × 1.02. Now from
+  world runs; gold pro × 1.05, silver clean × 1.06, bronze clean × 1.22. Average human: bronze clean,
+  silver with tricks. Formula in docs/testing.md.
+- Voice (98b8b19): cue map in docs/voice.md. Six new lines proposed there, not generated (Gemini).
 
 **2026-12-11, Matt.** Commit as you go in small commits; hold publishing until he says so. Ideas
 from Grand Mountain 2 and SSX only, never their assets. Weir stays a forced gate; built solids get
