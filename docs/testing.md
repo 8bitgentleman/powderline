@@ -1,0 +1,78 @@
+# Tests, bots and checking by eye
+
+## Headless tests
+
+All run with plain `node` from the repo root, no install. Each loads the source files into a `vm`
+sandbox with a stub canvas, so they test the real code without a browser. `bots.js` and
+`terrain.js` load every `vendor/` and `src/` file except 60, 70, 72, 80, 85 and 90 (renderer,
+audio, voice, UI, touch, main loop); a new file in another slot is picked up automatically.
+
+| Command | What it checks |
+|---|---|
+| `node test/bots.js` | the clean and pro bots down every course: time, score, bails (with where), grinds, rails hit/total, jumps, a beat line (beats per 10 s, median/p90/max gap, `!REST>12` flag, split times) and a `shape:` line |
+| `WORLD=1 node test/bots.js` | the same with scenery and props built (collisions on) |
+| `DBG=1 node test/bots.js` | also lists the rails each bot missed |
+| `BEATS=1 node test/bots.js` | also dumps every beat time |
+| `node test/terrain.js` | each crevasse: jumped (air), snow bridge, or hit (GROUND); each secret lane: found and scored, time in deep snow |
+| `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
+| `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
+| `node test/touch.js` | the touch gesture grammar (asserts) |
+
+**What "passing" looks like:** 0 bails for both bots with and without `WORLD=1`; pro times near the
+targets in HANDOFF.md; beat median 1.5–2.5 s and p90 ≤ 6 s (gaps over 6 s only inside half-pipes,
+where carving counts as no beat). Rule set: [beat_findings.md](beat_findings.md#rules-for-powderline).
+
+## Bots
+
+`botInput(C, r, skill, mem)` in `50_sim.js`, skill `'clean'` (no tricks, safe lines) or `'pro'`
+(tricks, hype boost). They plan rail lines (`botRailPlan`, `botRailLat`), steer by the leading board
+end, steer round solid props, jump cracks they drift toward, and stay out of secret lanes. The same
+bot drives the attract mode behind the menus. Medal pars (`GAME.par` in `90_main.js`) are derived
+from bot times, so any course or physics change moves the medals. The pro beats the clean bot by
+20–27%: gold needs tricks and boost, silver is a clean run.
+
+## Driving the game in a browser
+
+Local preview: `python3 -m http.server 8765` in the repo (the `powderline` entry in
+`.claude/launch.json`), then open `http://localhost:8765/`.
+
+- When the window or pane isn't visible, `requestAnimationFrame` drops to about 1 fps. Drive the
+  loop yourself:
+  ```js
+  window.readInput = () => botInput(GAME.G.C, GAME.G.run.rider, 'pro', GAME.G.mem);
+  for (let i = 0; i < 600; i++) frame(GAME.last + 1000 / 60);
+  ```
+  **Use `GAME.last` as the base timestamp**; a separate clock gives a negative dt.
+- `location.reload()` inside a JavaScript tool call cuts the script off. Reload in one call, test in
+  the next.
+- `localStorage.clear()` resets bests, ghosts and settings.
+- Debug toggles from the console: `CUE.on`, `FXD.on`, `CRACK_LOOK = 0..4`, `FXLEVEL.v`.
+
+## Screenshots
+
+The harness used for the contact sheets in the project files (props, terrain, cues):
+
+1. `./build.sh` on the Mac, then copy `index.html` into the cloud container.
+2. Open it with Playwright and Chrome there.
+3. Drive `botInput` with `frame()` as above; stub `renderFrame` while fast-forwarding to the spot.
+4. Grab the canvas with `V.cv.toDataURL()` (`page.screenshot` hangs).
+
+For single models, call the game's own `drawBaked` onto a blank canvas.
+
+**Nothing replaces Matt playing it.** Many features are only verified by bots or by an agent's
+screenshots; HANDOFF.md lists what nobody has checked by hand yet.
+
+## Git in a shared tree
+
+Several Claude threads often work in this folder at once.
+
+- `git log --oneline -15` before starting, and again before editing a file others touch
+  (`HANDOFF.md`, `40_course.js`, `50_sim.js`).
+- Stage by path: `git add src/62_fx.js docs/terrain.md`. Never `git add -A`, never `git stash`.
+- To commit only your hunks of a file someone else is also editing: apply your edit to
+  `git show HEAD:<file>`, store it with `git hash-object -w`, stage it with
+  `git update-index --cacheinfo 100644,<hash>,<file>`, then commit.
+- From a cloud session working through the device folder, git can't delete its own lock files until
+  Matt allows deletion in the folder. Without that, every commit leaves `.git/HEAD.lock` (and
+  `objects/maintenance.lock`), which blocks every other thread's git. Ask for delete permission
+  before the first commit; if a stale lock from your own command is left, remove it.
