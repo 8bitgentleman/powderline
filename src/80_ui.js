@@ -20,10 +20,9 @@ const $ = (id) => document.getElementById(id);
 const HUD = {
   el: {}, trickT: 0, msgT: 0,
   init() {
-    for (const id of ['hud', 'h-t', 'h-split', 'h-prog', 'h-sv', 'h-mini', 'h-combo', 'h-trick', 'h-count', 'h-msg', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
+    for (const id of ['hud', 'h-t', 'h-split', 'h-prog', 'h-sv', 'h-strip', 'h-combo', 'h-trick', 'h-count', 'h-msg', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
     this.trickN = this.el['h-trick'].querySelector('.n'); this.trickP = this.el['h-trick'].querySelector('.p'); this.trickM = this.el['h-trick'].querySelector('.m');
     this.fill = this.el['h-hype'].querySelector('.fill'); this.bal = this.el['h-bal'].querySelector('i');
-    this.mini = this.el['h-mini'].getContext('2d');
   },
   show(on) { this.el.hud.classList.toggle('hide', !on); },
   setCourse(G) {
@@ -32,7 +31,13 @@ const HUD = {
     for (const g of G.C.F.gate) { if (g.s <= G.C.startS + 50) continue; const i = document.createElement('i'); i.className = 'g'; i.style.left = (100 * (g.s - G.C.startS) / (G.C.finishS - G.C.startS)) + '%'; p.appendChild(i); }
     this.dotG = document.createElement('i'); this.dotG.style.background = 'rgba(154,216,255,.6)'; p.appendChild(this.dotG);
     this.dot = document.createElement('i'); this.dot.style.background = 'var(--hot)'; p.appendChild(this.dot);
-    this.map = makeMinimap(G.C, 84, 120);
+    // run strip: one line from start (bottom) to finish (top) with you, your ghost and the forks
+    const P = (s) => (100 * clamp((s - G.C.startS) / (G.C.finishS - G.C.startS), 0, 1)).toFixed(2) + '%';
+    this.el['h-strip'].innerHTML = '<b class="ln"></b><b class="done"></b>' +
+      G.C.F.island.map((f) => `<b class="fk" style="bottom:${P(f.s0)};height:calc(${P(f.s1)} - ${P(f.s0)})"></b>`).join('') +
+      '<b class="fin"></b><i class="gh"></i><i class="me"></i>';
+    const q = (c) => this.el['h-strip'].querySelector(c);
+    this.strip = { done: q('.done'), gh: q('.gh'), me: q('.me') };
     this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
     this.trick('', '', ''); this.msg('');
   },
@@ -76,11 +81,10 @@ const HUD = {
     if (this.trickT > 0) { this.trickT -= dt; if (this.trickT <= 0) this.trick('', '', ''); }
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) this.msg(''); }
     if (this.splitT > 0) { this.splitT -= dt; if (this.splitT <= 0) this.split(null); }
-    // minimap
-    const m = this.map, x = this.mini;
-    x.clearRect(0, 0, 84, 120); x.drawImage(m.cv, 0, 0);
-    if (G.ghostPos) { x.fillStyle = '#9ad8ff'; x.fillRect(m.X(G.ghostPos.x) - 2, m.Y(G.ghostPos.y) - 2, 4, 4); }
-    x.fillStyle = '#ff3d7f'; x.beginPath(); x.arc(m.X(G.rx), m.Y(G.ry), 3, 0, TAU); x.fill();
+    // run strip
+    const S = this.strip, pc = (prog * 100).toFixed(2) + '%';
+    S.me.style.bottom = pc; S.done.style.height = pc;
+    if (G.ghostPos) { S.gh.style.display = ''; S.gh.style.bottom = (clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100).toFixed(2) + '%'; } else S.gh.style.display = 'none';
   },
 };
 

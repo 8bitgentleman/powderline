@@ -26,7 +26,15 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-score{position:absolute;right:12px;top:12px;text-align:right}
 #h-score .v{font-size:30px;line-height:1;color:var(--sun)}
 #h-score .l{font-size:10px;opacity:.75}
-#h-mini{position:absolute;right:12px;top:78px;width:84px;height:120px;border-radius:6px;background:var(--glass)}
+#h-strip{position:absolute;right:28px;top:96px;width:14px;height:min(42vh,300px)}
+#h-strip b,#h-strip i{position:absolute;display:block}
+#h-strip .ln{left:4px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(255,255,255,.75);box-shadow:0 0 0 2px rgba(20,24,40,.45)}
+#h-strip .done{left:4px;bottom:0;width:6px;border-radius:3px;background:var(--hot)}
+#h-strip .fk{left:-5px;width:24px;border-left:3px solid #fff;border-right:3px solid #fff;box-sizing:border-box;filter:drop-shadow(0 0 1px #141828) drop-shadow(0 0 1px #141828)}
+#h-strip .fin{left:-3px;top:-8px;width:20px;height:6px;border-radius:2px;background:var(--sun);box-shadow:0 0 0 2px rgba(20,24,40,.45)}
+#h-strip .gh,#h-strip .me{border-radius:50%;transform:translateY(50%)}
+#h-strip .gh{left:-1px;width:16px;height:16px;background:#9ad8ff;box-shadow:0 0 0 2px rgba(20,24,40,.45)}
+#h-strip .me{left:-5px;width:24px;height:24px;background:var(--hot);border:3px solid #fff;box-sizing:border-box}
 #h-hype{position:absolute;left:12px;bottom:16px;width:220px}
 #h-hype .l{font-size:12px;margin-bottom:4px;display:flex;justify-content:space-between}
 #h-hype .bar{height:14px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;position:relative;transform:skewX(-14deg)}
@@ -112,7 +120,7 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
   <div id="h-time" class="box disp"><div id="h-t">0:00.00</div><div id="h-split"></div></div>
   <div id="h-prog"></div>
   <div id="h-score" class="box"><div class="v disp" id="h-sv">0</div><div class="l pix">TRICK SCORE</div></div>
-  <canvas id="h-mini" width="84" height="120"></canvas>
+  <div id="h-strip"></div>
   <div id="h-combo" class="disp"></div>
   <div id="h-trick" class="disp"><div class="n"></div><div class="p"></div><div class="m"></div></div>
   <div id="h-count" class="disp"></div>
