@@ -86,7 +86,11 @@ const HUD = {
     this.el['h-sp'].textContent = Math.round((r.speed || 0) * 0.22);
     const bal = this.el['h-bal'];
     bal.classList.toggle('hide', !r.rail);
-    if (r.rail) this.bal.style.left = (50 + clamp(r.bal, -1, 1) * 46) + '%';
+    if (r.rail) {
+      this.bal.style.left = (50 + clamp(r.bal, -1, 1) * 48) + '%';
+      // the arrow says which way to push: away from the needle
+      bal.children[0].classList.toggle('on', r.bal > 0.3); bal.children[2].classList.toggle('on', r.bal < -0.3);
+    }
     // countdown
     const cd = this.el['h-count'];
     if (GAME.state === 'paused') cd.textContent = '';
@@ -139,9 +143,9 @@ const MENU = {
         <div><b>↓  S</b> carve/brake · back flip</div><div><b>Space</b> jump (hold to load)</div>
         <div><b>J  X</b> grab (+ direction)</div><div><b>K  C  Shift</b> boost</div>
         <div><b>R</b> restart</div><div><b>Esc  P</b> pause</div><div><b>M</b> mute all sound</div>
-        <div><b>Rails</b> land on one lined up; ← → to balance</div><div><b>Pad</b> A jump · X grab · B/RT boost</div>
+        <div><b>Rails</b> push ← → away from the needle · ↑ nosepress · ↓ tailpress</div><div><b>Pad</b> A jump · X grab · B/RT boost</div>
       </div>
-      <div class="tag" style="font-size:14px"><b>On a phone</b> each half of the screen is a thumb. <b>Hold a side</b> to lean onto that edge and carve; slide it out to carve harder. <b>Hold both</b> to crouch, <b>lift one</b> to pop. <b>Push a thumb up</b> to boost, <b>pull it down</b> to scrub speed. In the air: <b>hold a side</b> to spin, <b>push up / pull down</b> to front / back flip (diagonal for a cork), <b>both thumbs</b> to grab (both up: nose, both down: tail). <b>Let go</b> to stomp the landing. On rails, slide a thumb to balance. Classic buttons are in Settings.</div>
+      <div class="tag" style="font-size:14px"><b>On a phone</b> each half of the screen is a thumb. <b>Hold a side</b> to lean onto that edge and carve; slide it out to carve harder. <b>Hold both</b> to crouch, <b>lift one</b> to pop. <b>Push a thumb up</b> to boost, <b>pull it down</b> to scrub speed. In the air: <b>hold a side</b> to spin, <b>push up / pull down</b> to front / back flip (diagonal for a cork), <b>both thumbs</b> to grab (both up: nose, both down: tail). <b>Let go</b> to stomp the landing. On rails, push a thumb away from the needle to balance, up for a nosepress, down for a tailpress. Classic buttons are in Settings.</div>
       <div class="tag" style="font-size:12px;opacity:.6">Announcer voice is AI-generated (Gemini text-to-speech).</div>
       <button class="btn disp" data-go="back">Back</button>`, 'help');
   },

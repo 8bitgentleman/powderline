@@ -361,7 +361,7 @@ function startGrind(C, r, q, u, v, along, R) {
     const t = scoreTrick(r, Math.abs(halves), Math.round(r.flip / TAU), false);
     if (t && t.name !== 'Air') addTrick(r, t);
   }
-  r.spin = 0; r.flip = 0; r.grab = -1;
+  r.spin = 0; r.flip = 0; r.grab = -1; r.press = 0; r.pressT = 0;
   emit(r, { k: 'grind', on: true, q: q.idx });
 }
 
@@ -377,10 +377,16 @@ function stepGrind(C, r, inp, run) {
   r.railOff *= Math.exp(-14 * DT); // slide onto the rail's line
   R = railAt(q, r.railU);
   const rs = r.railSpeed, ta = Math.atan2(R.ty, R.tx);
-  // balance: it wanders and grows, bends throw you outward; steer against it
-  const noise = (r.rng() - 0.5) * 5 * (r.grindT < 0.3 ? 0.5 : 1);
-  r.balV += (noise + r.bal * 2.2 - inp.steer * 4.2 + R.kappa * rs * rs * 0.004) * DT;
-  r.balV *= 1 - 0.6 * DT;
+  // presses: up holds a nosepress, down a tailpress. Each held press scores as its own trick when
+  // you change it or leave the rail, and makes the balance a little twitchier.
+  const press = inp.up && !inp.down ? 1 : inp.down && !inp.up ? 2 : 0;
+  if (press !== r.press) { scorePress(r); r.press = press; r.pressT = 0; }
+  r.pressT += DT;
+  // balance: it wanders and grows, bends throw you outward. The needle shows where your weight is:
+  // push the other way to bring it back to the middle.
+  const noise = (r.rng() - 0.5) * 3.2 * (r.grindT < 0.3 ? 0.5 : 1) * (press ? 1.35 : 1);
+  r.balV += (noise + r.bal * 1.5 + inp.steer * 4.2 + R.kappa * rs * rs * 0.004) * DT;
+  r.balV *= 1 - 1.2 * DT;
   r.bal += r.balV * DT;
   r.x = R.x - R.ty * r.railOff; r.y = R.y + R.tx * r.railOff;
   r.vx = R.tx * rs; r.vy = R.ty * rs; r.z = R.z;
@@ -400,8 +406,16 @@ function stepGrind(C, r, inp, run) {
   }
 }
 
+const PRESS_NAME = ['', 'Nosepress', 'Tailpress'];
+function scorePress(r) {
+  if (!r.press || r.pressT < 0.3) return;
+  addTrick(r, { name: (r.grindFlip ? 'Switch ' : '') + PRESS_NAME[r.press], pts: Math.round((140 + r.pressT * 360) / 5) * 5, sketchy: false });
+}
+
 function endGrind(r, clean) {
   const t = r.grindT;
+  if (clean) scorePress(r);
+  r.press = 0;
   r.lastRail = r.rail; r.railCool = 0.3; r.tzN = 0;
   r.rail = null;
   emit(r, { k: 'grind', on: false });
@@ -586,7 +600,7 @@ function botInput(C, r, skill, mem) {
   for (const p of C.F.prop) if (p.gate && p.s > r.s - 30 && p.s < r.s + 250 + sp * 0.9) { lat = p.lat; sl = r.s + look; gain = 2.6; break; }
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
-  const inp = { steer: 0, up: true, down: false, jump: false, grab: false, boost: false };
+  const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
   if (r.air) {
     inp.up = false;
     if (skill === 'pro') {
@@ -605,7 +619,7 @@ function botInput(C, r, skill, mem) {
   if (r.rail) {
     // lean against the wobble and ahead of the bends
     const R = railAt(r.rail, r.railU);
-    inp.steer = clamp(r.bal * 2 + r.balV * 0.8 + R.kappa * r.railSpeed * r.railSpeed * 0.004 / 4.2, -1, 1);
+    inp.steer = -clamp(r.bal * 2 + r.balV * 0.8 + R.kappa * r.railSpeed * r.railSpeed * 0.004 / 4.2, -1, 1);
     // a higher rail next in line: load on this one and jump off so the drop lands on it
     const q2 = skill === 'pro' ? botRailPlan(C, r, mem) : null;
     if (q2 && q2 !== r.rail && q2.z0 > R.z + 3) {

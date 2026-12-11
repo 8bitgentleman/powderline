@@ -50,8 +50,9 @@ function touchGesture(T, st) {
   if (vert) {
     o.steer = clamp(v.x, -1, 1);
     if (st.air) { o.up = v.y > 0; o.down = v.y < 0; o.tag = o.up ? 'FRONT FLIP' : 'BACK FLIP'; }
+    else if (st.rail) { o.up = v.y > 0; o.down = v.y < 0; o.tag = o.up ? 'NOSEPRESS' : 'TAILPRESS'; }
     else if (v.y > 0) { o.boost = true; o.tag = 'BOOST'; }
-    else if (!st.rail) { o.down = true; o.tag = 'SCRUB'; }
+    else { o.down = true; o.tag = 'SCRUB'; }
   } else if (st.air) {
     o.steer = Math.abs(v.x) > 0.3 ? Math.sign(v.x) : side; // a slide picks the way, a still hold spins to its side
     o.tag = o.steer < 0 ? 'SPIN LEFT' : 'SPIN RIGHT';
@@ -67,7 +68,7 @@ const TOUCHUI = { tag: '', hint: '', hintT: 0, rings: null };
 const TOUCH_HINTS = {
   start: 'HOLD A SIDE TO CARVE · HOLD BOTH, LIFT ONE TO POP',
   air: 'AIR: HOLD A SIDE TO SPIN · PUSH UP / PULL DOWN TO FLIP · BOTH THUMBS TO GRAB',
-  rail: 'RAIL: SLIDE A THUMB TO BALANCE · HOLD BOTH, LIFT ONE TO HOP OFF',
+  rail: 'RAIL: PUSH AWAY FROM THE NEEDLE · THUMB UP / DOWN TO PRESS · BOTH, LIFT ONE TO HOP',
   hype: 'HYPE: PUSH A THUMB UP TO BOOST',
 };
 function touchClassic() { return SAVE.set.touchButtons; }

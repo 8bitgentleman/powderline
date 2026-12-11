@@ -24,7 +24,8 @@ o = g({ L: th(0, 0), R: th(0, 0) }, AIR); ok('air both grab', o.grab && !o.up &&
 o = g({ L: th(0, -60), R: th(0, -60) }, AIR); ok('air both up nose grab', o.grab && o.up);
 o = g({ L: th(0, 0), R: null }, RAIL); ok('rail hold is a light lean', o.steer < 0 && o.steer > -0.4);
 o = g({ L: th(0, 0), R: th(0, 0) }, RAIL); ok('rail both crouch to hop', o.jump);
-o = g({ L: th(0, 60), R: null }, RAIL); ok('rail pull down does nothing', !o.down);
+o = g({ L: th(0, 60), R: null }, RAIL); ok('rail pull down tailpresses', o.down && o.tag === 'TAILPRESS');
+o = g({ L: th(0, -60), R: null }, RAIL); ok('rail push up nosepresses, no boost', o.up && !o.boost);
 const t = th(200, 0); g({ L: t, R: null }, GND); ok('origin follows the thumb past the rim', t.ox > 100);
 o = g({ L: th(6, 6), R: null }, GND); ok('dead zone', Math.abs(o.steer + sb.THUMB.LEAN) < 1e-9);
 { // pop: lifting one thumb of a crouch must not spin with the other
