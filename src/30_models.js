@@ -95,6 +95,7 @@ const KICK = [
   { L: 30, W: 38, H: 7, pop: 0.34, name: 'kicker' },
   { L: 42, W: 52, H: 12, pop: 0.46, name: 'kicker' },
   { L: 62, W: 76, H: 20, pop: 0.6, name: 'big air' },
+  { L: 92, W: 96, H: 32, pop: 0.7, name: 'mega air' },
 ];
 const kickProfile = (u, k) => u <= 0 ? 0 : u >= k.L ? 0 : k.H * Math.pow(u / k.L, 1.35);
 const kickSlope = (u, k) => u <= 0 || u >= k.L ? 0 : 1.35 * k.H / k.L * Math.pow(u / k.L, 0.35);

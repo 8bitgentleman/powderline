@@ -24,7 +24,13 @@ function buildWorld(C) {
   const at = (s, lat) => trackPoint(C, s, lat);
   const hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
   // keep scenery out of islands' open lanes and off the piste
-  const onPiste = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && Math.abs(q.lat) < C.hw[q.i] + 18; };
+  const onPiste = (x, y) => {
+    const q = locateAny(C, x, y);
+    if (q.i < 0) return false;
+    if (Math.abs(q.lat) < C.hw[q.i] + 18) return true;
+    for (const L of C.F.secret) if (q.s > L.s0 - 30 && q.s < L.s1 + 30 && Math.abs(q.lat - secretLat(L, clamp(q.s, L.s0, L.s1))) < L.hw + 16) return true;
+    return false;
+  };
 
   // forest
   const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
@@ -43,8 +49,20 @@ function buildWorld(C) {
       add(mi(name), P.x + (rnd() - 0.5) * 8, P.y + (rnd() - 0.5) * 8, rnd() * TAU);
     }
   }
+  // secret lanes hide behind a screen of trees between them and the piste
+  for (const L of C.F.secret) {
+    for (let s = L.s0 + L.E * 0.6; s < L.s1 - L.E * 0.6; s += 13) {
+      const ml = secretLat(L, s), sg = Math.sign(ml), a = hwAt(s) + 48, b = Math.abs(ml) - L.hw - 18;
+      for (let j = 0; j < 2; j++) {
+        if (b <= a || rnd() < 0.15) continue;
+        const P = at(s + rnd() * 8, sg * (a + rnd() * (b - a)));
+        if (!onPiste(P.x, P.y)) add(mi(rnd() < 0.85 ? TREES[(rnd() * 6) | 0] : 'snowrock' + ((rnd() * 3) | 0)), P.x, P.y, rnd() * TAU);
+      }
+    }
+  }
   // piste edge poles
   for (let s = 200; s < C.finishS; s += 210) for (const side of [-1, 1]) {
+    if (C.F.secret.some(L => s > L.s0 - 40 && s < L.s1 + 40 && Math.sign(L.lat) === side)) continue; // a secret lane's mouth stays open
     const P = at(s, side * (hwAt(s) + 10)); add(mi('snowpole'), P.x, P.y, 0);
   }
   // tree islands that split the run

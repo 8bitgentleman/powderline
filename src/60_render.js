@@ -216,6 +216,13 @@ function paintChunk(G, cx, cy) {
       }
       const n1 = vnoise(nx * 0.045, ny * 0.045, seed), n2 = vnoise(nx * 0.011, ny * 0.011, seed + 7);
       let dEdge = Math.abs(lat) - C.hw[i] - (n1 - 0.5) * 10;
+      // secret lanes are groomed snow out past the edge
+      for (let j = 0; j < C.F.secret.length; j++) {
+        const L = C.F.secret[j];
+        if (s < L.s0 || s > L.s1) continue;
+        const dl = Math.abs(lat - secretLat(L, s)) - L.hw - (n1 - 0.5) * 8;
+        if (dl < dEdge) dEdge = dl;
+      }
       // tree islands are off-piste in the middle of the run
       for (let j = 0; j < isl.length; j++) {
         const I = isl[j];
@@ -254,6 +261,12 @@ function paintChunk(G, cx, cy) {
         else if (Math.abs(s - C.finishS) < 6) { const ck = ((Math.floor(lat / 6) + Math.floor((s - C.finishS) / 6)) & 1); r = g = b = ck ? 30 : 245; }
         else for (let j = 0; j < gates.length; j++) if (near(gates[j].s) && (Math.floor(lat / 8) & 1)) { r = 255; g = 61; b = 127; }
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
+      }
+      // a crevasse: an icy lip, then blue going to black down the slot
+      if (C.F.crack.length && crackAt(C, s, lat)) {
+        const cd = crackAt.d;
+        if (cd < 2.5) { r = 170; g = 214; b = 240; }
+        else { const t = Math.min(1, (cd - 2.5) / 9); r = 60 - 46 * t; g = 104 - 78 * t; b = 150 - 96 * t; }
       }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }

@@ -54,7 +54,14 @@ function stepRider(C, W, r, inp, run) {
   if (r.bail <= 0 && !r.rail) {
     // out of bounds: remember the last clean spot on the run; too long far outside (ground or air) puts you back there
     if (!r.air && Math.abs(r.lat) <= hw) { r.gi = i; r.glat = r.lat; }
-    r.oobT = Math.abs(r.lat) > hw + 60 ? (r.oobT || 0) + DT : 0;
+    // a secret lane is on the run, however far out it is; finding one scores once
+    const sec = C.F.secret.length ? secretAt(C, r.s, r.lat) : null;
+    r.inSecret = !!sec;
+    if (sec && Math.abs(r.lat) > hw + 30 && !(r.found || (r.found = new Set())).has(sec)) {
+      r.found.add(sec); r.score += 2500; r.hype = Math.min(1, r.hype + 0.35);
+      emit(r, { k: 'secret', pts: 2500 });
+    }
+    r.oobT = Math.abs(r.lat) > hw + 60 && !sec ? (r.oobT || 0) + DT : 0;
     if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true); }
   }
   if (r.bail > 0) return stepBail(C, r, run);
@@ -65,7 +72,7 @@ function stepRider(C, W, r, inp, run) {
   let sp = speedOf(r);
   // surface
   let surfK = SURF_ID[C.sf[i]] || 'pack';
-  if (Math.abs(r.lat) > hw + 24) surfK = 'deep';
+  if (Math.abs(r.lat) > hw + 24 && !r.inSecret) surfK = 'deep';
   for (const isl of C.F.island) if (r.s > isl.s0 + 60 && r.s < isl.s1 - 40 && Math.abs(r.lat - isl.lat) < isl.hw * 0.6) surfK = 'deep';
   r.surf = surfK;
   const S = SURF[surfK];
@@ -109,6 +116,8 @@ function stepRider(C, W, r, inp, run) {
   r.x += r.vx * DT; r.y += r.vy * DT;
   // ground under us
   const gnd = groundAt(C, r.x, r.y, i, r.kicks);
+  // a crevasse: you go in
+  if (C.F.crack.length && !gnd.kick) { const ck = crackAt(C, r.s, r.lat); if (ck) { crackBail(C, r, ck); return; } }
   const wasKick = r.onKick, wasU = r.kickU || 0;
   r.onKick = gnd.kick; r.kickU = gnd.u;
   // jump: hold to load, release to pop
@@ -136,7 +145,7 @@ function stepRider(C, W, r, inp, run) {
   // hitting things
   collide(W, r, sp, false);
   // gone too far off the run: put back
-  if (Math.abs(r.lat) > hw + 420) bail(r, 'OFF COURSE', true);
+  if (Math.abs(r.lat) > hw + 420 && !r.inSecret) bail(r, 'OFF COURSE', true);
   r.speed = speedOf(r);
   // a combo is banked once you have stayed on the ground for a while
   stepCombo(r);
@@ -181,6 +190,13 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
 function nearDrop(C, s) {
   for (const d of C.F.drop) if (s > d.s - d.R * 0.3 && s < d.s + d.L + 2 * STEP) return true;
   return false;
+}
+
+// fell into a crevasse: back on the snow just past it
+function crackBail(C, r, ck) {
+  const lat = clamp(r.lat, -C.hw[r.i] * 0.5, C.hw[r.i] * 0.5);
+  r.gi = clamp(Math.round((crackEdge(ck, lat) + ck.w + 70) / STEP), 0, C.n - 1); r.glat = lat;
+  bail(r, 'CREVASSE', true);
 }
 
 function launch(r, vz, tag) {
@@ -233,8 +249,9 @@ function stepAir(C, W, r, inp, run) {
   if (r.bail > 0) return;
   // landing
   const q2 = locate(C, r.x, r.y, r.i);
+  const ck = C.F.crack.length ? crackAt(C, q2.s, q2.lat) : null;
   const gnd = groundAt(C, r.x, r.y, q2.i, r.kicks);
-  if (r.z <= gnd.z && r.vz < 0) land(C, r, gnd);
+  if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck); else land(C, r, gnd); }
   r.speed = speedOf(r);
   stepCombo(r, true);
 }
@@ -541,7 +558,8 @@ function botInput(C, r, skill, mem) {
   const j = clamp(Math.round((r.s + look) / STEP), 0, C.n - 1);
   // where to aim: centre by default, line up with the next kicker, avoid islands
   let lat = 0, kickS = Infinity;
-  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700) { lat = k.lat; kickS = k.s; break; }
+  // (kickers and rails out in a secret lane are not on the bots' line)
+  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700 && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)]) { lat = k.lat; kickS = k.s; break; }
   // pro in a halfpipe, past the last kicker's landing and with the next one still well ahead:
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
@@ -613,6 +631,12 @@ function botInput(C, r, skill, mem) {
     // hold through the lip for a timed pop, unless that would carry it past a rail it is lined up for
     if (r.onKick) inp.jump = !(rq && rq.s - r.s < 1000);
   }
+  // a crevasse coming up on our line: load an ollie and let go just before its edge
+  for (const c of C.F.crack) {
+    if (r.lat < c.l0 - 6 || r.lat > c.l1 + 6) continue;
+    const d = crackEdge(c, r.lat) - r.s;
+    if (d > -4 && d < sp * 0.55) { inp.jump = d > 8 + sp * 0.05; if (r.onKick) inp.jump = true; break; }
+  }
   // keep low under a banner: no ollies or pops into it
   for (const b of C.F.hang) if (b.s > r.s - 20 && b.s < r.s + sp * 1.1) { inp.jump = false; break; }
   return inp;
@@ -623,6 +647,7 @@ function botRailPlan(C, r, mem) {
   if (q && r.s > q.s + 30) q = mem.rail = null; // ridden or missed: on to the next
   if (!q) for (const c of C.F.rail) {
     if (c.s < r.s + 40 || c.s > r.s + 1100) continue;
+    if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     // a tree island in the way: only rails on our side of it
     if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && c.s < isl.s1 && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;

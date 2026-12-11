@@ -146,6 +146,7 @@ function handleEvents(G) {
       case 'bail': SFX.bail(); if (Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
       case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
       case 'knock': SFX.knock(); break;
+      case 'secret': SFX.gate(); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
       case 'split': {
         SFX.gate();
         const best = SAVE.best[G.C.def.id];
