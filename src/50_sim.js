@@ -565,7 +565,7 @@ function botInput(C, r, skill, mem) {
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
   if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
   for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
-    const side = skill === 'pro' && C.F.rail.some(q => q.s > isl.s0 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
+    const side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
     if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
   }
@@ -583,7 +583,7 @@ function botInput(C, r, skill, mem) {
     if (Math.abs(lat - p.lat) < 55) { lat = p.lat + (Math.sign(r.lat - p.lat) || -Math.sign(p.lat) || 1) * 60; break; }
   }
   // a prop gate (weir spillway, rock fins) close ahead: thread the gap, whatever else was planned
-  for (const p of C.F.prop) if (p.gate && p.s > r.s - 30 && p.s < r.s + 150 + sp * 0.6) { lat = p.lat; sl = r.s + look; gain = 2.6; break; }
+  for (const p of C.F.prop) if (p.gate && p.s > r.s - 30 && p.s < r.s + 250 + sp * 0.9) { lat = p.lat; sl = r.s + look; gain = 2.6; break; }
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: true, down: false, jump: false, grab: false, boost: false };
@@ -659,7 +659,8 @@ function botRailPlan(C, r, mem) {
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     // a tree island in the way: only rails on our side of it
-    if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && c.s < isl.s1 && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;
+    // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
+    if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;
     q = mem.rail = c; break;
   }
   return q;
