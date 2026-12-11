@@ -167,6 +167,14 @@ def('mk_chalettop', { N: 48, col: [22, 15], outline: 'soft', night: true }, (n) 
   v.box(30, 20, 15, 34, 24, 17, 0x8a3a2a); // chimney stub
   return v;
 });
+def('mk_chalettop2', { N: 48, col: [18, 14], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(36, 28, 17);
+  v.box(0, 0, 0, 36, 28, 14, (x, y, z) => z < 2 ? (((x + y) >> 2) % 2 ? PR_TANG : PR_INK) : (x === 0 || x === 35 || y === 0 || y === 27) && z % 4 === 1 ? 0xf4f8fc : z % 2 ? 0x5a6a7a : 0x6a7a8a);
+  for (let x = 4; x < 32; x += 8) for (const y of [0, 27]) v.box(x, y, 6, x + 4, y + 1, 10, n ? 0xffe14d : 0x3a5a8a, n ? 2 : 1);
+  v.box(0, 0, 14, 36, 28, 15, (x, y) => x === 0 || x === 35 || y === 0 || y === 27 ? PR_CYAN : 0xf4f8fc);
+  v.box(1, 1, 15, 35, 27, 16, (x, y) => hashf(x, y, 62) < 0.6 ? 0xf7fbff : -1);
+  return v;
+});
 // snow ramp up onto a roof, red chevrons at the lip. 40 x 20 x 15
 def('mk_roofkick', { N: 32, col: 0, outline: 'soft' }, () => {
   const v = new Vox(40, 20, 15);
@@ -195,6 +203,17 @@ def('mk_wingwall', { N: 64, col: 0, outline: 'soft' }, () => {
   }
   return v;
 });
+
+// village builders: each era/owner its own house style (built with the game's vHouse)
+const VH = (name, col, o) => def(name, { N: 96, col, night: true }, (n) => vHouse(Object.assign({ trim: 0xf2efe6, door: 0x5a3a26, snow: 0.92 }, o), n));
+VH('mk_h_stone', [14, 9], { w: 26, d: 16, wallH: 8, roof: 'gable', wall: 0x8a8a90, brick: 1, roofC: 0x4a3a38, tiles: 1, chimney: 1, seed: 41 });
+VH('mk_h_stone2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'gable', wall: 0x9a948c, brick: 1, roofC: 0x5a3a30, tiles: 1, seed: 42 });
+VH('mk_h_chapel', [18, 10], { w: 34, d: 18, wallH: 12, floors: 1, roof: 'gable', wall: 0xe8e2d4, band: 1, trim: 0x6a4a30, roofC: 0x3a3a48, tiles: 1, seed: 43 });
+VH('mk_h_chalet', [13, 10], { w: 24, d: 18, wallH: 11, roof: 'hip', wall: 0x8a5a34, timber: 0x4a2e1c, shutter: 0x2e6a4a, roofC: 0x3a3a42, band: 1, seed: 44 });
+VH('mk_h_chalet2', [15, 11], { w: 28, d: 20, wallH: 11, roof: 'gable', wall: 0x9a6a3c, timber: 0x4a2e1c, shutter: 0xa8342c, roofC: 0x2e2e36, band: 1, chimney: 1, seed: 45 });
+VH('mk_h_barn', [15, 11], { w: 28, d: 20, wallH: 8, floors: 1, roof: 'gable', wall: 0x8a2c24, timber: 0xf2efe6, roofC: 0x4a4a52, seed: 46 });
+VH('mk_h_modern', [12, 9], { w: 22, d: 16, wallH: 10, roof: 'flat', wall: 0xe8ecf0, glass: 0x4a6a8a, roofC: 0xf4f8fc, band: 1, trim: 0x2a2a34, seed: 47 });
+VH('mk_h_modern2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'flat', wall: 0x5a6a7a, glass: 0x8ab8d8, roofC: 0xf4f8fc, seed: 48 });
 // ---------- objects ----------
 const bw = buildWorld;
 buildWorld = function (C) {
@@ -241,6 +260,13 @@ buildWorld = function (C) {
   return W;
 };
 // ---------- ground ----------
+let _pb = null;
+function MOCK_pathDist(s, lat) {
+  if (!SH.paths) return 1e9;
+  if (!_pb) { _pb = {}; for (const p of SH.paths) for (let k = 0; k < p.pts.length - 1; k++) { const a = p.pts[k], b = p.pts[k + 1], seg = [a[0], a[1], b[0], b[1], p.w / 2]; for (let q = Math.floor((Math.min(a[0], b[0]) - 30) / 64); q <= Math.floor((Math.max(a[0], b[0]) + 30) / 64); q++) (_pb[q] = _pb[q] || []).push(seg); } }
+  let dm = 1e9; for (const g of _pb[Math.floor(s / 64)] || []) { const ds = g[2] - g[0], dl = g[3] - g[1], L2 = ds * ds + dl * dl || 1, t = Math.max(0, Math.min(1, ((s - g[0]) * ds + (lat - g[1]) * dl) / L2)); dm = Math.min(dm, Math.hypot(s - g[0] - t * ds, lat - g[1] - t * dl) - g[4]); }
+  return dm;
+}
 const pc = paintChunk;
 paintChunk = function (G, cx, cy) {
   const ch = pc(G, cx, cy), C = G.C, img = ch.ctx.getImageData(0, 0, CS, CS), d = img.data, gn = CS / GRID + 1;
@@ -277,7 +303,7 @@ paintChunk = function (G, cx, cy) {
     }
     else if (pat === 'plaza') { f = ((s % 22) < 1.4 || (L % 22) < 1.4) ? 0.9 : 1; r *= 1.0; g *= 0.98; b *= 0.95; }
     else if (pat === 'village') {
-      let dm = 1e9; for (const ln of SH.lanes || []) dm = Math.min(dm, Math.abs(lat - (ln.b + ln.A * Math.sin(s * ln.k + ln.ph))) - ln.w);
+      let dm = MOCK_pathDist(s, lat); for (const ln of SH.lanes || []) dm = Math.min(dm, Math.abs(lat - (ln.b + ln.A * Math.sin(s * ln.k + ln.ph))) - ln.w);
       if (dm < 0) { const c = hashf(Math.floor(s / 4), Math.floor(L / 4), 13); r = 196 + c * 22; g = 188 + c * 20; b = 182 + c * 18; if (dm > -2.5) { r = 120; g = 112; b = 118; } }
       else if (dm < 5) f = 0.9;
     }

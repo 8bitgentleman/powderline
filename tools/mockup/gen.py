@@ -51,40 +51,14 @@ pair('first_2_cannon_line','first',11600,first_rooms,
         dict(type='obj',s=11420,lat=-128,m='prop_watertank'),dict(type='obj',s=11900,lat=125,m='prop_pumphut'),
         dict(type='obj',s=11760,lat=-104,m='prop_snowgun'),dict(type='obj',s=11760,lat=104,m='prop_snowgun',rot=3.14)])
 VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200 Proad@0:500'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 r30:900 s300 Pbridge@0:500 s400 Pcarpet@-170:2 s200 K2@70 s800 w220 V800']]
-LANES=[dict(b=-150,A=70,k=0.0042,ph=0.3,w=20),dict(b=20,A=90,k=0.0031,ph=2.2,w=22),dict(b=170,A=60,k=0.0050,ph=4.1,w=18)]
-laneAt=lambda ln,s_: ln['b']+ln['A']*math.sin(s_*ln['k']+ln['ph'])
-village=[]
-S0,S1=26550,28650
-ROOF0,ROOF1=26700,28400
-for s_ in range(S0,S1,30):
-    ls=sorted(laneAt(l,s_) for l in LANES)
-    bounds=[-275]+ls+[275]
-    for i in range(len(bounds)-1):
-        lo,hi=bounds[i]+(30 if i>0 else 0),bounds[i+1]-30
-        if hi-lo<26: continue
-        if i==1 and ROOF0<=s_<ROOF1: continue  # the rooftop line owns this block
-        if R.random()<0.12: continue  # cross alleys
-        # one or two houses deep, hugging the lanes so the terraces follow the curves
-        for lat in ([lo+13,hi-13] if hi-lo>60 else [(lo+hi)/2]):
-            # heading of the nearest lane: d(lat)/ds
-            ln=min(LANES,key=lambda l:abs(laneAt(l,s_)-lat)); slope=ln['A']*ln['k']*math.cos(s_*ln['k']+ln['ph'])
-            village.append(dict(type='obj',s=s_+R.uniform(-3,3),lat=lat,m=R.choice(['cottage_snow','cottage_blue','cottage_snow','cottage_blue','woodpile']),rot=1.5708+math.atan(slope)))
-
-def blockMid(s_):
-    ls=sorted(laneAt(l,s_) for l in LANES); return (ls[0]+ls[1])/2
-def blockRot(s_):
-    return math.atan((blockMid(s_+5)-blockMid(s_-5))/10)
-village.append(dict(type='obj',s=ROOF0-10,lat=blockMid(ROOF0-10),m='mk_roofkick',rot=blockRot(ROOF0)))
-for s_ in range(ROOF0+40,ROOF1,70):
-    village.append(dict(type='obj',s=s_,lat=blockMid(s_),m='mk_chalettop',rot=blockRot(s_)))
-    village.append(dict(type='obj',s=s_+35,lat=blockMid(s_+35),m='mk_plank',rot=blockRot(s_+35),fl=20,oz0=14))
-for k in range(8):
-    s_=S0+150+k*250; village.append(dict(type='clump',s=s_,lat=laneAt(LANES[k%3],s_)+R.choice([-1,1])*34,n=2,r=6,m=['snowspruce1','snowman','prop_trailsign']))
+from villagegrow import grow
+LANES=[]
+village,PATHS=grow(11)
 village+= [dict(type='row',s0=26400,s1=30800,step=48,lats=['L','R'],m=['cottage_snow','cottage_blue'],d=22,rot=1.5708),
            dict(type='row',s0=26420,s1=30800,step=96,lats=['L','R'],m=['mk_flag'],d=4)]
 VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 D18@-290,-40 r30:900 s300 Pbridge@20:500 D18@60,290 s400 D16@-290,120 s200 K2@20 s800 w220 V800']]
-pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village,lanes=LANES,lat=laneAt(LANES[1],27150))
-pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')],lanes=LANES)
+pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village,paths=PATHS,lat=PATHS[0]['pts'][67][1])
+pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')],paths=PATHS)
 # ---- Glasswing ----
 pair('glass_1_crest_leap','glass',300,glass_rooms,
  replace=[['M8:1400 K3','M8:1400 Pfin@0:150 K3']],
