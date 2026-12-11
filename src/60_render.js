@@ -266,7 +266,7 @@ function paintChunk(G, cx, cy) {
       if (C.F.crack.length && crackAt(C, s, lat)) {
         const cd = crackAt.d;
         if (cd < 2.5) { r = 170; g = 214; b = 240; }
-        else { const t = Math.min(1, (cd - 2.5) / 9); r = 60 - 46 * t; g = 104 - 78 * t; b = 150 - 96 * t; }
+        else { const t = Math.min(1, (cd - 2.5) / 18); r = 96 - 82 * t; g = 156 - 128 * t; b = 204 - 148 * t; } // ice walls going dark
       }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }
