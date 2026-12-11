@@ -453,7 +453,7 @@ const COURSES = [
     id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
     blurb: 'Wide, groomed and forgiving. Learn to load a jump and land it straight.',
     script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 M12:1300 Plift@-165:5 s100
-      g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s1150 K1 s500 Pcat@165:20 s450 o7 s250 K1@20 s520
+      g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s1150 K1 s500 Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
       bl40:650 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
       c Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w250 s250 K3 s1000 o6 s500 l15:900 w320 s100 i1100@40:28 R650@112^b s1100 o6 s300 w250 s300
       t:pow w300 r30:800 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
