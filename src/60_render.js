@@ -539,6 +539,7 @@ function renderFrame(G, dt) {
 // ----- effects driven by the sim -----
 function riderFx(G, dt) {
   const r = G.run.rider;
+  if (FXD.on) { fxRider(G, dt); fxGroove(G, r); } // grooves, rooster tail, sparks, contact puffs (62_fx)
   if (r.bail > 0 || r.air || r.rail) return;
   const sp = r.speed;
   // spray when the edge bites
@@ -548,10 +549,10 @@ function riderFx(G, dt) {
     const nx = -Math.sin(a) * side, ny = Math.cos(a) * side;
     spawnP(0, r.x + nx * 4, r.y + ny * 4, r.z + 2, r.vx * 0.3 + nx * (40 + Math.random() * 60), r.vy * 0.3 + ny * (40 + Math.random() * 60), 30 + Math.random() * 40, 0.5, 1.5, 6, '#ffffff', r.z);
   }
-  if (r.surf === 'pow' || r.surf === 'deep') if (sp > 80 && Math.random() < 0.4) spawnP(0, r.x - r.vx / sp * 8, r.y - r.vy / sp * 8, r.z + 1, -r.vx * 0.1 + (Math.random() - 0.5) * 30, -r.vy * 0.1 + (Math.random() - 0.5) * 30, 20, 0.6, 2, 5, '#f4f8ff', r.z);
+  if (!FXD.on && (r.surf === 'pow' || r.surf === 'deep')) if (sp > 80 && Math.random() < 0.4) spawnP(0, r.x - r.vx / sp * 8, r.y - r.vy / sp * 8, r.z + 1, -r.vx * 0.1 + (Math.random() - 0.5) * 30, -r.vy * 0.1 + (Math.random() - 0.5) * 30, 20, 0.6, 2, 5, '#f4f8ff', r.z);
   if (r.boosting && Math.random() < 0.8) spawnP(2, r.x, r.y, r.z + 4 + Math.random() * 8, -r.vx * 0.4 + (Math.random() - 0.5) * 40, -r.vy * 0.4 + (Math.random() - 0.5) * 40, 0, 0.35, 1, 0, Math.random() < 0.5 ? '#ff3d7f' : '#4fd8ff');
   // tracks
-  if ((V.frame & 1) === 0 && sp > 40 && r.z < r.tz + 1) stampTrack(G, r.x, r.y, r.a, 2.5, 0.16 + Math.min(0.2, r.slip / 800), r.tz);
+  if (!FXD.on && (V.frame & 1) === 0 && sp > 40 && r.z < r.tz + 1) stampTrack(G, r.x, r.y, r.a, 2.5, 0.16 + Math.min(0.2, r.slip / 800), r.tz);
 }
 // z is the snow height at (x, y): the puffs start just above it and settle back onto it
 function burst(x, y, z, n, spd, col, life) {

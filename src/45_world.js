@@ -95,7 +95,7 @@ function buildWorld(C) {
     for (let k = 0; k < r.n - 1; k += 4) {
       const e = Math.min(k + 4, r.n - 1), dx = r.px[e] - r.px[k], dy = r.py[e] - r.py[k];
       const mx = (r.px[k] + r.px[e]) / 2, my = (r.py[k] + r.py[e]) / 2, oz = terrainAt(C, mx, my);
-      const md = railSegModel(Math.round(Math.hypot(dx, dy)) + 2, Math.max(1, r.pz[k] - oz), Math.max(1, r.pz[e] - oz), r.mat);
+      const md = railSegModel(Math.round(Math.hypot(dx, dy)) + 2, Math.max(1, r.pz[k] - oz), Math.max(1, r.pz[e] - oz), fxRailMat(C, r));
       if (!segIdx.has(md)) segIdx.set(md, mAdd(md));
       const m = segIdx.get(md);
       add(m, mx, my, Math.atan2(dy, dx), OB_NOCOL, 0, oz);
@@ -194,14 +194,20 @@ function forNear(W, x, y, r, fn) {
 // one piece of a rail: the bar's top voxel sits at the rider's z (h0 at the start, h1 at the end);
 // low pieces are drawn as a solid box so ride-on ramps read as something you can step onto
 function vRailSeg(len, h0, h1, mat) {
+  const snow = typeof mat === 'string' && mat.endsWith('+snow'); if (snow) mat = mat.slice(0, -5); // a snow cap (62_fx)
   const wood = mat === 'wood', v = new Vox(len, 3, Math.max(h0, h1) + 2);
-  const bar = wood ? 0x9a6a3c : 0xd2dbe6, hi = wood ? 0xb58450 : 0xf4f8fc, post = wood ? 0x6a4a2c : 0x3a4250;
+  const bar = wood ? 0x9a6a3c : snow ? 0x5a6474 : 0xd2dbe6, hi = wood ? 0xb58450 : 0xf4f8fc, post = wood ? 0x6a4a2c : 0x3a4250;
   const box = Math.max(h0, h1) < 5;
   for (let x = 0; x < len; x++) {
     const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len)));
     v.box(x, 0, box ? 0 : h - 1, x + 1, 3, h + 1, (xx, y, z) => z === h && y === 1 ? hi : box && z < h - 1 ? post : bar);
   }
   if (!box) { const x = len >> 1, h = Math.round(lerp(h0, h1, 0.5)); v.box(x - 1, 1, 0, x + 1, 2, h - 1, post); }
+  if (snow) for (let x = 0; x < len; x++) {
+    const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len))), lump = hashf(x, len, h0) < 0.3;
+    v.box(x, 0, h + 1, x + 1, 3, h + 2, (xx, y) => (y === 1 || lump) ? 0xf6faff : -1);
+    if (lump || hashf(x, h1, 5) < 0.5) v.set(x, 1, h, 0xe6eef8);
+  }
   return v;
 }
 const _railSegs = {};
