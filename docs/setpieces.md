@@ -234,3 +234,33 @@ are meant to take is marked with chevron boards (the weir does this itself). Nat
 trees, ice) keep their own colours.
 
 Still unplaced: the Dustline crash pad (`pad` in `30_models.js`).
+
+## 6. Third batch: ride-under and resort pieces (`src/38_props_over.js`)
+
+Matt asked for props you ride under, for depth, and for more resort pieces in the spirit of a big
+mountain resort (ideas only, nothing copied). Contact sheet: project files `props/contact_sheet_v3.png`,
+in-game shots `props/ingame_batch3.png`.
+
+| Token | Prop | What it does |
+|---|---|---|
+| `Ptrestle[@lat][:half]` | Trestle | timber railway trestle across the run, violet truss over the piste, tunnel portals; a train crosses every 13 s (render only, high above you) |
+| `Pstilts[@lat]` | Stilt house | cabin hung at 24 on four log stilts; ride the 28-wide lane between them. A bot gate. Chimney smoke |
+| `Ppower[@lat][:half]` | Power line | 4 lattice pylons, 3 sagging conductors across the run, marker balls |
+| `Pliftx[@lat][:half]` | Lift crossing | chairlift crossing over the run: towers at the piste edges, stations in the trees, chairs moving |
+| `Pxing[@lat][:half]` | Level crossing | track at grade, flashing signals, a solid train every 18 s. `collideTrains` bails you; bots brake (`botTrainBrake`). `node test/crossing.js` |
+| `Premnant[@lat][:size]` | Old jump | a real kicker (`kicks(o)`) with faded flags, a weathered lip board, drifted fencing |
+| `Pramp[@lat][:len]` | Trestle ramp | wood rail climbing 3 to 21 on timber legs, ends in the air |
+| `Pskijump[@lat][:side]` | Ski jump | inrun scaffold turned across the run so its profile reads, judges' tower, two flood masts (lit at night) |
+| `Plane[@lat][:len]` | Jump lane | knock-down mesh fences both sides, lamp posts (lit at night), a size-3 kicker at the end |
+| `Pslalom[@lat][:n]` | Slalom gates | knock-down pole pairs zig-zagging |
+| `Pdock[@lat][:side]` | Lake dock | frozen lake decal on the run, grindable plank dock, boathouse, rowboat |
+| `Ptop[@lat][:side]` | Top station | cable-car terminal beside the run, ropes off to a tower in the valley |
+
+Mechanics added with them:
+- `o.hw`: buildWorld gives every prop the piste half-width at its anchor; crossing spans default to `hw + 28`.
+- `clear(o)` / `line.clear`: a rectangle `[ds0, ds1, dl0, dl1]` kept free of forest.
+- Crossing lines live in `W.lifts` with `carsAt(L, t, out)` returning `{ ds, dl, z, k, rot }` and a `span` for culling.
+- `kicks(o)`: a prop can bring real kickers; `F.kick` is sorted after parsing.
+- Cables that cross the run are 2 voxels thick (a 1-voxel line across the screen drops out of the SQ squash).
+  Thin posts need even box sizes and 2-voxel sections for the same reason (half-pixel bake offsets).
+- Emitter kinds `smoke` and `signal` (signal reads the linked line, `e.L`).
