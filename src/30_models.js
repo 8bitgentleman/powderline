@@ -113,6 +113,7 @@ function vKicker(size) {
   const lipC = size === 3 ? 0xff3d7f : 0x4fd8ff;
   for (let y = 2; y < k.W - 2; y++) v.set(k.L - 1, y, Math.round(kickProfile(k.L, k)) - 1 || k.H - 1, lipC, 2);
   for (let y = 2; y < k.W - 2; y++) v.set(k.L - 1, y, k.H - 1, lipC, 2);
+  cueKicker(v, k, size); // red chevrons on the ramp (58_cues)
   // marker sticks at the lip corners
   for (const y of [0, k.W - 1]) v.box(k.L - 1, y, k.H - 1, k.L, y + 1, k.H + 5, (x, yy, z) => z > k.H + 2 ? 0xff3d7f : 0x1b1b20);
   return v;

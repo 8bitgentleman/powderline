@@ -237,20 +237,12 @@ function paintChunk(G, cx, cy) {
         const f = 0.9 + n2 * 0.1 + n1 * 0.06;
         r = 238 * f; g = 244 * f; b = 252 * Math.min(1.04, f + 0.04);
         if (dEdge < 7) { const t = 1 - dEdge / 7; r -= 14 * t; g -= 10 * t; b -= 4 * t; } // a groomer's berm along the edge
+        _cs[0] = r; _cs[1] = g; _cs[2] = b; cueOffPiste(C, s, lat, i, dEdge, wx, wy, _cs, seed, dropShade); r = _cs[0]; g = _cs[1]; b = _cs[2];
       } else {
-        const sf = C.sf[i];
-        if (sf === 2) {
-          // ice: blue sheen, long streaks along the run
-          const st = vnoise(s * 0.012, lat * 0.25, seed + 3);
-          r = 196 + st * 30; g = 222 + st * 20; b = 242 + st * 10;
-        } else if (sf === 1) {
-          const f = 0.95 + n1 * 0.08;
-          r = 246 * f; g = 249 * f; b = 255 * Math.min(1, f + 0.03);
-        } else {
-          // groomed corduroy
-          const cord = ((Math.floor(lat / 2.5) & 1) ? 0.975 : 1) * (0.97 + n2 * 0.04);
-          r = 236 * cord; g = 242 * cord; b = 250 * cord;
-        }
+        // the surface (pack, powder, ice blended at their borders) and the readability cues (58_cues)
+        const cs = cueSurface(C, s, lat, i, n1, n2, seed);
+        cueOverlay(C, s, lat, i, cs, n1);
+        r = cs[0]; g = cs[1]; b = cs[2];
         // rollers: the face toward the rider catches light, the back falls into shade
         const i2 = Math.min(C.n - 1, i + 1), sl = (C.rz[i2] - C.rz[i]) / STEP;
         if (sl) { const f = 1 + sl * 1.6; r *= f; g *= f; b *= Math.min(f * 1.04, 1.25); }

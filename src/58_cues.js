@@ -1,0 +1,163 @@
+// ==== 58_cues.js ====
+// Terrain readability cues: paint on the snow that says what a surface does before you reach it.
+// The colour rules match the props: tangerine + ink marks solid things you must avoid; the cues
+// below are all things you ride, so they use the rideable colours plus one warm signal red for air.
+//   signal red chevrons   kickers (on the ramp; big airs also get run-in arrows on the snow)
+//   blue streaks          banked berms: dashed lines along the bank, so they follow the curve
+//   blue vert lines       half- and quarter-pipes: rungs up the wall, a seam at the floor, up-chevrons
+//   lip boards            painted cyan chevron boards along the lip of a steep bank you can launch off
+//   surface blends        pack, powder and ice fade into each other in ragged patches; off-piste,
+//                         wind-scoured snow thins out over rock outcrops and drop faces
+const CUE_RED = [255, 74, 61], CUE_BLUE = [44, 150, 240], CUE_DEEP = [30, 104, 214];
+const CUE = { on: true };
+
+// smoothed surface weights along the run, so the paint can blend where the surface changes
+function cuePrep(C) {
+  if (C.cueI) return;
+  const n = C.n, R = 16, I = new Float32Array(n), P = new Float32Array(n);
+  const ci = new Float32Array(n + 1), cp = new Float32Array(n + 1);
+  for (let i = 0; i < n; i++) { ci[i + 1] = ci[i] + (C.sf[i] === 2 ? 1 : 0); cp[i + 1] = cp[i] + (C.sf[i] === 1 ? 1 : 0); }
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - R), b = Math.min(n, i + R + 1), k = b - a;
+    I[i] = (ci[b] - ci[a]) / k; P[i] = (cp[b] - cp[a]) / k;
+  }
+  C.cueI = I; C.cueP = P;
+  // the big airs, for run-in arrows
+  C.cueBig = C.F.kick.filter(k => k.size >= 3);
+}
+
+// base colour of the piste at (s, lat), with pack, powder and ice blended in ragged patches
+const _cs = [0, 0, 0];
+function cueSurface(C, s, lat, i, n1, n2, seed) {
+  cuePrep(C);
+  const wI = C.cueI[i], wP = C.cueP[i];
+  let mI = C.sf[i] === 2 ? 1 : 0, mP = C.sf[i] === 1 ? 1 : 0;
+  if (CUE.on && ((wI > 0 && wI < 1) || (wP > 0 && wP < 1))) {
+    // a boundary that wanders across the run, with a soft fringe
+    const nb = vnoise(s * 0.018, lat * 0.035, seed + 41) * 0.7 + vnoise(s * 0.07, lat * 0.11, seed + 43) * 0.3 - 0.5;
+    mI = clamp((wI - 0.5 + nb * 0.8) / 0.16 + 0.5, 0, 1);
+    mP = clamp((wP - 0.5 + nb * 0.8) / 0.16 + 0.5, 0, 1);
+  }
+  // groomed corduroy
+  const cord = ((Math.floor(lat / 2.5) & 1) ? 0.975 : 1) * (0.97 + n2 * 0.04);
+  let r = 236 * cord, g = 242 * cord, b = 250 * cord;
+  if (mP > 0) {
+    const f = 0.95 + n1 * 0.08;
+    r += (246 * f - r) * mP; g += (249 * f - g) * mP; b += (255 * Math.min(1, f + 0.03) - b) * mP;
+  }
+  if (mI > 0) {
+    // ice: blue sheen, long streaks along the run; scraped thin first at its edges
+    const st = vnoise(s * 0.012, lat * 0.25, seed + 3);
+    r += (196 + st * 30 - r) * mI; g += (222 + st * 20 - g) * mI; b += (242 + st * 10 - b) * mI;
+  }
+  _cs[0] = r; _cs[1] = g; _cs[2] = b;
+  return _cs;
+}
+
+// a chevron pointing toward +u: pass u = position - centre; the tip sits at u = 0, v = 0: distance into the stroke, or -1 if outside
+function cueChev(u, v, half, slope, thick) {
+  const av = Math.abs(v);
+  if (av > half) return -1;
+  const w = u + av * slope;
+  return w >= 0 && w <= thick ? w : -1;
+}
+const _blend = (rgb, c, a) => { rgb[0] += (c[0] - rgb[0]) * a; rgb[1] += (c[1] - rgb[1]) * a; rgb[2] += (c[2] - rgb[2]) * a; };
+
+// paint the cues on the piste over rgb (in place). s and lat are the snow's own course position.
+function cueOverlay(C, s, lat, i, rgb, n1) {
+  if (!CUE.on) return;
+  const k = C.xk[i], A = C.xa[i];
+  if (A && (k === XK_WALL || k === XK_PIPE)) {
+    const hw = C.hw[i], ww = hw * C.xw[i], side = k === XK_PIPE ? (lat < 0 ? -1 : 1) : Math.sign(A);
+    const d = lat * side - (hw - ww), u = d / ww;
+    const env = clamp(Math.abs(A) * ww / 22 - 0.15, 0, 1); // fades in and out with the wall
+    if (env > 0 && u > -0.02 && u < 1) {
+      const berm = k === XK_WALL && C.xw[i] > 0.7;
+      // lip boards: a row of white boards with cyan chevrons (pointing down the run) and a lemon
+      // edge, just inside the lip of a steep bank or quarter-pipe; drawn into the snow so they sit
+      // exactly on the lip however high it is
+      if (k === XK_WALL && Math.abs(A) > 0.5 && d > ww - 19 && d < ww - 3) {
+        const P = 30, ph = ((s % P) + P) % P, q = d - (ww - 19);
+        let c = ph < 1.2 && (Math.floor(s / P) & 1) ? [96, 106, 124] : q < 2.2 ? [255, 210, 63] : cueChev(ph - 20, q - 9, 6.5, 1.15, 5) >= 0 ? [40, 196, 255] : [246, 250, 255];
+        _blend(rgb, c, clamp((Math.abs(A) - 0.5) / 0.08, 0, 1) * 0.95);
+        return;
+      }
+      if (berm) {
+        // streaks along the bank, brighter toward the lip; dashed and staggered so they read as motion
+        const lines = [0.4, 0.6, 0.78, 0.9];
+        for (let j = 0; j < lines.length; j++) {
+          const dd = Math.abs(d - lines[j] * ww);
+          if (dd > 1.1) continue;
+          const ph = (s + j * 47 + (side > 0 ? 0 : 23)) % 132;
+          if (ph > 100) continue;
+          const tip = Math.min(ph / 8, (100 - ph) / 30, 1); // a sharp head, a longer tail
+          const a = env * tip * (0.22 + 0.42 * lines[j]) * (1 - dd / 1.1 * 0.6) * (0.85 + 0.15 * n1);
+          _blend(rgb, CUE_BLUE, a);
+          break;
+        }
+      } else {
+        // pipes: a seam where the floor meets the wall, rungs up the wall, chevrons pointing at the lip
+        if (u > -0.02 && u < 0.03) _blend(rgb, CUE_BLUE, 0.4 * env);
+        const P = 96, ph = ((s % P) + P) % P;
+        if (u > 0.1 && Math.abs(ph - 2) < 1) _blend(rgb, CUE_BLUE, env * (0.12 + 0.42 * u));
+        else if (u > 0.3) {
+          if (cueChev(d - 0.6 * ww, ph - P / 2, 12, 0.55, 2.6) >= 0) _blend(rgb, CUE_DEEP, env * 0.42);
+        }
+      }
+    }
+  }
+  // big airs: three red run-in arrows on the snow, brightest nearest the ramp
+  for (const kk of C.cueBig) {
+    const ds = kk.s - s;
+    if (ds < 20 || ds > 180) continue;
+    const half = kk.k.W * 0.3, dl = lat - kk.lat;
+    for (let j = 0; j < 3; j++) {
+      const w = cueChev(s - (kk.s - 36 - j * 48), dl, half, 0.6, 5);
+      if (w >= 0) { _blend(rgb, CUE_RED, 0.5 - j * 0.12); break; }
+    }
+  }
+}
+
+// off-piste: wind-scoured snow over rock, in outcrops away from the run and on drop faces.
+// dEdge is how far past the piste edge this is; rgb is the powder colour, changed in place.
+const CUE_ROCK = [92, 98, 112], CUE_ROCK2 = [128, 134, 146];
+function cueOffPiste(C, s, lat, i, dEdge, nx, ny, rgb, seed, dropF) {
+  if (!CUE.on) return;
+  let m = 0;
+  if (dEdge > 60) {
+    const n = vnoise(nx * 0.006, ny * 0.006, seed + 51) * 0.65 + vnoise(nx * 0.03, ny * 0.03, seed + 53) * 0.35;
+    m = (n - 0.68) / 0.12 * Math.min(1, (dEdge - 60) / 100);
+  }
+  // a drop's face shows rock where it runs off the piste
+  if (dropF > 0 && dEdge > 6) {
+    const n = vnoise(nx * 0.05, ny * 0.05, seed + 57);
+    m = Math.max(m, dropF * Math.min(1, (dEdge - 6) / 20) * 1.6 + n - 0.9);
+  }
+  // raised off-piste snow beside walls is drawn lifted: keep rock off it (it would show the lift's seams)
+  m *= clamp(1 - Math.max(Math.abs(C.dk[i * 2]), Math.abs(C.dk[i * 2 + 1])) / 6, 0, 1);
+  if (m <= 0) return;
+  // fringe: scoured, bluer, thinner snow; then rock with snow caught in its cracks
+  const scour = clamp(m * 2.2, 0, 1);
+  _blend(rgb, [214, 224, 238], scour * 0.6);
+  const rk = clamp((m - 0.55) / 0.3, 0, 1);
+  if (rk > 0) {
+    const fl = vnoise(nx * 0.12, ny * 0.12, seed + 59), crack = vnoise(nx * 0.35, ny * 0.2, seed + 61);
+    const c = fl > 0.5 ? CUE_ROCK2 : CUE_ROCK;
+    _blend(rgb, c, rk * (crack > 0.78 ? 0.35 : 1));
+  }
+}
+
+// kicker ramps: red chevrons painted along the ramp, pointing off the lip. Small kickers get one
+// soft chevron, big airs a bold stack.
+function cueKicker(v, k, size) {
+  if (!CUE.on) return;
+  const cy = (k.W - 1) / 2, big = size >= 3;
+  const col = big ? 0xff4a3d : 0xff9a8c, half = k.W * (big ? 0.34 : 0.28), th = big ? 3 : 2;
+  const at = big ? [0.36, 0.56, 0.76] : [0.62];
+  for (let x = 0; x < k.L; x++) {
+    const h = Math.max(1, Math.round(kickProfile(x + 1, k)));
+    for (let y = 2; y < k.W - 2; y++) {
+      for (const f of at) if (cueChev(x - f * k.L, y - cy, half, 0.7, th) >= 0) { v.set(x, y, h - 1, col, 2); break; }
+    }
+  }
+}
