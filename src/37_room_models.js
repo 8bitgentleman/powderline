@@ -34,8 +34,8 @@ function vParkFlag(a, b) {
   v.box(1, 0, 16, 8, 1, 23, (x, y, z) => (z > 19 ? a : b));
   return v;
 }
-def('parkflag', { N: 16, col: 0.8 }, () => vParkFlag(0xff7ab0, 0x7fd6e0));
-def('parkflag2', { N: 16, col: 0.8 }, () => vParkFlag(0x7fd6e0, 0xffffff));
+def('parkflag', { N: 16, col: 0.8, knock: true }, () => vParkFlag(0xff7ab0, 0x7fd6e0));
+def('parkflag2', { N: 16, col: 0.8, knock: true }, () => vParkFlag(0x7fd6e0, 0xffffff));
 // a cornice lip of wind-packed snow
 def('snowbank', { N: 16, col: 0, outline: 'soft' }, () => {
   const v = new Vox(20, 8, 6);
@@ -104,8 +104,8 @@ function vBeacon(c) {
   v.box(0, 0, 14, 4, 4, 18, c, 2);
   return v;
 }
-def('beacon_r', { N: 8, col: 0.8 }, () => vBeacon(0xff4a3a));
-def('beacon_t', { N: 8, col: 0.8 }, () => vBeacon(0x40f0d8));
+def('beacon_r', { N: 8, col: 0.8, knock: true }, () => vBeacon(0xff4a3a));
+def('beacon_t', { N: 8, col: 0.8, knock: true }, () => vBeacon(0x40f0d8));
 // a serac lit from inside: cyan-white ice with a glowing core
 def('seracglow', { N: 24, col: 7, outline: 'soft' }, () => {
   const v = new Vox(16, 16, 20);
