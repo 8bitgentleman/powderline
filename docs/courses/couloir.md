@@ -24,7 +24,7 @@ Plan: [couloir.plan.json](couloir.plan.json) · sketch: [couloir.svg](couloir.sv
 | 3 | Floodlit Pipe | 12500–18200 | 33–48 s | glazed pipe | pipe walls | neck 200 | payoff | floodlight masts, generator, cable runs, crowd at the lip |
 | 4 | Pylon Gully | 18200–23600 | 48–62 s | ice | rock walls | neck 200 | build | pylons with beacon lamps, teal-lit mine mouth on the secret track, ore carts |
 | 5 | The Trident | 23600–29100 | 62–76 s | three lit lanes | tree islands | bowl 380 | payoff | a light gantry over each lane: magenta, amber, violet |
-| 6 | Mill Row | 29100–39000 | 76–101 s | sawdust-stained pack | log stacks, sheds | neck 210 | payoff | working sawmill, conveyor down-rail, flume, log piles, steam, sparks, sodium lamps |
+| 6 | Mill Row | 29100–39000 | 76–101 s | pack, light sawdust speckle | mill houses, sheds | wide 340 | payoff | a log-yard trick park: several sheds and mill houses (some in the run), trunks scattered everywhere at angles as wood rails, log piles, conveyor down-rail, flume, sodium lamps |
 | 7 | Icefall | 39000–47980 | 101–125 s | black ice and powder | glowing seracs | 240 | release | seracs lit from inside, crevasse beacons, rope lines |
 | 8 | Couloir Mouth | 47980–52468 | 125–134 s | wide pack | open, town below | bowl 380 | payoff | town neon below, finish stands, neon arch |
 
@@ -42,7 +42,8 @@ Mill Row is a strong fourth moment ("through the mill") if playtests say the bac
 
 - Room 7 is dark on purpose, but 10 s of bare frames is too long: seracs with inner glow and beacon poles
   every few seconds. The partial-width D40 cliff (terrain thread) is its threshold.
-- Mill Row narrows to 210 between log stacks; the finale opens to 380 (ratio 1.9 now, target ≥ 2).
+- Mill Row becomes a crazy log-yard trick park (Matt, 2026-12-11): 340 u wide, buildings standing in the run to
+  ride round, fallen trunks everywhere at angles as wood rails and jibs, sawdust kept subtle. The finale opens to 380.
 - Releases after the pipe and the Trident.
 - Night lights become per room and coloured. Today every night pool is the same white, every 260 u.
 - New models: lantern post and string, light gantry, flood mast, neon sign, serac. Mock-ups in `tools/mockup/layer.js`.

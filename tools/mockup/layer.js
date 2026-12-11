@@ -144,7 +144,7 @@ paintChunk = function (G, cx, cy) {
     const pat = on ? R.pat : R.offPat;
     if (pat === 'cord') f = (L % 5) < 2.2 ? 0.92 : 1.02;
     else if (pat === 'half') f = lat < -10 ? ((L % 5) < 2.2 ? 0.92 : 1.02) : lat < 0 ? 1.04 : 0.95 + h * 0.08;
-    else if (pat === 'sastrugi') { const w = Math.sin(s * 0.11 + 3 * Math.sin(lat * 0.025) + lat * 0.03); f = w > 0.8 ? 0.86 : w > 0.55 ? 1.05 : 1; if (w > 0.8) b += 10; }
+    else if (pat === 'sastrugi') { const w = Math.sin(s * 0.11 + 3 * Math.sin(lat * 0.025) + lat * 0.03); if (w > 0.8) { r *= 0.9; g *= 0.93; b = Math.min(255, b * 1.02); } else if (w > 0.55) f = 1.04; }
     else if (pat === 'ice' || pat === 'glass') {
       const ic = pat === 'glass' ? [150, 205, 240] : [175, 215, 230], k = pat === 'glass' ? 0.6 : 0.45;
       r += (ic[0] - r) * k; g += (ic[1] - g) * k; b += (ic[2] - b) * k;

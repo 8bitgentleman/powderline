@@ -12,8 +12,8 @@ first_rooms=[
  dict(s0=26300,col='#f0e8e0',tint=.5,pat='cord',offPat='plaza',offTint=.6),
 ]
 glass_rooms=[
- dict(s0=0,col='#ffd8b0',tint=.55,pat='sastrugi',amb='#ffd0a0'),
- dict(s0=4500,col='#f4c8b4',tint=.55,pat='sastrugi',amb='#ffc0a8'),
+ dict(s0=0,col='#f6eaf0',tint=.5,pat='sastrugi',amb='#ffe6dc'),
+ dict(s0=4500,col='#f0e0ea',tint=.5,pat='sastrugi',amb='#ffd8d4'),
  dict(s0=7800,col='#c8dce6',tint=.6,pat='ice',amb='#f8b8b0'),
  dict(s0=14500,col='#e8bca8',tint=.5,pat='cord',amb='#f0b0b0',light='#ffb060',lightStep=390,lightA=.6),
  dict(s0=22400,col='#d8b0b8',tint=.5,pat='sastrugi',amb='#e0a8c0'),

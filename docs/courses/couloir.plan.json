@@ -102,18 +102,18 @@
     {
       "name": "Mill Row",
       "s0": 29100,
-      "ground": "sawdust-stained pack",
-      "col": "#8c8098",
-      "edge": "log stacks and sheds",
-      "width": "neck",
+      "ground": "pack with a light sawdust speckle",
+      "col": "#a49aac",
+      "edge": "mill houses and sheds",
+      "width": "bowl",
       "density": 3,
       "job": "payoff",
       "kit": [
-        "working sawmill",
+        "several sawmill sheds and mill houses, some standing in the run",
+        "fallen trunks scattered everywhere at angles (wood rails and obstacles)",
+        "log piles and woodpiles",
         "conveyor down-rail",
         "flume",
-        "log piles",
-        "steam and sparks",
         "sodium lamps"
       ]
     },
