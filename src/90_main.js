@@ -143,7 +143,7 @@ function handleEvents(G) {
       }
       case 'bank': SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
       case 'lost': HUD.trick('COMBO LOST', '-' + e.pts.toLocaleString(), '', true); if (e.pts >= 1000) say('lost'); break;
-      case 'bail': haptic('bail'); SFX.bail(); if (Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
+      case 'bail': haptic('bail'); SFX.bail(); if (e.msg !== 'REWIND' && Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
       case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
       case 'knock': SFX.knock(); break;
       case 'secret': SFX.gate(); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;

@@ -94,6 +94,12 @@ function touchInit() {
   const up = (e) => { const s = find(e); if (s) TP[s] = null; };
   z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
   $('t-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); GAME.togglePause(); });
+  // rewind: back to the last spot you were cleanly on the run (the off-course respawn, on demand)
+  $('t-rew').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const G = GAME.G, r = G && G.run.rider;
+    if (GAME.state === 'race' && G.run.live && r.bail <= 0) bail(r, 'REWIND', true);
+  });
   TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') };
 }
 function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }
