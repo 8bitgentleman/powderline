@@ -507,6 +507,8 @@ function renderFrame(G, dt) {
     }
   }
   drawParticles(ctx);
+  // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
+  if (G.C.over.length) drawOverpasses(G, r, gh);
   // the rider shows faintly through trees in front
   drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
@@ -538,6 +540,61 @@ function renderFrame(G, dt) {
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
   if (r.boosting && FXLEVEL.v > 0) { ctx.fillStyle = 'rgba(255,61,127,' + (0.06 * FXLEVEL.v).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+}
+
+// ----- overpasses (see findCrossings in 40_course.js) -----
+// The deck is ordinary lifted ground in the chunks, so it already paints over the run below. What it
+// needs on top: its side walls (concrete, from the lower snow up to the deck), parapets with the
+// tangerine/ink band of a solid, and, while someone rides underneath, the deck redrawn over them
+// (the rider then shows faintly through it, like through trees).
+const _ovp = [];
+function overEdge(C, o, side, z0, lat) {
+  _ovp.length = 0;
+  for (let u = o.sU0 - 30; u <= o.sU1 + 30.01; u += 12) {
+    const P = trackPoint(C, u, side * lat), z = terrainSL(C, u, side * lat);
+    _ovp.push(scrX(P.x, P.y), scrY(P.x, P.y) - zLift(z0 == null ? z : z0));
+  }
+  return _ovp.slice();
+}
+function drawOverpasses(G, r, gh) {
+  const C = G.C, ctx = V.ctx, W = V.W, H = V.H;
+  for (const o of C.over) {
+    const Pm = trackPoint(C, o.sU, 0), mx = scrX(Pm.x, Pm.y), my = scrY(Pm.x, Pm.y);
+    if (mx < -500 || mx > W + 500 || my < -500 || my > H + 500) continue;
+    const iu = clamp(Math.round(o.sU / STEP), 0, C.n - 1), hw = C.hw[iu];
+    // someone under it: redraw the deck's chunks clipped to the deck
+    const under = (r.s > o.sL0 && r.s < o.sL1) || (gh && gh.s != null && gh.s > o.sL0 && gh.s < o.sL1);
+    if (under) {
+      const L = overEdge(C, o, -1, null, hw + o.pad), R = overEdge(C, o, 1, null, hw + o.pad);
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(L[0], L[1]); for (let k = 2; k < L.length; k += 2) ctx.lineTo(L[k], L[k + 1]);
+      for (let k = R.length - 2; k >= 0; k -= 2) ctx.lineTo(R[k], R[k + 1]);
+      ctx.closePath(); ctx.clip();
+      ctx.setTransform(cam.a, cam.b, cam.c, cam.d, cam.e, cam.f);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const u of [o.sU0 - 60, o.sU1 + 60]) for (const sd of [-1, 1]) { const P = trackPoint(C, u, sd * (hw + 40)); x0 = Math.min(x0, P.x); y0 = Math.min(y0, P.y); x1 = Math.max(x1, P.x); y1 = Math.max(y1, P.y); }
+      for (let cy = Math.floor(y0 / CS) - 1; cy <= Math.floor(y1 / CS) + 1; cy++) for (let cx = Math.floor(x0 / CS) - 1; cx <= Math.floor(x1 / CS) + 1; cx++) {
+        const ch = G.chunks.get(chunkKey(cx, cy)); if (ch) ctx.drawImage(ch.cv, ch.x0, ch.y0);
+      }
+      ctx.restore();
+    }
+    // side walls and parapets, each side: the wall from the snow below up to the deck edge
+    for (const sd of [-1, 1]) {
+      const lat = hw + o.pad, top = overEdge(C, o, sd, null, lat), base = overEdge(C, o, sd, 0, lat);
+      ctx.fillStyle = '#9aa4b0'; ctx.beginPath();
+      ctx.moveTo(top[0], top[1]); for (let k = 2; k < top.length; k += 2) ctx.lineTo(top[k], top[k + 1]);
+      for (let k = base.length - 2; k >= 0; k -= 2) ctx.lineTo(base[k], Math.max(base[k + 1], top[k + 1]));
+      ctx.closePath(); ctx.fill();
+      // parapet: ink under a tangerine top, dashed so it reads as a band
+      const pr = overEdge(C, o, sd, null, hw + o.pad * 0.6);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#1c2430'; ctx.lineWidth = 5; ctx.beginPath();
+      ctx.moveTo(pr[0], pr[1]); for (let k = 2; k < pr.length; k += 2) ctx.lineTo(pr[k], pr[k + 1]); ctx.stroke();
+      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.beginPath();
+      ctx.moveTo(pr[0], pr[1] - 2); for (let k = 2; k < pr.length; k += 2) ctx.lineTo(pr[k], pr[k + 1] - 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
 }
 
 // ----- effects driven by the sim -----

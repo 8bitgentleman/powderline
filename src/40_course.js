@@ -39,7 +39,13 @@
 //                     (default 1400), eased in; M0 straightens it out again
 //   c                 checkpoint gate
 //   x                 crowd here
+//
+// The line may cross itself (a 360 spiral: b30r270:420 s680 r90:380). Each crossing becomes an
+// overpass, found after the walk (findCrossings): the earlier stretch rises onto a bridge deck BRIDGE_H
+// high with parapets and rolls back down after it; the later stretch passes underneath. Crossings must
+// be at least 30 degrees and keep features (kickers, rails) off the deck and out from under it.
 const STEP = 4;
+const BRIDGE_H = 36, BRIDGE_PAD = 14; // deck height; parapet band past the upper piste edge
 const SURF = {
   pack: { grip: 1.0, drag: 0, col: 0xf1f5fa, name: 'packed' },
   pow: { grip: 1.15, drag: 34, col: 0xfbfdff, name: 'powder' },
@@ -151,10 +157,11 @@ function buildCourse(def) {
     else throw new Error('bad course token ' + tok);
   }
   const n = T.x.length;
+  const over = findCrossings(T, F);
   const C = {
     def, n, len: (n - 1) * STEP,
     x: Float32Array.from(T.x), y: Float32Array.from(T.y), a: Float32Array.from(T.a), hw: Float32Array.from(T.hw),
-    gr: Float32Array.from(T.gr), sf: Uint8Array.from(T.sf), F,
+    gr: Float32Array.from(T.gr), sf: Uint8Array.from(T.sf), F, over,
   };
   C.finishS = C.len - 520;
   C.startS = 120;
@@ -196,6 +203,44 @@ function buildCourse(def) {
   for (let i = 0; i < n; i += 2) cells[(Math.floor(C.y[i] / GS) - C.gy0) * C.gw + Math.floor(C.x[i] / GS) - C.gx0].push(i);
   C.cells = cells;
   return C;
+}
+
+// ----- overpasses: where the line crosses itself -----
+// Segment intersections of the centre line between samples at least 1200 units apart. For each, the
+// earlier (upper) stretch gets a bridge: a drop with a held top (H) that lifts the deck BRIDGE_H over
+// the span the lower piste needs, then rolls back down. o.sU0..sU1 is the deck along the upper run,
+// o.sL0..sL1 the stretch of the lower run under (and beside) it.
+function findCrossings(T, F) {
+  const n = T.x.length, G = 64, cells = new Map(), out = [];
+  const key = (x, y) => Math.floor(x / G) * 100003 + Math.floor(y / G);
+  for (let k = 0; k < n - 1; k++) {
+    const kk = [key(T.x[k], T.y[k]), key(T.x[k + 1], T.y[k + 1])];
+    for (const c of kk[0] === kk[1] ? [kk[0]] : kk) { let L = cells.get(c); if (!L) cells.set(c, L = []); L.push(k); }
+  }
+  const seen = [];
+  for (let k = 0; k < n - 1; k++) {
+    const c = key(T.x[k], T.y[k]);
+    for (const m of cells.get(c) || []) {
+      if (m < k + 300 || seen.some(q => Math.abs(q[0] - k) < 60 && Math.abs(q[1] - m) < 60)) continue;
+      // segment k (p..p+r) against m (q..q+s)
+      const px = T.x[k], py = T.y[k], rx = T.x[k + 1] - px, ry = T.y[k + 1] - py;
+      const qx = T.x[m], qy = T.y[m], sx = T.x[m + 1] - qx, sy = T.y[m + 1] - qy, den = rx * sy - ry * sx;
+      if (!den) continue;
+      const u = ((qx - px) * sy - (qy - py) * sx) / den, v = ((qx - px) * ry - (qy - py) * rx) / den;
+      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      seen.push([k, m]);
+      const sinT = Math.abs(Math.sin(T.a[m] - T.a[k])), cotT = Math.abs(1 / Math.tan(T.a[m] - T.a[k]));
+      if (sinT < 0.5) throw new Error('course crosses itself at under 30 degrees (s ' + k * STEP + ' and ' + m * STEP + ')');
+      const sU = (k + u) * STEP, sL = (m + v) * STEP, hwU = T.hw[k], hwL = T.hw[m];
+      // the deck covers the lower piste and a margin; the lower run is "under" wherever the deck and
+      // its parapets reach over it
+      const hU = (hwL + 30) / sinT + (hwU + BRIDGE_PAD) * cotT, hL = (hwU + BRIDGE_PAD + 20) / sinT + hwL * cotT;
+      const o = { sU, sL, sU0: sU - hU, sU1: sU + hU, sL0: sL - hL, sL1: sL + hL, h: BRIDGE_H, pad: BRIDGE_PAD };
+      F.drop.push({ s: o.sU1, h: BRIDGE_H, L: Math.max(300, BRIDGE_H * 9), H: o.sU1 - o.sU0 + 60, R: Math.max(360, BRIDGE_H * 10), bridge: o });
+      out.push(o);
+    }
+  }
+  return out;
 }
 
 // ----- rails: a spline baked into samples every RS units of course length -----
@@ -305,8 +350,37 @@ function locateAny(C, x, y) {
   if (best < 0) { _q.i = -1; return _q; }
   // refine to the odd neighbours skipped by the grid
   for (const j of [best - 1, best + 1]) if (j >= 0 && j < C.n) { const dx = x - C.x[j], dy = y - C.y[j], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } }
+  // overpasses: the deck (and its parapets) wins over the run underneath; beside the deck, the lower run
+  // wins over the upper stretch's off-piste
+  for (const o of C.over) {
+    const s = best * STEP;
+    if (s > o.sL0 - 40 && s < o.sL1 + 40) {
+      const j = nearIn(C, x, y, gx, gy, o.sU0 - 80, o.sU1 + 80);
+      if (j >= 0) { fillQ(C, j, x, y); if (Math.abs(_q.lat) < C.hw[j] + o.pad) return _q; }
+    } else if (s > o.sU0 - 80 && s < o.sU1 + 80) {
+      fillQ(C, best, x, y);
+      if (Math.abs(_q.lat) < C.hw[best] + o.pad) return _q;
+      const j = nearIn(C, x, y, gx, gy, o.sL0 - 40, o.sL1 + 40);
+      if (j >= 0) { fillQ(C, j, x, y); if (Math.abs(_q.lat) < C.hw[j] + 60) return _q; }
+    }
+  }
   return fillQ(C, best, x, y);
 }
+// the nearest centre-line sample whose s is in s0..s1, from the grid cells round (gx, gy); -1 if none
+function nearIn(C, x, y, gx, gy, s0, s1) {
+  let best = -1, bd = Infinity;
+  const i0 = s0 / STEP, i1 = s1 / STEP;
+  for (let yy = gy - 1; yy <= gy + 1; yy++) for (let xx = gx - 1; xx <= gx + 1; xx++) {
+    if (xx < 0 || yy < 0 || xx >= C.gw || yy >= C.gh) continue;
+    for (const i of C.cells[yy * C.gw + xx]) { if (i < i0 || i > i1) continue; const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  }
+  if (best >= 0) for (const j of [best - 1, best + 1]) if (j >= i0 && j <= i1 && j < C.n) { const dx = x - C.x[j], dy = y - C.y[j], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } }
+  return best;
+}
+// the overpass whose deck the upper-run position s is on, or null
+function deckAt(C, s) { for (const o of C.over) if (s > o.sU0 && s < o.sU1) return o; return null; }
+// the overpass the lower-run position s passes under, or null
+function underAt(C, s) { for (const o of C.over) if (s > o.sL0 && s < o.sL1) return o; return null; }
 
 // ----- crevasses and secret lanes -----
 // a crevasse's uphill edge at lat: skewed, and jagged so it reads as a crack rather than a ditch
@@ -499,7 +573,7 @@ const COURSES = [
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1300@0:45 R160@-100 K1@100 s480 o8 s700 w260 s300 br30:650 s250 Pfin@0 s400 K2 s800
       c t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
       c w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 s250 bl30:700 s300 K3 s1000 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Ptank@-200 Pstand@225 x s300 g0.32 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 g0.4 b38r110:280 s60 b40l150:250 s60 b40r150:250 s60 b38l110:280 g0.32 s400
+      c Ptank@-200 Pstand@225 x s300 g0.32 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 o8 s1000 g0.4 b30r135:420 b36r135:420 s700 r90:380 g0.32 s400
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 l20:900 s300 K3 s1000
       c Pstand@225 r20:1000 s300 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
