@@ -125,12 +125,14 @@ const HUD = {
 };
 
 // ----- menus -----
+// Game version: VERSION file + git short hash, stamped in by build.sh. Shown bottom-right on title and pause.
+const GAME_VERSION = '@@VERSION@@';
 const MENU = {
   el: null, screen: '',
   init() { this.el = $('menu'); },
   hide() { this.el.classList.add('hide'); this.screen = ''; },
   set(html, screen) {
-    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>'; this.screen = screen;
+    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : ''); this.screen = screen;
     const first = this.el.querySelector('[data-go]'); if (first) first.focus();
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
   },

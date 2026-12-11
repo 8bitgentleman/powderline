@@ -18,6 +18,14 @@ It is a single file: the built `index.html`.
 The game is a fork in spirit of Matt's "Dustline Rally (Copy)" artifact
 (`7fce5714-8be6-4c2b-b8ae-ac0eeae60d18`). That one must stay untouched.
 
+## Versions
+
+The game version lives in `VERSION` (semver, e.g. `0.8.0`). `build.sh` stamps `v<VERSION> · <git short hash>`
+into `GAME_VERSION` (80_ui.js), shown bottom-right on the title and pause screens. Bump `VERSION` in its own
+commit before each publish: minor for a playtest build with new features, patch for fixes only. Building from
+`git archive` has no .git, so pass `BUILD_HASH=$(git rev-parse --short HEAD)`. Record each published version
+in the table in HANDOFF.md.
+
 ## Steps (once Matt says go)
 
 1. `git log` and `git status`: everything that should ship is committed.
