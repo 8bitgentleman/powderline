@@ -46,6 +46,7 @@ const PROP_TOK = {
   cave: ['cave', 'gap'], deck: ['creekdeck', 'span'], crane: ['crane', 'side'], chev: ['chevron', 'dir'],
   pump: ['pumphut', null], pad: ['helipad', 'side'], bridge: ['trussbridge', 'span'], station: ['liftstation', null],
   road: ['road', 'span'], carpet: ['carpet', 'n'], sign: ['trailsign', null], camp: ['snowcamp', 'side'],
+  groomer: ['groomer', 'len'],
 };
 
 function buildCourse(def) {
@@ -97,7 +98,7 @@ function buildCourse(def) {
       const P = PROPS[pt[0]], lat = +(m[2] || 0), o = Object.assign({}, P.opts, { lat, night: def.tod === 'night' });
       if (m[3] != null && pt[1]) o[pt[1]] = +m[3];
       // gates (a weir's spillway, the gap between fins) are where the bots aim
-      F.prop.push({ s, kind: pt[0], lat, o, gate: P.role.includes('shortcut-gate') });
+      F.prop.push({ s, kind: pt[0], lat, o, gate: P.role.includes('shortcut-gate') || P.role.includes('mover') });
       for (const r of P.rails ? P.rails(o) : []) {
         const lats = r.lats.map(l => l + lat);
         F.rail.push({ s: s + r.ds, len: r.len, lats, hs: r.hs.slice(), lat: lats[0], mat: r.mat, bar: r.bar !== false });

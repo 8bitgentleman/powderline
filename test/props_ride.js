@@ -8,19 +8,19 @@ vm.createContext(sandbox);
 const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/40_course.js', 'src/45_world.js', 'src/50_sim.js'];
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
-const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s500';
+const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s300 Pgroomer@0 s700';
 const C = buildCourse({ id: 'props', name: 'props', script, seed: 5, tod: 'day' });
 const W = buildWorld(C);
 let fail = 0;
 for (const skill of ['clean', 'pro']) {
   const run = makeRun(C, W), r = run.rider, mem = {}; r.hype = 0;
-  const bails = [], hit = new Set();
+  const bails = [], hit = new Set(); let blades = 0;
   while (!run.done && run.t < 200) {
     stepRun(run, botInput(C, r, skill, mem));
-    for (const e of r.events) { if (e.k === 'bail') bails.push((e.why || e.msg || '?') + '@' + r.s.toFixed(0)); if (e.k === 'grind' && e.on) hit.add(e.q); }
+    for (const e of r.events) { if (e.k === 'bail') bails.push((e.why || e.msg || '?') + '@' + r.s.toFixed(0)); if (e.k === 'grind' && e.on) hit.add(e.q); if (e.k === 'jump' && e.tag === 'blade') blades++; }
     r.events.length = 0;
   }
-  console.log(skill.padEnd(6) + ' time ' + (run.done ? run.time.toFixed(2) : 'DNF') + ' bails ' + bails.length + ' ' + bails.join(' ') + ' | rails ' + hit.size + '/' + C.F.rail.length + ' props ' + C.F.prop.length + ' objects ' + W.ox.length);
+  console.log(skill.padEnd(6) + ' time ' + (run.done ? run.time.toFixed(2) : 'DNF') + ' bails ' + bails.length + ' ' + bails.join(' ') + ' | rails ' + hit.size + '/' + C.F.rail.length + ' props ' + C.F.prop.length + ' objects ' + W.ox.length + ' groomer launches ' + blades);
   if (!run.done || bails.length) fail = 1;
 }
 process.exit(fail);

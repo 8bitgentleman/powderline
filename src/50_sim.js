@@ -432,6 +432,7 @@ const RIDER_TALL = 20, RIDER_LOW = 13;
 function collide(W, r, sp, air) {
   if (!W) return;
   if (!air) r.hitT = Math.max(0, r.hitT - DT);
+  if (W.movers.length) collideMovers(W, r, sp, air);
   forNear(W, r.x, r.y, 40, (o) => {
     const fl = W.ofl[o];
     if (fl & (OB_GONE | OB_NOCOL) || r.bail > 0) return;
@@ -472,6 +473,30 @@ function collide(W, r, sp, air) {
   });
 }
 
+// movers: the blade throws you (a jump scored like any other), the cab behind it is solid
+function collideMovers(W, r, sp, air) {
+  if (r.bail > 0 || r.rail) return;
+  for (const mv of W.movers) {
+    if (Math.abs(r.s - mv.s0 - mv.len / 2) > mv.len / 2 + 60) continue;
+    const m = moverAt(W.C, mv, W.t), cs = Math.cos(m.a), sn = Math.sin(m.a);
+    const dx = r.x - m.x, dy = r.y - m.y, along = dx * cs + dy * sn, side = -dx * sn + dy * cs;
+    if (Math.abs(side) > 12) continue;
+    const gz = terrainAt(W.C, r.x, r.y);
+    if (air && (r.z - gz > 14 || r.vz > 0)) continue; // rising off the blade clears the cab
+    // closing speed along the run: the rider has to be coming down onto the blade
+    const vin = r.vx * cs + r.vy * sn;
+    if (along > -19 && along < -11 && vin > 40 && !air) {
+      launch(r, (m.up ? 210 : 120) + Math.min(80, vin * 0.15), 'blade');
+      emit(r, { k: 'bounce' });
+      continue;
+    }
+    if (along >= -11 && along < 18 && r.hitT <= 0) {
+      if (sp > 140) bail(r, 'WIPEOUT');
+      else { const push = along < 3 ? -11 - along : 18 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.5; r.vy *= 0.5; }
+    }
+  }
+}
+
 // ----- a run: countdown, gates, finish -----
 function makeRun(C, W, opts) {
   opts = opts || {};
@@ -484,6 +509,7 @@ function stepRun(run, inp) {
   const { C, W } = run, r = run.rider;
   run.step++;
   run.t += DT;
+  if (W) W.t = run.t;
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
   if (!run.live && !run.done) { inp = { steer: 0, up: false, down: false, jump: inp.jump, grab: false, boost: false }; }
   stepRider(C, W, r, inp, run);

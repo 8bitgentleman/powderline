@@ -7,7 +7,7 @@ function buildWorld(C) {
   const def = C.def, rnd = mulberry32(def.seed * 977 + 5);
   const night = def.tod === 'night';
   // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
-  const W = { C, emit: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
+  const W = { C, t: 0, emit: [], movers: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
   const mi = (name) => {
     if (W.mIdx[name] != null) return W.mIdx[name];
     const m = getModel(name, night); bakeModel(m, m.Nang);
@@ -81,7 +81,10 @@ function buildWorld(C) {
   // like rails and kickers, so they never collide; upright ones with a radius are solid like trees
   const propIdx = new Map();
   for (const p of C.F.prop) {
-    for (const pc of PROPS[p.kind].pieces(p.o)) {
+    const PK = PROPS[p.kind];
+    // movers (the working groomer): their state is a function of sim time, see moverAt
+    if (PK.mover) W.movers.push(Object.assign(PK.mover(p.o), { s0: p.s, lat: p.lat, phase: (p.s * 0.37) % 5, mUp: mi('prop_groomer_up'), mDown: mi('prop_groomer_down') }));
+    for (const pc of PK.pieces(p.o)) {
       if (!propIdx.has(pc.m)) propIdx.set(pc.m, mAdd(pc.m));
       const s = p.s + pc.ds, lat = p.lat + pc.dl, P = at(s, lat), low = pc.sort === 'low';
       // hang: drawn lifted by that height and only hit by a rider whose head reaches it

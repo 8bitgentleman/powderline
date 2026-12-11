@@ -20,7 +20,7 @@ for (const key in PROPS) {
   const P = PROPS[key];
   for (const f of ['name', 'what', 'role', 'size', 'token']) if (P[f] == null) bad(key, 'missing ' + f);
   let pieces;
-  try { pieces = P.pieces(Object.assign({}, P.opts)); } catch (e) { bad(key, 'pieces threw ' + e.message); continue; }
+  try { pieces = P.pieces(Object.assign({}, P.opts)); if (!pieces.length && P.preview) pieces = P.preview(Object.assign({}, P.opts)); } catch (e) { bad(key, 'pieces threw ' + e.message); continue; }
   if (!pieces.length) { bad(key, 'no pieces'); continue; }
   const seen = new Set(), vox = new Map();
   for (const p of pieces) {

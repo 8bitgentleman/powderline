@@ -487,3 +487,49 @@ for (const [name, z1] of [['prop_pylon', 3], ['prop_watertank', 4], ['prop_liftt
   const d = MODEL_DEFS[name], b = d.build;
   d.build = n => prHazard(b(n), z1);
 }
+
+// ----- Working groomer: a mover. It crawls up and back down a stretch of the run, blade toward
+// the riders coming down, and the blade cycles up and down. Hit the blade and it throws you: a big
+// launch when it is raised like a kicker lip, a small pop when it is lowered on the snow. The cab
+// behind it is solid. Movers live in W.movers, run on sim time (moverAt), drawn like knocked props.
+// 34 x 20 x 15; the blade is at x 0..5 (the front, -x), the tiller at the back
+function vGroomer(up) {
+  const v = new Vox(34, 20, 15);
+  for (const y0 of [0, 15]) v.box(6, y0, 0, 30, y0 + 5, 5, (x, y, z) => z === 4 && x % 3 === 0 ? 0x4a4a55 : PR_INK);
+  v.box(8, 3, 4, 28, 17, 10, (x, y, z) => z === 9 ? 0xff8a2c : PR_TANG);
+  v.box(14, 4, 10, 25, 16, 14, (x, y, z) => (y === 4 || y === 15 || x === 14) && z < 13 ? 0x2a3a50 : PR_TANG);
+  v.box(14, 4, 14, 25, 16, 15, PR_WHITE);
+  v.box(19, 9, 14, 21, 11, 15, 0xffe14d, 2);
+  v.box(30, 2, 1, 34, 18, 4, PR_STEEL);                                      // tiller
+  v.box(5, 8, 2, 8, 12, 4, PR_STEEL);                                        // push arm
+  // blade: curved moldboard, lemon edge. Up: a ramp lip from the snow to 8. Down: flat, to 3
+  for (let x = 0; x < 6; x++) {
+    const h = up ? Math.round(Math.pow((x + 1) / 6, 1.6) * 8) : (x < 4 ? 1 : x === 4 ? 2 : 3);
+    v.box(x, 0, 0, x + 1, 20, h + 1, (xx, y, z) => z === h ? (x === 0 ? PR_LEMON : 0xd2dbe6) : 0xb8c2ce);
+    if (x === 0) v.box(0, 0, 0, 1, 20, 1, (xx, y) => (y >> 1) & 1 ? PR_LEMON : PR_INK); // striped cutting edge
+  }
+  return v;
+}
+def('prop_groomer_up', { N: 48, col: 10, outline: 'soft' }, () => vGroomer(true));
+def('prop_groomer_down', { N: 48, col: 10, outline: 'soft' }, () => vGroomer(false));
+
+PROPS.groomer = {
+  name: 'Working groomer', what: 'a snowcat crawling up and back down the run, blade toward you, blade cycling up and down: launch off it',
+  role: ['air', 'obstacle', 'mover'], size: [34, 20, 15], token: 'Pgroomer[@lat][:len]',
+  opts: { len: 260 },
+  // drawn by the mover system, so no static pieces
+  pieces() { return []; },
+  // what the bake test and contact sheet show in place of pieces
+  preview() { return [{ m: prM('prop_groomer_up'), ds: 0, dl: 0, rot: 0, col: 10, sort: 'up' }, { m: prM('prop_groomer_down'), ds: 0, dl: 30, rot: 0, col: 10, sort: 'up' }]; },
+  mover(o) { return { len: (o && o.len) || 260, speed: 24, period: 2.8, up: 0.5 }; },
+};
+
+// where a mover is at sim time t: s along the run, heading a, blade 1 = raised. It shuttles uphill
+// from s0 + len to s0 and backs down again, always nose (blade) uphill
+function moverAt(C, mv, t) {
+  const span = mv.len / mv.speed, k = ((t + mv.phase) / span) % 2, u = k < 1 ? k : 2 - k;
+  const s = mv.s0 + mv.len * (1 - (u < 0 ? u + 1 : u));
+  const P = trackPoint(C, clamp(s, 0, C.len), mv.lat);
+  const b = ((t + mv.phase) % mv.period + mv.period) % mv.period / mv.period;
+  return { s, x: P.x, y: P.y, a: P.a, up: b < mv.up };
+}

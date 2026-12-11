@@ -407,6 +407,12 @@ function renderFrame(G, dt) {
   if (gh) { _item[n] = -2; _dx[n] = scrX(gh.x, gh.y); _dy[n] = scrY(gh.x, gh.y); _key[n] = _dy[n] + 3 + (gh.z - gh.gz > 0.5 ? 40 : 0); _ord[n] = n; n++; }
   const kn = world.knocked;
   for (let i = 0; i < kn.length; i++) { const d = kn[i]; _item[n] = -3 - i; _dx[n] = scrX(d.x, d.y); _dy[n] = scrY(d.x, d.y); _key[n] = _dy[n]; _ord[n] = n; n++; }
+  const mvs = world.movers, mvState = G.mvState || (G.mvState = []);
+  for (let i = 0; i < mvs.length; i++) {
+    const m = mvState[i] = moverAt(world.C, mvs[i], G.run.t), sx = scrX(m.x, m.y), sy = scrY(m.x, m.y);
+    if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) continue;
+    _item[n] = -5000 - i; _dx[n] = sx; _dy[n] = sy - zLift(terrainAt(world.C, m.x, m.y)); _key[n] = sy; _ord[n] = n; n++;
+  }
   _ord.length = n;
   _ord.sort((p, q) => _key[p] - _key[q]);
   // --- shadows ---
@@ -435,6 +441,10 @@ function renderFrame(G, dt) {
       drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 1, true, G.rz - G.rgz);
     } else if (o === -2) {
       drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
+    } else if (o <= -5000) {
+      const k = -5000 - o, mv = mvs[k], m = mvState[k], md = models[m.up ? mv.mUp : mv.mDown];
+      drawBakedShadow(ctx, md, _dx[i] + 2, _dy[i] + 1, m.a + cam.phi);
+      drawBaked(ctx, md, _dx[i], _dy[i], m.a + cam.phi);
     } else {
       const d = kn[-3 - o];
       drawBaked(ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi);
