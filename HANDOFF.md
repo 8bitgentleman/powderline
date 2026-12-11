@@ -11,7 +11,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   (replaces the minimap), full-screen button, the terrain pass (crevasses, mega kicker, secret lanes,
   hairpins), meander, crevasse looks, terrain cue paint, interaction FX, working groomer, beat-analysis
   course pass A-F. Previous: `1796998217-1f27`.
-- **Committed but not published:** playtest-1 fixes (rails push-away balance + presses, single-style HUD, no pink highlight, full screen help/fallback). Ask Matt before each publish.
+- **Committed but not published:** playtest-1 fixes (rails push-away balance + presses, single-style HUD, no pink highlight, full screen help/fallback), then the design-director HUD pass (7c0094c: four clean corners, one top-centre callout, small rail meter under the rider, slim run strip, touch layer fades after first play). Ask Matt before each publish.
 - **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
   without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
   10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
