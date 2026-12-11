@@ -43,8 +43,7 @@ checks it headless.
   rim, so pulling back answers at once.
 - **Look:** each half glows faintly at its edge and turns pink while held; a dashed divider marks the middle; two small pads carry a custom SVG lean icon (tilted board + carve arc). The pads are hints only: the whole half is the hit area (an `elementFromPoint` grid found ~98% of the screen live; only pause/rewind are not). Pads and divider fade to 30% after 8 s (`#tz.quiet`).
 - **On-screen UI:** rings under each thumb, the gesture name shown top-centre (`TOUCHUI.tag`), a
-  pause button under the timer and a rewind button (↺) beside it that respawns at the last clean
-  spot (`bail(r, 'REWIND', true)`). Four first-time hints, remembered in `SAVE.set.hints`. The touch
+  pause button top-right (rewind = "Back to last spot" and Full screen live in the pause menu; rewind = `bail(r, 'REWIND', true)`). Four first-time hints, remembered in `SAVE.set.hints`. The touch
   layer hides when not racing (pause menu, results).
 - **Camera:** touch play sets `V.leadK = 1.15` so you see further ahead. In portrait, the countdown
   shows a "turn sideways" hint.
@@ -65,3 +64,15 @@ has no vibrate, so it clicks the label of a hidden switch-style checkbox, which 
 on iOS 18+ (best effort, may only fire close to a touch).
 
 **Status:** not yet tried on a real phone. See HANDOFF.md.
+
+## Rails (2026-12-11 playtest fixes)
+
+- Balance needle = where your weight is. Push **away** from it (steer +1 moves it right, so steer
+  against the drift). Gentler than before: noise 3.2 (was 5), drift 1.5 (was 2.2), damping 1.2 (was 0.6);
+  with no input the median time to fall went from ~2.6 s to ~3.9 s. Meter has green/amber/red zones
+  and an arrow showing which way to push past |bal| 0.3.
+- Presses: hold up for a **Nosepress**, down for a **Tailpress** (touch: thumb up / down on a rail;
+  no boost on rails). Each press held 0.3 s+ scores as its own trick when you change it or leave the
+  rail, and adds 35% balance noise. Bots never press (they set the par).
+- Full screen: always offered in the title and pause menus. Where it is blocked (the Claude app's
+  viewer on Android, iPhone Safari), the button opens a help screen with an "Open in browser" link.

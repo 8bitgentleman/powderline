@@ -74,9 +74,10 @@ const GAME = {
     this.acc = 0;
   },
   go(where, arg) {
-    if (where === 'fs') { FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
+    if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
+    if (where === 'rewind') { this.state = 'race'; MENU.hide(); const G = this.G, r = G.run.rider; if (G.run.live && r.bail <= 0) bail(r, 'REWIND', true); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
       if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
@@ -226,7 +227,7 @@ function boot() {
     const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
     el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
   }
-  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = touchClassic() ? 'TAP BOOST' : 'THUMB \u25B2'; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = touchClassic() ? 'TAP BOOST' : ''; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
   GAME.start(0, true);
   MENU.title();

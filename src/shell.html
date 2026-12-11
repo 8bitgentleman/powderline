@@ -19,14 +19,12 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 .hide{display:none!important}
 /* HUD */
 #hud{position:absolute;inset:0;pointer-events:none}
-.box{background:var(--glass);border-radius:6px;padding:6px 10px;backdrop-filter:blur(2px)}
-#h-time{position:absolute;left:12px;top:12px;font-size:34px;line-height:1}
-#h-split{font-size:16px;margin-top:2px;min-height:18px}
+.box{background:var(--glass);border-radius:10px;padding:6px 12px;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(2px)}
+#h-time{position:absolute;left:12px;top:12px;font-size:30px;line-height:1}
+#h-time .sc{display:flex;align-items:baseline;gap:8px;margin-top:4px}#h-time .sc span{font-size:10px;opacity:.7}#h-time .sc b{font-size:20px;color:var(--sun);font-weight:900}
+#h-split{font-size:16px;margin-top:2px}#h-split:empty{display:none}
 #h-split.up{color:var(--bad)}#h-split.dn{color:var(--good)}
-#h-score{position:absolute;right:12px;top:12px;text-align:right}
-#h-score .v{font-size:30px;line-height:1;color:var(--sun)}
-#h-score .l{font-size:10px;opacity:.75}
-#h-strip{position:absolute;right:28px;top:96px;width:14px;height:min(42vh,300px)}
+#h-strip{position:absolute;right:27px;top:84px;width:14px;height:min(42vh,300px)}
 #h-strip b,#h-strip i{position:absolute;display:block}
 #h-strip .ln{left:4px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(255,255,255,.75);box-shadow:0 0 0 2px rgba(20,24,40,.45)}
 #h-strip .done{left:4px;bottom:0;width:6px;border-radius:3px;background:var(--hot)}
@@ -42,9 +40,9 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-hype.full .fill{animation:pulse .35s ease-in-out infinite alternate}
 #h-hype.on .bar{box-shadow:0 0 12px var(--hot)}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
-#h-speed{position:absolute;right:12px;bottom:16px;text-align:right;font-size:34px;line-height:1}
-#h-speed small{font-size:12px;opacity:.7}
-#h-prog{position:absolute;left:50%;top:10px;width:min(40vw,260px);height:6px;transform:translateX(-50%);background:rgba(255,255,255,.15);border-radius:3px}
+#h-speed{position:absolute;right:12px;bottom:16px;display:flex;align-items:baseline;gap:6px;font-size:30px;line-height:1}
+#h-speed small{font-size:10px;opacity:.7}
+#h-prog{display:none;position:absolute;left:50%;top:10px;width:min(40vw,260px);height:6px;transform:translateX(-50%);background:rgba(255,255,255,.15);border-radius:3px}
 #h-prog i{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--paper)}
 #h-prog i.g{background:rgba(79,216,255,.7)}
 #h-trick{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;white-space:nowrap}
@@ -70,11 +68,7 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #t-g{right:186px}#t-b{right:100px;bottom:96px!important;width:60px!important;height:60px!important}#t-j{right:14px;width:86px!important;height:86px!important}
 #tz{position:absolute;inset:0;pointer-events:auto;touch-action:none}
 #tz .half{position:absolute;top:0;bottom:0;width:50%;transition:background .12s}
-#tz .half.on{background:rgba(255,61,127,.10)}
-#th-l{left:0;background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
-#th-r{right:0;background:linear-gradient(270deg,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
-#th-l.on{background:linear-gradient(90deg,rgba(255,61,127,.22),rgba(255,61,127,.04) 80%)}
-#th-r.on{background:linear-gradient(270deg,rgba(255,61,127,.22),rgba(255,61,127,.04) 80%)}
+#th-l{left:0}#th-r{right:0}
 #tz .split{position:absolute;left:50%;top:22%;bottom:0;border-left:2px dashed rgba(255,255,255,.35);transition:opacity .6s}
 #tz .pad{position:absolute;bottom:24%;width:68px;height:46px;border-radius:10px;background:var(--glass);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;transition:opacity .6s}
 #tz .pad svg{width:50px;height:34px}
@@ -86,9 +80,9 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #tz:has(#tr-l.on) #tp-l,#tz:has(#tr-r.on) #tp-r{opacity:.15}
 #t-tag{position:absolute;left:50%;top:20px;transform:translateX(-50%) skewX(-9deg);font-size:17px;color:var(--ice);text-shadow:0 2px 0 var(--ink);white-space:nowrap}
 #t-hint{position:absolute;left:50%;top:34%;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:12px;line-height:1.5;pointer-events:none}
-#t-rew{position:absolute;left:64px;top:84px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:20px;pointer-events:auto}
-#t-fs{position:absolute;left:116px;top:84px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:18px;pointer-events:auto}
-#t-pause{position:absolute;left:12px;top:84px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:14px;pointer-events:auto}
+#t-rew,#t-fs{display:none!important}
+#t-pause{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,.14);pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:6px;font-size:0}
+#t-pause::before,#t-pause::after{content:'';width:5px;height:18px;border-radius:2px;background:var(--paper)}
 /* menus */
 #menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(79,216,255,.18),rgba(11,16,32,.82) 60%)}
 .panel{width:min(94vw,720px);max-height:94vh;overflow:auto;padding:20px}
@@ -121,9 +115,8 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 <div id="wrap">
 <canvas id="cv"></canvas>
 <div id="hud" class="hide">
-  <div id="h-time" class="box disp"><div id="h-t">0:00.00</div><div id="h-split"></div></div>
+  <div id="h-time" class="box"><div id="h-t" class="disp">0:00.00</div><div id="h-split" class="disp"></div><div class="sc"><span class="pix">TRICKS</span><b id="h-sv" class="disp">0</b></div></div>
   <div id="h-prog"></div>
-  <div id="h-score" class="box"><div class="v disp" id="h-sv">0</div><div class="l pix">TRICK SCORE</div></div>
   <div id="h-strip"></div>
   <div id="h-combo" class="disp"></div>
   <div id="h-trick" class="disp"><div class="n"></div><div class="p"></div><div class="m"></div></div>
@@ -131,7 +124,7 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
   <div id="h-msg" class="disp"></div>
   <div id="h-bal" class="hide"><b class="l">&#9664;</b><i></i><b class="r">&#9654;</b></div>
   <div id="h-hype" class="box"><div class="l pix"><span>HYPE</span><span id="h-hk">K / SHIFT</span></div><div class="bar"><div class="fill"></div></div></div>
-  <div id="h-speed" class="box disp"><span id="h-sp">0</span> <small>KM/H</small></div>
+  <div id="h-speed" class="box"><span id="h-sp" class="disp">0</span><small class="pix">KM/H</small></div>
 </div>
 <div id="touch" class="hide">
   <div id="tz">

@@ -24,14 +24,23 @@ const FS = {
   ok: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
   on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   toggle() {
+    if (!FS.ok()) return FS.help();
     try {
       if (FS.on()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
       const el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
-      Promise.resolve(p).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
-    } catch (e) { /* not allowed here */ }
+      Promise.resolve(p).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => FS.help());
+    } catch (e) { FS.help(); }
+  },
+  // Blocked (the Claude app's viewer, iPhone Safari): say so and offer the way out
+  help() {
+    const back = GAME.state === 'paused' ? 'back' : 'title';
+    MENU.set(`<div class="logo disp" style="font-size:44px">Full <b>screen</b></div>
+      <div class="tag">This viewer doesn't allow full screen. Open the game in your phone's browser (Chrome on Android) and tap Full screen there, or use the browser menu's <b>Add to Home screen</b> to launch it like an app. Turn the phone sideways for the most room.</div>
+      <a class="btn disp" style="text-decoration:none;display:inline-block" href="${FS_URL}" target="_blank" rel="noopener">Open in browser</a><button class="btn sec disp" data-go="${back}">Back</button>`, 'fshelp');
   },
 };
-const FS_BTN = () => FS.ok() ? `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exit full screen' : 'Full screen'}</button>` : '';
+const FS_URL = 'https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7';
+const FS_BTN = () => `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exit full screen' : 'Full screen'}</button>`;
 const HUD = {
   el: {}, trickT: 0, msgT: 0,
   init() {
@@ -170,7 +179,7 @@ const MENU = {
   },
   pause() {
     this.set(`<div class="logo disp" style="font-size:64px">Paused</div><div style="margin-top:18px">
-      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
+      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="rewind">Back to last spot</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
   },
   results(res) {
     const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];

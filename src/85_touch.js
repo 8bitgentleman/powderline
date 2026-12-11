@@ -133,7 +133,7 @@ function touchDraw(dt) {
   if (classic) return;
   for (const s of ['L', 'R']) {
     const t = TP[s], el = TOUCHUI.rings[s];
-    el.classList.toggle('on', !!t); TOUCHUI.halves[s].classList.toggle('on', !!t);
+    el.classList.toggle('on', !!t);
     if (t) {
       el.style.transform = `translate(${t.ox}px,${t.oy}px)`;
       const lim = 72 - 30, dx = clamp((t.x - t.ox) / THUMB.R * lim, -lim, lim), dy = clamp((t.y - t.oy) / THUMB.R * lim, -lim, lim);
