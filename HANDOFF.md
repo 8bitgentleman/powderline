@@ -6,12 +6,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-11)
 
-- **Live artifact:** **v0.8.0**, artifact version `1797005071-cad2` (2026-12-11, built from commit `a65eae5`,
-  committed files only): playtest-1 fixes (rails push-away balance + presses, no pink highlight, full screen
-  help/fallback), the design-director HUD pass, and the version label on title and pause. Ask Matt before each publish.
+- **Live artifact:** **v0.9.0**, artifact version `1797018454-4803` (2026-12-11, built from commit `cc5e43d`,
+  committed files only): controllers, playtest-2 fixes (wipeouts, medals, respawns, voice), terrain gaps
+  (partial cliffs, spiral overpass, bridge jib), Glasswing rebuilt from rooms. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.9.0 | `1797018454-4803` | `cc5e43d` | controllers, playtest-2 fixes, terrain gaps + bridge jib, Glasswing rooms |
   | v0.8.0 | `1797005071-cad2` | `a65eae5` | HUD director pass, rail fixes, versioning |
   | (unversioned) | `1797002397-fd56` | `f1b2c7d` | touch controls, haptics, rewind, run strip, terrain pass, course pass A-F |
   | (unversioned) | `1796998217-1f27` and earlier | | see notes below |
@@ -25,7 +26,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797005071-cad2` (v0.8.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797018454-4803` (v0.9.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
@@ -33,7 +34,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Recent passes
 
-- **Controllers** (2026-12-11, unpublished, ships as v0.9.0): any Gamepad API pad just works (Xbox,
+- **Controllers** (2026-12-11, published in v0.9.0): any Gamepad API pad just works (Xbox,
   PlayStation, Switch, generic; USB or Bluetooth; desktop, tablet, phone). Full move parity, right stick
   as a trick stick, menus on the d-pad, Start pause, View rewind, pause on unplug, rumble, per-pad
   glyphs, touch layer hidden in pad mode. `src/87_pad.js`, `node test/pad.js`, faked pads in Playwright.
