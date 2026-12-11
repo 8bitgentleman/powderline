@@ -1,0 +1,519 @@
+// ==== 60_render.js ====
+// Camera, painted snow, sprites, particles and the rider. Draws into a low-res canvas that CSS scales up.
+const V = { cv: null, ctx: null, W: 320, H: 480, k: 2, ay: 0, sh: null, shx: null, lt: null, ltx: null, frame: 0, scale: 1 };
+const cam = { x: 0, y: 0, ang: -Math.PI / 2, lead: 0, side: 0, shake: 0, sx: 0, sy: 0, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, cs: 1, sn: 0, phi: 0 };
+const TOD = {
+  day: { amb: null, sky: 0xeaf3fb, shadow: 0.3, snow: 0 },
+  dusk: { amb: [255, 196, 170], sky: 0xf3d9cf, shadow: 0.26, snow: 0.4 },
+  night: { amb: [70, 82, 132], sky: 0x8a9ac0, shadow: 0.14, snow: 1, lights: true },
+};
+
+function resizeView(cssW, cssH, dpr) {
+  const portrait = cssH >= cssW;
+  const targetH = portrait ? 520 : (cssH < 520 ? 320 : 440);
+  let k = Math.max(1, Math.round(cssH / targetH * dpr));
+  let W = Math.ceil(cssW * dpr / k) + 2, H = Math.ceil(cssH * dpr / k) + 2;
+  while (W * H > 700000) { k++; W = Math.ceil(cssW * dpr / k) + 2; H = Math.ceil(cssH * dpr / k) + 2; }
+  V.k = k; V.W = W; V.H = H; V.portrait = portrait;
+  V.ay = Math.round(H * 0.68);
+  const cv = V.cv;
+  cv.width = W; cv.height = H;
+  cv.style.width = (W * k / dpr) + 'px'; cv.style.height = (H * k / dpr) + 'px';
+  cv.style.left = cv.style.top = (-k / dpr) + 'px';
+  V.ctx = cv.getContext('2d', { alpha: false }); V.ctx.imageSmoothingEnabled = false;
+  V.sh = makeCanvas(W, H); V.shx = V.sh.getContext('2d'); V.shx.imageSmoothingEnabled = false;
+  V.lt = makeCanvas(W, H); V.ltx = V.lt.getContext('2d');
+  V.scale = k / dpr;
+}
+
+// how high something at height z is drawn: 1:1 near the ground so it sits on kickers and rails,
+// compressed higher up so big airs stay on screen
+const zLift = (z) => z < 24 ? z : 24 + (z - 24) * 0.55;
+
+// screen shake, speed lines and the boost tint scale with this (Settings > Screen FX)
+const FXLEVEL = { v: 1 };
+function updateCam(G, dt, snap) {
+  const C = G.C, r = G.run.rider;
+  // look down the fall line a little ahead of the rider; downhill is always up the screen
+  const j = clamp(Math.round((r.s + 160) / STEP), 0, C.n - 1);
+  let want = C.a[j];
+  const k = snap ? 1 : Math.min(1, dt * 2.4);
+  cam.ang += angDiff(want, cam.ang) * k;
+  // lead ahead with speed, further while airborne so the landing is visible
+  const sp = r.speed || 0;
+  const leadT = (V.portrait ? 0.16 : 0.12) * sp + (r.air ? Math.min(90, r.z * 0.8) : 0);
+  cam.lead += (leadT - cam.lead) * (snap ? 1 : Math.min(1, dt * 2));
+  // follow the rider sideways but lag a bit so carving reads as movement
+  const ca = Math.cos(cam.ang), sa = Math.sin(cam.ang);
+  const rx = G.rx, ry = G.ry;
+  const tx = rx + ca * cam.lead, ty = ry + sa * cam.lead;
+  if (snap) { cam.x = tx; cam.y = ty; }
+  else { const f = Math.min(1, dt * 9); cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f; }
+  cam.shake = Math.max(0, cam.shake - dt * 3);
+  const sh = (cam.shake * cam.shake * 8 + (r.boosting ? 0.8 : 0)) * FXLEVEL.v;
+  cam.sx = (Math.random() - 0.5) * sh; cam.sy = (Math.random() - 0.5) * sh;
+}
+function camMatrix() {
+  const phi = -Math.PI / 2 - cam.ang;
+  const cs = Math.cos(phi), sn = Math.sin(phi);
+  cam.cs = cs; cam.sn = sn; cam.phi = phi;
+  cam.a = cs; cam.c = -sn; cam.b = sn * SQ; cam.d = cs * SQ;
+  const e = V.W / 2 + cam.sx - (cam.a * cam.x + cam.c * cam.y), f = V.ay + cam.sy - (cam.b * cam.x + cam.d * cam.y);
+  cam.e = Math.round(e); cam.f = Math.round(f);
+  const fx = e - cam.e, fy = f - cam.f;
+  if (V.cv && (fx !== cam.fx || fy !== cam.fy)) { cam.fx = fx; cam.fy = fy; V.cv.style.transform = 'translate3d(' + (fx * V.scale).toFixed(3) + 'px,' + (fy * V.scale).toFixed(3) + 'px,0)'; }
+}
+const scrX = (x, y) => cam.a * x + cam.c * y + cam.e;
+const scrY = (x, y) => cam.b * x + cam.d * y + cam.f;
+
+// ----- particles (from Dustline) -----
+const PMAX = 600;
+const P = { n: 0, x: new Float32Array(PMAX), y: new Float32Array(PMAX), z: new Float32Array(PMAX), fz: new Float32Array(PMAX), vx: new Float32Array(PMAX), vy: new Float32Array(PMAX), vz: new Float32Array(PMAX), life: new Float32Array(PMAX), max: new Float32Array(PMAX), size: new Float32Array(PMAX), grow: new Float32Array(PMAX), col: new Array(PMAX), kind: new Uint8Array(PMAX) };
+// kind 0 puff (fades, grows), 1 chip (solid, falls), 2 streak (line along its velocity); fz is the
+// snow height it settles on (raised terrain), 0 by default
+function spawnP(kind, x, y, z, vx, vy, vz, life, size, grow, col, fz) {
+  const i = P.n < PMAX ? P.n++ : (Math.random() * PMAX) | 0;
+  P.kind[i] = kind; P.x[i] = x; P.y[i] = y; P.z[i] = z; P.fz[i] = fz || 0; P.vx[i] = vx; P.vy[i] = vy; P.vz[i] = vz; P.life[i] = life; P.max[i] = life; P.size[i] = size; P.grow[i] = grow; P.col[i] = col;
+}
+function stepParticles(dt) {
+  for (let i = 0; i < P.n; i++) {
+    P.life[i] -= dt;
+    if (P.life[i] <= 0) {
+      const l = --P.n;
+      if (i !== l) { P.kind[i] = P.kind[l]; P.x[i] = P.x[l]; P.y[i] = P.y[l]; P.z[i] = P.z[l]; P.fz[i] = P.fz[l]; P.vx[i] = P.vx[l]; P.vy[i] = P.vy[l]; P.vz[i] = P.vz[l]; P.life[i] = P.life[l]; P.max[i] = P.max[l]; P.size[i] = P.size[l]; P.grow[i] = P.grow[l]; P.col[i] = P.col[l]; i--; }
+      continue;
+    }
+    P.x[i] += P.vx[i] * dt; P.y[i] += P.vy[i] * dt; P.z[i] += P.vz[i] * dt;
+    if (P.kind[i] === 1) { P.vz[i] -= 300 * dt; if (P.z[i] < P.fz[i]) { P.z[i] = P.fz[i]; P.vz[i] *= -0.3; P.vx[i] *= 0.5; P.vy[i] *= 0.5; } }
+    else if (P.kind[i] === 0) { P.vx[i] *= 1 - 2.2 * dt; P.vy[i] *= 1 - 2.2 * dt; P.vz[i] -= 40 * dt; if (P.z[i] < P.fz[i]) P.z[i] = P.fz[i]; P.size[i] += P.grow[i] * dt; }
+  }
+}
+const _puffs = {};
+function puffSprite(col, r) {
+  const key = col + ':' + r;
+  let s = _puffs[key];
+  if (!s) {
+    const d = r * 2 + 1; s = makeCanvas(d, d); const x = s.getContext('2d'); x.fillStyle = col;
+    for (let yy = 0; yy < d; yy++) for (let xx = 0; xx < d; xx++) { const dx = xx - r, dy = yy - r; if (dx * dx + dy * dy <= r * r + r * 0.8) x.fillRect(xx, yy, 1, 1); }
+    _puffs[key] = s;
+  }
+  return s;
+}
+function drawParticles(ctx) {
+  for (let i = 0; i < P.n; i++) {
+    const sx = scrX(P.x[i], P.y[i]), sy = scrY(P.x[i], P.y[i]) - zLift(P.z[i]);
+    if (sx < -20 || sy < -20 || sx > V.W + 20 || sy > V.H + 20) continue;
+    const t = P.life[i] / P.max[i];
+    const kd = P.kind[i];
+    if (kd === 1) { ctx.globalAlpha = 1; ctx.fillStyle = P.col[i]; const s = P.size[i] | 0 || 1; ctx.fillRect(sx | 0, sy | 0, s, s); }
+    else if (kd === 2) {
+      ctx.globalAlpha = t * 0.8; ctx.strokeStyle = P.col[i]; ctx.lineWidth = P.size[i];
+      const ex = sx - (cam.a * P.vx[i] + cam.c * P.vy[i]) * 0.05, ey = sy - (cam.b * P.vx[i] + cam.d * P.vy[i]) * 0.05;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    } else {
+      const r = Math.max(1, Math.min(10, P.size[i] | 0));
+      ctx.globalAlpha = Math.round(Math.min(1, t * 1.6) * 5) / 5 * 0.7;
+      ctx.drawImage(puffSprite(P.col[i], r), (sx | 0) - r, (sy | 0) - Math.round(r * 0.8));
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ----- painted ground -----
+// The ground is a flat painting, but raised terrain is drawn lifted like everything else: a pixel
+// shows the snow that sits zLift(z)/SQ units back down the run. So a pipe wall or a plateau slides up
+// the screen with its height, and the face of a drop is hidden behind its lip, as from a camera above.
+const CS = 128, GRID = 8;
+const liftS = (z) => zLift(z) / SQ;
+// the course position (s, lat) whose lifted snow lands on the pixel at s, lat
+function liftedSource(C, s, lat) {
+  let u = s;
+  for (let k = 0; k < 3; k++) u = s - liftS(terrainSL(C, u, lat));
+  // just past a drop both the low ground and the overhanging plateau land here: the plateau is nearer
+  for (const d of C.F.drop) {
+    if (s < d.e || s > d.e + d.L + liftS(d.h + 60) + 2) continue;
+    let v = s - liftS(d.h);
+    for (let k = 0; k < 3; k++) v = s - liftS(terrainSL(C, Math.min(v, d.e), lat));
+    if (v <= d.e && v < u && Math.abs(v + liftS(terrainSL(C, v, lat)) - s) < 1.5) u = v;
+  }
+  return u;
+}
+function chunkKey(cx, cy) { return cx * 65536 + cy; }
+const _col = new Float32Array(3);
+function paintChunk(G, cx, cy) {
+  const C = G.C, seed = C.def.seed;
+  const cv = makeCanvas(CS, CS), ctx = cv.getContext('2d');
+  const img = ctx.createImageData(CS, CS), d = img.data;
+  const x0 = cx * CS, y0 = cy * CS, gn = CS / GRID + 1;
+  // course coordinates on a coarse grid, interpolated per pixel
+  const gs = new Float32Array(gn * gn), gl = new Float32Array(gn * gn);
+  let anyNear = false;
+  for (let gy = 0; gy < gn; gy++) for (let gx = 0; gx < gn; gx++) {
+    const q = locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
+    if (q.i < 0) { gs[k] = -1e4; gl[k] = 1e4; } else { gs[k] = q.s; gl[k] = q.lat; anyNear = true; }
+  }
+  const isl = C.F.island, gates = C.F.gate, drops = C.F.drop;
+  // only chunks near raised terrain need the (slower) lifted lookup
+  let anyT = false;
+  if (anyNear) for (let k = 0; k < gn * gn && !anyT; k++) {
+    if (gs[k] < -1e3) continue;
+    const i = clamp(Math.round(gs[k] / STEP), 0, C.n - 1);
+    for (let j = Math.max(0, i - 40); j <= Math.min(C.n - 1, i + 40); j += 4) if (C.gz[j] || C.xa[j] || C.dk[j * 2] || C.dk[j * 2 + 1]) { anyT = true; break; }
+  }
+  for (let py = 0; py < CS; py++) {
+    const fy = py / GRID, iy = Math.min(gn - 2, fy | 0), ty = fy - iy;
+    for (let px = 0; px < CS; px++) {
+      const fx = px / GRID, ix = Math.min(gn - 2, fx | 0), tx = fx - ix;
+      const k00 = iy * gn + ix, k10 = k00 + 1, k01 = k00 + gn, k11 = k01 + 1;
+      const wx = x0 + px, wy = y0 + py;
+      let s, lat;
+      if (gs[k00] < -1e3 || gs[k10] < -1e3 || gs[k01] < -1e3 || gs[k11] < -1e3 || Math.abs(gs[k00] - gs[k11]) > 200) { s = 0; lat = 1e4; }
+      else {
+        s = (gs[k00] * (1 - tx) + gs[k10] * tx) * (1 - ty) + (gs[k01] * (1 - tx) + gs[k11] * tx) * ty;
+        lat = (gl[k00] * (1 - tx) + gl[k10] * tx) * (1 - ty) + (gl[k01] * (1 - tx) + gl[k11] * tx) * ty;
+      }
+      let i = clamp(Math.round(s / STEP), 0, C.n - 1);
+      // raised terrain: paint the snow that is lifted onto this pixel, shaded by its slope
+      let tz = 0, xsl = 0, shade = 1, lipLine = 0, lipA = 1, dropShade = 0, nx = wx, ny = wy;
+      if (anyT && lat < 1e3) {
+        const s0 = s, u = liftedSource(C, s, lat), ds = u - s0;
+        s = u; i = clamp(Math.round(s / STEP), 0, C.n - 1);
+        nx = wx + Math.cos(C.a[i]) * ds; ny = wy + Math.sin(C.a[i]) * ds;
+        const X = crossAt(C, i, lat); tz = X.z; xsl = X.sl;
+        if (xsl) {
+          // snow is near white, so slopes read by darkening: a little for any tilt, more for the
+          // side facing away from the light (low sun from the left of the run)
+          const nl = xsl / Math.sqrt(1 + xsl * xsl);
+          shade = 1 - 0.12 * Math.abs(nl) - 0.28 * Math.max(0, nl);
+        }
+        // the top edge of a wall
+        const hw = C.hw[i], al = Math.abs(lat);
+        if (C.xa[i] && (C.xk[i] === XK_WALL || C.xk[i] === XK_PIPE) && lipAt(C, i, lat < 0 ? -1 : 1) > 6 && al > hw - 3 && al < hw + 1.5) lipLine = 1;
+        // drops: a bright lip on the plateau edge, and the cliff's shadow on the snow below it
+        for (let j = 0; j < drops.length; j++) {
+          // the lip sits on the last plateau sample (d.e); the cliff face below it is one STEP long
+          const d = drops[j], e0 = s - d.e, e = d.L ? s - d.s : e0 - STEP;
+          // the line marks the run: it fades out past the piste edge instead of crossing the backcountry
+          if (!d.L && e0 > -3 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -1.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1); }
+          else if (e >= 0 && e < d.L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - d.L) / (d.h * 1.4));
+          if (d.L && e > -d.L * 0.15 && e < d.L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / d.L, 0, 1));
+        }
+      }
+      const n1 = vnoise(nx * 0.045, ny * 0.045, seed), n2 = vnoise(nx * 0.011, ny * 0.011, seed + 7);
+      let dEdge = Math.abs(lat) - C.hw[i] - (n1 - 0.5) * 10;
+      // tree islands are off-piste in the middle of the run
+      for (let j = 0; j < isl.length; j++) {
+        const I = isl[j];
+        if (s < I.s0 || s > I.s1) continue;
+        const kk = 1 - Math.pow(Math.abs((s - I.s0) / (I.s1 - I.s0) * 2 - 1), 4);
+        const di = I.hw * kk - Math.abs(lat - I.lat) + (n1 - 0.5) * 10;
+        if (di > dEdge) dEdge = di;
+      }
+      let r, g, b;
+      if (dEdge > 0) {
+        // powder: soft blue hollows and bright crests
+        const f = 0.9 + n2 * 0.1 + n1 * 0.06;
+        r = 238 * f; g = 244 * f; b = 252 * Math.min(1.04, f + 0.04);
+        if (dEdge < 7) { const t = 1 - dEdge / 7; r -= 14 * t; g -= 10 * t; b -= 4 * t; } // a groomer's berm along the edge
+      } else {
+        const sf = C.sf[i];
+        if (sf === 2) {
+          // ice: blue sheen, long streaks along the run
+          const st = vnoise(s * 0.012, lat * 0.25, seed + 3);
+          r = 196 + st * 30; g = 222 + st * 20; b = 242 + st * 10;
+        } else if (sf === 1) {
+          const f = 0.95 + n1 * 0.08;
+          r = 246 * f; g = 249 * f; b = 255 * Math.min(1, f + 0.03);
+        } else {
+          // groomed corduroy
+          const cord = ((Math.floor(lat / 2.5) & 1) ? 0.975 : 1) * (0.97 + n2 * 0.04);
+          r = 236 * cord; g = 242 * cord; b = 250 * cord;
+        }
+        // rollers: the face toward the rider catches light, the back falls into shade
+        const i2 = Math.min(C.n - 1, i + 1), sl = (C.rz[i2] - C.rz[i]) / STEP;
+        if (sl) { const f = 1 + sl * 1.6; r *= f; g *= f; b *= Math.min(f * 1.04, 1.25); }
+
+        // start, gates and finish painted across the run
+        const near = (gsS) => Math.abs(s - gsS) < 3;
+        if (near(C.startS)) { r = 79; g = 216; b = 255; }
+        else if (Math.abs(s - C.finishS) < 6) { const ck = ((Math.floor(lat / 6) + Math.floor((s - C.finishS) / 6)) & 1); r = g = b = ck ? 30 : 245; }
+        else for (let j = 0; j < gates.length; j++) if (near(gates[j].s) && (Math.floor(lat / 8) & 1)) { r = 255; g = 61; b = 127; }
+        if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
+      }
+      if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
+      if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }
+      if (lipLine === 1) { r += (80 - r) * lipA; g += (200 - g) * lipA; b += (255 - b) * lipA; } else if (lipLine === 2) { r += (40 - r) * lipA; g += (52 - g) * lipA; b += (84 - b) * lipA; }
+      const p = (py * CS + px) * 4;
+      d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return { cv, ctx, x0, y0, used: 0 };
+}
+function getChunk(G, cx, cy) {
+  const k = chunkKey(cx, cy);
+  let ch = G.chunks.get(k);
+  if (!ch) { ch = paintChunk(G, cx, cy); G.chunks.set(k, ch); }
+  return ch;
+}
+function trimChunks(G, max) {
+  if (G.chunks.size <= max) return;
+  const arr = [...G.chunks.entries()].sort((a, b) => a[1].used - b[1].used);
+  for (let i = 0; i < arr.length - max; i++) { arr[i][1].cv.width = 0; G.chunks.delete(arr[i][0]); }
+}
+// board tracks cut into the painted snow
+function stampTrack(G, x, y, a, w, alpha, tz) {
+  if (tz) { const ta = G.C.a[G.run.rider.i], d = liftS(tz); x += Math.cos(ta) * d; y += Math.sin(ta) * d; }
+  const ch = G.chunks.get(chunkKey(Math.floor(x / CS), Math.floor(y / CS)));
+  if (!ch) return;
+  const c = ch.ctx, lx = x - ch.x0, ly = y - ch.y0;
+  c.fillStyle = 'rgba(120,150,190,' + alpha + ')';
+  const nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
+  c.fillRect(Math.round(lx + nx), Math.round(ly + ny), 1, 1);
+  c.fillRect(Math.round(lx - nx), Math.round(ly - ny), 1, 1);
+}
+
+// ----- glow for night -----
+let _glow = null;
+function glowSprite() {
+  if (_glow) return _glow;
+  _glow = makeCanvas(64, 64); const x = _glow.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,240,220,1)'); g.addColorStop(0.5, 'rgba(255,220,190,0.45)'); g.addColorStop(1, 'rgba(255,200,170,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return _glow;
+}
+
+// ----- falling snow and speed lines, in screen space -----
+const FX = { n: 140, x: new Float32Array(140), y: new Float32Array(140), s: new Float32Array(140), lines: [] };
+for (let i = 0; i < FX.n; i++) { FX.x[i] = Math.random() * 2000; FX.y[i] = Math.random() * 2000; FX.s[i] = 0.5 + Math.random(); }
+function drawWeather(ctx, amount, dt, drift) {
+  if (!amount) return;
+  const W = V.W, H = V.H, n = (FX.n * amount) | 0;
+  for (let i = 0; i < n; i++) {
+    FX.x[i] += (Math.sin(V.frame * 0.01 + i) * 10) * dt + drift.x * FX.s[i]; FX.y[i] += 30 * FX.s[i] * dt + drift.y * FX.s[i];
+    const x = ((FX.x[i] % W) + W) % W, y = ((FX.y[i] % H) + H) % H;
+    ctx.fillStyle = FX.s[i] > 1.1 ? 'rgba(255,255,255,0.95)' : 'rgba(235,242,250,0.7)';
+    const s = FX.s[i] > 1.25 ? 2 : 1; ctx.fillRect(x | 0, y | 0, s, s);
+  }
+}
+function drawSpeedLines(ctx, strength, boost) {
+  if (strength <= 0) return;
+  const W = V.W, H = V.H;
+  while (FX.lines.length < 40) FX.lines.push({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random() });
+  ctx.lineWidth = 1;
+  for (const L of FX.lines) {
+    L.y += 0.05 * L.l * (1 + strength * 2);
+    if (L.y > 1.2) { L.y = -0.2; L.x = Math.random(); }
+    const x = L.x * W, y = L.y * H;
+    // keep the middle clear: lines live near the sides
+    const edge = Math.abs(L.x - 0.5) * 2;
+    if (edge < 0.45) continue;
+    ctx.globalAlpha = strength * (edge - 0.45) * 1.6;
+    ctx.strokeStyle = boost ? (L.l > 1 ? '#ff3d7f' : '#4fd8ff') : '#ffffff';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 30 * L.l * strength + 6); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ----- the rider -----
+function riderPose(r) {
+  if (r.bail > 0) return 'bail';
+  if (r.rail) return 'grind';
+  if (r.air) return r.grab >= 0 ? 'grab' + r.grab : 'air';
+  if (r.load > 0.15) return 'crouch';
+  if (r.tuck) return 'tuck';
+  // the model is turned 180 when riding switch, so its lean mirrors
+  if (r.steer < -0.3) return r.sw ? 'carveR' : 'carveL';
+  if (r.steer > 0.3) return r.sw ? 'carveL' : 'carveR';
+  return 'ride';
+}
+// h = height above the ground: the rider grows as they rise so height and rotation read from above
+const airScale = h => 1 + 0.45 * (1 - Math.exp(-Math.max(0, h) / 70));
+function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h) {
+  const m = riderModel(look, pose);
+  const sx = scrX(x, y), sy = scrY(x, y) - zLift(z);
+  const fl = Math.cos(flip), pitch = Math.sin(flip) * 0.9;
+  ctx.globalAlpha = alpha;
+  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl, pitch, scale: airScale(h), outline });
+  ctx.globalAlpha = 1;
+}
+
+// ----- the frame -----
+const _ord = [], _key = new Float32Array(8192), _dx = new Float32Array(8192), _dy = new Float32Array(8192), _item = [];
+function renderFrame(G, dt) {
+  const ctx = V.ctx, W = V.W, H = V.H, world = G.W, run = G.run, r = run.rider, tod = TOD[G.C.def.tod];
+  V.frame++;
+  camMatrix();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#eef4fb'; ctx.fillRect(0, 0, W, H);
+  // --- ground ---
+  const cyS = (H / 2 - V.ay) / SQ;
+  const wcx = cam.x + cam.sn * cyS, wcy = cam.y + cam.cs * cyS;
+  const vr = Math.hypot(W / 2, H / 2 / SQ) + 4;
+  const c0x = Math.floor((wcx - vr) / CS), c1x = Math.floor((wcx + vr) / CS), c0y = Math.floor((wcy - vr) / CS), c1y = Math.floor((wcy + vr) / CS);
+  ctx.setTransform(cam.a, cam.b, cam.c, cam.d, cam.e, cam.f);
+  let budget = G.chunkBudget || 3;
+  const half = CS / 2, cr = CS * 0.72;
+  for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) {
+    const mx = cx * CS + half, my = cy * CS + half;
+    const sx = scrX(mx, my), sy = scrY(mx, my);
+    if (sx < -cr || sx > W + cr || sy < -cr || sy > H + cr) continue;
+    let ch = G.chunks.get(chunkKey(cx, cy));
+    if (!ch) { if (budget > 0) { budget--; ch = getChunk(G, cx, cy); } else continue; }
+    ch.used = V.frame;
+    ctx.drawImage(ch.cv, ch.x0, ch.y0);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if ((V.frame & 127) === 0) trimChunks(G, 220);
+  // --- gather sprites ---
+  const gx0 = Math.max(0, Math.floor((wcx - vr - 60) / WG) - world.gx0), gx1 = Math.min(world.gw - 1, Math.floor((wcx + vr + 60) / WG) - world.gx0);
+  const gy0 = Math.max(0, Math.floor((wcy - vr - 60) / WG) - world.gy0), gy1 = Math.min(world.gh - 1, Math.floor((wcy + vr + 60) / WG) - world.gy0);
+  let n = 0;
+  const ox = world.ox, oy = world.oy, om = world.om, ofl = world.ofl, models = world.models;
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const c = gy * world.gw + gx;
+    for (let j = world.gstart[c]; j < world.gstart[c + 1]; j++) {
+      const o = world.gitems[j];
+      if (ofl[o] & OB_GONE) continue;
+      const sx = scrX(ox[o], oy[o]), sy0 = scrY(ox[o], oy[o]), sy = sy0 - zLift(world.oz[o]);
+      const b = models[om[o]].bake;
+      if (sx < -b.ax || sx > W + b.ax || sy < -20 - world.oz0[o] || sy > H + b.ay) continue;
+      if (n >= 7000) break;
+      // kickers and rails are low and long: sort them by their near end so the rider stands on them;
+      // banners hang over the rider. Sorting uses the unlifted foot so raised ground keeps its order
+      _item[n] = o; _dx[n] = sx; _dy[n] = sy; _key[n] = sy0 - (ofl[o] & OB_NOCOL ? 40 : 0) + (ofl[o] & OB_HANG ? 40 : 0); _ord[n] = n; n++;
+    }
+  }
+  const nObj = n;
+  const rsx = scrX(G.rx, G.ry), rsy = scrY(G.rx, G.ry);
+  _item[n] = -1; _dx[n] = rsx; _dy[n] = rsy; _key[n] = rsy + 3 + (G.rz - G.rgz > 0.5 ? 40 : 0) + (G.rz - G.rgz > 30 ? 41 : 0); _ord[n] = n; n++;
+  const gh = G.ghostPos;
+  if (gh) { _item[n] = -2; _dx[n] = scrX(gh.x, gh.y); _dy[n] = scrY(gh.x, gh.y); _key[n] = _dy[n] + 3 + (gh.z - gh.gz > 0.5 ? 40 : 0); _ord[n] = n; n++; }
+  const kn = world.knocked;
+  for (let i = 0; i < kn.length; i++) { const d = kn[i]; _item[n] = -3 - i; _dx[n] = scrX(d.x, d.y); _dy[n] = scrY(d.x, d.y); _key[n] = _dy[n]; _ord[n] = n; n++; }
+  _ord.length = n;
+  _ord.sort((p, q) => _key[p] - _key[q]);
+  // --- shadows ---
+  const sx2 = V.shx; sx2.setTransform(1, 0, 0, 1, 0, 0); sx2.clearRect(0, 0, W, H);
+  for (let i = 0; i < nObj; i++) { const o = _item[i], h = world.oz0[o]; drawBakedShadow(sx2, models[om[o]], _dx[i] + h * SH_DX, _dy[i] + h * SH_DY, world.orot[o] + cam.phi); }
+  const pose = riderPose(r);
+  const spinA = r.bail > 0 ? G.ra + (1.25 - r.bail) * 9 : G.ra;
+  // the rider's shadow stays on the ground (or on the kicker) under them: that is what sells the height
+  drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, 1 - Math.min(0.3, (G.rz - G.rgz) / 500));
+  ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
+  // --- sprites back to front ---
+  const tAnim = G.time * 4;
+  for (let q = 0; q < n; q++) {
+    const i = _ord[q], o = _item[i];
+    if (o >= 0) {
+      let m = models[om[o]];
+      if (ofl[o] & OB_FAN) {
+        const dxw = ox[o] - G.rx, dyw = oy[o] - G.ry;
+        if (dxw * dxw + dyw * dyw < 320 * 320 && ((tAnim + world.oph[o] * 0.05) & 1)) m = models[om[o] + 1] || m;
+      }
+      drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o], world.orot[o] + cam.phi);
+    } else if (o === -1) {
+      drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 1, true, G.rz - G.rgz);
+    } else if (o === -2) {
+      drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
+    } else {
+      const d = kn[-3 - o];
+      drawBaked(ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi);
+    }
+  }
+  drawParticles(ctx);
+  // the rider shows faintly through trees in front
+  drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
+  // --- light ---
+  if (tod.amb) {
+    const lx = V.ltx;
+    lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over';
+    lx.fillStyle = 'rgb(' + tod.amb.join(',') + ')'; lx.fillRect(0, 0, W, H);
+    if (tod.lights) {
+      lx.globalCompositeOperation = 'lighter';
+      const gs = glowSprite();
+      lx.globalAlpha = 0.9; lx.drawImage(gs, rsx - 90, rsy - zLift(G.rgz) - 70, 180, 130);
+      // the piste is floodlit: pools along the edges every so often
+      for (let s = Math.floor((r.s - 400) / 260) * 260; s < r.s + 900; s += 260) {
+        if (s < 0 || s > G.C.len) continue;
+        for (const side of [-1, 1]) {
+          const Pt = trackPoint(G.C, s, side * (G.C.hw[clamp(Math.round(s / STEP), 0, G.C.n - 1)] * 0.7));
+          const px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(G.C, s, side * (G.C.hw[clamp(Math.round(s / STEP), 0, G.C.n - 1)] * 0.7)));
+          if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
+          lx.globalAlpha = 0.7; lx.drawImage(gs, px - 110, py - 70, 220, 140);
+        }
+      }
+      lx.globalAlpha = 1;
+    }
+    ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(V.lt, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  }
+  // --- screen fx ---
+  const sp = r.speed || 0;
+  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting);
+  const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
+  drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
+  if (r.boosting && FXLEVEL.v > 0) { ctx.fillStyle = 'rgba(255,61,127,' + (0.06 * FXLEVEL.v).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+}
+
+// ----- effects driven by the sim -----
+function riderFx(G, dt) {
+  const r = G.run.rider;
+  if (r.bail > 0 || r.air || r.rail) return;
+  const sp = r.speed;
+  // spray when the edge bites
+  const spray = r.slip + (r.brake ? sp * 0.6 : 0);
+  if (spray > 60 && Math.random() < Math.min(1, spray / 300)) {
+    const a = r.a, side = r.steer >= 0 ? 1 : -1;
+    const nx = -Math.sin(a) * side, ny = Math.cos(a) * side;
+    spawnP(0, r.x + nx * 4, r.y + ny * 4, r.z + 2, r.vx * 0.3 + nx * (40 + Math.random() * 60), r.vy * 0.3 + ny * (40 + Math.random() * 60), 30 + Math.random() * 40, 0.5, 1.5, 6, '#ffffff', r.z);
+  }
+  if (r.surf === 'pow' || r.surf === 'deep') if (sp > 80 && Math.random() < 0.4) spawnP(0, r.x - r.vx / sp * 8, r.y - r.vy / sp * 8, r.z + 1, -r.vx * 0.1 + (Math.random() - 0.5) * 30, -r.vy * 0.1 + (Math.random() - 0.5) * 30, 20, 0.6, 2, 5, '#f4f8ff', r.z);
+  if (r.boosting && Math.random() < 0.8) spawnP(2, r.x, r.y, r.z + 4 + Math.random() * 8, -r.vx * 0.4 + (Math.random() - 0.5) * 40, -r.vy * 0.4 + (Math.random() - 0.5) * 40, 0, 0.35, 1, 0, Math.random() < 0.5 ? '#ff3d7f' : '#4fd8ff');
+  // tracks
+  if ((V.frame & 1) === 0 && sp > 40 && r.z < r.tz + 1) stampTrack(G, r.x, r.y, r.a, 2.5, 0.16 + Math.min(0.2, r.slip / 800), r.tz);
+}
+// z is the snow height at (x, y): the puffs start just above it and settle back onto it
+function burst(x, y, z, n, spd, col, life) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.6); spawnP(0, x, y, z + 1, Math.cos(a) * v, Math.sin(a) * v, 20 + Math.random() * 40, life || 0.7, 2, 8, col || '#ffffff', z); }
+}
+function stepKnocked(W, dt) {
+  const kn = W.knocked;
+  for (let i = kn.length - 1; i >= 0; i--) {
+    const d = kn[i];
+    d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.vz -= 420 * dt; d.rot += d.vr * dt;
+    d.vx *= 1 - 1.5 * dt; d.vy *= 1 - 1.5 * dt;
+    if (d.z < 0) { d.z = 0; d.vz *= -0.35; d.vr *= 0.5; if (Math.abs(d.vz) < 20) { d.vz = 0; d.t = (d.t || 0) + dt; } }
+    if (d.t > 3) kn.splice(i, 1);
+  }
+}
+
+// ----- minimap -----
+function makeMinimap(C, w, h) {
+  const cv = makeCanvas(w, h), x = cv.getContext('2d');
+  const pad = 8, sx = (w - pad * 2) / Math.max(1, C.bx1 - C.bx0), sy = (h - pad * 2) / Math.max(1, C.by1 - C.by0), k = Math.min(sx, sy);
+  const ox = (w - (C.bx1 - C.bx0) * k) / 2 - C.bx0 * k, oy = (h - (C.by1 - C.by0) * k) / 2 - C.by0 * k;
+  const map = { cv, k, ox, oy, X: (wx) => ox + wx * k, Y: (wy) => oy + wy * k };
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(255,255,255,0.25)'; x.lineWidth = 5; x.beginPath();
+  for (let i = 0; i < C.n; i += 8) { const X = map.X(C.x[i]), Y = map.Y(C.y[i]); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+  x.stroke();
+  x.strokeStyle = '#e8f2ff'; x.lineWidth = 2; x.stroke();
+  // shaped sections tinted over the line: pipes, chutes, banks; a tick across it at each drop
+  const tint = { [XK_PIPE]: '#4fd8ff', [XK_V]: '#b98cff', [XK_WALL]: '#7cf0b0', [XK_TILT]: '#ffb347' };
+  x.lineWidth = 3;
+  for (let i = 0; i < C.n - 1;) {
+    const col = C.xa[i] ? tint[C.xk[i]] : null;
+    let j = i + 1; while (j < C.n - 1 && (C.xa[j] ? tint[C.xk[j]] : null) === col) j++;
+    if (col) { x.strokeStyle = col; x.beginPath(); x.moveTo(map.X(C.x[i]), map.Y(C.y[i])); for (let q = i + 1; q <= j; q++) x.lineTo(map.X(C.x[q]), map.Y(C.y[q])); x.stroke(); }
+    i = j;
+  }
+  x.strokeStyle = '#ffffff'; x.lineWidth = 1.5;
+  for (const d of C.F.drop) {
+    const P = trackPoint(C, d.s, 0), ii = clamp(Math.round(d.s / STEP), 0, C.n - 1), nx = -Math.sin(C.a[ii]) * 5, ny = Math.cos(C.a[ii]) * 5;
+    x.beginPath(); x.moveTo(map.X(P.x) - nx, map.Y(P.y) - ny); x.lineTo(map.X(P.x) + nx, map.Y(P.y) + ny); x.stroke();
+  }
+  for (const g of C.F.gate) { const P = trackPoint(C, g.s, 0); x.fillStyle = '#ff3d7f'; x.fillRect(map.X(P.x) - 1.5, map.Y(P.y) - 1.5, 3, 3); }
+  const F = trackPoint(C, C.finishS, 0); x.fillStyle = '#ffd23f'; x.fillRect(map.X(F.x) - 2.5, map.Y(F.y) - 2.5, 5, 5);
+  return map;
+}

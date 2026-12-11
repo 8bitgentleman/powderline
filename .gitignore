@@ -1,0 +1,16 @@
+# Build output (regenerate with ./build.sh)
+build/
+index.html
+
+# Raw TTS WAVs (large; regenerate with tools/gen-voice.mjs). Packed MP3s in tools/voice/pack are kept.
+tools/voice/out/
+
+# Secrets / env
+.env
+.env.*
+
+# OS / editor / deps
+.DS_Store
+node_modules/
+*.log
+.claude/settings.local.json

@@ -1,0 +1,160 @@
+// ==== 80_ui.js ====
+// Save data, the HUD and the menus.
+const SAVE_KEY = 'powderline.v1';
+const SAVE = (() => {
+  let d = { best: {}, set: {} };
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
+  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true }, d.set);
+  return d;
+})();
+function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; }
+function saveNow() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
+function loadGhost(id) { try { const g = localStorage.getItem('powderline.ghost.' + id); return g ? JSON.parse(g) : null; } catch (e) { return null; } }
+function saveGhost(id, data) { try { localStorage.setItem('powderline.ghost.' + id, JSON.stringify(data)); } catch (e) { /* too big or blocked */ } }
+
+const MEDALS = ['', 'Bronze', 'Silver', 'Gold'];
+const MEDAL_ICON = ['', '●', '●', '★'];
+function medalFor(t, par) { return t == null ? 0 : t <= par[3] ? 3 : t <= par[2] ? 2 : t <= par[1] ? 1 : 0; }
+
+const $ = (id) => document.getElementById(id);
+const HUD = {
+  el: {}, trickT: 0, msgT: 0,
+  init() {
+    for (const id of ['hud', 'h-t', 'h-split', 'h-prog', 'h-sv', 'h-mini', 'h-combo', 'h-trick', 'h-count', 'h-msg', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
+    this.trickN = this.el['h-trick'].querySelector('.n'); this.trickP = this.el['h-trick'].querySelector('.p'); this.trickM = this.el['h-trick'].querySelector('.m');
+    this.fill = this.el['h-hype'].querySelector('.fill'); this.bal = this.el['h-bal'].querySelector('i');
+    this.mini = this.el['h-mini'].getContext('2d');
+  },
+  show(on) { this.el.hud.classList.toggle('hide', !on); },
+  setCourse(G) {
+    const p = this.el['h-prog'];
+    p.innerHTML = '';
+    for (const g of G.C.F.gate) { if (g.s <= G.C.startS + 50) continue; const i = document.createElement('i'); i.className = 'g'; i.style.left = (100 * (g.s - G.C.startS) / (G.C.finishS - G.C.startS)) + '%'; p.appendChild(i); }
+    this.dotG = document.createElement('i'); this.dotG.style.background = 'rgba(154,216,255,.6)'; p.appendChild(this.dotG);
+    this.dot = document.createElement('i'); this.dot.style.background = 'var(--hot)'; p.appendChild(this.dot);
+    this.map = makeMinimap(G.C, 84, 120);
+    this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
+    this.trick('', '', ''); this.msg('');
+  },
+  trick(n, p, m, bad) {
+    const e = this.el['h-trick'];
+    this.trickN.textContent = n; this.trickP.textContent = p; this.trickM.textContent = m;
+    e.classList.toggle('bad', !!bad);
+    e.classList.remove('pop'); void e.offsetWidth; if (n) e.classList.add('pop');
+    this.trickT = n ? 1.6 : 0;
+  },
+  msg(t, dur) { this.el['h-msg'].textContent = t; this.msgT = t ? (dur || 1.6) : 0; },
+  split(delta) {
+    const e = this.el['h-split'];
+    if (delta == null) { e.textContent = ''; return; }
+    e.textContent = fmtDelta(delta); e.className = delta > 0 ? 'up' : 'dn';
+    this.splitT = 3;
+  },
+  update(G, dt) {
+    const run = G.run, r = run.rider, C = G.C;
+    const t = run.done ? run.time : Math.max(0, run.t);
+    this.el['h-t'].textContent = fmtTime(t);
+    this.el['h-sv'].textContent = r.score.toLocaleString();
+    const c = r.combo;
+    this.el['h-combo'].textContent = c.mult ? 'x' + c.mult + '  ' + c.pts.toLocaleString() : '';
+    const prog = clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1);
+    this.dot.style.left = (prog * 100) + '%';
+    if (G.ghostPos) { this.dotG.style.display = ''; this.dotG.style.left = (clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100) + '%'; } else this.dotG.style.display = 'none';
+    this.fill.style.width = (r.hype * 100).toFixed(1) + '%';
+    this.el['h-hype'].classList.toggle('full', r.hype > 0.98);
+    this.el['h-hype'].classList.toggle('on', r.boosting);
+    this.el['h-sp'].textContent = Math.round((r.speed || 0) * 0.22);
+    const bal = this.el['h-bal'];
+    bal.classList.toggle('hide', !r.rail);
+    if (r.rail) this.bal.style.left = (50 + clamp(r.bal, -1, 1) * 46) + '%';
+    // countdown
+    const cd = this.el['h-count'];
+    if (GAME.state === 'paused') cd.textContent = '';
+    else if (!run.live && !run.done && run.t < 0) cd.textContent = String(Math.ceil(-run.t - 0.2) || '');
+    else if (run.live && run.t < 0.8) cd.textContent = 'GO!';
+    else cd.textContent = '';
+    if (this.trickT > 0) { this.trickT -= dt; if (this.trickT <= 0) this.trick('', '', ''); }
+    if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) this.msg(''); }
+    if (this.splitT > 0) { this.splitT -= dt; if (this.splitT <= 0) this.split(null); }
+    // minimap
+    const m = this.map, x = this.mini;
+    x.clearRect(0, 0, 84, 120); x.drawImage(m.cv, 0, 0);
+    if (G.ghostPos) { x.fillStyle = '#9ad8ff'; x.fillRect(m.X(G.ghostPos.x) - 2, m.Y(G.ghostPos.y) - 2, 4, 4); }
+    x.fillStyle = '#ff3d7f'; x.beginPath(); x.arc(m.X(G.rx), m.Y(G.ry), 3, 0, TAU); x.fill();
+  },
+};
+
+// ----- menus -----
+const MENU = {
+  el: null, screen: '',
+  init() { this.el = $('menu'); },
+  hide() { this.el.classList.add('hide'); this.screen = ''; },
+  set(html, screen) {
+    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>'; this.screen = screen;
+    const first = this.el.querySelector('[data-go]'); if (first) first.focus();
+    this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
+  },
+  title() {
+    this.set(`<div class="logo disp">Powder<b>line</b></div>
+      <div class="tag">Three runs down one mountain. Go big, land clean, and burn your HYPE to beat the clock.</div>
+      <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>`, 'title');
+  },
+  courses() {
+    const cards = COURSES.map((c, i) => {
+      const b = SAVE.best[c.id], par = GAME.par(i), md = b ? medalFor(b.t, par) : 0;
+      return `<div class="card" tabindex="0" data-go="race" data-arg="${i}">
+        <div class="md m${md}">${MEDAL_ICON[md]}</div>
+        <h3 class="disp">${c.name}</h3><div class="d pix">${c.diff.toUpperCase()} · ${c.tod.toUpperCase()}</div>
+        <div class="s">${c.blurb}</div>
+        <div class="s" style="margin-top:8px"><span class="m3">★ ${fmtTime(par[3])}</span> · <span class="m2">${fmtTime(par[2])}</span> · <span class="m1">${fmtTime(par[1])}</span></div>
+        <div class="s">Best: ${b ? fmtTime(b.t) : '—'}${b && b.score ? ' · Tricks ' + b.score.toLocaleString() : ''}</div>
+      </div>`;
+    }).join('');
+    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div><div class="cards">${cards}</div><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
+  },
+  help() {
+    this.set(`<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
+      <div class="tag">The slope does the work. Tuck to go faster, carve or drag an edge to slow down. Hold JUMP to load up and let go to pop, ideally right at a kicker's lip. In the air, spin, flip and grab, then line up with your travel before you touch down; either end of the board can lead, and switch tricks score extra. Ride up to a rail or jump onto it to grind. Every landed trick adds to the combo; stay on your feet for a moment and it banks. Tricks fill HYPE; burn it for speed.</div>
+      <div class="keys">
+        <div><b>← →  A D</b> steer · spin</div><div><b>↑  W</b> tuck · front flip</div>
+        <div><b>↓  S</b> carve/brake · back flip</div><div><b>Space</b> jump (hold to load)</div>
+        <div><b>J  X</b> grab (+ direction)</div><div><b>K  C  Shift</b> boost</div>
+        <div><b>R</b> restart</div><div><b>Esc  P</b> pause</div><div><b>M</b> mute all sound</div>
+        <div><b>Rails</b> land on one lined up; ← → to balance</div><div><b>Pad</b> A jump · X grab · B/RT boost</div>
+      </div>
+      <div class="tag" style="font-size:12px;opacity:.6">Announcer voice is AI-generated (Gemini text-to-speech).</div>
+      <button class="btn disp" data-go="back">Back</button>`, 'help');
+  },
+  settings() {
+    const s = SAVE.set;
+    this.set(`<div class="logo disp" style="font-size:54px">Set<b>tings</b></div>
+      <label class="chk"><input type="checkbox" id="o-mute" ${s.mute ? 'checked' : ''}> Mute all sound <span class="pix" style="opacity:.6">(M)</span></label>
+      ${[['sfx', 'Sound effects'], ['music', 'Music'], ['voice', 'Announcer voice'], ['fx', 'Screen FX (shake, speed lines)']].map(([k, n]) =>
+        `<label class="sld"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(s[k] * 100)}"><b>${Math.round(s[k] * 100)}</b></label>`).join('')}
+      <label class="chk"><input type="checkbox" id="o-gh" ${s.ghost ? 'checked' : ''}> Race my best-run ghost</label>
+      <button class="btn disp" data-go="back">Done</button>`, 'settings');
+    const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
+    bind('o-mute', 'mute'); bind('o-gh', 'ghost');
+    this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
+      s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();
+      if (inp.dataset.k === 'sfx') SFX.ui(); if (inp.dataset.k === 'voice') say('clean', true);
+    }));
+    this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('change', saveNow));
+  },
+  pause() {
+    this.set(`<div class="logo disp" style="font-size:64px">Paused</div><div style="margin-top:18px">
+      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button><button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
+  },
+  results(res) {
+    const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
+    say(res.pb ? 'record' : [, 'bronze', 'silver', 'gold'][md], true);
+    const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
+    const nextMedal = md < 3 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: ${fmtDelta(res.time - par[md + 1])} to find.</div>` : '<div class="tag">Gold. The mountain is yours.</div>';
+    this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>
+      <div class="res disp m${md}">${fmtTime(res.time)}</div>
+      <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>
+      <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TIME</span>${fmtTime(SAVE.best[c.id].t)}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
+      ${nextMedal}
+      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
+  },
+};

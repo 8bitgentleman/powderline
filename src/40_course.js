@@ -1,0 +1,416 @@
+// ==== 40_course.js ====
+// A course is a turtle script. The builder walks it into a centre line sampled every STEP units,
+// with per-sample width, grade, surface and bank, plus a list of park features.
+//
+//   s<len>            straight
+//   l<deg>:<r>        left arc (r<deg>:<r> right); prefix b for a banked berm: bl40:700 (22 deg),
+//                     b35l40:700 a steeper one, b-12r30:600 off-camber (the run tilts toward the outside)
+//   w<width>          full piste width, eased in over the next 240 units
+//   g<grade>          steepness 0.05..0.6, eased in over the next 300 units
+//   t:<surf>          surface from here: pack, pow, ice
+//   K<size>[@lat]     kicker (1 small, 2 medium, 3 big air), lat = offset right of centre
+//   o<h>              roller across the whole piste, h units tall
+//   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood]
+//                     rail starting here. Several lats (and heights) are spread evenly along it and
+//                     joined smoothly; height presets: b box, m medium ride-on (default), t tall,
+//                     k kink, d down-rail. Rails starting low (z <= 5) can be ridden straight onto.
+//   i<len>@<lat>:<hw> tree island over the next len units (splits the run into two lines)
+//   H<len>[:<deg>]    half-pipe over the next len units (walls default 35 deg; lips launch you)
+//   Q<len><l|r>[:<deg>] quarter-pipe wall on one side over the next len units
+//   V<len>[:<deg>]    V-shaped chute over the next len units (sides default 12 deg)
+//   D<h>[:<len>]      drop: the run falls away by h here, a cliff, or a convex roll-over len long.
+//                     The ground before it is lifted gently so the run keeps its overall line.
+//   h[<w>][@lat][^z]  hanging banner across the run, its bottom z above the snow (default 30): only
+//                     hits you in the air. w = 0 or omitted spans the whole piste
+//   B[<r>][@lat]      inflatable: bounces you up into the air (r = radius, default 13)
+//   P<kind>[@lat][:opt] setpiece prop from PROPS (35_props.js), anchored here at lat. kind is the
+//                     short name in PROP_TOK (pylon, flume, pipe, fence, log, mill, tank, weir, lift,
+//                     cat, fin, stand); opt sets that prop's one option (spans, pieces, side, gap...).
+//                     Its rails join F.rail, so grinding, scoring and the bots need nothing else
+//   c                 checkpoint gate
+//   x                 crowd here
+const STEP = 4;
+const SURF = {
+  pack: { grip: 1.0, drag: 0, col: 0xf1f5fa, name: 'packed' },
+  pow: { grip: 1.15, drag: 34, col: 0xfbfdff, name: 'powder' },
+  ice: { grip: 0.42, drag: -6, col: 0xcfe6f6, name: 'ice' },
+  deep: { grip: 1.2, drag: 150, col: 0xf7fbff, name: 'deep' },
+};
+const SURF_ID = ['pack', 'pow', 'ice'];
+// P token short names: [PROPS key, the option the :opt value sets]
+const PROP_TOK = {
+  pylon: ['pylonline', 'spans'], flume: ['flume', 'n'], pipe: ['snowpipe', 'n'], fence: ['fence', 'n'],
+  log: ['deadfall', null], mill: ['sawmill', 'side'], tank: ['watertank', null], weir: ['weir', 'span'],
+  lift: ['lifttower', 'n'], cat: ['snowcat', 'deg'], fin: ['ridgefin', 'gap'], stand: ['bleachers', 'side'],
+};
+
+function buildCourse(def) {
+  const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [] };
+  let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
+  const push = () => {
+    T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
+    hw += clamp(hwT - hw, -hwRate, hwRate); gr += clamp(grT - gr, -grRate, grRate);
+  };
+  const walk = (len, turn) => { // turn: radians per unit
+    const n = Math.max(1, Math.round(len / STEP));
+    for (let k = 0; k < n; k++) { push(); a += turn * STEP; x += Math.cos(a) * STEP; y += Math.sin(a) * STEP; s += STEP; }
+  };
+  push();
+  for (const tok of def.script.trim().split(/\s+/)) {
+    const c = tok[0];
+    let m;
+    if (c === 's') walk(+tok.slice(1), 0);
+    else if ((m = tok.match(/^(b(-?\d+)?)?([lr])(\d+):(\d+)$/))) {
+      const deg = +m[4], r = +m[5], dir = m[3] === 'l' ? -1 : 1, len = deg * Math.PI / 180 * r;
+      if (m[1]) {
+        // a berm walls up the outside of the turn; a negative angle tilts the run down toward the outside
+        const ang = m[2] != null ? +m[2] : 22;
+        F.sec.push(ang > 0 ? { s0: s, s1: s + len, k: XK_WALL, side: -dir, deg: ang, wf: 0.75 } : { s0: s, s1: s + len, k: XK_TILT, side: dir, deg: -ang });
+      }
+      walk(len, dir / r);
+    }
+    else if ((m = tok.match(/^H(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_PIPE, side: 1, deg: +(m[2] || 35), wf: 0.7 });
+    else if ((m = tok.match(/^Q(\d+)([lr])(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_WALL, side: m[2] === 'l' ? -1 : 1, deg: +(m[3] || 40), wf: 0.5 });
+    else if ((m = tok.match(/^V(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_V, side: 1, deg: +(m[2] || 12) });
+    else if ((m = tok.match(/^D(\d+)(?::(\d+))?$/))) F.drop.push({ s, h: +m[1], L: +(m[2] || 0) });
+    else if ((m = tok.match(/^h(\d+)?(?:@(-?\d+))?(?:\^(\d+))?$/))) F.hang.push({ s, w: +(m[1] || 0), lat: +(m[2] || 0), z: +(m[3] || 30) });
+    else if ((m = tok.match(/^B(\d+)?(?:@(-?\d+))?$/))) F.bounce.push({ s, r: +(m[1] || 13), lat: +(m[2] || 0) });
+    else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
+    else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
+    else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
+    else if ((m = tok.match(/^K(\d)(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0) });
+    else if ((m = tok.match(/^o(\d+)$/))) F.roll.push({ s, h: +m[1], L: 90 + +m[1] * 6 });
+    else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?$/))) {
+      const lats = (m[2] || '0').split(',').map(Number);
+      const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
+      F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal' });
+    }
+    else if ((m = tok.match(/^i(\d+)@(-?\d+):(\d+)$/))) F.island.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
+    else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
+      const pt = PROP_TOK[m[1]];
+      if (!pt || typeof PROPS === 'undefined' || !PROPS[pt[0]]) throw new Error('bad prop ' + tok);
+      const P = PROPS[pt[0]], lat = +(m[2] || 0), o = Object.assign({}, P.opts, { lat, night: def.tod === 'night' });
+      if (m[3] != null && pt[1]) o[pt[1]] = +m[3];
+      // gates (a weir's spillway, the gap between fins) are where the bots aim
+      F.prop.push({ s, kind: pt[0], lat, o, gate: P.role.includes('shortcut-gate') });
+      for (const r of P.rails ? P.rails(o) : []) {
+        const lats = r.lats.map(l => l + lat);
+        F.rail.push({ s: s + r.ds, len: r.len, lats, hs: r.hs.slice(), lat: lats[0], mat: r.mat, bar: r.bar !== false });
+      }
+    }
+    else if (c === 'c') F.gate.push({ s });
+    else if (c === 'x') F.crowd.push({ s });
+    else throw new Error('bad course token ' + tok);
+  }
+  const n = T.x.length;
+  const C = {
+    def, n, len: (n - 1) * STEP,
+    x: Float32Array.from(T.x), y: Float32Array.from(T.y), a: Float32Array.from(T.a), hw: Float32Array.from(T.hw),
+    gr: Float32Array.from(T.gr), sf: Uint8Array.from(T.sf), F,
+  };
+  C.finishS = C.len - 520;
+  C.startS = 120;
+  // roller heights along the run, sampled
+  C.rz = new Float32Array(n);
+  for (const r of F.roll) {
+    for (let i = Math.floor((r.s - r.L / 2) / STEP); i <= Math.ceil((r.s + r.L / 2) / STEP); i++) {
+      if (i < 0 || i >= n) continue;
+      const u = (i * STEP - r.s) / (r.L / 2);
+      if (Math.abs(u) < 1) C.rz[i] = Math.max(C.rz[i], r.h * 0.5 * (1 + Math.cos(u * Math.PI)));
+    }
+  }
+  bakeTerrain(C);
+  // place features in the world
+  for (const k of F.kick) {
+    const i = clamp(Math.round(k.s / STEP), 0, n - 1), P = trackPoint(C, k.s, k.lat);
+    k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
+    k.z0 = terrainSL(C, k.s, k.lat);
+  }
+  // prop rails were added at their anchors' places: keep the list in course order (the bots plan by it)
+  F.rail.sort((p, q) => p.s - q.s);
+  F.rail.forEach((r, j) => { r.idx = j; bakeRail(C, r); });
+  F.gate.forEach((g, j) => { g.idx = j; });
+  // spatial grid of centre-line samples for nearest lookups from arbitrary points
+  const GS = 256;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, C.x[i]); y0 = Math.min(y0, C.y[i]); x1 = Math.max(x1, C.x[i]); y1 = Math.max(y1, C.y[i]); }
+  C.bx0 = x0; C.by0 = y0; C.bx1 = x1; C.by1 = y1;
+  C.gx0 = Math.floor(x0 / GS) - 2; C.gy0 = Math.floor(y0 / GS) - 2;
+  C.gw = Math.floor(x1 / GS) - C.gx0 + 3; C.gh = Math.floor(y1 / GS) - C.gy0 + 3; C.GS = GS;
+  const cells = Array.from({ length: C.gw * C.gh }, () => []);
+  for (let i = 0; i < n; i += 2) cells[(Math.floor(C.y[i] / GS) - C.gy0) * C.gw + Math.floor(C.x[i] / GS) - C.gx0].push(i);
+  C.cells = cells;
+  return C;
+}
+
+// ----- rails: a spline baked into samples every RS units of course length -----
+const RS = 4;
+const RAIL_HP = { b: [2, 3, 3, 2], m: [1, 9, 9], t: [2, 14, 16], k: [1, 8, 8, 13], d: [12, 6, 2] };
+const RAIL_MINR = 60; // tightest bend, in lateral offset per unit of course length
+// Catmull-Rom through values spread evenly over t = 0..1, end points held
+function splineAt(v, t) {
+  const m = v.length; if (m === 1) return v[0];
+  const f = clamp(t, 0, 1) * (m - 1), j = Math.min(m - 2, Math.floor(f)), u = f - j;
+  const p0 = v[Math.max(0, j - 1)], p1 = v[j], p2 = v[j + 1], p3 = v[Math.min(m - 1, j + 2)];
+  return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+}
+function bakeRail(C, r) {
+  const n = Math.max(2, Math.round(r.len / RS) + 1), ds = r.len / (n - 1);
+  const lat = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const s = r.s + k * ds, lim = C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)] - 10;
+    lat[k] = clamp(splineAt(r.lats, k / (n - 1)), -lim, lim);
+  }
+  // too tight a wiggle: shrink it toward the straight line between its ends until the tightest bend fits
+  let curv = 0;
+  for (let k = 1; k < n - 1; k++) curv = Math.max(curv, Math.abs(lat[k + 1] - 2 * lat[k] + lat[k - 1]) / (ds * ds));
+  if (curv > 1 / RAIL_MINR) {
+    const f = 1 / RAIL_MINR / curv, l0 = lat[0], l1 = lat[n - 1];
+    for (let k = 0; k < n; k++) { const b = lerp(l0, l1, k / (n - 1)); lat[k] = b + (lat[k] - b) * f; }
+  }
+  const px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const P = trackPoint(C, r.s + k * ds, lat[k]);
+    px[k] = P.x; py[k] = P.y; pz[k] = splineAt(r.hs, k / (n - 1)) + terrainSL(C, r.s + k * ds, lat[k]);
+  }
+  const tx = new Float32Array(n), ty = new Float32Array(n), cum = new Float32Array(n), slope = new Float32Array(n), kap = new Float32Array(n);
+  for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(px[k] - px[k - 1], py[k] - py[k - 1]);
+  for (let k = 0; k < n; k++) {
+    const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
+    const dx = px[b] - px[a], dy = py[b] - py[a], d = Math.hypot(dx, dy) || 1;
+    tx[k] = dx / d; ty[k] = dy / d; slope[k] = (pz[b] - pz[a]) / (cum[b] - cum[a] || 1);
+  }
+  for (let k = 0; k < n; k++) {
+    const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
+    kap[k] = angDiff(Math.atan2(ty[b], tx[b]), Math.atan2(ty[a], tx[a])) / (cum[b] - cum[a] || 1);
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let k = 0; k < n; k++) { x0 = Math.min(x0, px[k]); y0 = Math.min(y0, py[k]); x1 = Math.max(x1, px[k]); y1 = Math.max(y1, py[k]); }
+  Object.assign(r, { n, px, py, pz, tx, ty, cum, slope, kap, L: cum[n - 1], x0, y0, x1, y1, z0: pz[0], la: lat, ds, lat0: lat[0], lat1: lat[n - 1] });
+}
+// a point along a rail by arc length
+const _ra = { x: 0, y: 0, z: 0, tx: 1, ty: 0, slope: 0, kappa: 0, k: 0 };
+function railAt(q, u, out) {
+  out = out || _ra;
+  u = clamp(u, 0, q.L);
+  let lo = 0, hi = q.n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (q.cum[m] <= u) lo = m; else hi = m; }
+  const f = (u - q.cum[lo]) / (q.cum[hi] - q.cum[lo] || 1);
+  out.x = lerp(q.px[lo], q.px[hi], f); out.y = lerp(q.py[lo], q.py[hi], f); out.z = lerp(q.pz[lo], q.pz[hi], f);
+  const tx = lerp(q.tx[lo], q.tx[hi], f), ty = lerp(q.ty[lo], q.ty[hi], f), d = Math.hypot(tx, ty) || 1;
+  out.tx = tx / d; out.ty = ty / d; out.slope = lerp(q.slope[lo], q.slope[hi], f); out.kappa = lerp(q.kap[lo], q.kap[hi], f); out.k = lo;
+  return out;
+}
+// nearest point on a rail: u along it (runs past either end), v sideways (+ = right, like lat)
+const _rp = { u: 0, v: 0, k: 0 };
+function railProject(q, x, y) {
+  let bd = Infinity;
+  for (let k = 0; k < q.n - 1; k++) {
+    const ax = q.px[k], ay = q.py[k], sx = q.px[k + 1] - ax, sy = q.py[k + 1] - ay, l = Math.hypot(sx, sy) || 1;
+    const dx = x - ax, dy = y - ay;
+    let f = (dx * sx + dy * sy) / (l * l);
+    if (k > 0) f = Math.max(0, f);
+    if (k < q.n - 2) f = Math.min(1, f);
+    const ex = dx - sx * f, ey = dy - sy * f, d = ex * ex + ey * ey;
+    if (d < bd) { bd = d; _rp.u = q.cum[k] + f * l; _rp.v = (-dx * sy + dy * sx) / l; _rp.k = k; }
+  }
+  return _rp;
+}
+
+function trackPoint(C, s, lat) {
+  const i = clamp(Math.round(s / STEP), 0, C.n - 1), a = C.a[i];
+  const ds = s - i * STEP;
+  return { x: C.x[i] + Math.cos(a) * ds - Math.sin(a) * lat, y: C.y[i] + Math.sin(a) * ds + Math.cos(a) * lat, a };
+}
+
+// nearest centre-line point for something moving along the course: search near its last index
+const _q = { i: 0, s: 0, lat: 0, d2: 0 };
+function locate(C, x, y, hint) {
+  let best = -1, bd = Infinity;
+  const i0 = Math.max(0, hint - 50), i1 = Math.min(C.n - 1, hint + 50);
+  for (let i = i0; i <= i1; i++) { const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  // far from the windowed match: search everywhere, but never jump to a distant stretch of the run
+  // (a big air across a hairpin must not skip course)
+  if (bd > 300 * 300) { const g = locateAny(C, x, y); if (g.i >= 0 && Math.abs(g.i - hint) <= 120) return g; }
+  return fillQ(C, best, x, y);
+}
+function fillQ(C, i, x, y) {
+  const a = C.a[i], dx = x - C.x[i], dy = y - C.y[i];
+  _q.i = i; _q.s = i * STEP + dx * Math.cos(a) + dy * Math.sin(a); _q.lat = -dx * Math.sin(a) + dy * Math.cos(a); _q.d2 = dx * dx + dy * dy;
+  return _q;
+}
+// from anywhere: grid search; i = -1 when nothing is within about 2 cells
+function locateAny(C, x, y) {
+  const gx = Math.floor(x / C.GS) - C.gx0, gy = Math.floor(y / C.GS) - C.gy0;
+  let best = -1, bd = Infinity;
+  for (let yy = gy - 1; yy <= gy + 1; yy++) for (let xx = gx - 1; xx <= gx + 1; xx++) {
+    if (xx < 0 || yy < 0 || xx >= C.gw || yy >= C.gh) continue;
+    for (const i of C.cells[yy * C.gw + xx]) { const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+  }
+  if (best < 0) { _q.i = -1; return _q; }
+  // refine to the odd neighbours skipped by the grid
+  for (const j of [best - 1, best + 1]) if (j >= 0 && j < C.n) { const dx = x - C.x[j], dy = y - C.y[j], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } }
+  return fillQ(C, best, x, y);
+}
+
+// ----- terrain: height across and along the run (on top of the base slope) -----
+// Cross-section kinds. Each sample has one, with a signed amplitude (tan of the wall angle, eased in
+// and out at the ends of its section) and, for walls, how much of the half-width the wall takes.
+const XK_WALL = 1, XK_PIPE = 2, XK_V = 3, XK_TILT = 4;
+function bakeTerrain(C) {
+  const n = C.n;
+  C.xk = new Uint8Array(n); C.xa = new Float32Array(n); C.xw = new Float32Array(n); C.gz = new Float32Array(n);
+  // berms first (they come from turns), then explicit sections, so a pipe can override a berm
+  const secs = C.F.sec.slice().sort((p, q) => (p.k === XK_WALL && p.wf > 0.7 || p.k === XK_TILT ? 0 : 1) - (q.k === XK_WALL && q.wf > 0.7 || q.k === XK_TILT ? 0 : 1));
+  // C.dk: the snow level just off the piste on each side (left at 2i, right at 2i+1). Raised snow
+  // eases in and out along the run more slowly than the wall itself, starting before the section
+  // and ending after it, so its ends are gentle slopes rather than ramps across an off-piste line.
+  C.dk = new Float32Array(n * 2);
+  for (const sc of secs) {
+    const E = Math.min(140, (sc.s1 - sc.s0) / 3), A = Math.tan(sc.deg * Math.PI / 180);
+    for (let i = Math.max(0, Math.ceil(sc.s0 / STEP)); i <= Math.min(n - 1, Math.floor(sc.s1 / STEP)); i++) {
+      const s = i * STEP, e = smooth(clamp(Math.min(s - sc.s0, sc.s1 - s) / E, 0, 1));
+      C.xk[i] = sc.k; C.xa[i] = sc.side * A * e; C.xw[i] = sc.wf || 1;
+    }
+    for (const sd of [-1, 1]) {
+      const z = sc.k === XK_TILT ? sc.side * sd * A : sc.k === XK_WALL && sd !== sc.side ? 0 : A * (sc.wf || 1);
+      if (!z) continue;
+      // full height where the wall reaches it; raised snow starts X before the section (lowered
+      // snow just follows the lip)
+      const H = z * C.hw[clamp(Math.round((sc.s0 + sc.s1) / 2 / STEP), 0, n - 1)], ED = H > 0 ? Math.max(E, H * 7) : E, X = ED - E;
+      for (let i = Math.max(0, Math.ceil((sc.s0 - X) / STEP)); i <= Math.min(n - 1, Math.floor((sc.s1 + X) / STEP)); i++) {
+        const s = i * STEP, h = z * C.hw[i] * smooth(clamp((Math.min(s - sc.s0, sc.s1 - s) + X) / ED, 0, 1)), k = i * 2 + (sd > 0 ? 1 : 0);
+        if (Math.abs(h) > Math.abs(C.dk[k])) C.dk[k] = h;
+      }
+    }
+  }
+  // drops: a cliff (or a convex roll-over) with the ground before it eased up by its height
+  for (const d of C.F.drop) {
+    const R = Math.max(300, d.h * 12);
+    for (let i = Math.max(0, Math.ceil((d.s - R) / STEP)); i < n; i++) {
+      const s = i * STEP;
+      if (s < d.s) C.gz[i] += d.h * smooth((s - d.s + R) / R);
+      else if (s < d.s + d.L) C.gz[i] += d.h * 0.5 * (1 + Math.cos(Math.PI * (s - d.s) / d.L));
+      else break;
+    }
+    // the last sample still on top: ground is blended between samples, so the cliff face spans one STEP
+    d.R = R; d.e = (Math.ceil(d.s / STEP) - 1) * STEP;
+  }
+}
+// height across the run at sample i, lateral offset lat; also its slope d(z)/d(lat).
+// Past the piste edge the lip blends over at least DKB units into the off-piste snow level C.dk.
+const _xs = { z: 0, sl: 0 }, DKB = 24;
+function crossAt(C, i, lat) {
+  const k = C.xk[i], A = C.xa[i], hw = C.hw[i], al = Math.abs(lat), sg = lat < 0 ? -1 : 1;
+  _xs.z = 0; _xs.sl = 0;
+  let ze = 0; // height at the piste edge (the lip)
+  if (k && A) {
+    if (k === XK_TILT) { // a plane tipped about the centre line
+      if (al < hw) { _xs.z = A * lat; _xs.sl = A; return _xs; }
+      ze = A * hw * sg;
+    } else if (k === XK_V) {
+      if (al < hw) { _xs.z = A * al; _xs.sl = A * sg; return _xs; }
+      ze = A * hw;
+    } else { // a flat floor, then a wall curving up to a lip at the piste edge
+      const ww = hw * C.xw[i], side = k === XK_PIPE ? sg : Math.sign(A), a = Math.abs(A);
+      const d = lat * side - (hw - ww);
+      if (d > 0 && d < ww) { _xs.z = a * d * d / ww; _xs.sl = 2 * a * d / ww * side; return _xs; }
+      if (d >= ww) ze = a * ww;
+    }
+  }
+  if (al < hw) return _xs;
+  // the band widens where the two differ (near a section's ends), so it stays a gentle bank
+  const dk = C.dk[i * 2 + (sg > 0 ? 1 : 0)], B = DKB + Math.abs(dk - ze) * 3, u = Math.min(1, (al - hw) / B);
+  _xs.z = ze + (dk - ze) * smooth(u); _xs.sl = (dk - ze) * 6 * u * (1 - u) / B * sg;
+  return _xs;
+}
+// the same, blended between samples along the run so the ground has no steps in it
+const _xf = { z: 0, sl: 0 };
+function crossF(C, f, lat) {
+  const j = Math.floor(f), t = f - j;
+  crossAt(C, j, lat); const z0 = _xs.z, s0 = _xs.sl;
+  crossAt(C, Math.min(C.n - 1, j + 1), lat);
+  _xf.z = z0 + (_xs.z - z0) * t; _xf.sl = s0 + (_xs.sl - s0) * t;
+  return _xf;
+}
+// the lip height of a wall section at sample i on the given side (0 if there is no wall there)
+function lipAt(C, i, side) {
+  const k = C.xk[i], A = C.xa[i];
+  if (!A || (k !== XK_PIPE && (k !== XK_WALL || Math.sign(A) !== side))) return 0;
+  return Math.abs(A) * C.hw[i] * C.xw[i];
+}
+// terrain height (no rollers or kickers) at course position s, lat
+function terrainSL(C, s, lat) {
+  const f = clamp(s / STEP, 0, C.n - 1.001), j = Math.floor(f);
+  return lerp(C.gz[j], C.gz[j + 1], f - j) + crossF(C, f, lat).z;
+}
+function terrainAt(C, x, y) { const q = locateAny(C, x, y); return q.i < 0 ? 0 : terrainSL(C, q.s, q.lat); }
+
+// height of the ground (above the base slope) at a world point; also reports a kicker under it.
+// tz is the terrain part alone (drops, banks, pipes), sl its slope across the run, j the sample.
+const _g = { z: 0, slope: 0, kick: null, u: 0, tz: 0, sl: 0, lat: 0, j: 0 };
+function groundAt(C, x, y, i, kicks) {
+  _g.z = C.rz[i] || 0; _g.slope = 0; _g.kick = null; _g.u = 0;
+  // roller slope along the run, used for small natural pops
+  const i2 = Math.min(C.n - 1, i + 1);
+  _g.slope = (C.rz[i2] - C.rz[i]) / STEP;
+  // terrain: interpolate along the run from sample i, which may be a step or two behind
+  const a = C.a[i], dx = x - C.x[i], dy = y - C.y[i], ca = Math.cos(a), sa = Math.sin(a);
+  const f = clamp(i + (dx * ca + dy * sa) / STEP, 0, C.n - 1.001), j = Math.floor(f);
+  const lat = -dx * sa + dy * ca, X = crossF(C, f, lat);
+  _g.tz = lerp(C.gz[j], C.gz[j + 1], f - j) + X.z; _g.sl = X.sl; _g.lat = lat; _g.j = Math.round(f);
+  _g.z += _g.tz;
+  for (const k of kicks) {
+    const dx = x - k.x, dy = y - k.y;
+    const u = dx * k.cs + dy * k.sn, v = -dx * k.sn + dy * k.cs;
+    if (u > 0 && u < k.k.L && Math.abs(v) < k.k.W / 2) {
+      const z = k.z0 + kickProfile(u, k.k);
+      if (z >= _g.z) { _g.z = z; _g.slope = kickSlope(u, k.k); _g.kick = k; _g.u = u; }
+    }
+  }
+  return _g;
+}
+
+// ----- the three courses -----
+// Pacing follows the beat-strip rules: something every 2-3 s, no quiet stretch past the cap,
+// big airs saved for the back half, flats bridged by rails or kickers. ~300 units/s cruising.
+const COURSES = [
+  {
+    id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
+    blurb: 'Wide, groomed and forgiving. Learn to load a jump and land it straight.',
+    script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 Plift@-165:5 s100
+      g0.24 Ppipe@0:2 s320 Ppipe@-45:2 s320 Ppipe@35:2 s300 K1 s500 Pcat@165:20 Ppipe@-30:3 s450 o7 s250 K1@20 s520
+      b30l40:600 s100 Ppipe@20:2 s250 br35:600 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
+      c Ptank@-190 l18:900 s150 Pfence@-50:3 s450 Pfence@10:3 s400 K1@-10 s500 Plog@30 s400 Plog@-20 s300 B@-35 s300 o8 s250 K2 s750
+      t:pow w300 r20:800 Pfence@-60:4 s450 Pfence@-10:3 s380 B@-40 s320 K1@-20 s500 Plog@20 s350 Plog@-20 s300 t:pack w250 K2@-20 s750
+      c bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
+      c g0.3 Plift@170:4 s100 K2@-20 s900 Ppipe@-30:2 s350 K1@-20 s500 B@-10 s300 K2 s800 Pfence@-30:3 s300 s200 D20 s200 K1@-10 s500
+      g0.32 r16:900 s200 K2 s800 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
+  },
+  {
+    id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
+    blurb: 'Opens with a big air, then ice, a rail line and a split. Commit or carve.',
+    script: `w260 g0.3 Pstand@-225:-1 Pstand@225 s300 x s240 K3 s1000 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
+      R160@-40 s480 R160@30 s450 o8 s250 K1@20 s500 br30:650 s250 Pfin@0 s400 K2 s800
+      c t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 K2@-30 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s650 R140@20 s450 K1@20 s450 o9 s300 t:pack br30:650 s200 h s200
+      c w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 Plog@-100 s250 B@100 s350 Pflume@-104:3 K2@100 s700 R180@-90:wood s300 K1@100 s500 Pfence@-95:3 s300 K1@100 s450 Plog@-95 s400 w260 s250 bl30:700 s300 K1 s500
+      c Ptank@-200 s300 g0.32 R140@-40 s400 R140@40 s450 K1 s500 R160@-30,30,-30:wood s450 K1 s600 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 br40:600 s200 bl30:600 s500
+      c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 l20:900 s300 K3 s1000
+      c Pstand@225 r20:1000 s300 K3 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
+  },
+  {
+    id: 'couloir', name: 'Neon Couloir', diff: 'Expert', tod: 'night', seed: 37, cap: 5,
+    blurb: 'Steep, narrow and lit up. Ice-powder flips, a three-way split and a big-air finale.',
+    script: `w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s800
+      R160@0 s450 o9 s250 K1@-20 s550 R140@-30^b s400 B s300 l20:800 s150 R160@0 s500 K2 s800
+      Plift@150:3 s200 R140@-30 s400 K1@-30 s550 br30:600 s200 R160@20 s450 o9 s250 K2 s800
+      c Plift@-150:4 w240 g0.26 s300 K1 s1300 w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
+      c g0.32 K1@-50 s600 Ppylon@-50:3 s900 K2@-30 s800 t:ice R140@0^k s450 K2@20 s700 Pfin@0 s400 t:pack R160@-20 s400 K1@-20 s500 br30:700 s300
+      c w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K3@0 R240@140 s900 R200@-140 o9 K2@0 s400 K2@140 s500 R180@-140:wood K1@0 s400 R200@140 s600 w300 g0.4 s300 K1 s550
+      c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s350 Plog@20 s350 K1@20 s550 Pflume@0:4 s500 Pfence@-40:4 s450 K2@-20 s800 R180@-30,30:wood s450 Plog@20 s350 K1@45 s900 Pmill@45 s700 Pfence@0:3 s400 K1@-20 s500 bl30:600 s300
+      c w220 g0.34 D40 t:ice s300 o8 s300 t:pow K2 s800 t:ice br30:560 s300 t:pack R140@0 s400 Pfin@0 s300 t:ice o9 s150 h s150 t:pow K1@-30 s550 t:pack bl35:560 s200 R160@-20 s450 K2 s800
+      c t:ice Pfin@0 s350 R140@0 s400 t:pow K2@20 s800 D30 s300 t:ice R160@-30 s400 Pfin@-20 s300 t:pack K1@-20 s500 br30:600 s300 bl30:600 R140@0 s250 B@20 s400
+      c g0.44 Pstand@-210:-1 K3 s1000 K3@-30 s700 D50:200 s400 b-10r15:900 s100 K3 s1000 g0.22 Pstand@210 x s800`,
+  },
+];

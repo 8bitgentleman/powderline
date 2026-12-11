@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Powderline</title>
+<meta name="claude:search" content="Powderline is an arcade snowboard racing game seen from above in a chunky voxel pixel-art style. Ride three runs down one mountain, hit kickers to spin, flip and grab, grind rails, and burn a HYPE boost meter to beat medal times and your own ghost. Plays with keyboard, gamepad or touch, with day, dusk and night courses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700;900&family=Barlow+Semi+Condensed:wght@500;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f1420;--paper:#f4f7fb;--hot:#ff3d7f;--sun:#ffd23f;--ice:#4fd8ff;--good:#46d98a;--bad:#ff5a5a;--glass:rgba(12,18,32,.72)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font-family:'Barlow Semi Condensed',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;overflow:hidden}
+#cv{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+.disp{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.02em;transform:skewX(-9deg)}
+.pix{font-family:'Silkscreen',monospace;letter-spacing:.04em}
+.hide{display:none!important}
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none}
+.box{background:var(--glass);border-radius:6px;padding:6px 10px;backdrop-filter:blur(2px)}
+#h-time{position:absolute;left:12px;top:12px;font-size:34px;line-height:1}
+#h-split{font-size:16px;margin-top:2px;min-height:18px}
+#h-split.up{color:var(--bad)}#h-split.dn{color:var(--good)}
+#h-score{position:absolute;right:12px;top:12px;text-align:right}
+#h-score .v{font-size:30px;line-height:1;color:var(--sun)}
+#h-score .l{font-size:10px;opacity:.75}
+#h-mini{position:absolute;right:12px;top:78px;width:84px;height:120px;border-radius:6px;background:var(--glass)}
+#h-hype{position:absolute;left:12px;bottom:16px;width:220px}
+#h-hype .l{font-size:12px;margin-bottom:4px;display:flex;justify-content:space-between}
+#h-hype .bar{height:14px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;position:relative;transform:skewX(-14deg)}
+#h-hype .fill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--ice),var(--hot));transition:width .08s linear}
+#h-hype.full .fill{animation:pulse .35s ease-in-out infinite alternate}
+#h-hype.on .bar{box-shadow:0 0 12px var(--hot)}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+#h-speed{position:absolute;right:12px;bottom:16px;text-align:right;font-size:34px;line-height:1}
+#h-speed small{font-size:12px;opacity:.7}
+#h-prog{position:absolute;left:50%;top:10px;width:min(40vw,260px);height:6px;transform:translateX(-50%);background:rgba(255,255,255,.15);border-radius:3px}
+#h-prog i{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--paper)}
+#h-prog i.g{background:rgba(79,216,255,.7)}
+#h-trick{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#h-trick .n{font-size:clamp(26px,5vw,44px);line-height:1;color:var(--paper);text-shadow:0 3px 0 var(--ink),0 0 18px rgba(255,61,127,.6)}
+#h-trick .p{font-size:20px;color:var(--sun);text-shadow:0 2px 0 var(--ink)}
+#h-trick .m{font-size:16px;color:var(--ice);text-shadow:0 2px 0 var(--ink)}
+#h-trick.pop{animation:pop .25s ease-out}
+#h-trick.bad .n{color:var(--bad)}
+@keyframes pop{from{transform:translateX(-50%) scale(1.35)}to{transform:translateX(-50%) scale(1)}}
+#h-combo{position:absolute;left:50%;top:calc(22% - 30px);transform:translateX(-50%);font-size:22px;color:var(--hot);text-shadow:0 2px 0 var(--ink)}
+#h-count{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) skewX(-9deg);font-size:110px;color:var(--sun);text-shadow:0 6px 0 var(--ink)}
+#h-msg{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-size:22px;text-shadow:0 2px 0 var(--ink)}
+#h-bal{position:absolute;left:50%;top:64%;width:160px;height:10px;transform:translateX(-50%);background:var(--glass);border-radius:5px}
+#h-bal i{position:absolute;top:-3px;left:50%;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:var(--sun)}
+/* touch */
+#touch{position:absolute;inset:auto 0 0 0;height:150px;pointer-events:none}
+#touch .tb{position:absolute;bottom:18px;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-size:13px}
+#touch .tb.on{background:rgba(255,61,127,.45)}
+#t-l{left:14px}#t-r{left:100px}
+#t-g{right:186px}#t-b{right:100px;bottom:96px!important;width:60px!important;height:60px!important}#t-j{right:14px;width:86px!important;height:86px!important}
+/* menus */
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(79,216,255,.18),rgba(11,16,32,.82) 60%)}
+.panel{width:min(94vw,720px);max-height:94vh;overflow:auto;padding:20px}
+.logo{font-size:clamp(56px,12vw,104px);line-height:.85;color:var(--paper);text-shadow:0 5px 0 var(--hot),0 10px 0 var(--ink)}
+.logo b{color:var(--ice)}
+.tag{margin:14px 0 22px;font-size:15px;opacity:.85}
+.btn{display:inline-block;border:0;cursor:pointer;background:var(--paper);color:var(--ink);padding:10px 22px;margin:4px 6px 4px 0;border-radius:4px;font-size:22px;box-shadow:0 4px 0 var(--hot)}
+.btn:hover,.btn:focus{background:var(--sun);outline:none}
+.btn.sec{background:rgba(255,255,255,.12);color:var(--paper);box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--glass);border:2px solid rgba(255,255,255,.1);border-radius:8px;padding:12px;cursor:pointer;position:relative}
+.card:hover,.card:focus{border-color:var(--ice);outline:none}
+.card.lock{opacity:.45;cursor:default}
+.card h3{font-size:30px;line-height:1}
+.card .d{font-size:12px;color:var(--ice);margin:4px 0 8px}
+.card .s{font-size:13px;opacity:.85;line-height:1.5}
+.card .md{position:absolute;right:10px;top:10px;font-size:22px}
+.m1{color:#c98a4a}.m2{color:#cfd6e0}.m3{color:var(--sun)}
+.keys{font-size:13px;line-height:1.7;opacity:.9;columns:2;column-gap:24px}
+.keys b{display:inline-block;min-width:74px;color:var(--sun)}
+.res{font-size:72px;line-height:1;margin:8px 0}
+.row{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 18px;font-size:16px}
+.row div span{display:block;font-size:11px;opacity:.7}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px;cursor:pointer}
+.sld{display:grid;grid-template-columns:1fr 160px 36px;align-items:center;gap:12px;margin:10px 0;font-size:16px;max-width:460px}
+.sld input{accent-color:var(--hot);width:100%}.sld b{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hide">
+  <div id="h-time" class="box disp"><div id="h-t">0:00.00</div><div id="h-split"></div></div>
+  <div id="h-prog"></div>
+  <div id="h-score" class="box"><div class="v disp" id="h-sv">0</div><div class="l pix">TRICK SCORE</div></div>
+  <canvas id="h-mini" width="84" height="120"></canvas>
+  <div id="h-combo" class="disp"></div>
+  <div id="h-trick" class="disp"><div class="n"></div><div class="p"></div><div class="m"></div></div>
+  <div id="h-count" class="disp"></div>
+  <div id="h-msg" class="disp"></div>
+  <div id="h-bal" class="hide"><i></i></div>
+  <div id="h-hype" class="box"><div class="l pix"><span>HYPE</span><span id="h-hk">K / SHIFT</span></div><div class="bar"><div class="fill"></div></div></div>
+  <div id="h-speed" class="box disp"><span id="h-sp">0</span> <small>KM/H</small></div>
+</div>
+<div id="touch" class="hide">
+  <div class="tb pix" id="t-l">&#9664;</div><div class="tb pix" id="t-r">&#9654;</div>
+  <div class="tb pix" id="t-g">GRAB</div><div class="tb pix" id="t-b">BOOST</div><div class="tb pix" id="t-j">JUMP</div>
+</div>
+<div id="menu"></div>
+</div>
+<script>
+/*@@JS@@*/
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+// ==== 45_world.js ====
+// Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
+const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32;
+const WG = 96; // grid cell size
+
+function buildWorld(C) {
+  const def = C.def, rnd = mulberry32(def.seed * 977 + 5);
+  const night = def.tod === 'night';
+  // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
+  const W = { C, models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
+  const mi = (name) => {
+    if (W.mIdx[name] != null) return W.mIdx[name];
+    const m = getModel(name, night); bakeModel(m, m.Nang);
+    W.models.push(m); return (W.mIdx[name] = W.models.length - 1);
+  };
+  const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
+  const add = (m, x, y, rot, fl, col, oz, oz0) => {
+    const md = W.models[m];
+    W.oz.push(oz != null ? oz : terrainAt(C, x, y)); W.oz0.push(oz0 || 0);
+    W.ox.push(x); W.oy.push(y); W.orot.push(rot); W.om.push(m); W.ofl.push(fl || (md.knock ? OB_KNOCK : 0));
+    W.ocol.push(col != null ? col : (typeof md.col === 'number' ? md.col : md.col ? Math.max(md.col[0], md.col[1]) * 0.7 : 0));
+    W.oh.push(md.h); W.oph.push((rnd() * 64) | 0);
+  };
+  const at = (s, lat) => trackPoint(C, s, lat);
+  const hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
+  // keep scenery out of islands' open lanes and off the piste
+  const onPiste = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && Math.abs(q.lat) < C.hw[q.i] + 18; };
+
+  // forest
+  const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
+  for (let s = -300; s < C.len + 400; s += 12) {
+    for (const side of [-1, 1]) {
+      const hw = hwAt(s), base = hw + 30;
+      const d = base + Math.pow(rnd(), 0.75) * 560;
+      const p = 0.18 + (d - base) / 560 * 0.55;
+      if (rnd() > p * 0.55) continue;
+      const P = at(clamp(s, 0, C.len), side * d);
+      if (s < 0) { P.x += Math.cos(P.a) * s; P.y += Math.sin(P.a) * s; }
+      if (onPiste(P.x, P.y)) continue;
+      const r = rnd();
+      const name = d < base + 50 ? (r < 0.45 ? 'snowdrift' : r < 0.75 ? 'snowrock' + ((rnd() * 3) | 0) : TREES[(rnd() * 6) | 0])
+        : r < 0.08 ? 'snowrock' + ((rnd() * 3) | 0) : r < 0.12 ? 'barebirch' + ((rnd() * 2) | 0) : TREES[(rnd() * 6) | 0];
+      add(mi(name), P.x + (rnd() - 0.5) * 8, P.y + (rnd() - 0.5) * 8, rnd() * TAU);
+    }
+  }
+  // piste edge poles
+  for (let s = 200; s < C.finishS; s += 210) for (const side of [-1, 1]) {
+    const P = at(s, side * (hwAt(s) + 10)); add(mi('snowpole'), P.x, P.y, 0);
+  }
+  // tree islands that split the run
+  for (const isl of C.F.island) {
+    for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
+      const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
+      const w = isl.hw * k;
+      for (let j = 0; j < 2; j++) {
+        if (rnd() < 0.25) continue;
+        const P = at(s + rnd() * 10, isl.lat + (rnd() * 2 - 1) * w * 0.8);
+        add(mi(rnd() < 0.8 ? TREES[(rnd() * 6) | 0] : 'snowrock' + ((rnd() * 2) | 0)), P.x, P.y, rnd() * TAU);
+      }
+    }
+  }
+  // park features: drawn as objects, ridden through groundAt / rails
+  for (const k of C.F.kick) {
+    const m = mAdd(kickerModel(k.size));
+    add(m, k.x + k.cs * (k.k.L / 2 + 1), k.y + k.sn * (k.k.L / 2 + 1), k.a, OB_NOCOL, 0, k.z0);
+  }
+  // rails: a chain of short straight pieces along the baked spline, each sloped end to end
+  const segIdx = new Map();
+  for (const r of C.F.rail) {
+    if (r.bar === false) continue; // a prop rail whose model draws its own bar
+    for (let k = 0; k < r.n - 1; k += 4) {
+      const e = Math.min(k + 4, r.n - 1), dx = r.px[e] - r.px[k], dy = r.py[e] - r.py[k];
+      const mx = (r.px[k] + r.px[e]) / 2, my = (r.py[k] + r.py[e]) / 2, oz = terrainAt(C, mx, my);
+      const md = railSegModel(Math.round(Math.hypot(dx, dy)) + 2, Math.max(1, r.pz[k] - oz), Math.max(1, r.pz[e] - oz), r.mat);
+      if (!segIdx.has(md)) segIdx.set(md, mAdd(md));
+      const m = segIdx.get(md);
+      add(m, mx, my, Math.atan2(dy, dx), OB_NOCOL, 0, oz);
+    }
+  }
+  // setpiece props: pieces from PROPS at their anchor. Low pieces (troughs, fences, logs) are ridden
+  // like rails and kickers, so they never collide; upright ones with a radius are solid like trees
+  const propIdx = new Map();
+  for (const p of C.F.prop) {
+    for (const pc of PROPS[p.kind].pieces(p.o)) {
+      if (!propIdx.has(pc.m)) propIdx.set(pc.m, mAdd(pc.m));
+      const s = p.s + pc.ds, lat = p.lat + pc.dl, P = at(s, lat), low = pc.sort === 'low';
+      add(propIdx.get(pc.m), P.x, P.y, P.a + pc.rot, low ? OB_NOCOL : 0, low ? 0 : pc.col, terrainSL(C, clamp(s, 0, C.len), lat));
+    }
+  }
+  // banners strung across the run: cloth pieces that only catch you in the air, on two poles
+  for (const b of C.F.hang) {
+    const hw = hwAt(b.s), half = b.w ? b.w / 2 : hw + 14, P0 = at(b.s, 0);
+    b.half = half;
+    const seg = mAdd(bannerModel(b.z)), post = mAdd(bannerPostModel(b.z));
+    for (let l = -half + 6; l <= half - 6 + 0.1; l += 12) {
+      const P = at(b.s, b.lat + l);
+      add(seg, P.x, P.y, P0.a + Math.PI / 2, OB_HANG, 7, terrainSL(C, b.s, b.lat + l), b.z);
+    }
+    for (const side of [-1, 1]) { const P = at(b.s, b.lat + side * half); add(post, P.x, P.y, P0.a, 0, 2); }
+  }
+  // inflatables
+  for (const b of C.F.bounce) {
+    const P = at(b.s, b.lat);
+    b.x = P.x; b.y = P.y;
+    add(mAdd(inflatableModel(b.r)), P.x, P.y, P.a, OB_BOUNCE, b.r);
+  }
+  // gates
+  const gate = (s, name) => { for (const side of [-1, 1]) { const P = at(s, side * (hwAt(s) + 6)); add(mi(name), P.x, P.y, P.a + Math.PI / 2); } };
+  gate(C.startS, 'gate_ice');
+  for (const g of C.F.gate) if (g.s > C.startS + 50) gate(g.s, 'gate_hot');
+  gate(C.finishS, 'gate_fin');
+  // crowds: a fence, fans behind it and some noise
+  for (const cr of C.F.crowd) {
+    for (const side of [-1, 1]) {
+      for (let s = cr.s - 140; s < cr.s + 160; s += 18) {
+        const hw = hwAt(s), P = at(s, side * (hw + 22));
+        if (onPiste(P.x, P.y)) continue;
+        add(mi('netfence'), P.x, P.y, P.a);
+        for (let j = 0; j < 2; j++) {
+          if (rnd() < 0.3) continue;
+          const f = (rnd() * 6) | 0, Q = at(s + rnd() * 16, side * (hw + 34 + rnd() * 30));
+          add(mi('fan' + f), Q.x, Q.y, P.a + (side > 0 ? Math.PI : 0) + Math.PI / 2, OB_FAN, 2);
+          mi('fanup' + f);
+        }
+      }
+      const P = at(cr.s, side * (hwAt(cr.s) + 80)); add(mi('speaker'), P.x, P.y, P.a + (side > 0 ? Math.PI : 0) + Math.PI / 2);
+    }
+  }
+  { const P = at(60, -(hwAt(60) + 170)); add(mi('lodge'), P.x, P.y, P.a + Math.PI / 2); }
+  { const P = at(C.startS - 40, hwAt(0) + 60); add(mi('icehut'), P.x, P.y, P.a); }
+  { const P = at(C.finishS + 220, hwAt(C.finishS) + 150); add(mi('cottage_snow'), P.x, P.y, P.a + Math.PI / 2); }
+
+  // grid
+  const n = W.ox.length;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, W.ox[i]); y0 = Math.min(y0, W.oy[i]); x1 = Math.max(x1, W.ox[i]); y1 = Math.max(y1, W.oy[i]); }
+  W.gx0 = Math.floor(x0 / WG); W.gy0 = Math.floor(y0 / WG);
+  W.gw = Math.floor(x1 / WG) - W.gx0 + 1; W.gh = Math.floor(y1 / WG) - W.gy0 + 1;
+  const cnt = new Int32Array(W.gw * W.gh + 1);
+  const cellOf = (i) => (Math.floor(W.oy[i] / WG) - W.gy0) * W.gw + Math.floor(W.ox[i] / WG) - W.gx0;
+  for (let i = 0; i < n; i++) cnt[cellOf(i) + 1]++;
+  for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i - 1];
+  W.gstart = cnt.slice();
+  W.gitems = new Int32Array(n);
+  const fill = cnt.slice();
+  // keep each cell's items sorted by nothing in particular; drawing sorts by screen y
+  for (let i = 0; i < n; i++) W.gitems[fill[cellOf(i)]++] = i;
+  W.ofl = Uint8Array.from(W.ofl); W.oz = Float32Array.from(W.oz); W.oz0 = Float32Array.from(W.oz0);
+  W.knocked = [];
+  return W;
+}
+
+// visit objects near a point
+function forNear(W, x, y, r, fn) {
+  const gx0 = Math.max(0, Math.floor((x - r) / WG) - W.gx0), gx1 = Math.min(W.gw - 1, Math.floor((x + r) / WG) - W.gx0);
+  const gy0 = Math.max(0, Math.floor((y - r) / WG) - W.gy0), gy1 = Math.min(W.gh - 1, Math.floor((y + r) / WG) - W.gy0);
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const c = gy * W.gw + gx;
+    for (let j = W.gstart[c]; j < W.gstart[c + 1]; j++) fn(W.gitems[j]);
+  }
+}
+
+// one piece of a rail: the bar's top voxel sits at the rider's z (h0 at the start, h1 at the end);
+// low pieces are drawn as a solid box so ride-on ramps read as something you can step onto
+function vRailSeg(len, h0, h1, mat) {
+  const wood = mat === 'wood', v = new Vox(len, 3, Math.max(h0, h1) + 2);
+  const bar = wood ? 0x9a6a3c : 0xd2dbe6, hi = wood ? 0xb58450 : 0xf4f8fc, post = wood ? 0x6a4a2c : 0x3a4250;
+  const box = Math.max(h0, h1) < 5;
+  for (let x = 0; x < len; x++) {
+    const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len)));
+    v.box(x, 0, box ? 0 : h - 1, x + 1, 3, h + 1, (xx, y, z) => z === h && y === 1 ? hi : box && z < h - 1 ? post : bar);
+  }
+  if (!box) { const x = len >> 1, h = Math.round(lerp(h0, h1, 0.5)); v.box(x - 1, 1, 0, x + 1, 2, h - 1, post); }
+  return v;
+}
+const _railSegs = {};
+function railSegModel(len, h0, h1, mat) {
+  h0 = Math.round(h0); h1 = Math.round(h1);
+  const k = len + ':' + h0 + ':' + h1 + ':' + mat;
+  if (!_railSegs[k]) { const m = vRailSeg(len, h0, h1, mat).toModel({}); m.name = 'rail' + k; m.Nang = 32; _railSegs[k] = m; }
+  return _railSegs[k];
+}
+
+// a piece of hanging banner, 12 long, drawn lifted by its hang height: violet cloth with lemon
+// chevrons and a dark rope along the top
+const _banners = {};
+function bannerModel(z) {
+  if (_banners.seg) return _banners.seg;
+  const v = new Vox(12, 2, 9);
+  v.box(0, 0, 0, 12, 2, 8, (x, y, z) => z === 0 ? 0x3c2a6a : ((x + (z > 3 ? 7 - z : z)) % 6 < 2 ? 0xffd23f : 0x6b3fd0));
+  v.box(0, 0, 8, 12, 2, 9, 0x1b1b20);
+  const m = v.toModel({}); m.name = 'banner'; m.Nang = 32; m.h = 9;
+  return (_banners.seg = m);
+}
+function bannerPostModel(z) {
+  const k = 'post' + z;
+  if (_banners[k]) return _banners[k];
+  const v = new Vox(2, 2, z + 10);
+  v.box(0, 0, 0, 2, 2, z + 10, (x, y, zz) => zz > z + 8 ? 0xffd23f : 0x2a2a34);
+  const m = v.toModel({}); m.name = k; m.Nang = 8; m.h = z + 10;
+  return (_banners[k] = m);
+}
+// an inflatable pillow: a squat tangerine dome with white gores and a lemon valve on top
+const _infl = {};
+function inflatableModel(r) {
+  if (_infl[r]) return _infl[r];
+  const h = Math.round(r * 0.9) + 2, c = r + 1, v = new Vox(2 * r + 2, 2 * r + 2, h + 1);
+  v.ell(c, c, 0, r, r, h, (x, y, z) => {
+    const g = Math.atan2(y + 0.5 - c, x + 0.5 - c) / TAU * 8;
+    return z < 1 ? 0xc85a1a : (Math.abs(g - Math.round(g)) < 0.12 ? 0xf4f8fc : 0xff8a2c);
+  });
+  v.cyl(c, c, h - 1, h + 1, 1.6, 0xffd23f);
+  const m = v.toModel({}); m.name = 'infl' + r; m.Nang = 16; m.h = h;
+  return (_infl[r] = m);
+}

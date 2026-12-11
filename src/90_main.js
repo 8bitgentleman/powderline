@@ -1,0 +1,224 @@
+// ==== 90_main.js ====
+// Input, the game states and the frame loop.
+const KEYS = {};
+const KMAP = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+  Space: 'jump', KeyJ: 'grab', KeyX: 'grab', KeyK: 'boost', KeyC: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost',
+};
+const TOUCH = { left: false, right: false, jump: false, grab: false, boost: false, used: false };
+
+function readInput() {
+  const k = (n) => Object.keys(KMAP).some((c) => KMAP[c] === n && KEYS[c]);
+  const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost') };
+  // gamepad
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) {
+    if (!p) continue;
+    const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = (i) => p.buttons[i] && p.buttons[i].pressed;
+    if (Math.abs(ax) > 0.2) inp.steer = clamp(ax * 1.2, -1, 1);
+    if (b(14)) inp.steer = -1; if (b(15)) inp.steer = 1;
+    if (ay < -0.5 || b(12)) inp.up = true; if (ay > 0.5 || b(13)) inp.down = true;
+    if (b(0)) inp.jump = true; if (b(2)) inp.grab = true; if (b(1) || b(7) || b(5)) inp.boost = true;
+    if (b(9) && !GAME.padStart) GAME.togglePause();
+    GAME.padStart = b(9);
+    break;
+  }
+  if (TOUCH.used) {
+    if (TOUCH.left || TOUCH.right) inp.steer = (TOUCH.right ? 1 : 0) - (TOUCH.left ? 1 : 0);
+    inp.jump = inp.jump || TOUCH.jump; inp.grab = inp.grab || TOUCH.grab; inp.boost = inp.boost || TOUCH.boost;
+    // phones tuck on their own when you are not steering
+    const r = GAME.G && GAME.G.run.rider;
+    if (r && !r.air && !inp.steer) inp.up = true;
+  }
+  return inp;
+}
+
+const GAME = {
+  G: null, ci: 0, state: 'menu', acc: 0, last: 0, pars: {}, finishT: 0, stats: null,
+  par(i) {
+    if (this.pars[i]) return this.pars[i];
+    const C = this.course(i).C;
+    const clean = simulateBot(C, 'clean').time || 120, pro = simulateBot(C, 'pro').time || clean;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const gold = r1(Math.min(pro, clean) * 1.02), silver = r1(Math.max(gold * 1.05, clean * 1.03)), bronze = r1(silver * 1.1);
+    return (this.pars[i] = [0, bronze, silver, gold]);
+  },
+  _courses: {},
+  course(i) {
+    if (!this._courses[i]) { const C = buildCourse(COURSES[i]); this._courses[i] = { C, W: null }; }
+    return this._courses[i];
+  },
+  world(i) { const c = this.course(i); if (!c.W) c.W = buildWorld(c.C); return c.W; },
+  start(i, attract) {
+    this.ci = i;
+    const C = this.course(i).C, W = this.world(i);
+    // knocked-over props stand back up for a new run
+    for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
+    W.knocked.length = 0;
+    const old = this.G;
+    const G = this.G = { C, W, run: makeRun(C, W), chunks: old && old.C === C ? old.chunks : new Map(), time: 0, attract: !!attract, mem: {}, rx: 0, ry: 0, rz: 0, rgz: 0, ra: 0, rflip: 0, ghostPos: null };
+    if (old && old.C !== C) for (const ch of old.chunks.values()) ch.cv.width = 0;
+    G.ghost = !attract && SAVE.set.ghost ? loadGhost(C.def.id) : null;
+    P.n = 0;
+    this.stats = { bails: 0, biggest: '', biggestPts: 0 };
+    interp(G, 1);
+    cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
+    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); }
+    this.acc = 0;
+  },
+  go(where, arg) {
+    if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
+    if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
+    if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
+    if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
+      if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
+      if (where === 'courses') { MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading'); setTimeout(() => MENU.courses(), 30); return; }
+      MENU[where]();
+    }
+  },
+  togglePause() {
+    if (this.state === 'race') { this.state = 'paused'; MENU.pause(); }
+    else if (this.state === 'paused' && MENU.screen === 'pause') this.go('resume');
+  },
+  finish() {
+    const G = this.G, r = G.run.rider, C = G.C, id = C.def.id, time = G.run.time;
+    const b = SAVE.best[id] || {};
+    const pb = b.t == null || time < b.t, pbScore = !b.score || r.score > b.score;
+    if (pb) { b.t = time; b.splits = G.run.splits.slice(); saveGhost(id, G.run.ghostRec); }
+    if (pbScore) b.score = r.score;
+    SAVE.best[id] = b; saveNow();
+    this.state = 'results'; HUD.show(false); TOUCH_EL.classList.add('hide');
+    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: this.stats.bails, biggest: this.stats.biggest });
+  },
+};
+
+// interpolated rider pose for drawing
+function interp(G, a) {
+  const r = G.run.rider;
+  G.rx = lerp(r.px, r.x, a); G.ry = lerp(r.py, r.y, a); G.rz = lerp(r.pz, r.z, a);
+  G.ra = r.pa + angDiff(r.a, r.pa) * a; G.rflip = r.flip;
+  G.rgz = r.air || r.rail ? groundAt(G.C, G.rx, G.ry, r.i, r.kicks).z : G.rz;
+}
+function ghostAt(G) {
+  const g = G.ghost; if (!g || !G.run.live && !G.run.done) return null;
+  const f = Math.max(0, G.run.t) / (4 * DT), i = Math.floor(f), t = f - i, n = g.length / 6;
+  if (i >= n - 1) return null;
+  const A = i * 6, B = A + 6;
+  const x = lerp(g[A], g[B], t), y = lerp(g[A + 1], g[B + 1], t), z = lerp(g[A + 3], g[B + 3], t);
+  const a = g[A + 2] / 100 + angDiff(g[B + 2] / 100, g[A + 2] / 100) * t, st = g[A + 4];
+  // gz: the snow under the ghost, so raised terrain does not read as air
+  const q = locateAny(G.C, x, y), gz = q.i >= 0 ? terrainSL(G.C, q.s, q.lat) : 0;
+  return { x, y, z, gz, a, flip: g[A + 5] / 100, pose: ['ride', 'air', 'grab0', 'grind', 'bail'][st] || 'ride', s: q.i >= 0 ? q.s : 0 };
+}
+
+function handleEvents(G) {
+  const r = G.run.rider, ev = r.events, play = !G.attract;
+  for (const e of ev) {
+    if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
+    switch (e.k) {
+      case 'go': SFX.count(true); say('go', true); break;
+      case 'jump': SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); break;
+      case 'bounce': SFX.jump(true); if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
+      case 'land':
+        SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
+        if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
+        if (e.sketchy) HUD.msg('SKETCHY', 0.9);
+        break;
+      case 'trick': {
+        SFX.trick(e.mult);
+        HUD.trick(e.name, '+' + e.pts.toLocaleString(), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
+        if (e.pts > GAME.stats.biggestPts) { GAME.stats.biggestPts = e.pts; GAME.stats.biggest = e.name; }
+        if (e.sketchy) { if (Math.random() < 0.5) say('sketchy'); }
+        else if (/^Switch/.test(e.name) && e.pts >= 800) say('switch');
+        else if (e.pts >= 1400) say(pickOne(['huge', 'massive', 'unreal', 'insane', 'stomped', 'clean']));
+        else if (e.pts >= 500 && Math.random() < 0.35) say(pickOne(['nice', 'smooth', 'clean']));
+        break;
+      }
+      case 'bank': SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
+      case 'lost': HUD.trick('COMBO LOST', '-' + e.pts.toLocaleString(), '', true); if (e.pts >= 1000) say('lost'); break;
+      case 'bail': SFX.bail(); if (Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
+      case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
+      case 'knock': SFX.knock(); break;
+      case 'split': {
+        SFX.gate();
+        const best = SAVE.best[G.C.def.id];
+        const bs = best && best.splits && best.splits[e.idx - 1];
+        HUD.split(bs != null ? e.t - bs : null);
+        if (bs != null) say(e.t < bs ? 'faster' : 'slower');
+        break;
+      }
+      case 'finish': SFX.finish(); HUD.msg('FINISH', 2); say('finish', true); GAME.finishT = 1.6; break;
+    }
+  }
+  ev.length = 0;
+}
+
+let TOUCH_EL = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
+  const G = GAME.G; if (!G) return;
+  const running = GAME.state === 'race' || GAME.state === 'results' || GAME.state === 'menu';
+  if (running) {
+    GAME.acc += dt;
+    const live = GAME.state === 'race';
+    let steps = 0;
+    while (GAME.acc >= DT && steps < 24) {
+      const prevCount = Math.floor(G.run.t);
+      const wasBoost = G.run.rider.boosting;
+      const inp = G.attract ? botInput(G.C, G.run.rider, 'pro', G.mem) : live ? readInput() : { steer: 0, up: false, down: true, jump: false, grab: false, boost: false };
+      stepRun(G.run, inp);
+      if (live && !G.run.live && !G.run.done && Math.floor(G.run.t) !== prevCount && G.run.t < 0) { SFX.count(false); say([, 'one', 'two', 'three'][-Math.floor(G.run.t)], true); }
+      if (live && !wasBoost && G.run.rider.boosting) SFX.boost();
+      handleEvents(G);
+      GAME.acc -= DT; steps++;
+    }
+    if (steps >= 24) GAME.acc = 0;
+    G.time += dt;
+    // attract mode: loop the demo run
+    if (G.attract && (G.run.done || G.run.t > 200)) { GAME.start(GAME.ci, true); }
+    if (GAME.state === 'race' && G.run.done) { GAME.finishT -= dt; if (GAME.finishT <= 0) GAME.finish(); }
+  }
+  interp(G, running ? GAME.acc / DT : 1);
+  G.ghostPos = ghostAt(G);
+  stepParticles(dt); stepKnocked(G.W, dt);
+  if (running) riderFx(G, dt);
+  updateCam(G, dt, false);
+  renderFrame(G, dt);
+  if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
+  auRider(G.run.rider, GAME.state === 'race' && !G.attract, G.rgz);
+  auTick();
+}
+
+function boot() {
+  V.cv = $('cv');
+  TOUCH_EL = $('touch');
+  HUD.init(); MENU.init();
+  const rs = () => { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); };
+  rs(); addEventListener('resize', rs);
+  applySettings();
+  addEventListener('keydown', (e) => {
+    auInit();
+    if (KMAP[e.code] && GAME.state === 'race') e.preventDefault();
+    if (e.repeat) return;
+    KEYS[e.code] = true;
+    if (e.code === 'Escape' || e.code === 'KeyP') GAME.togglePause();
+    if (e.code === 'KeyM') { SAVE.set.mute = !SAVE.set.mute; saveNow(); applySettings(); if (GAME.state === 'race') HUD.msg(SAVE.set.mute ? 'SOUND OFF' : 'SOUND ON', 0.8); if (MENU.screen === 'settings') MENU.settings(); }
+    if (e.code === 'KeyR' && (GAME.state === 'race' || GAME.state === 'paused' || GAME.state === 'results')) GAME.go('race', GAME.ci);
+  });
+  addEventListener('keyup', (e) => { KEYS[e.code] = false; });
+  addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (GAME.state === 'race') GAME.togglePause(); });
+  // touch buttons
+  const tb = { 't-l': 'left', 't-r': 'right', 't-j': 'jump', 't-g': 'grab', 't-b': 'boost' };
+  for (const id in tb) {
+    const el = $(id), key = tb[id];
+    const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
+    el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
+  }
+  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = 'TAP BOOST'; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('pointerdown', () => auInit());
+  GAME.start(0, true);
+  MENU.title();
+  requestAnimationFrame(frame);
+}
+boot();
