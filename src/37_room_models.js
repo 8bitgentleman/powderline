@@ -45,13 +45,13 @@ def('snowbank', { N: 16, col: 0, outline: 'soft' }, () => {
 // wind crests: low curved ridges of wind-carved snow lying across the run, a blue-violet lee side.
 // Non-solid, ridden straight over; the in-run texture of a wind-scoured ridge. 3 shapes
 function vWindCrest(seed) {
-  const L = 26 + ((hashf(seed, 1, 5) * 14) | 0), v = new Vox(L, 14, 4), ph = hashf(seed, 2, 5) * 6, A = 2.5 + hashf(seed, 3, 5) * 3;
+  const L = 44 + ((hashf(seed, 1, 5) * 22) | 0), v = new Vox(L, 14, 4), ph = hashf(seed, 2, 5) * 6, A = 2.5 + hashf(seed, 3, 5) * 3;
   for (let x = 0; x < L; x++) {
-    const t = x / (L - 1), yc = 7 + A * Math.sin(t * Math.PI * 1.3 + ph), h = Math.round(1 + 2.4 * Math.sin(t * Math.PI));
+    const t = x / (L - 1), yc = 7 + A * Math.sin(t * Math.PI * 1.1 + ph), h = Math.round(1 + 2 * Math.sin(t * Math.PI));
     for (let y = 0; y < 14; y++) {
-      const d = y - yc; if (d < -3 || d > 2) continue;
+      const d = y - yc; if (d < -4 || d > 3) continue;
       const z1 = Math.max(1, Math.round(h * (1 - Math.abs(d + 0.5) / 3.2)));
-      for (let z = 0; z < z1; z++) v.set(x, y, z, d > 0.5 ? 0xc8c6ea : z === z1 - 1 ? 0xffffff : 0xeef0fa);
+      for (let z = 0; z < z1; z++) v.set(x, y, z, d > 0.5 ? 0xd4d2f0 : z === z1 - 1 ? 0xffffff : 0xeef0fa);
     }
   }
   return v;
