@@ -109,11 +109,11 @@ function cueOverlay(C, s, lat, i, rgb, n1) {
   // big airs: three red run-in arrows on the snow, brightest nearest the ramp
   for (const kk of C.cueBig) {
     const ds = kk.s - s;
-    if (ds < 20 || ds > 180) continue;
-    const half = kk.k.W * 0.3, dl = lat - kk.lat;
+    if (ds < 20 || ds > 210) continue;
+    const half = kk.k.W * 0.4, dl = lat - kk.lat;
     for (let j = 0; j < 3; j++) {
-      const w = cueChev(s - (kk.s - 36 - j * 48), dl, half, 0.6, 5);
-      if (w >= 0) { _blend(rgb, CUE_RED, 0.5 - j * 0.12); break; }
+      const w = cueChev(s - (kk.s - 36 - j * 58), dl, half, 0.6, 11);
+      if (w >= 0) { _blend(rgb, CUE_RED, 0.62 - j * 0.12); break; }
     }
   }
 }
@@ -152,8 +152,8 @@ function cueOffPiste(C, s, lat, i, dEdge, nx, ny, rgb, seed, dropF) {
 function cueKicker(v, k, size) {
   if (!CUE.on) return;
   const cy = (k.W - 1) / 2, big = size >= 3;
-  const col = big ? 0xff4a3d : 0xff9a8c, half = k.W * (big ? 0.34 : 0.28), th = big ? 3 : 2;
-  const at = big ? [0.36, 0.56, 0.76] : [0.62];
+  const col = big ? 0xff4a3d : 0xff9a8c, half = k.W * (big ? 0.4 : 0.28), th = big ? 6 : 2;
+  const at = big ? [0.4, 0.72] : [0.62];
   for (let x = 0; x < k.L; x++) {
     const h = Math.max(1, Math.round(kickProfile(x + 1, k)));
     for (let y = 2; y < k.W - 2; y++) {
