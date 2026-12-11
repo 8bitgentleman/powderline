@@ -42,21 +42,20 @@ def('snowbank', { N: 16, col: 0, outline: 'soft' }, () => {
   v.ell(10, 4, 0, 10, 4, 6, (x, y, z) => z > 3 ? 0xffffff : 0xe8eff8);
   return v;
 });
-// wind crests: low curved ridges of wind-carved snow lying across the run, a blue-violet lee side.
-// Non-solid, ridden straight over; the in-run texture of a wind-scoured ridge. 3 shapes
-function vWindCrest(seed) {
-  const L = 44 + ((hashf(seed, 1, 5) * 22) | 0), v = new Vox(L, 14, 4), ph = hashf(seed, 2, 5) * 6, A = 2.5 + hashf(seed, 3, 5) * 3;
-  for (let x = 0; x < L; x++) {
-    const t = x / (L - 1), yc = 7 + A * Math.sin(t * Math.PI * 1.1 + ph), h = Math.round(1 + 2 * Math.sin(t * Math.PI));
-    for (let y = 0; y < 14; y++) {
-      const d = y - yc; if (d < -4 || d > 3) continue;
-      const z1 = Math.max(1, Math.round(h * (1 - Math.abs(d + 0.5) / 3.2)));
-      for (let z = 0; z < z1; z++) v.set(x, y, z, d > 0.5 ? 0xd4d2f0 : z === z1 - 1 ? 0xffffff : 0xeef0fa);
-    }
+// wind-polished ice: flat glassy plates where the wind has scoured the snow down to ice, lying in the run.
+// Non-solid, ridden straight over. (They replaced raised wind crests, which read as bones: Matt, 2026-12-11.)
+function vIcePlate(seed) {
+  const X = 30 + ((hashf(seed, 1, 5) * 14) | 0), Y = 18 + ((hashf(seed, 2, 5) * 8) | 0), v = new Vox(X, Y, 1), ph = hashf(seed, 3, 5) * 6;
+  for (let x = 0; x < X; x++) for (let y = 0; y < Y; y++) {
+    const dx = (x + 0.5 - X / 2) / (X / 2), dy = (y + 0.5 - Y / 2) / (Y / 2), an = Math.atan2(dy, dx);
+    const R = 0.78 + 0.14 * Math.sin(an * 3 + ph) + 0.08 * Math.sin(an * 5 + ph * 2), d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const rim = d > R - 0.12, glint = ((x + y * 2 + seed) % 9) === 0 && d < R - 0.25;
+    v.set(x, y, 0, rim ? 0xe4f6ff : glint ? 0xffffff : (hashf(x >> 2, y >> 2, seed) < 0.5 ? 0xa8daf0 : 0xbce6f6), 3);
   }
   return v;
 }
-for (let k = 0; k < 3; k++) def('windcrest' + k, { N: 24, col: 0, outline: 'soft', shadow: false }, () => vWindCrest(k + 1));
+for (let k = 0; k < 3; k++) def('iceplate' + k, { N: 24, col: 0, shadow: false, outline: false }, () => vIcePlate(k + 1));
 
 // ---------- night light sources (Neon Couloir) ----------
 // Every pool of light on the snow comes from something you can see. LIGHT_SRC (47_rooms.js) gives each of
