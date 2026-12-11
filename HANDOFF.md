@@ -45,21 +45,11 @@ An original top-down voxel snowboard racer in the spirit of arcade snowboarding 
 - The world unit is 1 voxel. Cruise is about 300 u/s; km/h shown is speed × 0.22.
 - Pacing follows the beat-strip analysis: something every 2–3 s, rails in clusters, big airs saved for the finale. Targets were roughly 60 s, 90 s and 120 s for the three runs.
 
-## Beat strips: go deeper
+## Beat strips: course-by-course pass (done 2026-12-11)
 
-Source: **use** `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (plain-text digest, Tricky + On Tour + SnoCross, chapter by chapter; read its "Where to look" header; never load `beat_strip.json`/`.html` whole). The older `/Users/mtvogel/Downloads/SSX_Course_Beat_Strips/beat_strips.html` had no On Tour data. Treat it as reference for pacing only and copy no course layouts.
+Source: `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Pacing reference only; copy no layouts. All 25 board courses were parsed course by course; findings and the changes made are in `docs/beat_findings.md` under "Course-by-course pass". In short: forks are the norm (On Tour forks from the start with longer trick lines, Tricky has fewer, shorter savers), long rail runs are common, arena zones recur every 40-60 s, berm chains grow and off-camber share rises with difficulty, rests shrink with difficulty.
 
-Phase 1 only took the headline rules from a subagent summary. Nobody went through the strips course by course:
-- something happens every 2–3 s, with a capped longest quiet stretch;
-- big airs mostly in the finale;
-- rails in clusters;
-- flats bridged by rails or kickers;
-- runs of roughly 60, 90 and 120 s, with a three-way split on the expert run.
-
-The user says the strips hold more than that. Next chat:
-1. Read the whole file, delegating to subagents as before, and pull out what was skipped. That means any per-section structure, the rhythm of rest versus intensity, how shortcuts and splits are spaced, where boost or speed peaks fall, and how difficulty climbs from course to course.
-2. Turn the findings into concrete changes to the `COURSES` scripts in `40_course.js`; this also covers making the runs longer (issue 1 below).
-3. If it helps, add a beat check to `test/bots.js`: log the bot's event timeline (jumps, grinds, splits) and compare its gaps and density with the strips.
+Applied: every course now has an early or mid fork marked with `Pchev` boards, First Tracks has an opener rail garden, a breather and a mid-run arena, Glasswing has a second fork, a 4-berm serpentine and an arena, Couloir has an early fork, a 5-berm serpentine with two off-camber turns and a thinner last third. Pro bot: First Tracks 70.7 s, Glasswing 90.3 s, Couloir 117.9 s, 0 bails, with or without the world. Bot test now counts berms as beats and prints a `shape:` line; `BEATS=1` dumps beat times. Pro scores dropped (First Tracks 89k to 70k, Couloir 204k to 126k) because forks split the rails between lanes. Not yet played by hand or published.
 
 ## Known issues / next up
 

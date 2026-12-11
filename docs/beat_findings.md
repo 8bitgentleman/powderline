@@ -33,3 +33,22 @@ Start bowl → funnel; finish arena with final jump/rail; halfpipe/quarterpipe t
 6. Don't raise density at the end — taper ~20% in the last third, escalate airtime instead.
 7. Match archetype to width; sections 25–75 s, one dominant theme each.
 8. Grade ≥10° for ~70% of the run; flats get rollers.
+
+## Course-by-course pass (2026-12-11): what the first read missed
+
+Source now `tricky_mods/authoring/tools/beat/beat_strip.md`: 15 On Tour + 10 Tricky board courses + 7 snowmobile. Parsed per course (sections, events, rests, shortcuts). Rollers aren't listed per event, so "rests" below are stretches with no jump, rail or berm.
+
+1. **Forks are the norm, and they differ by game.** On Tour has 9–32 branches per course, most starting at 0% (the start gate already forks), and most branches are *longer* than the main line (1.1–1.5×): trick lines, not savers. Tricky has 1–8, between 5% and 70% of the run, *shorter* (0.6–0.95×): real savers. The beginner course (Garibaldi) has the most and widest forks; hard ones fewer but bigger savers.
+2. **Long grind runs are common.** Tricky courses have 3–11 rail runs over 6 s (pieces less than 2 s apart), often one in the start arena (2–12% in: Snowdream 27 s, Elysium 33 s, Garibaldi 39 s). The old "≤1 long grind" rule was too tight. On Tour has 0–4.
+3. **Arena zones recur.** Tricky alternates event-arena zones (stands, crowd, kickers + rails, 6–28 s) with natural zones (30–57 s), so a crowd beat comes every 40–60 s, not just at start and finish.
+4. **Berm chains grow with difficulty and come late.** Chains of 3–8 (Alaska 8, Elysium's 7-berm corkscrew at 90%, Aloha 6; Snowdream's S-bend gully at 68%). Off-camber share is 0–17% on easy courses and 30–45% on hard ones. Steep On Tour courses (30°+) hardly use berms; flatter Tricky ones use 0.8–2 per 10 s.
+5. **Rests shrink with difficulty.** Garibaldi has five 7–17 s rests; Aloha has none. On Tour rests fall right after the biggest air (25%→30%, 48%→59%, 10%→16%); Tricky's fall late (67–97%).
+6. **Opener:** first event within about 1 s in nearly every course. Biggest air is either an opener (1–16%) or the finale (84–96%), never the middle.
+7. **Flats are bridged:** 50–100% of a Tricky flat is covered by rail or air, often a kicker on a short rise.
+8. **Density** is flat or front-loaded on long courses; only freeride (Untracked) builds.
+
+### What changed in Powderline
+- First Tracks: a ~4 s opener rail garden (three snowpipes + a box); a wide two-lane fork at ~40% (fences left, kickers and inflatables right) marked with chevrons; a short rolling breather after it (beginner gets the rest); a mid-run arena (stands, crowd, box rail, kicker).
+- Glasswing: an early rails-vs-kickers fork at ~20% with chevrons (now two forks); a 4-berm serpentine with one off-camber turn; a mid-run arena at the rail-field checkpoint.
+- Couloir: an early fork at ~12%; a 5-berm serpentine with two off-camber turns before the finale; the last third thinned (two rails, a fin, a kicker and an inflatable out).
+- `test/bots.js`: berm and off-camber entries now count as beats (the strips count them); a `shape:` line prints rests ≥ 6 s and longest airs as % of the run plus beats per quarter; `BEATS=1` prints every beat time.
