@@ -1,4 +1,5 @@
-import json
+import json, random
+R=random.Random(7)
 TREES=['snowspruce0','snowspruce1','snowspruce2','snowpine']
 ROCKS=['snowrock0','snowrock1','snowrock2']
 first_rooms=[
@@ -26,7 +27,7 @@ coul_rooms=[
  dict(s0=12500,col='#c4cce6',tint=.4,pat='ice',light='#f4f8ff',lightStep=260,lightA=1,lightSize=1.3),
  dict(s0=18200,col='#7690b0',tint=.4,pat='ice',light='#40e0c8',lightStep=520),
  dict(s0=23600,col='#8a86b8',tint=.3,pat='cord',light=['#ff3fa4','#ffb347','#9a6bff'],lightStep=260,lightLats=[-0.62,0,0.62],lightA=.9),
- dict(s0=29100,col='#b09080',tint=.45,pat='sawdust',light='#ff9a30',lightStep=260,lightA=.9),
+ dict(s0=29100,col='#a49aac',tint=.35,pat='sawdust',light='#ff9a30',lightStep=260,lightA=.9),
  dict(s0=39000,col='#5a6c96',tint=.4,pat='ice',light='#60c8ff',lightStep=780,lightA=.5),
  dict(s0=47980,col='#a090c8',tint=.3,pat='cord',light=['#ff3fa4','#9a6bff','#ffb347'],lightStep=130,lightLats=[-0.9,0.9],lightA=.9),
 ]
@@ -90,10 +91,15 @@ pair('couloir_1_lantern_switchbacks','couloir',1500,coul_rooms,
 pair('couloir_2_trident','couloir',23950,coul_rooms,
  extra=[dict(type='gantry',s=24200,l0=-180,l1=-100),dict(type='gantry',s=24200,l0=-20,l1=20),dict(type='gantry',s=24200,l0=100,l1=180)],
  gantryCol=0xff3fa4)
-pair('couloir_3_mill_row','couloir',30050,coul_rooms,
- replace=[['c w260 g0.32 Pstand@200','c w210 g0.32 Pstand@200']],
+pair('couloir_3_mill_row','couloir',30150,coul_rooms,
+ replace=[['c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1','c w340 g0.32 Pstand@200 s200 Pfence@-50:3 Plog@70 s250 Pmill@95:1 Plog@-110 s300 Pmill@-55:-1 Pflume@60:3']],
  clear=[[29000,39100]],
- extra=[dict(type='row',s0=29300,s1=38800,step=30,lats=['L','R'],m=['prop_logpile','prop_logpile','woodpile'],d=10),
+ extra=[dict(type='row',s0=29300,s1=38800,step=110,lats=['L','R'],m=['prop_sawmill','cottage_snow','cottage_blue','prop_sawmill'],d=30,rot=1.5708),
+        dict(type='row',s0=29355,s1=38800,step=110,lats=['L','R'],m=['prop_logpile','woodpile','prop_logpile'],d=6),
+        *[dict(type='clump',s=29300+k*95+R.uniform(-30,30),lat=R.uniform(-125,125),n=R.choice([1,1,2,3]),r=22,m=['prop_deadfall','prop_deadfall','prop_logpile']) for k in range(100)],
+        *[dict(type='obj',s=29500+k*520+R.uniform(-60,60),lat=R.choice([-1,1])*R.uniform(20,80),m=R.choice(['prop_sawmill','cottage_snow','cottage_blue']),rot=R.uniform(0,6.28)) for k in range(18)],
+        dict(type='clump',s=29900,lat=-128,n=5,r=18,m=['prop_logpile','woodpile']),
+        dict(type='clump',s=30450,lat=130,n=5,r=18,m=['prop_logpile','woodpile']),
         dict(type='row',s0=29320,s1=38800,step=130,lats=['L','R'],m=['mk_floodmast'],d=2)])
 pair('couloir_4_into_the_lights','couloir',47900,coul_rooms,
  clear=[[47000,52500]],

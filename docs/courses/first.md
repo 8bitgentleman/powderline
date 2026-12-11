@@ -24,7 +24,7 @@ method: [../course_method.md](../course_method.md). Status: **draft for Matt's s
 | 5 | Logger's Cut | 15900–18270 | 50–58 s | deep powder | dense tree wall | neck 200 | build | deadfall, log stacks, cabin on the secret track, sledge |
 | 6 | Race Meadow | 18270–21130 | 58–67 s | race pack, blue dye lines | race netting | 250 | payoff | slalom gates, timing hut, start clock, small crowd |
 | 7 | Chairlift Creek | 21130–26300 | 67–81 s | frozen creek crossings | willow clumps | 250 | payoff | lift cable and chairs overhead, creek, plank bridge, lift hut |
-| 8 | Base Village | 26300–30808 | 81–92 s | paths and plaza | chalets | neck 200 | payoff | chalets, snowmen, woodpiles, lodge, crowd, bullwheel station, finish arch |
+| 8 | Base Village | 26300–30808 | 81–92 s | paved lanes and plaza | chalets | village 560, then chute 220 | payoff | a village maze: terraces of chalets as islands, braided lanes that loop and rejoin, a footbridge, a road crossing, a rooftop box; then the chute to the bullwheel and finish |
 
 **Thresholds:** the park arch banner (1→2), the water tank and narrowing tree wall (2→3), the woods
 opening into the meadow (3→4), the trees closing in (4→5), the first slalom gate (5→6), the lift cable
@@ -38,9 +38,18 @@ overhead (6→7), the first chalet roofs (7→8).
 | 2 | The Cannon Line | 38 s | K3 launched through the mist of two snow guns blowing across the run | the plume drifts across the neck ahead; the guns roar before the lip |
 | 3 | Rooftop Gap | 89 s | out of the chute between chalets, the K3 sails level with the roofs into the plaza | chalet walls make the chute; the bullwheel shows past the lip |
 
+## The village (Matt, 2026-12-11)
+
+Base Village is ridden *through*, not past, as in the town stretches of the reference courses, where the
+line braids between building blocks with a branch every ~200 u. The run opens to ~560 u. Terraces of 3–5
+chalets stand in it as islands in rows about 170 u apart. The gaps shift from row to row so lanes loop round
+blocks and rejoin. Extras: a footbridge over the main lane (`Pbridge`), a road crossing (`Proad`), and a
+rooftop box (`Pcarpet`). Everything funnels into the 220 u chute for Rooftop Gap. Engine need: islands made
+of buildings (solid footprints the bots plan round), not only tree islands.
+
 ## What the rebuild changes
 
-- Necks at 200 u in rooms 3, 5 and 8, a 360 u bowl in room 4 (width ratio 1.33 now, target ≥ 2).
+- Necks at 200 u in rooms 3 and 5, the village at 560 u then a 220 u chute, a 360 u bowl in room 4 (width ratio 1.33 now, target ≥ 2).
 - A 4 s release after the opening box line (lint: the berms crowd it).
 - Logger's Cut is 7 s; stretch it to 9–10 s with powder and no new beats.
 - The creek: the current snow-bridge crevasse becomes a frozen creek crossing with a plank bridge

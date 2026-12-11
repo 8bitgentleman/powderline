@@ -152,7 +152,7 @@ paintChunk = function (G, cx, cy) {
       if (Math.abs(Math.sin(s * 0.013 + lat * 0.031 + 2 * Math.sin(lat * 0.011)) * Math.sin(s * 0.0071 - lat * 0.047 + 1.5 * Math.sin(s * 0.004))) < 0.006) f = 0.78;
       if (pat === 'glass' && h < 0.01) { r = 255; g = 255; b = 255; }
     }
-    else if (pat === 'sawdust') { if (h < 0.08) { r = 150; g = 112; b = 84; } else f = 0.97 + h * 0.05; }
+    else if (pat === 'sawdust') { const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 11); if (h < 0.012 || (h2 < 0.05 && h < 0.04)) { r = r * 0.8 + 26; g = g * 0.8 + 16; b = b * 0.8 + 6; } }
     else if (pat === 'plaza') { f = ((s % 22) < 1.4 || (L % 22) < 1.4) ? 0.86 : 1; if (!(Math.abs(lat) < hw - 40)) f = 1; }
     else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }

@@ -31,5 +31,5 @@ sheet('glass','Glasswing Ridge: last light on the ridge (portrait, in-engine moc
 sheet('couloir','Neon Couloir: night shift (portrait, in-engine mock-up)',[
  ['1. Lantern Switchbacks','lantern strings across the berms,','amber pools, tree walls'],
  ['2. The Trident','three lanes, each lit its own colour,','light gantries overhead'],
- ['3. Mill Row','210 u neck between log stacks,','sodium work lights, sawdust snow'],
+ ['3. Mill Row','a log-yard trick park: trunks everywhere,','sheds and mill houses in the run, sodium lights'],
  ['4. Into the Lights','the town glows below the K4,','neon signs and houses either side']],'/tmp/mock/couloir_mock.png')
