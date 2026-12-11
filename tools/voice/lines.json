@@ -5,4 +5,5 @@
 {"id":"combo","text":"What a combo!"},{"id":"banked","text":"Combo banked!"},{"id":"lost","text":"Combo lost!"},{"id":"boost","text":"Boost!"},{"id":"hypemax","text":"Hype maxed!"},
 {"id":"faster","text":"Faster split!"},{"id":"slower","text":"Slower split."},
 {"id":"finish","text":"Finish!"},{"id":"record","text":"New record!"},{"id":"gold","text":"Gold!"},{"id":"silver","text":"Silver!"},{"id":"bronze","text":"Bronze!"},
-{"id":"bigair","text":"Big air!"},{"id":"bounce","text":"Boing!"}]
+{"id":"bigair","text":"Big air!"},{"id":"bounce","text":"Boing!"},
+{"id":"offcourse","text":"Off course!"},{"id":"crevasse","text":"Into the crevasse!"},{"id":"wipeout","text":"Wipeout!"},{"id":"smacked","text":"Smacked it!"},{"id":"secret","text":"Secret line!"},{"id":"groomer","text":"Groomer launch!"}]

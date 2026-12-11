@@ -1,7 +1,7 @@
 # Announcer voice
 
 The announcer is **Fenrir**, a Gemini TTS voice Matt picked from a three-voice sampler (Puck, Zephyr,
-Fenrir). The help screen discloses that the voice is AI-generated. There are 34 short callouts
+Fenrir). The help screen discloses that the voice is AI-generated. There are 40 short callouts
 ("Three", "Go!", "Huge!", "Stomped it!", "Ooh, bail!", medal calls...), about 160 KB of MP3, about
 217 KB as base64 inside `index.html`.
 
@@ -30,9 +30,11 @@ picks the line for a landed trick; everything else is in `handleEvents`.
 | air trick 500–1400 | nice, smooth, clean | 35% |
 | combo banked | combo (≥ 5000), banked (≥ 2000) | |
 | BAIL with a combo ≥ 1000 lost | lost | forced; the callout reads BAIL / COMBO LOST -pts |
-| BAIL, WIPEOUT, CREVASSE, SMACKED | bail | forced, 60% |
-| OFF COURSE | (none) | then recover when you're put back |
-| put back after a respawn | recover ("Back on your feet!") | queued |
+| BAIL (a landing or a rail) | bail | forced, 60% |
+| OFF COURSE, CREVASSE, WIPEOUT, SMACKED | offcourse, crevasse, wipeout, smacked | forced |
+| SECRET LINE | secret | forced |
+| groomer blade launch | groomer ("Groomer launch!") | forced |
+| put back after a respawn | recover ("Back on your feet!") | 50%, queued |
 | hype bar full | hypemax | once per fill, queued |
 | boost with a full bar | boost | |
 | inflatable bounce | bounce ("Boing!") | 50%; not the groomer blade |
@@ -41,12 +43,6 @@ picks the line for a landed trick; everything else is in `handleEvents`.
 
 `say(id, force, queue)`: force cuts in; otherwise a line within 2.5 s of the last is dropped, unless
 `queue` (ms) is given, in which case it plays when the current line ends (`sayTick()` each frame).
-
-### Lines wanted (not generated yet; ask Matt before running Gemini)
-
-Callouts that have no line of their own and fall back to "Ooh, bail!" or silence: `offcourse`
-"Off course!", `crevasse` "Into the crevasse!", `wipeout` "Wipeout!", `smacked` "Smacked it!",
-`secret` "Secret line!", `groomer` "Groomer launch!".
 
 ## Regenerating clips
 

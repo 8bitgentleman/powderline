@@ -149,7 +149,7 @@ function handleEvents(G) {
     switch (e.k) {
       case 'go': SFX.count(true); say('go', true); break;
       case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
-      case 'bounce': SFX.jump(true); if (!e.blade && Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
+      case 'bounce': SFX.jump(true); if (e.blade) say('groomer', true); else if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
       case 'scrape': haptic('land'); SFX.knock(); cam.shake = Math.max(cam.shake, 0.35); burst(r.x, r.y, r.z, 6, 60); break;
       case 'land':
         haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
@@ -172,15 +172,17 @@ function handleEvents(G) {
         if (e.msg === 'BAIL') HUD.trick('BAIL', lost ? 'COMBO LOST -' + lost.toLocaleString() : '', '', true);
         else HUD.msg(e.msg, 1.2);
         if (e.msg === 'REWIND') break;
+        // each callout has its own line; a plain BAIL (a landing or a rail) keeps "Ooh, bail!"
+        const BAIL_LINE = { 'OFF COURSE': 'offcourse', CREVASSE: 'crevasse', WIPEOUT: 'wipeout', SMACKED: 'smacked' };
         if (lost >= 1000) say('lost', true);
-        // off course says nothing here: the line comes when you are put back ("Back on your feet!")
-        else if (e.msg !== 'OFF COURSE' && Math.random() < 0.6) say('bail', true);
+        else if (BAIL_LINE[e.msg]) say(BAIL_LINE[e.msg], true);
+        else if (Math.random() < 0.6) say('bail', true);
         break;
       }
-      case 'recover': if (e.respawn && e.why !== 'REWIND') say('recover', false, 1500); break;
+      case 'recover': if (e.respawn && e.why !== 'REWIND' && Math.random() < 0.5) say('recover', false, 1500); break;
       case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
       case 'knock': SFX.knock(); break;
-      case 'secret': SFX.gate(); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
+      case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
       case 'split': {
         SFX.gate();
         const best = SAVE.best[G.C.def.id];
