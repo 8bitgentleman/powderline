@@ -7,7 +7,7 @@ function buildWorld(C) {
   const def = C.def, rnd = mulberry32(def.seed * 977 + 5);
   const night = def.tod === 'night';
   // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
-  const W = { C, t: 0, emit: [], movers: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
+  const W = { C, t: 0, emit: [], movers: [], lifts: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
   const mi = (name) => {
     if (W.mIdx[name] != null) return W.mIdx[name];
     const m = getModel(name, night); bakeModel(m, m.Nang);
@@ -20,6 +20,7 @@ function buildWorld(C) {
     W.ox.push(x); W.oy.push(y); W.orot.push(rot); W.om.push(m); W.ofl.push(fl || (md.knock ? OB_KNOCK : 0));
     W.ocol.push(col != null ? col : (typeof md.col === 'number' ? md.col : md.col ? Math.max(md.col[0], md.col[1]) * 0.7 : 0));
     W.oh.push(md.h); W.oph.push((rnd() * 64) | 0);
+    roomLightAdd(W, md, x, y, W.oz[W.oz.length - 1] + (oz0 || 0)); // lamps, floods, neon (47_rooms.js)
   };
   const at = (s, lat) => trackPoint(C, s, lat);
   const hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
@@ -32,6 +33,14 @@ function buildWorld(C) {
     return false;
   };
 
+  // lift lines (Plift, Pgondola) get a cleared corridor through the forest, station to station
+  const liftCor = [];
+  for (const p of C.F.prop) if (PROPS[p.kind].line) {
+    const L = PROPS[p.kind].line(p.o), A = L.anchors;
+    liftCor.push({ s0: p.s + A[0].ds - 40, s1: p.s + A[A.length - 1].ds + 40, l0: p.lat - 30, l1: p.lat + 30 });
+    W.lifts.push(Object.assign(L, { s: p.s, lat: p.lat, mCar: Array.from({ length: L.nCar }, (_, k) => mi(L.car + k)) }));
+  }
+  const liftClear = (s, lat) => liftCor.some(c => s > c.s0 && s < c.s1 && lat > c.l0 && lat < c.l1);
   // forest
   const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
   for (let s = -300; s < C.len + 400; s += 12) {
@@ -47,7 +56,8 @@ function buildWorld(C) {
       const r = rnd();
       const name = d < base + 50 ? (r < 0.45 ? 'snowdrift' : r < 0.75 ? 'snowrock' + ((rnd() * 3) | 0) : TREES[(rnd() * 6) | 0])
         : r < 0.08 ? 'snowrock' + ((rnd() * 3) | 0) : r < 0.12 ? 'barebirch' + ((rnd() * 2) | 0) : TREES[(rnd() * 6) | 0];
-      add(mi(name), P.x + (rnd() - 0.5) * 8, P.y + (rnd() - 0.5) * 8, rnd() * TAU);
+      const jx = (rnd() - 0.5) * 8, jy = (rnd() - 0.5) * 8, rot = rnd() * TAU; // same draws either way, so the rest of the forest keeps its layout
+      if (!liftClear(s, side * d)) add(mi(name), P.x + jx, P.y + jy, rot);
     }
   }
   // secret lanes hide behind a screen of trees between them and the piste

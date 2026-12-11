@@ -29,6 +29,7 @@ for (const key in PROPS) {
     for (const f of ['ds', 'dl', 'rot', 'col']) if (!Number.isFinite(p[f])) bad(key, 'piece ' + m.name + ' ' + f + ' not a number');
     if (p.sort !== 'low' && p.sort !== 'up') bad(key, 'piece ' + m.name + ' sort ' + p.sort);
     if (seen.has(m.name)) continue;
+    if (!MODEL_DEFS[m.name]) { seen.add(m.name); continue; } // generated per use (cable spans), not a def
     seen.add(m.name);
     const v = voxOf(m);
     vox.set(m.name, v);

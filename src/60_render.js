@@ -478,6 +478,19 @@ function renderFrame(G, dt) {
     if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) continue;
     _item[n] = -5000 - i; _dx[n] = sx; _dy[n] = sy - zLift(terrainAt(world.C, m.x, m.y)); _key[n] = sy; _ord[n] = n; n++;
   }
+  // lift cars: chairs and gondola cabins on their cables, placed from run time
+  const cars = G.liftCars || (G.liftCars = []); cars.length = 0;
+  for (const L of world.lifts) {
+    const A = L.anchors;
+    if (scrDist(G, world.C, L.s + A[0].ds, L.s + A[A.length - 1].ds) > 0) continue;
+    const c0 = cars.length; liftCars(L, G.run.t, cars);
+    for (let j = c0; j < cars.length; j++) {
+      const c = cars[j], P = trackPoint(world.C, clamp(L.s + c.ds, 0, world.C.len), L.lat + c.dl), sx = scrX(P.x, P.y), sy = scrY(P.x, P.y);
+      if (sx < -40 || sx > W + 40 || sy < -80 || sy > H + 80) continue;
+      c.m = models[L.mCar[c.k]]; c.a = P.a; c.lift = zLift(terrainAt(world.C, P.x, P.y)) + c.z - L.hang;
+      _item[n] = -9000 - j; _dx[n] = sx; _dy[n] = sy; _key[n] = sy + 40; _ord[n] = n; n++;
+    }
+  }
   _ord.length = n;
   _ord.sort((p, q) => _key[p] - _key[q]);
   // --- shadows ---
@@ -510,6 +523,9 @@ function renderFrame(G, dt) {
       if (fallA > 0.02) drawRider(ctx, 'player', G.rx, G.ry, fallZ, spinA, G.rflip, pose, fallA, fallP < 0.5, fallP >= 0 ? 0 : G.rz - G.rgz, fallK);
     } else if (o === -2) {
       drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
+    } else if (o <= -9000) {
+      const c = cars[-9000 - o];
+      drawBaked(ctx, c.m, _dx[i], _dy[i] - c.lift, c.a + cam.phi);
     } else if (o <= -5000) {
       const k = -5000 - o, mv = mvs[k], m = mvState[k], md = models[mv.mF[Math.round(m.b * (mv.mF.length - 1))]];
       drawBakedShadow(ctx, md, _dx[i] + 2, _dy[i] + 1, m.a + cam.phi);
@@ -547,6 +563,7 @@ function renderFrame(G, dt) {
       lx.globalAlpha = 1;
     }
     ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(V.lt, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    if (tod.roomLights) roomBloom(ctx, G, r); // the lamps themselves glow (47_rooms.js)
   }
   // --- screen fx ---
   const sp = r.speed || 0;
@@ -667,6 +684,11 @@ function drawOverpasses(G, r, gh, pass) {
   }
 }
 
+// 0 when the run between s0 and s1 passes within a screen or so of the rider, else 1
+function scrDist(G, C, s0, s1) {
+  const s = G.run.rider.s;
+  return s > s0 - 900 && s < s1 + 900 ? 0 : 1;
+}
 // ----- effects driven by the sim -----
 function riderFx(G, dt) {
   const r = G.run.rider;

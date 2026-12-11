@@ -554,3 +554,129 @@ function bladeAt(mv, t) {
   if (f < c[0] + c[1] + c[2]) return 1;
   return 1 - smooth((f - c[0] - c[1] - c[2]) / c[3]);
 }
+
+// ===== Lift lines =====
+// Plift and Pgondola place a whole lift: a station with its bullwheel at each end, towers 220 apart
+// between them, two haul cables strung over the sheaves with a sag in each span, and chairs or
+// gondola cabins running round the loop: uphill on the -dl cable, back down on the +dl one. Cables
+// are hanging pieces (hang = their lowest point); the cars are drawn per frame from sim time by
+// liftCars (W.lifts), with no collision: they ride far above any jump. Lift lines sit off-piste,
+// and buildWorld clears the forest out of their corridor.
+// a cable span piece: one voxel thick, len along x, from z0 to z1 (above its own floor) with sag
+const _cableSeg = {};
+function cableSegModel(len, z0, z1) {
+  const k = len + ':' + z0 + ':' + z1;
+  if (_cableSeg[k]) return _cableSeg[k];
+  const v = new Vox(len, 1, Math.max(z0, z1) + 1);
+  for (let x = 0; x < len; x++) v.set(x, 0, Math.round(lerp(z0, z1, (x + 0.5) / len)), x % 9 === 0 ? 0x4a4e58 : 0x22242c);
+  const m = v.toModel({}); m.name = 'cable' + k; m.Nang = 32; m.h = Math.max(z0, z1) + 1;
+  return (_cableSeg[k] = m);
+}
+// cable height at distance u along a line with anchors [{ds, z}]: straight between anchors less a
+// parabolic sag of 4% of the span at mid-span
+function liftZ(anchors, ds) {
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i], b = anchors[i + 1];
+    if (ds <= b.ds || i === anchors.length - 2) {
+      const t = clamp((ds - a.ds) / (b.ds - a.ds), 0, 1);
+      return lerp(a.z, b.z, t) - (b.ds - a.ds) * 0.04 * 4 * t * (1 - t);
+    }
+  }
+  return anchors[0].z;
+}
+// the lift tower without the static demo chair (cars run on the cable now). Sheave tops at 36
+function vLiftTowerBare() {
+  const v = vLiftTower();
+  v.cut(0, 23, 22, 9, 31, 34);
+  return v;
+}
+def('prop_lifttower_bare', { N: 32, col: 3, outline: 'soft' }, () => prHazard(vLiftTowerBare(), 2));
+// gondola tower: taller tapered mast in cyan and white bands, a wide yoke with big sheave trains,
+// cables at dl +-13.5 on top at 44. 12 x 33 x 47
+function vGondolaTower() {
+  const v = new Vox(12, 33, 47), cx = 6, cy = 16.5;
+  v.box(2, 11, 0, 10, 22, 3, PR_CONC);
+  v.cyl(cx, cy, 3, 42, t => lerp(3, 1.8, t), (x, y, z) => (z >> 2) % 3 === 0 ? PR_CYAN : (z >> 2) % 3 === 1 ? PR_WHITE : PR_STEEL);
+  v.box(4, 1, 41, 8, 32, 43, PR_STEEL);                                     // yoke
+  for (const y0 of [0, 26]) v.box(2, y0, 43, 10, y0 + 7, 45, (x, y, z) => x % 3 === 0 ? PR_INK : PR_STEEL2); // sheave trains
+  v.box(5, 15, 43, 7, 18, 47, PR_PINK); v.box(5, 16, 46, 7, 17, 47, 0xff3d3d, 2); // beacon mast
+  return prHazard(v.snow(0.3, 91), 3);
+}
+def('prop_gondolatower', { N: 32, col: 4, outline: 'soft' }, () => vGondolaTower());
+// a chair: grip on the cable at the top, hanger down, violet seat with a back and a lemon footrest.
+// 8 x 9 x 10, grip at z 9
+function vChair(seed) {
+  const v = new Vox(8, 9, 10), seat = [PR_VIO, PR_PINK, PR_CYAN][seed % 3];
+  v.box(3, 4, 8, 5, 5, 10, PR_INK); v.box(4, 4, 3, 5, 5, 8, PR_STEEL);       // grip and hanger
+  v.box(1, 1, 3, 7, 8, 4, seat); v.box(6, 1, 4, 7, 8, 7, seat);               // seat and back (back uphill, +x)
+  v.box(0, 1, 0, 1, 8, 1, PR_LEMON); v.box(0, 4, 1, 1, 5, 3, PR_STEEL);       // footrest
+  return v;
+}
+for (let i = 0; i < 3; i++) def('prop_chair' + i, { N: 16, outline: 'soft', shadow: false }, () => vChair(i));
+// a gondola cabin: hanger arm from the grip, rounded cabin with a window band and a white roof.
+// 11 x 10 x 15, grip at z 14
+function vGondolaCab(seed) {
+  const v = new Vox(11, 10, 15), body = [PR_PINK, PR_CYAN, PR_LEMON, PR_VIO][seed % 4];
+  v.box(5, 4, 12, 7, 6, 15, PR_INK); v.box(5, 4, 9, 6, 6, 12, PR_STEEL);
+  for (let z = 0; z < 9; z++) {
+    const inset = z === 0 || z === 8 ? 1 : 0;
+    v.box(inset, inset, z, 11 - inset, 10 - inset, z + 1, (x, y) => {
+      if (z === 8) return PR_WHITE;
+      if (z >= 4 && z <= 6 && (x === 0 || x === 10 || y === 0 || y === 9)) return 0x2a3a50; // windows
+      return z === 1 ? shadeCol(body, 0.8) : body;
+    });
+  }
+  return v;
+}
+for (let i = 0; i < 4; i++) def('prop_gondolacab' + i, { N: 16, outline: 'soft', shadow: false }, () => vGondolaCab(i));
+
+// build a lift's pieces and line spec. kind 'chair' or 'gondola'; n towers
+function liftSpec(kind, n) {
+  const gond = kind === 'gondola', sp = gond ? 260 : 220, top = gond ? 44 : 35, stZ = 13;
+  const last = sp * (n - 1), anchors = [{ ds: -72, z: stZ }];
+  for (let k = 0; k < n; k++) anchors.push({ ds: sp * k, z: top });
+  anchors.push({ ds: last + 72, z: stZ });
+  return { kind, n, sp, anchors, dl: 13.5, car: gond ? 'prop_gondolacab' : 'prop_chair', nCar: gond ? 4 : 3,
+    hang: gond ? 14 : 9, spacing: gond ? 130 : 55, speed: gond ? 34 : 42 };
+}
+function liftPieces(L) {
+  const out = [], tower = L.kind === 'gondola' ? 'prop_gondolatower' : 'prop_lifttower_bare';
+  out.push({ m: prM('prop_liftstation'), ds: -80, dl: 0, rot: 0, col: 17, sort: 'up' });
+  out.push({ m: prM('prop_liftstation'), ds: L.anchors[L.anchors.length - 1].ds + 8, dl: 0, rot: Math.PI, col: 17, sort: 'up' });
+  for (let k = 0; k < L.n; k++) out.push({ m: prM(tower), ds: L.sp * k, dl: 0, rot: 0, col: L.kind === 'gondola' ? 4 : 3, sort: 'up' });
+  // cables: each span cut into pieces of at most 40, each hung at its own lowest point
+  const A = L.anchors;
+  for (const sd of [-1, 1]) for (let i = 0; i < A.length - 1; i++) {
+    const n = Math.ceil((A[i + 1].ds - A[i].ds) / 40), len = (A[i + 1].ds - A[i].ds) / n;
+    for (let j = 0; j < n; j++) {
+      const d0 = A[i].ds + len * j, z0 = liftZ(A, d0 + 0.01), z1 = liftZ(A, d0 + len - 0.01), lo = Math.floor(Math.min(z0, z1));
+      out.push({ m: cableSegModel(Math.round(len) + 1, Math.round(z0 - lo), Math.round(z1 - lo)), ds: d0 + len / 2, dl: sd * L.dl, rot: 0, col: 0, sort: 'up', hang: lo });
+    }
+  }
+  return out;
+}
+// every car on a lift at time t: [{ s, lat, z (cable height), up }] relative to the lift's anchor
+function liftCars(L, t, out) {
+  const A = L.anchors, d0 = A[0].ds, tot = A[A.length - 1].ds - d0, n = Math.floor(tot / L.spacing);
+  for (const sd of [-1, 1]) for (let j = 0; j < n; j++) {
+    // sd -1: uphill (s falling), sd +1: downhill; the two cables carry the loop in step
+    let u = (j * L.spacing + sd * t * L.speed) % tot; if (u < 0) u += tot;
+    if (u < 10 || u > tot - 10) continue;                                   // inside the bullwheel house
+    out.push({ ds: d0 + u, dl: sd * L.dl, z: liftZ(A, d0 + u), k: (j * 7 + (sd > 0 ? 3 : 0)) % L.nCar });
+  }
+  return out;
+}
+Object.assign(PROPS.lifttower, {
+  name: 'Chairlift', what: 'a whole chairlift: bullwheel station at each end, towers 220 apart, two cables with sag and chairs running round the loop',
+  role: ['landmark'], size: [44, 34, 23], token: 'Plift[@lat][:towers]',
+  opts: { n: 3 },
+  pieces(o) { return liftPieces(liftSpec('chair', (o && o.n) || 3)); },
+  line(o) { return liftSpec('chair', (o && o.n) || 3); },
+});
+PROPS.gondola = {
+  name: 'Gondola', what: 'a gondola line: bullwheel stations, tall cyan-banded towers 260 apart and cabins on the cables',
+  role: ['landmark'], size: [44, 34, 23], token: 'Pgondola[@lat][:towers]',
+  opts: { n: 3 },
+  pieces(o) { return liftPieces(liftSpec('gondola', (o && o.n) || 3)); },
+  line(o) { return liftSpec('gondola', (o && o.n) || 3); },
+};

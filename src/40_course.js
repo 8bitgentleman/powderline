@@ -63,7 +63,7 @@ const PROP_TOK = {
   cave: ['cave', 'gap'], deck: ['creekdeck', 'span'], crane: ['crane', 'side'], chev: ['chevron', 'dir'],
   pump: ['pumphut', null], pad: ['helipad', 'side'], bridge: ['trussbridge', 'span'], station: ['liftstation', null],
   road: ['road', 'span'], carpet: ['carpet', 'n'], sign: ['trailsign', null], camp: ['snowcamp', 'side'],
-  groomer: ['groomer', 'len'],
+  groomer: ['groomer', 'len'], gondola: ['gondola', 'n'],
 };
 
 function buildCourse(def) {
