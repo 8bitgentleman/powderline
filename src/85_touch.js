@@ -100,7 +100,7 @@ function touchInit() {
     const G = GAME.G, r = G && G.run.rider;
     if (GAME.state === 'race' && G.run.live && r.bail <= 0) bail(r, 'REWIND', true);
   });
-  TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') };
+  TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') }; TOUCHUI.halves = { L: $('th-l'), R: $('th-r') };
 }
 function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }
 
@@ -129,14 +129,16 @@ function touchDraw(dt) {
   if (classic) return;
   for (const s of ['L', 'R']) {
     const t = TP[s], el = TOUCHUI.rings[s];
-    el.classList.toggle('on', !!t);
+    el.classList.toggle('on', !!t); TOUCHUI.halves[s].classList.toggle('on', !!t);
     if (t) {
       el.style.transform = `translate(${t.ox}px,${t.oy}px)`;
-      const dx = clamp(t.x - t.ox, -THUMB.R, THUMB.R), dy = clamp(t.y - t.oy, -THUMB.R, THUMB.R);
+      const lim = 72 - 30, dx = clamp((t.x - t.ox) / THUMB.R * lim, -lim, lim), dy = clamp((t.y - t.oy) / THUMB.R * lim, -lim, lim);
       el.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
     }
   }
   $('t-tag').textContent = TOUCHUI.tag;
+  // the side labels and divider step back once you are a few seconds into the run
+  $('tz').classList.toggle('quiet', !!(GAME.G && GAME.G.run.t > 8));
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
   const h = $('t-hint'), turn = V.portrait && GAME.G && !GAME.G.run.live && !GAME.G.run.done;
   h.textContent = turn ? 'TURN YOUR PHONE SIDEWAYS: ROOM FOR BOTH THUMBS AND MORE HILL' : TOUCHUI.hint;
