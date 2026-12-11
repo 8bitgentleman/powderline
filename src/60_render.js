@@ -42,7 +42,8 @@ function updateCam(G, dt, snap) {
   // lead ahead with speed, further while airborne so the landing is visible
   const sp = r.speed || 0;
   const leadT = (V.portrait ? 0.16 : 0.12) * sp * (V.leadK || 1) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
-  cam.lead += (leadT - cam.lead) * (snap ? 1 : Math.min(1, dt * 2));
+  // falling into a crevasse: the camera settles on the slot instead of looking ahead
+  cam.lead += ((r.bail > 0 && r.bailCrack ? 0 : leadT) - cam.lead) * (snap ? 1 : Math.min(1, dt * (r.bail > 0 && r.bailCrack ? 4 : 2)));
   // follow the rider sideways but lag a bit so carving reads as movement
   const ca = Math.cos(cam.ang), sa = Math.sin(cam.ang);
   const rx = G.rx, ry = G.ry;
@@ -407,12 +408,12 @@ function riderPose(r) {
 }
 // h = height above the ground: the rider grows as they rise so height and rotation read from above
 const airScale = h => 1 + 0.45 * (1 - Math.exp(-Math.max(0, h) / 70));
-function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h) {
+function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h, scl) {
   const m = riderModel(look, pose);
   const sx = scrX(x, y), sy = scrY(x, y) - zLift(z);
   const fl = Math.cos(flip), pitch = Math.sin(flip) * 0.9;
   ctx.globalAlpha = alpha;
-  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl, pitch, scale: airScale(h), outline });
+  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl, pitch, scale: airScale(h) * (scl || 1), outline });
   ctx.globalAlpha = 1;
 }
 
@@ -483,9 +484,13 @@ function renderFrame(G, dt) {
   const sx2 = V.shx; sx2.setTransform(1, 0, 0, 1, 0, 0); sx2.clearRect(0, 0, W, H);
   for (let i = 0; i < nObj; i++) { const o = _item[i], h = world.oz0[o]; drawBakedShadow(sx2, models[om[o]], _dx[i] + h * SH_DX, _dy[i] + h * SH_DY, world.orot[o] + cam.phi); }
   const pose = riderPose(r);
-  const spinA = r.bail > 0 ? G.ra + (1.25 - r.bail) * 9 : G.ra;
+  // a fall into a crevasse (stepBail stops you in the slot): drop below the lip, shrink and fade out,
+  // turning slowly, while the screen dips dark (the camera beat, below); then the respawn
+  const fallP = r.bail > 0 && r.bailCrack ? clamp((1.25 - r.bail) / 0.85, 0, 1) : -1;
+  const spinA = r.bail > 0 ? G.ra + (1.25 - r.bail) * (fallP >= 0 ? 2.5 : 9) : G.ra;
+  const fallZ = fallP >= 0 ? G.rz - 34 * fallP * fallP : G.rz, fallK = fallP >= 0 ? 1 - 0.8 * fallP : 1, fallA = fallP >= 0 ? 1 - fallP * fallP : 1;
   // the rider's shadow stays on the ground (or on the kicker) under them: that is what sells the height
-  drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, 1 - Math.min(0.3, (G.rz - G.rgz) / 500));
+  if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
   // --- sprites back to front ---
   const tAnim = G.time * 4;
@@ -502,7 +507,7 @@ function renderFrame(G, dt) {
       const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
       drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi);
     } else if (o === -1) {
-      drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 1, true, G.rz - G.rgz);
+      if (fallA > 0.02) drawRider(ctx, 'player', G.rx, G.ry, fallZ, spinA, G.rflip, pose, fallA, fallP < 0.5, fallP >= 0 ? 0 : G.rz - G.rgz, fallK);
     } else if (o === -2) {
       drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
     } else if (o <= -5000) {
@@ -518,7 +523,7 @@ function renderFrame(G, dt) {
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
   if (G.C.over.length) drawOverpasses(G, r, gh, 1);
   // the rider shows faintly through trees in front
-  drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
+  if (fallP < 0) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
   if (tod.amb) {
     const lx = V.ltx;
@@ -548,6 +553,12 @@ function renderFrame(G, dt) {
   if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
+  // the crevasse camera beat: the screen closes in dark round the slot and opens again for the respawn
+  if (fallP >= 0) {
+    const d = Math.sin(Math.PI * Math.min(1, (1.25 - r.bail) / 1.2)), g = ctx.createRadialGradient(rsx, rsy, 10, rsx, rsy, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(12,16,34,0)'); g.addColorStop(0.35, 'rgba(12,16,34,' + (0.25 * d).toFixed(3) + ')'); g.addColorStop(1, 'rgba(12,16,34,' + (0.8 * d).toFixed(3) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   if (r.boosting && FXLEVEL.v > 0) { ctx.fillStyle = 'rgba(255,61,127,' + (0.06 * FXLEVEL.v).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
 }
 

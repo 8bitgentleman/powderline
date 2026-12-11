@@ -160,7 +160,13 @@ function handleEvents(G) {
       // a bail that loses a combo emits lost then bail in the same step: one callout and one line for both
       case 'lost': G.lostPts = e.pts; break;
       case 'bail': {
-        haptic('bail'); SFX.bail(); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110);
+        haptic('bail'); SFX.bail(); GAME.stats.bails++;
+        if (e.msg === 'CREVASSE') {
+          // the camera beat: a short thump, not the full crash shake, and snow pouring in after you
+          cam.shake = 0.45;
+          for (let k = 0; k < 14; k++) { const a = Math.random() * TAU, v = 30 + Math.random() * 50; spawnP(1, r.x + Math.cos(a) * 8, r.y + Math.sin(a) * 8, r.tz + 2, -Math.cos(a) * v * 0.3, -Math.sin(a) * v * 0.3, 20 + Math.random() * 30, 0.9, 2, 0, '#eef4ff', r.tz - 60); }
+          burst(r.x, r.y, r.tz, 8, 60);
+        } else { cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); }
         const lost = G.lostPts || 0; G.lostPts = 0;
         if (e.msg === 'BAIL') HUD.trick('BAIL', lost ? 'COMBO LOST -' + lost.toLocaleString() : '', '', true);
         else HUD.msg(e.msg, 1.2);
