@@ -10,6 +10,15 @@ const PH = {
   grav: 240,        // air gravity (z units are drawn at ZDRAW)
   ollie: 62, ollieLoad: 58,
   spinMax: TAU * 1.5, flipMax: TAU * 1.05,
+  // landing: off by more than this from a half turn (spin) or a whole flip and you bail; past sketch* it is sketchy
+  // Still holding the spin or flip at touchdown: off by more than land* bails. Let go (as the help says) and
+  // only free* bails: anything less is a sketchy landing. sketch*: past this it is sketchy.
+  landSpin: 0.8, landFlip: 0.8, freeSpin: 1.35, freeFlip: 1.2, sketchSpin: 0.32, sketchFlip: 0.45,
+  spinCarry: 0.25, // a steer already held when you leave the snow only starts a spin after this long in the air
+  crackGrace: 0.1,
+  headOn: 0.55,     // a solid prop or tree hit with more than this share of your speed going into it wipes you out
+  // seconds over a crevasse on the snow before you fall in: a late pop still clears it
+  settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
   slopeG: 420,      // gravity along banks, pipe walls and off-camber (per unit of sin(slope))
@@ -48,6 +57,7 @@ function stepRider(C, W, r, inp, run) {
   if ((run.step & 7) === 0) refreshNear(C, r);
   const q = locate(C, r.x, r.y, r.i);
   r.i = q.i; r.s = q.s; r.lat = q.lat;
+  if (C.over.length) bridgeRail(C, r);
   const i = r.i, ta = C.a[i], tx = Math.cos(ta), ty = Math.sin(ta);
   const hw = C.hw[i];
   r.steer = inp.steer;
@@ -62,7 +72,7 @@ function stepRider(C, W, r, inp, run) {
       emit(r, { k: 'secret', pts: 2500 });
     }
     r.oobT = Math.abs(r.lat) > hw + 60 && !sec ? (r.oobT || 0) + DT : 0;
-    if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true); }
+    if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true, 'oob-timer'); }
   }
   if (r.bail > 0) return stepBail(C, r, run);
   if (r.rail) return stepGrind(C, r, inp, run);
@@ -117,7 +127,11 @@ function stepRider(C, W, r, inp, run) {
   // ground under us
   const gnd = groundAt(C, r.x, r.y, i, r.kicks);
   // a crevasse: you go in
-  if (C.F.crack.length && !gnd.kick) { const ck = crackAt(C, r.s, r.lat); if (ck) { crackBail(C, r, ck); return; } }
+  if (C.F.crack.length && !gnd.kick) {
+    const ck = crackAt(C, r.s, r.lat);
+    r.crackT = ck ? (r.crackT || 0) + DT : 0;
+    if (ck && r.crackT > PH.crackGrace) { r.crackT = 0; crackBail(C, r, ck); return; }
+  }
   const wasKick = r.onKick, wasU = r.kickU || 0;
   r.onKick = gnd.kick; r.kickU = gnd.u;
   // jump: hold to load, release to pop
@@ -145,7 +159,7 @@ function stepRider(C, W, r, inp, run) {
   // hitting things
   collide(W, r, sp, false);
   // gone too far off the run: put back
-  if (Math.abs(r.lat) > hw + 420 && !r.inSecret) bail(r, 'OFF COURSE', true);
+  if (Math.abs(r.lat) > hw + 420 && !r.inSecret) bail(r, 'OFF COURSE', true, 'oob-far');
   r.speed = speedOf(r);
   // a combo is banked once you have stayed on the ground for a while
   stepCombo(r);
@@ -186,6 +200,18 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
   return false;
 }
 
+// on an overpass deck the parapets hold you in: pushed back, the outward speed gone, a little scrubbed
+function bridgeRail(C, r) {
+  const o = deckAt(C, r.s);
+  if (!o || r.bail > 0) return;
+  const lim = C.hw[r.i] + o.pad * 0.5, ov = Math.abs(r.lat) - lim;
+  if (ov <= 0) return;
+  const sg = Math.sign(r.lat), a = C.a[r.i], nx = -Math.sin(a) * sg, ny = Math.cos(a) * sg;
+  r.x -= nx * ov; r.y -= ny * ov; r.lat -= sg * ov;
+  const vo = r.vx * nx + r.vy * ny;
+  if (vo > 0) { r.vx -= nx * vo * 1.3; r.vy -= ny * vo * 1.3; r.vx *= 0.92; r.vy *= 0.92; if (vo > 80) emit(r, { k: 'knock' }); }
+}
+
 // on a drop's lead-in, edge or roll-over, where the ground may fall away from under you
 function nearDrop(C, s) {
   for (const d of C.F.drop) if (s > d.s - d.R * 0.3 && s < d.s + Math.max(d.L, d.Lr || 0) + 2 * STEP) return true;
@@ -193,16 +219,18 @@ function nearDrop(C, s) {
 }
 
 // fell into a crevasse: back on the snow just past it
-function crackBail(C, r, ck) {
+function crackBail(C, r, ck, why) {
   const lat = clamp(r.lat, -C.hw[r.i] * 0.5, C.hw[r.i] * 0.5);
   r.gi = clamp(Math.round((crackEdge(ck, lat) + ck.w + 70) / STEP), 0, C.n - 1); r.glat = lat;
-  bail(r, 'CREVASSE', true);
+  bail(r, 'CREVASSE', true, why || 'crevasse');
 }
 
 function launch(r, vz, tag) {
   r.air = true; r.vz = vz; r.airT = 0; r.spin = 0; r.flip = 0; r.spinRate = 0; r.flipRate = 0;
   r.grab = -1; r.grabT = 0; r.grabbed = -1; r.grabWas = true; r.popTag = tag; r.onKick = null;
-  r.airA = r.a; r.load = 0; r.tzN = 0;
+  r.airA = r.a; r.load = 0; r.tzN = 0; r.crackT = 0;
+  // carving off the lip is not a spin: a steer held at takeoff waits spinCarry before it turns the board
+  r.spinCarry = Math.abs(r.steer || 0) > 0.2 ? Math.sign(r.steer) : 0;
   r.airSw = Math.cos(angDiff(r.a, Math.atan2(r.vy, r.vx))) < 0;
   emit(r, { k: 'jump', big: vz > 150, tag });
 }
@@ -225,18 +253,22 @@ function stepAir(C, W, r, inp, run) {
   if (r.grab >= 0) r.grabT += DT;
   const lock = r.grabDirLock > 0; r.grabDirLock = Math.max(0, (r.grabDirLock || 0) - DT);
   // spins: steer; flips: up / down
-  const st = lock ? 0 : inp.steer, fl = lock ? 0 : (inp.up ? 1 : inp.down ? -1 : 0);
+  if (r.spinCarry && (Math.sign(inp.steer) !== r.spinCarry || Math.abs(inp.steer) <= 0.2 || r.airT > PH.spinCarry)) r.spinCarry = 0;
+  const st = lock || r.spinCarry ? 0 : inp.steer, fl = lock ? 0 : (inp.up ? 1 : inp.down ? -1 : 0);
+  r.spinHeld = Math.abs(st) > 0.2; r.flipHeld = !!fl;
+  // touchdown in under 0.3 s: a let-go spin or flip settles harder, so letting go late still lands
+  const hz = Math.max(0, r.z - terrainAt(C, r.x, r.y)), soon = (r.vz + Math.sqrt(r.vz * r.vz + 2 * PH.grav * hz)) / PH.grav < 0.3;
   if (Math.abs(st) > 0.2) r.spinRate += (st * PH.spinMax - r.spinRate) * Math.min(1, 12 * DT);
   else {
     // let go: ease to the nearest half turn so straight landings are easy
     const tgt = Math.round(r.spin / Math.PI) * Math.PI;
-    r.spinRate += ((tgt - r.spin) * 7 - r.spinRate) * Math.min(1, 10 * DT);
+    r.spinRate += ((tgt - r.spin) * (soon ? PH.settleLate : PH.settle) - r.spinRate) * Math.min(1, (soon ? 16 : 10) * DT);
   }
   r.spin += r.spinRate * DT;
   if (fl) r.flipRate += (fl * PH.flipMax - r.flipRate) * Math.min(1, 10 * DT);
   else {
     const tgt = Math.round(r.flip / TAU) * TAU;
-    r.flipRate += ((tgt - r.flip) * 6 - r.flipRate) * Math.min(1, 9 * DT);
+    r.flipRate += ((tgt - r.flip) * (soon ? PH.settleLate : 6) - r.flipRate) * Math.min(1, (soon ? 16 : 9) * DT);
   }
   r.flip += r.flipRate * DT;
   r.a = r.airA + r.spin;
@@ -251,7 +283,7 @@ function stepAir(C, W, r, inp, run) {
   const q2 = locate(C, r.x, r.y, r.i);
   const ck = C.F.crack.length ? crackAt(C, q2.s, q2.lat) : null;
   const gnd = groundAt(C, r.x, r.y, q2.i, r.kicks);
-  if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck); else land(C, r, gnd); }
+  if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck, 'crevasse-landed-in'); else land(C, r, gnd); }
   r.speed = speedOf(r);
   stepCombo(r, true);
 }
@@ -260,7 +292,7 @@ function land(C, r, gnd) {
   r.air = false; r.z = gnd.z; r.vz = 0; r.tzN = 0;
   const halves = Math.round(r.spin / Math.PI), spinErr = Math.abs(r.spin - halves * Math.PI);
   const flips = Math.round(r.flip / TAU), flipErr = Math.abs(r.flip - flips * TAU);
-  if (spinErr > 0.6 || flipErr > 0.8) { bail(r, 'BAIL'); return; }
+  if (r.spinHeld || r.flipHeld ? spinErr > PH.landSpin || flipErr > PH.landFlip : spinErr > PH.freeSpin || flipErr > PH.freeFlip) { bail(r, 'BAIL', false, (spinErr > PH.landSpin ? 'land-spin' : 'land-flip') + (r.spinHeld || r.flipHeld ? '-held' : '-free')); return; }
   // land facing the way you came down, fakie if an odd number of half turns
   r.a = r.airA + halves * Math.PI;
   const va = Math.atan2(r.vy, r.vx);
@@ -268,7 +300,7 @@ function land(C, r, gnd) {
   r.sw = Math.abs(angDiff(r.a, va)) > Math.PI / 2;
   const fa = va + (r.sw ? Math.PI : 0);
   r.a = fa + angDiff(r.a, fa) * 0.3;
-  const sketchy = spinErr > 0.32 || flipErr > 0.45 || r.grab >= 0;
+  const sketchy = spinErr > PH.sketchSpin || flipErr > PH.sketchFlip || r.grab >= 0;
   if (sketchy) { r.vx *= 0.86; r.vy *= 0.86; r.sketch = 0.5; }
   emit(r, { k: 'land', hard: r.airT > 1, sketchy, sw: r.sw });
   // score it
@@ -396,7 +428,7 @@ function stepGrind(C, r, inp, run) {
   const jumpOff = !inp.jump && r.jumpWas;
   r.jumpWas = inp.jump;
   if (inp.jump) r.load = Math.min(1, r.load + DT * 2.6);
-  if (Math.abs(r.bal) > 1) { endGrind(r, false); bail(r, 'BAIL'); return; }
+  if (Math.abs(r.bal) > 1) { endGrind(r, false); bail(r, 'BAIL', false, 'rail-balance'); return; }
   if (r.railU >= q.L - 2 || jumpOff) {
     endGrind(r, true);
     // leave along the rail, keeping whichever end was leading
@@ -423,14 +455,15 @@ function endGrind(r, clean) {
 }
 
 const OOB_T = 2.5; // seconds allowed far outside the run
-function bail(r, msg, respawn) {
+// why: what caused it (instrumentation for tests and tuning; the HUD shows msg)
+function bail(r, msg, respawn, why) {
   if (r.bail > 0) return;
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
   r.bailSpeed = speedOf(r); r.respawn = !!respawn;
   const c = r.combo;
   if (c.mult) emit(r, { k: 'lost', pts: c.pts * c.mult });
   c.mult = 0; c.pts = 0; c.names = [];
-  emit(r, { k: 'bail', msg });
+  emit(r, { k: 'bail', msg, why: why || msg });
 }
 
 function stepBail(C, r, run) {
@@ -474,7 +507,7 @@ function collide(W, r, sp, air) {
     if (fl & OB_HANG) {
       // a banner: its bottom edge oz0 above the snow, 8 deep
       const z0 = W.oz[o] + W.oz0[o], top = r.z + (air || r.tuck || r.load > 0.15 ? RIDER_LOW : RIDER_TALL);
-      if (top > z0 && r.z < z0 + 8) bail(r, 'SMACKED');
+      if (top > z0 && r.z < z0 + 8) bail(r, 'SMACKED', false, 'banner');
       return;
     }
     if (r.z - W.oz[o] > W.oh[o]) return;
@@ -499,8 +532,12 @@ function collide(W, r, sp, air) {
       return;
     }
     if (r.hitT > 0) { r.x = W.ox[o] + dx / (d || 1) * min; r.y = W.oy[o] + dy / (d || 1) * min; return; }
-    if (sp > 140) bail(r, 'WIPEOUT');
-    else { r.x = W.ox[o] + dx / (d || 1) * min; r.y = W.oy[o] + dy / (d || 1) * min; r.vx *= 0.5; r.vy *= 0.5; }
+    // head-on (the push into it is most of your speed) wipes you out; a glancing hit shoulders you off it
+    const nx = dx / (d || 1), ny = dy / (d || 1), vn = -(r.vx * nx + r.vy * ny);
+    if (sp > 140 && vn > Math.max(140, sp * PH.headOn)) { bail(r, 'WIPEOUT', false, 'hit:' + (W.models[W.om[o]].name || W.om[o])); return; }
+    r.x = W.ox[o] + nx * min; r.y = W.oy[o] + ny * min;
+    if (sp > 140) { if (vn > 0) { r.vx += nx * vn * 1.2; r.vy += ny * vn * 1.2; } r.vx *= 0.8; r.vy *= 0.8; emit(r, { k: 'scrape' }); }
+    else { r.vx *= 0.5; r.vy *= 0.5; }
   });
 }
 
@@ -524,12 +561,12 @@ function collideMovers(W, r, sp, air) {
       continue;
     }
     if (along > -24 && along < -10 && !air && r.hitT <= 0) {
-      if (sp > 140) bail(r, 'WIPEOUT');
+      if (sp > 140) bail(r, 'WIPEOUT', false, 'groomer-blade');
       else { const push = -24 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.4; r.vy *= 0.4; }
       continue;
     }
     if (along >= -10 && along < 20 && Math.abs(side) < 13 && r.hitT <= 0) {
-      if (sp > 140) bail(r, 'WIPEOUT');
+      if (sp > 140) bail(r, 'WIPEOUT', false, 'groomer-cab');
       else { const push = along < 5 ? -10 - along : 20 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.5; r.vy *= 0.5; }
     }
   }
