@@ -25,7 +25,7 @@ def grow(seed=11):
                 if d < best[0]: best = (d, pi, math.atan2(dl, ds))
         return best
     # ---- streets ----
-    walkers = [dict(s=S0, lat=l, a=R.uniform(-.25, .25), w=w) for l, w in [(-175, 20), (-10, 24), (165, 18)]]
+    walkers = [dict(s=S0, lat=l, a=R.uniform(-.25, .25), w=w) for l, w in [(-175, 40), (-10, 48), (165, 36)]]
     step = 10
     while walkers and len(paths) < 14:
         wk = walkers.pop(0); me = len(paths); paths.append(dict(pts=[(wk['s'], wk['lat'])], w=wk['w']))
@@ -44,7 +44,7 @@ def grow(seed=11):
                 d, pi, _ = near_path(s, lat, skip=me)
                 if d < 2 and pi is not None and pi < me: break      # merged into an older street
             if n > 8 and R.random() < .022 and len(walkers) + len(paths) < 14:
-                walkers.append(dict(s=s, lat=lat, a=a + R.choice([-1, 1]) * R.uniform(.55, .9), w=R.choice([12, 14, 16])))
+                walkers.append(dict(s=s, lat=lat, a=a + R.choice([-1, 1]) * R.uniform(.55, .9), w=R.choice([24, 28, 32])))
     # ---- buildings ----
     placed = []  # (s, lat, r)
     out = []

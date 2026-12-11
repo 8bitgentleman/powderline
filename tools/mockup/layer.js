@@ -165,6 +165,11 @@ def('mk_chalettop', { N: 48, col: [22, 15], outline: 'soft', night: true }, (n) 
   v.box(0, 0, 14, 44, 30, 15, (x, y) => x === 0 || x === 43 || y === 0 || y === 29 ? PR_CYAN : 0xf4f8fc);
   v.box(1, 1, 15, 43, 29, 16, (x, y) => hashf(x, y, 61) < 0.6 ? 0xf7fbff : -1);
   v.box(30, 20, 15, 34, 24, 17, 0x8a3a2a); // chimney stub
+  for (let x = 0; x < 44; x++) for (let y = 0; y < 30; y++) {
+    const edge = x < 2 || x > 41 || y < 2 || y > 27, m = Math.abs(y - 14.5);
+    const chev = !edge && ((x + m * 0.8 + 40) % 12) < 3 && m < 11.0;
+    if (edge) v.set(x, y, 15, PR_CYAN, 2); else if (chev) v.set(x, y, 15, PR_LEMON, 2); else v.set(x, y, 15, 0xf7fbff);
+  }
   return v;
 });
 def('mk_chalettop2', { N: 48, col: [18, 14], outline: 'soft', night: true }, (n) => {
@@ -173,6 +178,11 @@ def('mk_chalettop2', { N: 48, col: [18, 14], outline: 'soft', night: true }, (n)
   for (let x = 4; x < 32; x += 8) for (const y of [0, 27]) v.box(x, y, 6, x + 4, y + 1, 10, n ? 0xffe14d : 0x3a5a8a, n ? 2 : 1);
   v.box(0, 0, 14, 36, 28, 15, (x, y) => x === 0 || x === 35 || y === 0 || y === 27 ? PR_CYAN : 0xf4f8fc);
   v.box(1, 1, 15, 35, 27, 16, (x, y) => hashf(x, y, 62) < 0.6 ? 0xf7fbff : -1);
+  for (let x = 0; x < 36; x++) for (let y = 0; y < 28; y++) {
+    const edge = x < 2 || x > 33 || y < 2 || y > 25, m = Math.abs(y - 13.5);
+    const chev = !edge && ((x + m * 0.8 + 40) % 12) < 3 && m < 10.0;
+    if (edge) v.set(x, y, 15, PR_CYAN, 2); else if (chev) v.set(x, y, 15, PR_LEMON, 2); else v.set(x, y, 15, 0xf7fbff);
+  }
   return v;
 });
 // snow ramp up onto a roof, red chevrons at the lip. 40 x 20 x 15
@@ -184,7 +194,7 @@ def('mk_roofkick', { N: 32, col: 0, outline: 'soft' }, () => {
 // plank bridge from roof to roof (hung at roof height). 34 x 12 x 3
 def('mk_plank', { N: 32, col: 0 }, () => {
   const v = new Vox(34, 12, 3);
-  v.box(0, 1, 0, 34, 11, 2, (x) => x % 3 === 0 ? PR_WOODD : PR_WOOD2);
+  v.box(0, 1, 0, 34, 11, 2, (x, y) => (y === 5 || y === 6) ? PR_LEMON : x % 3 === 0 ? PR_WOODD : PR_WOOD2);
   v.box(0, 0, 1, 34, 1, 3, PR_CYAN); v.box(0, 11, 1, 34, 12, 3, PR_CYAN);
   return v;
 });
@@ -212,8 +222,8 @@ VH('mk_h_chapel', [18, 10], { w: 34, d: 18, wallH: 12, floors: 1, roof: 'gable',
 VH('mk_h_chalet', [13, 10], { w: 24, d: 18, wallH: 11, roof: 'hip', wall: 0x8a5a34, timber: 0x4a2e1c, shutter: 0x2e6a4a, roofC: 0x3a3a42, band: 1, seed: 44 });
 VH('mk_h_chalet2', [15, 11], { w: 28, d: 20, wallH: 11, roof: 'gable', wall: 0x9a6a3c, timber: 0x4a2e1c, shutter: 0xa8342c, roofC: 0x2e2e36, band: 1, chimney: 1, seed: 45 });
 VH('mk_h_barn', [15, 11], { w: 28, d: 20, wallH: 8, floors: 1, roof: 'gable', wall: 0x8a2c24, timber: 0xf2efe6, roofC: 0x4a4a52, seed: 46 });
-VH('mk_h_modern', [12, 9], { w: 22, d: 16, wallH: 10, roof: 'flat', wall: 0xe8ecf0, glass: 0x4a6a8a, roofC: 0xf4f8fc, band: 1, trim: 0x2a2a34, seed: 47 });
-VH('mk_h_modern2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'flat', wall: 0x5a6a7a, glass: 0x8ab8d8, roofC: 0xf4f8fc, seed: 48 });
+VH('mk_h_modern', [12, 9], { w: 22, d: 16, wallH: 10, roof: 'hip', wall: 0xe8ecf0, glass: 0x4a6a8a, roofC: 0x3a3a48, band: 1, trim: 0x2a2a34, seed: 47 });
+VH('mk_h_modern2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'gable', wall: 0x5a6a7a, glass: 0x8ab8d8, roofC: 0x3a3a48, seed: 48 });
 // ---------- objects ----------
 const bw = buildWorld;
 buildWorld = function (C) {

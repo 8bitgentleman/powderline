@@ -56,7 +56,7 @@ LANES=[]
 village,PATHS=grow(11)
 village+= [dict(type='row',s0=26400,s1=30800,step=48,lats=['L','R'],m=['cottage_snow','cottage_blue'],d=22,rot=1.5708),
            dict(type='row',s0=26420,s1=30800,step=96,lats=['L','R'],m=['mk_flag'],d=4)]
-VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 D18@-290,-40 r30:900 s300 Pbridge@20:500 D18@60,290 s400 D16@-290,120 s200 K2@20 s800 w220 V800']]
+VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 r30:900 s300 Pbridge@20:500 s400 s200 K2@20 s800 w220 V800']]
 pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village,paths=PATHS,lat=PATHS[0]['pts'][67][1])
 pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')],paths=PATHS)
 # ---- Glasswing ----
