@@ -175,10 +175,11 @@ function roomTod(G, base) {
     const K = roomAt(G.C, rr.s).cornice || { side: 1 }, hw = G.C.hw[clamp(Math.round(rr.s / STEP), 0, G.C.n - 1)], P = trackPoint(G.C, rr.s - 10, K.side * (hw + 2));
     burst(P.x, P.y, terrainSL(G.C, rr.s - 10, K.side * (hw + 2)), 2 + Math.round(rr.cornT * 4), 30 + rr.cornT * 40, '#eef4ff', 0.6);
   }
-  if (!base.amb) return base;
+  // a day course has no light layer unless its rooms tint the light (First Tracks: gold morning sun at the top)
+  if (!base.amb && !R.some(q => q.ambRGB)) return base;
   const s = G.run.rider.s; let k = 0; while (k + 1 < R.length && s >= R[k + 1].s0) k++;
-  const cur = R[k], prev = k ? R[k - 1] : cur;
-  const A = cur.ambRGB || base.amb, B = prev.ambRGB || base.amb, t = clamp((s - cur.s0) / 400, 0, 1);
+  const cur = R[k], prev = k ? R[k - 1] : cur, white = [255, 255, 255];
+  const A = cur.ambRGB || base.amb || white, B = prev.ambRGB || base.amb || white, t = clamp((s - cur.s0) / 400, 0, 1);
   Object.assign(_rtod, base);
   _rtod.amb = [0, 1, 2].map(j => Math.round(B[j] + (A[j] - B[j]) * t));
   _rtod.lights = base.lights || R.some(q => q.light) || !!(G.W && G.W.lights);
