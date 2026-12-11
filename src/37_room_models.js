@@ -57,3 +57,61 @@ function vWindCrest(seed) {
   return v;
 }
 for (let k = 0; k < 3; k++) def('windcrest' + k, { N: 24, col: 0, outline: 'soft', shadow: false }, () => vWindCrest(k + 1));
+
+// ---------- night light sources (Neon Couloir) ----------
+// Every pool of light on the snow comes from something you can see. LIGHT_SRC (47_rooms.js) gives each of
+// these its colour, the height of its lamp (the bloom) and the size of its pool.
+const PALE = 0x30303c, STEEL = 0x484856;
+// a lamp post with a lantern on an arm
+function vLampPost(head) {
+  const v = new Vox(8, 4, 26);
+  v.box(0, 0, 0, 4, 4, 2, PALE);
+  v.box(1, 1, 2, 3, 3, 23, STEEL);
+  v.box(2, 1, 22, 7, 3, 23, STEEL);
+  v.box(4, 0, 17, 8, 4, 22, (x, y, z) => (z === 21 ? PALE : head), 2);
+  return v;
+}
+def('lamppost', { N: 16, col: 1.2 }, () => vLampPost(0xffd890));
+def('lamppost_w', { N: 16, col: 1.2 }, () => vLampPost(0xf4f6ff));
+def('lamppost_s', { N: 16, col: 1.2 }, () => vLampPost(0xffb048)); // sodium, the mill
+// a stadium flood mast: a lattice mast with a bank of six lamps tipped toward the run
+def('floodmast', { N: 24, col: 2 }, () => {
+  const v = new Vox(14, 6, 46);
+  v.box(4, 1, 0, 10, 5, 2, PALE);
+  for (let z = 2; z < 38; z++) { v.set(5, 2, z, STEEL); v.set(8, 3, z, STEEL); if (z % 4 === 0) v.box(5, 2, z, 9, 4, z + 1, STEEL); }
+  v.box(1, 1, 38, 13, 4, 39, STEEL);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) v.box(1 + k * 4, 0, 39 + j * 3, 4 + k * 4, 3, 41 + j * 3, (x, y, z) => (y === 0 ? 0xfffff4 : PALE), 2);
+  return v;
+});
+// a neon sign on two posts: a dark board with a tube outline and a chevron, in one colour
+function vNeon(c) {
+  const v = new Vox(28, 3, 22);
+  v.box(2, 1, 0, 4, 3, 12, STEEL); v.box(24, 1, 0, 26, 3, 12, STEEL);
+  v.box(0, 1, 10, 28, 3, 22, 0x1c1a2a);
+  for (let x = 0; x < 28; x++) { v.set(x, 0, 10, c, 2); v.set(x, 0, 21, c, 2); }
+  for (let z = 10; z < 22; z++) { v.set(0, 0, z, c, 2); v.set(27, 0, z, c, 2); }
+  for (let k = 0; k < 5; k++) { v.set(10 + k, 0, 13 + k, c, 2); v.set(18 - k, 0, 13 + k, c, 2); } // a down chevron
+  return v;
+}
+def('neon_m', { N: 24, col: 1.5 }, () => vNeon(0xff5ad0));
+def('neon_c', { N: 24, col: 1.5 }, () => vNeon(0x5ae8ff));
+def('neon_v', { N: 24, col: 1.5 }, () => vNeon(0xb080ff));
+def('neon_a', { N: 24, col: 1.5 }, () => vNeon(0xffc060));
+// a beacon pole: a striped stake with a lamp on top (pylons, crevasses)
+function vBeacon(c) {
+  const v = new Vox(4, 4, 18);
+  v.box(1, 1, 0, 3, 3, 14, (x, y, z) => ((z >> 2) & 1 ? 0xf4f4f8 : 0xff5a3c));
+  v.box(0, 0, 14, 4, 4, 18, c, 2);
+  return v;
+}
+def('beacon_r', { N: 8, col: 0.8 }, () => vBeacon(0xff4a3a));
+def('beacon_t', { N: 8, col: 0.8 }, () => vBeacon(0x40f0d8));
+// a serac lit from inside: cyan-white ice with a glowing core
+def('seracglow', { N: 24, col: 7, outline: 'soft' }, () => {
+  const v = new Vox(16, 16, 20);
+  for (let k = 0; k < 5; k++) {
+    const x = 1 + hashf(k, 5, 3) * 8 | 0, y = 1 + hashf(k, 6, 3) * 8 | 0, w = 5 + hashf(k, 7, 3) * 5 | 0, h = 8 + hashf(k, 8, 3) * 11 | 0;
+    v.box(x, y, 0, Math.min(16, x + w), Math.min(16, y + w), h, (X, Y, Z) => Z === h - 1 ? 0xf4ffff : ((X + Z) % 4 === 0 ? 0x8ff4ff : 0x5ad0f0), 2);
+  }
+  return v;
+});

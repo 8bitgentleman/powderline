@@ -126,6 +126,14 @@ function roomDress(C, W, api) {
         if (rnd() < fade(s)) put(pick(e.m), s, lat, e.rot);
       }
     }
+    // lamps: light sources along the edge every step, alternating sides (or both), never on the piste
+    for (const e of r.lamps || []) {
+      const [a, b] = span(e); let k = 0;
+      for (let s = a + (e.off || 40); s < b; s += e.step, k++) for (const sd of e.both ? [-1, 1] : [k % 2 ? 1 : -1]) {
+        const P = at(clamp(s, 0, C.len), sd * (hwAt(s) + (e.d || 8)));
+        if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, P.a + (sd > 0 ? Math.PI : 0));
+      }
+    }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
@@ -173,8 +181,8 @@ function roomTod(G, base) {
   const A = cur.ambRGB || base.amb, B = prev.ambRGB || base.amb, t = clamp((s - cur.s0) / 400, 0, 1);
   Object.assign(_rtod, base);
   _rtod.amb = [0, 1, 2].map(j => Math.round(B[j] + (A[j] - B[j]) * t));
-  _rtod.lights = base.lights || R.some(q => q.light);
-  _rtod.roomLights = R.some(q => q.light); _rtod.baseLights = !!base.lights;
+  _rtod.lights = base.lights || R.some(q => q.light) || !!(G.W && G.W.lights);
+  _rtod.roomLights = R.some(q => q.light) || !!(G.W && G.W.lights); _rtod.baseLights = !!base.lights;
   return _rtod;
 }
 const _rglow = {};
@@ -185,8 +193,59 @@ function roomGlow(c) {
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   return (_rglow[c] = cv);
 }
+// ---------- light sources ----------
+// Models that give off light (37_room_models.js plus a few props): the colour, the lamp's height (where the
+// bloom sits), the pool's size and strength. world add() registers one per placed piece in W.lights.
+const LIGHT_SRC = {
+  lamppost: { c: '#ffc070', dz: 20, sz: 1, a: 0.85 }, lamppost_w: { c: '#e8f0ff', dz: 20, sz: 1, a: 0.85 },
+  lamppost_s: { c: '#ffa040', dz: 20, sz: 1.1, a: 0.9 },
+  floodmast: { c: '#f4f8ff', dz: 42, sz: 1.9, a: 1 },
+  neon_m: { c: '#ff50c8', dz: 16, sz: 0.9, a: 0.8, buzz: 1 }, neon_c: { c: '#50e0ff', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
+  neon_v: { c: '#a070ff', dz: 16, sz: 0.9, a: 0.85, buzz: 1 }, neon_a: { c: '#ffb050', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
+  beacon_r: { c: '#ff4030', dz: 16, sz: 0.55, a: 0.8, blink: 1 }, beacon_t: { c: '#30f0d0', dz: 16, sz: 0.6, a: 0.8 },
+  seracglow: { c: '#50d8ff', dz: 10, sz: 0.75, a: 0.6 },
+  prop_lifttower: { c: '#ffc070', dz: 30, sz: 0.8, a: 0.6, night: 1 },
+  prop_sawmill: { c: '#ffb040', dz: 8, sz: 1.5, a: 0.55, night: 1 },
+  prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
+  prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
+};
+// from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses
+function roomLightAdd(W, md, x, y, z) {
+  const L = md && LIGHT_SRC[md.name]; if (!L) return;
+  if (L.night && W.C.def.tod !== 'night') return;
+  (W.lights || (W.lights = [])).push({ x, y, z, L, ph: (x * 0.013 + y * 0.007) % 6.28 });
+}
+// a light's strength this frame: neon buzzes, beacons blink
+const lightK = (q) => q.L.blink ? (Math.sin(V.frame * 0.09 + q.ph) > -0.2 ? 1 : 0.25) : q.L.buzz ? (hashf(V.frame >> 2, q.ph * 100 | 0, 5) < 0.03 ? 0.4 : 1) : 1;
+// pools on the snow (into the light layer, before it multiplies the frame)
+function sourceLights(lx, G, r) {
+  const Ls = G.W.lights; if (!Ls) return;
+  const W = V.W, H = V.H;
+  for (const q of Ls) {
+    if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
+    const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z), sz = q.L.sz;
+    if (px < -260 || px > W + 260 || py < -200 || py > H + 200) continue;
+    lx.globalAlpha = q.L.a * lightK(q); lx.drawImage(roomGlow(q.L.c), px - 120 * sz, py - 80 * sz, 240 * sz, 160 * sz);
+  }
+  lx.globalAlpha = 1;
+}
+// after the light layer: the lamps themselves glow (additive), so you see where the light comes from
+function roomBloom(ctx, G, r) {
+  const Ls = G.W.lights; if (!Ls) return;
+  const W = V.W, H = V.H;
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of Ls) {
+    if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
+    const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z + q.L.dz), s = 14 + 16 * q.L.sz;
+    if (px < -60 || px > W + 60 || py < -60 || py > H + 60) continue;
+    ctx.globalAlpha = 0.55 * lightK(q); ctx.drawImage(roomGlow(q.L.c), px - s, py - s * 0.7, s * 2, s * 1.4);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
 // coloured pools along the room's piste (replaces the white floodlights where a course has room lights)
 function roomLights(lx, G, r) {
+  sourceLights(lx, G, r);
   const C = G.C, W = V.W, H = V.H;
   for (let s = Math.floor((r.s - 400) / 130) * 130; s < r.s + 900; s += 130) {
     if (s < 0 || s > C.len) continue;
@@ -196,7 +255,7 @@ function roomLights(lx, G, r) {
     for (const fr of R.lightLats || [-0.7, 0.7]) {
       const lat = fr * hw, Pt = trackPoint(C, s, lat), px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(C, s, lat));
       if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
-      const c = Array.isArray(R.light) ? R.light[(Math.round(s / step) + (fr > 0 ? 1 : 0)) % R.light.length] : R.light, sz = R.lightSize || 1;
+      const c = R.lightByLane ? R.light[(R.lightLats || [-0.7, 0.7]).indexOf(fr)] : Array.isArray(R.light) ? R.light[(Math.round(s / step) + (fr > 0 ? 1 : 0)) % R.light.length] : R.light, sz = R.lightSize || 1;
       lx.globalAlpha = R.lightA || 0.8; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
     }
   }
