@@ -482,12 +482,14 @@ function renderFrame(G, dt) {
   const cars = G.liftCars || (G.liftCars = []); cars.length = 0;
   for (const L of world.lifts) {
     const A = L.anchors;
-    if (scrDist(G, world.C, L.s + A[0].ds, L.s + A[A.length - 1].ds) > 0) continue;
-    const c0 = cars.length; liftCars(L, G.run.t, cars);
+    // crossing lines (38_props_over) bring their own span along the run and their own car placer
+    const S = L.span || [A[0].ds, A[A.length - 1].ds];
+    if (scrDist(G, world.C, L.s + S[0], L.s + S[1]) > 0) continue;
+    const c0 = cars.length; (L.carsAt || liftCars)(L, G.run.t, cars);
     for (let j = c0; j < cars.length; j++) {
       const c = cars[j], P = trackPoint(world.C, clamp(L.s + c.ds, 0, world.C.len), L.lat + c.dl), sx = scrX(P.x, P.y), sy = scrY(P.x, P.y);
       if (sx < -40 || sx > W + 40 || sy < -80 || sy > H + 80) continue;
-      c.m = models[L.mCar[c.k]]; c.a = P.a; c.lift = zLift(terrainAt(world.C, P.x, P.y)) + c.z - L.hang;
+      c.m = models[L.mCar[c.k]]; c.a = P.a + (c.rot || 0); c.lift = zLift(terrainAt(world.C, P.x, P.y)) + c.z - L.hang;
       _item[n] = -9000 - j; _dx[n] = sx; _dy[n] = sy; _key[n] = sy + 40; _ord[n] = n; n++;
     }
   }
@@ -727,6 +729,10 @@ function stepEmitters(W, rider, dt) {
           spawnP(3, e.x, e.y, e.z, Math.cos(a) * 14, Math.sin(a) * 14, 26 + Math.random() * 10, 1.4, Math.random() < 0.35 ? 2 : 1, 0, cols[(Math.random() * 4) | 0]);
         }
       }
+    }
+    if (e.kind === 'smoke') {
+      // chimney smoke: slow grey puffs that lift, drift downwind and swell
+      if (Math.random() < 3 * dt) spawnP(0, e.x, e.y, e.z, 6 + Math.random() * 6, -4 + Math.random() * 8, 46 + Math.random() * 10, 2 + Math.random(), 1.5, 1.6, Math.random() < 0.5 ? '#c8ccd6' : '#e2e6ee', e.z);
     }
     if (e.kind === 'snow') {
       const n = Math.random() < 30 * dt ? 2 : 0, gz = e.z - 9;

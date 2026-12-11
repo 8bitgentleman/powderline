@@ -34,11 +34,15 @@ function buildWorld(C) {
   };
 
   // lift lines (Plift, Pgondola) get a cleared corridor through the forest, station to station
+  // props that cross the run (38_props_over) size their spans from the piste half-width at the anchor
+  // and clear their own rectangle [ds0, ds1, dl0, dl1]
   const liftCor = [];
-  for (const p of C.F.prop) if (PROPS[p.kind].line) {
-    const L = PROPS[p.kind].line(p.o), A = L.anchors;
-    liftCor.push({ s0: p.s + A[0].ds - 40, s1: p.s + A[A.length - 1].ds + 40, l0: p.lat - 30, l1: p.lat + 30 });
-    W.lifts.push(Object.assign(L, { s: p.s, lat: p.lat, mCar: Array.from({ length: L.nCar }, (_, k) => mi(L.car + k)) }));
+  for (const p of C.F.prop) p.o.hw = hwAt(p.s);
+  for (const p of C.F.prop) {
+    const PK = PROPS[p.kind], L = PK.line ? PK.line(p.o) : null, A = L && L.anchors;
+    const R = L && L.clear || PK.clear && PK.clear(p.o) || L && [A[0].ds - 40, A[A.length - 1].ds + 40, -30, 30];
+    if (R) liftCor.push({ s0: p.s + R[0], s1: p.s + R[1], l0: p.lat + R[2], l1: p.lat + R[3] });
+    if (L) W.lifts.push(Object.assign(L, { s: p.s, lat: p.lat, mCar: Array.from({ length: L.nCar }, (_, k) => mi(L.car + k)) }));
   }
   const liftClear = (s, lat) => liftCor.some(c => s > c.s0 && s < c.s1 && lat > c.l0 && lat < c.l1);
   // forest

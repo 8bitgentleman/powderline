@@ -564,11 +564,14 @@ function bladeAt(mv, t) {
 // and buildWorld clears the forest out of their corridor.
 // a cable span piece: one voxel thick, len along x, from z0 to z1 (above its own floor) with sag
 const _cableSeg = {};
-function cableSegModel(len, z0, z1) {
-  const k = len + ':' + z0 + ':' + z1;
+// th: thickness across (2 for spans that cross the run: a 1-voxel line across the screen drops out
+// when the stack is squashed to SQ)
+function cableSegModel(len, z0, z1, th) {
+  th = th || 1;
+  const k = len + ':' + z0 + ':' + z1 + ':' + th;
   if (_cableSeg[k]) return _cableSeg[k];
-  const v = new Vox(len, 1, Math.max(z0, z1) + 1);
-  for (let x = 0; x < len; x++) v.set(x, 0, Math.round(lerp(z0, z1, (x + 0.5) / len)), x % 9 === 0 ? 0x4a4e58 : 0x22242c);
+  const v = new Vox(len, th, Math.max(z0, z1) + 1);
+  for (let x = 0; x < len; x++) for (let y = 0; y < th; y++) v.set(x, y, Math.round(lerp(z0, z1, (x + 0.5) / len)), x % 9 === 0 ? 0x4a4e58 : y ? 0x30323c : 0x22242c);
   const m = v.toModel({}); m.name = 'cable' + k; m.Nang = 32; m.h = Math.max(z0, z1) + 1;
   return (_cableSeg[k] = m);
 }

@@ -64,6 +64,7 @@ const PROP_TOK = {
   pump: ['pumphut', null], pad: ['helipad', 'side'], bridge: ['trussbridge', 'span'], station: ['liftstation', null],
   road: ['road', 'span'], carpet: ['carpet', 'n'], sign: ['trailsign', null], camp: ['snowcamp', 'side'],
   groomer: ['groomer', 'len'], gondola: ['gondola', 'n'],
+  trestle: ['trestle', 'half'], stilts: ['stilthouse'], power: ['powerline', 'half'], liftx: ['liftcross', 'half'],
 };
 
 function buildCourse(def) {
