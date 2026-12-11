@@ -8,6 +8,8 @@
 // touchGesture() is pure (no DOM), so test/touch.js can drive it headless.
 const THUMB = { R: 58, DEAD: 10, LEAN: 0.55, RAIL: 0.3, VERT: 0.5 };
 const TP = { L: null, R: null };
+// Settings: higher sensitivity means a shorter drag reaches full lean (100 = 58 px stick).
+function touchApply() { const k = clamp(SAVE.set.touchSens || 1, 0.5, 1.5); THUMB.R = 58 / k; THUMB.DEAD = 10 / k; }
 
 // A thumb's drag as -1..1 on each axis (y up is +). The origin follows the thumb past the rim,
 // so pulling back always answers at once.
