@@ -6,12 +6,14 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-11)
 
-- **Live artifact:** **v0.9.0**, artifact version `1797018454-4803` (2026-12-11, built from commit `cc5e43d`,
-  committed files only): controllers, playtest-2 fixes (wipeouts, medals, respawns, voice), terrain gaps
-  (partial cliffs, spiral overpass, bridge jib), Glasswing rebuilt from rooms. Ask Matt before each publish.
+- **Live artifact:** **v0.9.1**, artifact version `1797027202-dc66` (2026-12-11, built from commit `1496e43`,
+  committed files only): Couloir lighting (every pool from a visible lamp, flood, neon or beacon), First Tracks
+  rooms and resort props, Glasswing ice plates, ride-under props (lift crossings, power line, trestle), lifts
+  with moving chairs, playtest-3 fixes. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.9.1 | `1797027202-dc66` | `1496e43` | Couloir lights, First Tracks rooms + resort props, ride-under props, lifts, playtest-3 fixes |
   | v0.9.0 | `1797018454-4803` | `cc5e43d` | controllers, playtest-2 fixes, terrain gaps + bridge jib, Glasswing rooms |
   | v0.8.0 | `1797005071-cad2` | `a65eae5` | HUD director pass, rail fixes, versioning |
   | (unversioned) | `1797002397-fd56` | `f1b2c7d` | touch controls, haptics, rewind, run strip, terrain pass, course pass A-F |
@@ -26,7 +28,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797018454-4803` (v0.9.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797027202-dc66` (v0.9.1). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
