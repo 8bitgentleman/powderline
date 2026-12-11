@@ -65,6 +65,7 @@ const PROP_TOK = {
   road: ['road', 'span'], carpet: ['carpet', 'n'], sign: ['trailsign', null], camp: ['snowcamp', 'side'],
   groomer: ['groomer', 'len'], gondola: ['gondola', 'n'],
   trestle: ['trestle', 'half'], stilts: ['stilthouse'], power: ['powerline', 'half'], liftx: ['liftcross', 'half'],
+  remnant: ['remnant', 'size'], ramp: ['trestleramp', 'len'], skijump: ['skijump', 'side'], lane: ['jumplane', 'len'], slalom: ['gateflags', 'n'],
 };
 
 function buildCourse(def) {
@@ -153,6 +154,8 @@ function buildCourse(def) {
         const lats = r.lats.map(l => l + lat);
         F.rail.push({ s: s + r.ds, len: r.len, lats, hs: r.hs.slice(), lat: lats[0], mat: r.mat, bar: r.bar !== false });
       }
+      // props that bring a real kicker (an old jump, the end of a jump lane)
+      for (const k of P.kicks ? P.kicks(o) : []) F.kick.push({ s: s + k.ds, size: k.size, lat: lat + k.dl });
     }
     else if ((m = tok.match(/^Z([a-z]\w*)$/))) F.room.push({ s, name: m[1] }); // a room starts here (47_rooms.js)
     else if (c === 'c') F.gate.push({ s });
@@ -185,7 +188,8 @@ function buildCourse(def) {
     q.lat1 = sg * (C.hw[clamp(Math.round(q.s1 / STEP), 0, n - 1)] - q.hw * 0.6);
     q.E = Math.min(420, (q.s1 - q.s0) / 3); q.found = false;
   }
-  // place features in the world
+  // place features in the world (prop kickers can land out of order)
+  F.kick.sort((p, q) => p.s - q.s);
   for (const k of F.kick) {
     const i = clamp(Math.round(k.s / STEP), 0, n - 1), P = trackPoint(C, k.s, k.lat);
     k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
@@ -573,23 +577,23 @@ const COURSES = [
     // opening morning at a family resort (docs/courses/first.md): the chairlift runs beside the box line, the sun
     // climbs from low gold at the summit to clear daylight at the village. Every room has its own ground and kit
     rooms: {
-      summit: { col: '#fff4e8', tint: 0.3, pat: 'cord', amb: '#ffe2c0', scatter: [{ m: ['snowdrift'], per: 3, w: 0.9 }], rows: [{ m: ['parkflag', 'parkflag2'], step: 80, lats: ['L', 'R'], d: 16, ds1: 2700 }] },
-      alley: { col: '#f4f8ff', tint: 0.2, pat: 'half', amb: '#ffeedc', threshold: 'snowspruce2', scatter: [{ m: ['snowdrift', 'snowdrift', 'parkflag2'], per: 5, w: 0.9 }],
+      summit: { col: '#fbf8f4', tint: 0.2, pat: 'cord', amb: '#fff0e2', scatter: [{ m: ['snowdrift'], per: 3, w: 0.9 }], rows: [{ m: ['parkflag', 'parkflag2'], step: 80, lats: ['L', 'R'], d: 16, ds1: 2700 }] },
+      alley: { col: '#f4f8ff', tint: 0.2, pat: 'half', amb: '#fff6ec', threshold: 'snowspruce2', scatter: [{ m: ['snowdrift', 'snowdrift', 'parkflag2'], per: 5, w: 0.9 }],
         edge: [{ m: ['snowdrift', 'snowdrift', 'woodpile'], d0: 12, rows: 1, gap: 34, skip: 0.5, jit: 24 }] },
       woods: { col: '#e4eeff', tint: 0.3, amb: '#e8eefc', threshold: 'snowspruce1', scatter: [{ m: ['snowdrift'], per: 4, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine'], d0: 6, rows: 2, gap: 18, skip: 0.3 }] },
       meadow: { col: '#fffaf0', tint: 0.25, pat: 'powder', amb: '#fff8ea', clear: true, threshold: 'snowpine',
-        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 4, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowdrift'], d0: 30, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
-      logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce2', 'snowspruce0'], d0: 24, rows: 2, gap: 22, skip: 0.35 }, { m: ['woodpile'], d0: 22, rows: 1, gap: 90, skip: 0.3, jit: 20 }] },
+        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowdrift'], d0: 30, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
+      logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['woodpile'], d0: 34, rows: 1, gap: 90, skip: 0.3, jit: 20, ds1: 2400 }] },
       race: { col: '#f6faff', tint: 0.2, pat: 'race', amb: '#fffcf4', threshold: 'parkflag2', rows: [{ m: ['parkflag2', 'parkflag'], step: 70, lats: ['L', 'R'], d: 14 }] },
-      creek: { col: '#e8f2fc', tint: 0.3, pat: 'ice', amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowdrift', 'snowdrift'], d0: 16, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
+      creek: { col: '#e4f0fc', tint: 0.35, amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowdrift', 'snowdrift'], d0: 16, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
       village: { col: '#fffaf2', tint: 0.25, pat: 'cord', clear: true, threshold: 'cottage_blue', scatter: [{ m: ['snowdrift', 'snowman'], per: 4, w: 0.9 }],
         edge: [{ m: ['cottage_blue', 'lodge', 'cottage_blue', 'woodpile'], d0: 44, rows: 1, gap: 70, skip: 0.15, jit: 24 }, { m: ['snowdrift', 'snowman'], d0: 6, rows: 1, gap: 50, skip: 0.5, jit: 16 }] },
     },
-    script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 M12:1300 Plift@-140:5 s100
+    script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s150 h s100 M12:1300 Plift@-140:5 s100
       g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s400 Pcarpet@70:3 s750 K1 s500 Zalley Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
       bl40:650 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
       c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s1000 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s100 i1100@40:28 R650@112^b s1100 o6 s300 w250 s300
-      s700 Zlogger t:pow w240 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
+      s900 Zlogger t:pow w240 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s550 Zcreek g0.3 Plift@170:4 s100 K2@-20 s780 Pchev@-50:1 Pchev@50:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200
       Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s800 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
