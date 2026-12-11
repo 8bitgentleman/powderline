@@ -6,12 +6,15 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-11)
 
-- **Live artifact:** version `1797002397-fd56` (2026-12-11, playtest build from commit `f1b2c7d`, built from
-  committed files only): everything before plus two-thumb touch controls, haptics, rewind, run strip
-  (replaces the minimap), full-screen button, the terrain pass (crevasses, mega kicker, secret lanes,
-  hairpins), meander, crevasse looks, terrain cue paint, interaction FX, working groomer, beat-analysis
-  course pass A-F. Previous: `1796998217-1f27`.
-- **Committed but not published:** playtest-1 fixes (rails push-away balance + presses, single-style HUD, no pink highlight, full screen help/fallback), then the design-director HUD pass (7c0094c: four clean corners, one top-centre callout, small rail meter under the rider, slim run strip, touch layer fades after first play). Ask Matt before each publish.
+- **Live artifact:** **v0.8.0**, artifact version `1797005071-cad2` (2026-12-11, built from commit `a65eae5`,
+  committed files only): playtest-1 fixes (rails push-away balance + presses, no pink highlight, full screen
+  help/fallback), the design-director HUD pass, and the version label on title and pause. Ask Matt before each publish.
+- **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
+  | Game | Artifact version | Commit | What |
+  |---|---|---|---|
+  | v0.8.0 | `1797005071-cad2` | `a65eae5` | HUD director pass, rail fixes, versioning |
+  | (unversioned) | `1797002397-fd56` | `f1b2c7d` | touch controls, haptics, rewind, run strip, terrain pass, course pass A-F |
+  | (unversioned) | `1796998217-1f27` and earlier | | see notes below |
 - **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
   without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
   10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
@@ -22,7 +25,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797002397-fd56`. Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797005071-cad2` (v0.8.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
