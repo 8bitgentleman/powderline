@@ -1,0 +1,100 @@
+# Architecture
+
+## Build
+
+`./build.sh` is the whole toolchain:
+
+1. `cat vendor/*.js src/*.js > build/bundle.js`: every file, **in filename order**, into one script.
+2. `node --check build/bundle.js`: a syntax check (it does not run anything).
+3. Splices the bundle into `src/shell.html` at the `/*@@JS@@*/` marker and writes `index.html`.
+
+`index.html` is the entire game (about 500 KB, most of it the base64 announcer clips). It and
+`build/` are git-ignored. Node and python3 are the only tools needed.
+
+Because the files share **one global scope** and run top to bottom, the number prefix is the load
+order. A file may call anything at runtime, but at load time (top-level `const`, `def(...)` model
+registrations, tables) it can only use what an earlier file defined. Leave gaps in the numbering
+for new files; pick the slot by what the file needs at load time.
+
+| # | File | What it holds |
+|---|---|---|
+| 00 | `vendor/00_util_vox.js` | math (`clamp`, `lerp`), seeded rng, noise and `hashf`, colour helpers, `fmtTime`/`fmtDelta`, the `Vox` voxel builder (`set`, `box`, `snow`) |
+| 10 | `vendor/10_stack.js` | sprite-stack baking and drawing: `bakeModel`, `drawBaked`, `drawStackLive` (paints slices in reverse when inverted, so the board base shows in flips), shadows |
+| 20 | `vendor/20_models_base.js` | `def(name, opts, build)` model registry with `getModel` caching; base scenery (trees, rocks, cottages) |
+| 25 | `vendor/25_snow_models.js` | snow props: snowman, woodpile, blue cottage |
+| 30 | `src/30_models.js` | rider Kiko (`riderModel(look, pose)`, 13 poses), kickers (`KICK[1..4]`, `vKicker`), gates, fans, lodge. `vRail`/`railModel`/`RAIL_H` are dead code (rails are segment chains now) |
+| 35 | `src/35_props.js` | `PROPS` registry and the first 12 setpiece props; the contract comment at the top. See [props.md](props.md) |
+| 36 | `src/36_props_more.js` | second batch of 12 props, hanging pieces, `prHazard` bands, the groomer mover |
+| 40 | `src/40_course.js` | the course DSL: `buildCourse(def)`, `COURSES`, `PROP_TOK`, `SURF`, rail splines (`bakeRail`, `railAt`, `railProject`), terrain (`bakeTerrain`, `terrainAt`, `groundAt`), `locate`, `trackPoint`, `crackAt`, `secretAt`. See [course-dsl.md](course-dsl.md) |
+| 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers` |
+| 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, runs, ghosts, bots |
+| 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
+| 60 | `src/60_render.js` | camera, chunked ground painting, crevasse looks, particles, rider and ghost drawing, night lighting, weather, minimap |
+| 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
+| 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
+| 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
+| 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals |
+| 85 | `src/85_touch.js` | two-thumb touch controls; `touchGesture()` is pure. See [controls.md](controls.md) |
+| 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |
+| | `src/shell.html` | HTML, CSS and HUD/menu markup |
+
+## Data flow
+
+```
+COURSES[i] (script string)
+   └─ buildCourse(def) ──> C: centre line as typed arrays (x, y, a, hw, gr, sf, bank...) + C.F features
+        └─ buildWorld(C) ──> W: placed objects, spatial grid, movers, emitters
+             └─ makeRun(C, W) ──> run: rider, countdown, splits, ghost recorder
+                  └─ stepRun(run, readInput())  at 120 Hz
+                       └─ renderFrame(G, dt)    at display rate, interpolated
+```
+
+- **Course space.** Everything on a course is addressed as `(s, lat)`: `s` is distance down the
+  centre line (sampled every `STEP` = 4 units), `lat` is the sideways offset, positive to the
+  right. `trackPoint(C, s, lat)` turns that into world x, y; `locate` goes the other way (with a
+  hint, and a global fallback bounded to 120 samples so a big air across a hairpin can't skip
+  course). `groundAt` gives height and slope at any point, terrain shapes included.
+- **Units.** 1 world unit = 1 voxel. Cruising speed is about 300 u/s; km/h on the HUD is speed × 0.22.
+- **Camera.** Downhill is always up the screen, with look-ahead (`V.leadK`, 1.15 on touch).
+
+## The sim (`50_sim.js`)
+
+- Fixed step `DT = 1/120`. Tuning constants live in `PH`. Keep it deterministic: the bot pars and
+  ghosts depend on it.
+- `makeRider` → `stepRider` dispatches ground, `stepAir`, `stepGrind` and `stepBail`.
+- **Switch.** Either board end can lead. `r.sw` comes from travel vs facing; `land` snaps to the
+  nearer end; switch take-offs score "Switch ..." at ×1.2.
+- **Rails.** `tryMount` catches a rider riding into a rail's low end or landing on it (capture
+  radius 14 on the ground, 16 in the air + 0.02 × speed, magnet pull); `startGrind`/`stepGrind`
+  follow the spline; `endGrind` leaves along the end tangent.
+- **Tricks.** Scored on landing (`scoreTrick`: clean, sketchy or bail). Combo multiplier up to ×8,
+  banked after `COMBO_HOLD` = 2.6 s on the ground. Trick points fill HYPE, which feeds boost.
+- **Bails and respawn.** `bail(r, msg, respawn)`. Out of bounds: past hw+24 is deep snow (heavy
+  drag); more than `OOB_T` = 2.5 s past hw+60 bails "OFF COURSE"; past hw+420 on the ground bails
+  at once. Respawn is at the last spot you were cleanly on the run (`r.gi`, `r.glat`). Crevasses
+  bail "CREVASSE" and respawn past the crack. The touch rewind button calls `bail(r, 'REWIND', true)`.
+- **Collisions.** `collide` checks `W` objects near the rider (`forNear`); knockable props fly off
+  (`W.knocked`); `OB_HANG` only hits a rider whose head reaches it; `OB_BOUNCE` launches;
+  `collideMovers` handles the groomer.
+- **Runs.** `makeRun`/`stepRun`: countdown, splits at `c` gates, finish, ghost recording (every 4th
+  step, 6 numbers).
+- **Bots.** `botInput(C, r, skill, mem)` with skill `'clean'` or `'pro'`; `botRailPlan`/`botRailLat`
+  pick rail lines; bots steer round solid props and jump cracks; `simulateBot` runs one headless.
+  Medal pars (`GAME.par` in `90_main.js`) come from bot times.
+
+## Rendering (`60_render.js`)
+
+- The ground is painted into 128 px chunks (`paintChunk`, budget about 3 per frame), with cue paint
+  and crevasses mixed in. `trimChunks` evicts old ones.
+- Objects are sprite stacks: baked at 32 angles (`drawBaked`), or drawn live (`drawStackLive`) for
+  the rider. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
+  ground.
+- `TOD` holds day, dusk and night palettes; night adds floodlights.
+- `FXLEVEL.v` (settings) scales shake, speed lines and boost tint. `CUE.on` and `FXD.on` toggle the
+  cue paint and interaction FX.
+
+## Save data
+
+`localStorage` key `powderline.v1` (bests, settings `SAVE.set`), ghosts under
+`powderline.ghost.<courseId>`. `applySettings()` pushes settings into audio, FX and touch.
+`localStorage.clear()` resets everything.

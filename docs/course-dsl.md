@@ -1,0 +1,98 @@
+# Course script DSL
+
+Courses are turtle scripts: a string of space-separated tokens that `buildCourse(def)` in
+`src/40_course.js` walks into a centre line (sampled every 4 units) plus a feature list `C.F`.
+**The comment block at the top of `40_course.js` is the canonical token reference.** This page
+groups the tokens, explains how they interact, and lists the gotchas. If you add a token, update
+that comment first, then this page.
+
+## A course definition
+
+```js
+{ id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
+  crack: 'rock',            // optional: crevasse look (rock ravine), else ice wall
+  blurb: '...',              // course-select text
+  script: `w260 g0.3 ...` }
+```
+
+- `id` keys the save and ghost (`powderline.ghost.<id>`). Don't rename a shipped id.
+- `tod` is `day`, `dusk` or `night` (palette in `TOD`, `60_render.js`; night lights props).
+- `seed` drives scenery placement, ground paint and the grind balance noise. Changing it changes the
+  pars.
+- `cap` is not read by any code at the moment (it was a planned quiet-stretch cap in seconds).
+
+All three courses live in `COURSES` at the bottom of `40_course.js`:
+
+| id | name | difficulty | time of day | pro bot (approx.) |
+|---|---|---|---|---|
+| `first` | First Tracks | Beginner | day | 72 s |
+| `glass` | Glasswing Ridge | Intermediate | dusk | 95 s |
+| `couloir` | Neon Couloir | Expert | night | 124 s |
+
+Run `node test/bots.js` for current numbers; HANDOFF.md records the last known ones.
+
+## Coordinates
+
+`s` is distance down the run. Only `s`, `l`/`r` and the banked turns move `s` forward. Everything
+else is placed **at the current `s`**, so features are written just before the straight they sit on:
+`K2 s800` is a kicker with 800 units of run-out after it. `@lat` is an offset to the right of the
+centre line (negative = left). The piste's half-width `hw` is half of the `w` value.
+
+## Tokens
+
+### Line and shape
+
+| Token | Meaning |
+|---|---|
+| `s<len>` | straight |
+| `l<deg>:<r>`, `r<deg>:<r>` | left or right arc of radius r |
+| `bl<deg>:<r>`, `b<bank>l<deg>:<r>` | banked berm (default 22°, or `b35l40:700` for 35°). Negative bank is off-camber: `b-12r30:600` tilts toward the outside |
+| `w<width>` | full piste width, eased over the next 240 units |
+| `g<grade>` | steepness 0.05 to 0.6, eased over the next 300 units |
+| `t:pack`, `t:pow`, `t:ice` | surface from here on (see [terrain.md](terrain.md#surfaces)) |
+| `M<deg>[:<wavelength>]` | meander: the heading sways ±deg over each wavelength (default 1400), eased in. `M0` straightens. Muted automatically through tree islands and solid or gate props |
+
+### Terrain shapes
+
+| Token | Meaning |
+|---|---|
+| `H<len>[:<deg>]` | half-pipe over len (walls default 35°; lips launch you) |
+| `Q<len><l\|r>[:<deg>]` | quarter-pipe wall on one side |
+| `V<len>[:<deg>]` | V-chute (sides default 12°) |
+| `D<h>[:<len>]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. Always full width |
+| `o<h>` | roller across the whole piste, h tall |
+| `X<w>[@<lat0>,<lat1>][/<skew>]` | crevasse: a jagged slot w long across the run (default the whole width). Jump it or bail. Leave a gap between two `X` for a snow bridge. skew tilts it (its edge sits skew × lat further down) |
+
+### Features
+
+| Token | Meaning |
+|---|---|
+| `K<size>[@lat]` | kicker: 1 small, 2 medium, 3 big air, 4 mega air (`KICK` in `30_models.js`). K3+ get red run-in arrows |
+| `R<len>[@lat[,lat..]][^h[,h..]\|^b\|^m\|^t\|^k\|^d][:wood]` | spline rail. Several lats and heights are spread evenly along it and joined with Catmull-Rom. Height presets: `^b` box (2,3,3,2), `^m` medium ride-on (1,9,9, default), `^t` tall (2,14,16), `^k` kink (1,8,8,13), `^d` down-rail (12,6,2). Lat is clamped to hw−10, minimum radius 60. Rails starting at z ≤ 5 can be ridden straight onto. `:wood` changes material (splinters, wood grind sound) |
+| `i<len>@<lat>:<hw>` | tree island over len: splits the run into two lines |
+| `S<len>@<lat>:<hw>` | secret lane: a groomed track peeling off behind a screen of trees, rejoining len later. Features placed at its lat sit in it. Counts as on the run, scores when found, not on the minimap |
+| `h[<w>][@lat][^z]` | hanging banner, bottom z above the snow (default 30). Only hits you in the air. w 0 or omitted spans the piste |
+| `B[<r>][@lat]` | inflatable: bounces you into the air (r default 13) |
+| `P<kind>[@lat][:opt]` | setpiece prop (see [props.md](props.md)). kind is a short name from `PROP_TOK`; opt sets that prop's one option |
+| `c` | checkpoint gate (a split) |
+| `x` | crowd here |
+
+## Patterns that work
+
+- **A fork:** `w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 ...` widens, marks both lines with
+  chevron boards, then splits with a tree island. Put features at ± the lane's lat inside it.
+- **A secret lane:** `S1900@-280:38 ... R260@-280^b ... K1@-280` with features at the lane's lat.
+- **A berm chicane:** `bl35:600 s100 ... br35:600 s250 ...`; off-camber with a negative bank.
+- **A crevasse with a snow bridge:** `X45@-300,-28 X45@28,300` leaves the middle 56 units rideable.
+- **Big air finale:** `K4 s260 X110 s1000`: a mega kicker straight over a crevasse.
+
+## Gotchas
+
+- `H<len>` doesn't move `s` forward. Follow it with `s<len>` or the next tokens land inside the pipe.
+- No leading `c`: a checkpoint at the start gives a 2 s first split. First split should be 13–20 s in.
+- A turn's length is `deg × π/180 × r`, and the meander quiet zones are computed from a pre-pass
+  that only counts `s`, `l`/`r` and banked turns.
+- The line can't cross itself, so spirals of 360° or more don't work. Turns of ≤300° do.
+- Kickers sort at −40 against trees; check by eye if you put one in a forest.
+- After changing a script, run `node test/bots.js` (times, bails, rails hit, beat gaps) and
+  `node test/terrain.js`. Pacing targets are in [beat_findings.md](beat_findings.md#rules-for-powderline).
