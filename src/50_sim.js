@@ -232,7 +232,7 @@ function crackBail(C, r, ck, why) {
 function launch(r, vz, tag) {
   r.air = true; r.vz = vz; r.airT = 0; r.spin = 0; r.flip = 0; r.spinRate = 0; r.flipRate = 0;
   r.grab = -1; r.grabT = 0; r.grabbed = -1; r.grabWas = true; r.popTag = tag; r.onKick = null;
-  r.airA = r.a; r.load = 0; r.tzN = 0; r.crackT = 0;
+  r.airA = r.a; r.load = 0; r.tzN = 0; r.crackT = 0; r.fenceX = null;
   // carving off the lip is not a spin: a steer held at takeoff waits spinCarry before it turns the board
   r.spinCarry = Math.abs(r.steer || 0) > 0.2 ? Math.sign(r.steer) : 0;
   r.airSw = Math.cos(angDiff(r.a, Math.atan2(r.vy, r.vx))) < 0;
@@ -246,6 +246,7 @@ function stepAir(C, W, r, inp, run) {
   // a bit of air drag
   r.vx *= 1 - 0.04 * DT; r.vy *= 1 - 0.04 * DT;
   r.x += r.vx * DT; r.y += r.vy * DT;
+  airFence(C, r);
   // grabs: the direction held when you grab picks it
   if (inp.grab && !r.grabWas) {
     r.grab = inp.up ? 1 : inp.down ? 2 : inp.steer < -0.3 ? 3 : inp.steer > 0.3 ? 4 : 0;
@@ -290,6 +291,29 @@ function stepAir(C, W, r, inp, run) {
   if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck, 'crevasse-landed-in'); else land(C, r, gnd); }
   r.speed = speedOf(r);
   stepCombo(r, true);
+}
+
+// Matt: a jump must never carry you over the tree walls and land you on the far side. In the air the
+// run's edge (AIR_EDGE past the piste, past a wall's lip) is a wall of its own: you are held at it and
+// the outward speed goes. A secret lane counts as run while you are in its stretch. Taking off from
+// further out (already off the piste) lets you go no further out than where you left the snow.
+const AIR_EDGE = 14;
+function airFence(C, r) {
+  const q = locate(C, r.x, r.y, r.i), hw = C.hw[q.i];
+  if (r.fenceX == null) r.fenceX = Math.max(AIR_EDGE, Math.abs(q.lat) - hw);
+  // the run from edge to edge, widened over a secret lane's stretch out to the lane's far edge
+  let lo = -hw - r.fenceX, hi = hw + r.fenceX;
+  for (const L of C.F.secret) {
+    if (q.s < L.s0 || q.s > L.s1) continue;
+    const ll = secretLat(L, q.s);
+    lo = Math.min(lo, ll - L.hw - AIR_EDGE); hi = Math.max(hi, ll + L.hw + AIR_EDGE);
+  }
+  if (q.lat >= lo && q.lat <= hi) return;
+  const sg = q.lat > hi ? 1 : -1, ov = q.lat > hi ? q.lat - hi : lo - q.lat, a = C.a[q.i], nx = -Math.sin(a) * sg, ny = Math.cos(a) * sg;
+  r.x -= nx * ov; r.y -= ny * ov;
+  const vo = r.vx * nx + r.vy * ny;
+  if (vo > 0) { r.vx -= nx * vo; r.vy -= ny * vo; }
+  r.fenced = (r.fenced || 0) + 1; // for the tests
 }
 
 function land(C, r, gnd) {
@@ -475,7 +499,7 @@ function stepBail(C, W, r, run) {
   r.bail -= DT;
   // tumble to a stop, but never along the run past where you went down (a crash can't carry you
   // through a tree or over a crevasse)
-  const f = Math.exp(-2.6 * DT);
+  const f = Math.exp((r.bailCrack ? -14 : -2.6) * DT); // into a crevasse: you stop in the slot and drop (60_render)
   r.vx *= f; r.vy *= f;
   r.x += r.vx * DT; r.y += r.vy * DT;
   const q0 = locate(C, r.x, r.y, r.i);
@@ -497,6 +521,8 @@ function stepBail(C, W, r, run) {
     // a reset gets a rolling start (enough to clear a crevasse off its kicker); a crash where you stopped picks up slower
     const sp = r.respawn || P ? Math.max(200, r.bailSpeed * 0.5) : Math.max(90, r.bailSpeed * 0.35);
     r.a = a; r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp; r.pa = a;
+    // board down again: a crash mid-flip or mid-spin must not leave the rider drawn upside down until the next jump
+    r.flip = 0; r.flipRate = 0; r.spin = 0; r.spinRate = 0; r.grab = -1; r.grabbed = -1; r.load = 0; r.sketch = 0;
     r.gi = r.i; r.glat = locate(C, r.x, r.y, r.i).lat;
     r.hitT = 0.8; // a moment of no collisions so you do not chain-bail into the same tree
     emit(r, { k: 'recover', respawn: r.respawn, why: r.bailWhy });
@@ -508,14 +534,15 @@ function stepBail(C, W, r, run) {
 // that stops you: a solid (tree, rock, built prop), an inflatable, a tree island, the groomer's
 // stretch, a crevasse.
 const RESPAWN_RUN = 260;
-function respawnClear(C, W, s, lat) {
+// slack: extra room round a mover's stretch (respawnSpot asks for some, so a lane never sits on the boundary)
+function respawnClear(C, W, s, lat, slack) {
   for (let d = 0; d <= RESPAWN_RUN; d += 20) {
     const ss = s + d, i = clamp(Math.round(ss / STEP), 0, C.n - 1);
     if (Math.abs(lat) > C.hw[i] - 24) return false;
     for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
     if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
     if (W) {
-      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50) return false;
+      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0)) return false;
       // the lane widens ahead: you will steer a little as you get going
       const P = trackPoint(C, ss, lat), band = 20 + d * 0.15;
       let hit = false;
@@ -543,7 +570,7 @@ function respawnSpot(C, W, s0, lat0, ck) {
     const pref = clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref]; // toward the middle: more room to steer
     for (let l = -hw; l <= hw; l += 20) lats.push(l);
     lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
-    for (const l of lats) if (respawnClear(C, W, s, l)) { const P = trackPoint(C, s, l); P.i = i; return P; }
+    for (const l of lats) if (respawnClear(C, W, s, l, 8)) { const P = trackPoint(C, s, l); P.i = i; return P; }
     if (s <= C.startS) break;
   }
   const s = Math.max(C.startS, s0 - 200), P = trackPoint(C, s, 0); P.i = clamp(Math.round(s / STEP), 0, C.n - 1);
