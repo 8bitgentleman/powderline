@@ -21,6 +21,7 @@ function shapeLine(b, airs, T) {
   for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] >= 6) rests.push(P(t[i - 1]) + ' ' + (t[i] - t[i - 1]).toFixed(1) + 's');
   for (const x of b) q[Math.min(3, Math.floor(4 * x / T))]++;
   const top = airs.slice().sort((a, c) => c[1] - a[1]).slice(0, 3).map(a => a[1].toFixed(1) + 's@' + P(a[0]));
+  if (process.env.BEATS) console.log(b.map(x => x.toFixed(1)).join(" "));
   return 'shape: rests ' + (rests.join(', ') || 'none') + ' | quarters ' + q.join('/') + ' | longest airs ' + top.join(' ');
 }
 for (const def of COURSES) {

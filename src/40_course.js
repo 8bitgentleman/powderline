@@ -407,14 +407,14 @@ const COURSES = [
     id: 'couloir', name: 'Neon Couloir', diff: 'Expert', tod: 'night', seed: 37, cap: 5,
     blurb: 'Steep, narrow and lit up. Ice-powder flips, a three-way split and a big-air finale.',
     script: `w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s800
-      R160@0 s450 o9 s250 K1@-20 s550 R140@-30^b s400 B s300 l20:800 s150 R160@0 s500 K2 s800
+      w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 R140@-95^b K1@95 s550 B@95 s400 w220 s300 l20:800 s150 R160@0 s500 K2 s800
       Plift@150:3 s200 R140@-30 s400 K1@-30 s550 br30:600 s200 R160@20 s450 o9 s250 K2 s800
       c Plift@-150:4 w240 g0.26 s300 K1 s1300 w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c g0.32 K1@-50 s600 Ppylon@-50:3 s900 K2@-30 s800 t:ice R140@0^k s450 K2@20 s700 Pfin@0 s400 t:pack R160@-20 s400 K1@-20 s500 br30:700 s300
       c w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K3@0 R240@140 s900 R200@-140 o9 K2@0 s400 K2@140 s500 R180@-140:wood K1@0 s400 R200@140 s600 w300 g0.4 s300 K1 s550
       c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s350 Plog@20 s350 K1@20 s550 Pflume@0:4 s500 Pfence@-40:4 s450 K2@-20 s800 R180@-30,30:wood s450 Plog@20 s350 K1@45 s900 Pmill@45 s700 Pfence@0:3 s400 K1@-20 s500 bl30:600 s300
-      c w220 g0.34 D40 t:ice s300 o8 s300 t:pow K2 s800 t:ice br30:560 s300 t:pack R140@0 s400 Pfin@0 s300 t:ice o9 s150 h s150 t:pow K1@-30 s550 t:pack bl35:560 s200 R160@-20 s450 K2 s800
-      c t:ice Pfin@0 s350 R140@0 s400 t:pow K2@20 s800 D30 s300 t:ice R160@-30 s400 Pfin@-20 s300 t:pack K1@-20 s500 br30:600 s300 bl30:600 R140@0 s250 B@20 s400
+      c w220 g0.34 D40 t:ice s300 o8 s300 t:pow K2 s800 t:ice br30:560 s300 t:pack s300 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800
+      c t:ice Pfin@0 s350 R140@0 s400 t:pow K2@20 s800 D30 s300 t:pack br35:520 s80 b-14l25:520 s80 br35:520 s80 b-14l25:520 s80 bl35:520 s700
       c g0.44 Pstand@-210:-1 K3 s1000 K3@-30 s700 D50:200 s400 b-10r15:900 s100 K3 s1000 g0.22 Pstand@210 x s800`,
   },
 ];
