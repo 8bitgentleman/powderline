@@ -1,0 +1,93 @@
+# Terrain and surfaces
+
+The run is a centre line with a cross-section at every sample. Shape comes from the DSL tokens
+(see [course-dsl.md](course-dsl.md)); `bakeTerrain` in `src/40_course.js` turns them into per-sample
+data, and `terrainAt`/`groundAt` answer "how high is the snow here and which way does it slope".
+The sim uses `groundAt` for gravity, launches and landings; the renderer uses it to lift the
+painted ground, shadows, ghost, particles and floodlights.
+
+## Surfaces
+
+`SURF` in `40_course.js`. Set with `t:pack`, `t:pow`, `t:ice` in a script.
+
+| Surface | grip | drag | Feel and sound |
+|---|---|---|---|
+| `pack` (packed) | 1.0 | 0 | the default groomer |
+| `pow` (powder) | 1.15 | 34 | slower, grippier, soft trough grooves, big landing puffs |
+| `ice` | 0.42 | −6 | fast and slidey, scratch grooves, landing chips |
+| `deep` | 1.2 | 150 | off-piste snow past hw+24; heavy drag. Not settable in a script |
+
+Audio voices the board per surface (`AU_SURF` in `70_audio.js`). Surface changes blend on the snow
+in ragged patches (`cueSurface` in `58_cues.js`).
+
+## Shapes
+
+- **Grade** (`g`) is the fall line's steepness; it drives speed. Keep it ≥ 0.10 for most of a run.
+- **Banks** (`bl`/`br`, `b<deg>l`): a real cross-slope with lateral gravity. Negative bank = off-camber.
+- **Half-pipe `H`, quarter-pipe `Q`, V-chute `V`**: cross-section profiles over a length. Pipe lips
+  launch you; carving in a pipe counts as no beat in the bot's pacing check.
+- **Drops `D`**: the run falls away (cliff, or roll-over with a length). Ground before it is lifted
+  gently. Always full width; partial-width cliffs are not built yet.
+- **Rollers `o`**: bumps across the piste, the filler for flats.
+- **Meander `M`**: the heading sways slowly so straights wander; turning per 10 s is now
+  roughly 75/125/126° on the three courses.
+- **Off-piste**: `C.dk` holds the raised snow just off each edge, so off-piste snow tapers instead
+  of stepping. Rock outcrops are painted off-piste, except where `C.dk` is nonzero (a lift seam at
+  chunk edges would show).
+
+## Crevasses (`X`)
+
+- `crackAt(C, s, lat)` in `40_course.js`. Landing in or riding into a crack bails "CREVASSE" and
+  respawns past it. Bots jump cracks they drift toward.
+- **Look per course**: `def.crack: 'rock'` gives a rock ravine (Neon Couloir); otherwise an ice
+  wall. `CRACK_LOOK` in `60_render.js` overrides it for every course: 0 flat, 1 ice wall, 2 rock
+  ravine, 3 ice + hazard marks, 4 glowing ice. All but 0 get the tangerine hazard line and lip poles
+  at the near edge (Matt's pick).
+- Two `X` with a gap between them leave a snow bridge.
+
+## Secret lanes (`S`)
+
+`secretAt(C, s, lat)`. A groomed side track behind a tree screen; it starts and ends overlapping
+the piste edge so it peels off and merges back. Riding in it counts as on the run (no deep-snow
+drag, no off-course timer). Finding one scores 2500 once (event `secret`). Left off the minimap on
+purpose. The bots stay on the main line.
+
+## Out of bounds
+
+| Distance past the centre line | What happens |
+|---|---|
+| > hw+24 | deep snow (heavy drag) |
+| > hw+60 for more than `OOB_T` = 2.5 s (ground or air) | bail "OFF COURSE", respawn at the last clean spot |
+| > hw+420 on the ground | bail at once |
+
+## Painted cues
+
+`src/58_cues.js` paints readability marks into the ground chunks (`cueOverlay`, called from
+`paintChunk` in `60_render.js`; kicker chevrons via `cueKicker` from `vKicker` in `30_models.js`).
+`CUE.on` toggles it all.
+
+| Cue | Colour | Where |
+|---|---|---|
+| Kicker chevrons | signal red (`CUE_RED`) | on the ramp, pointing off the lip; K3+ get a bold stack |
+| Big-air run-in arrows | signal red | three arrows on the snow before every K3/K4 |
+| Berm streaks | blue (`CUE_BLUE`) | dashed lines along the bank that follow the curve |
+| Pipe marks | blue / deep blue | floor seam, rungs up the walls, up-chevrons |
+| Lip boards | white tiles, cyan chevrons, lemon edge | painted along steep lips you can launch off (berms ≥ ~27°, Q pipes) |
+| Surface blends | snow tints | ragged pack/powder/ice patches |
+| Off-piste rock | grey | wind-scoured outcrops and drop faces |
+
+Lesson learned: 3D lip-board props were tried and dropped. Objects lift screen-up but raised
+ground lifts along the course, so props on high lips float off the wall in turns. Paint instead.
+
+## Interaction FX
+
+`src/62_fx.js`, render only (the sim reports `r.surf`, `r.slip`, `r.air`, `r.rail`, `W.knocked`).
+`FXD.on` toggles it.
+
+- Grooves cut into the painted snow by depth: ice scratches, packed twin edge lines, powder trough,
+  deep trench; carving cuts harder.
+- Rooster tail behind the board, scaled by speed and depth (ice throws chips).
+- Rails: metal sparks, wood splinters; about a third of metal rails are snow-capped (`fxRailMat`)
+  and shed snow when ground.
+- Powder landings blow up a cloud, ice landings scatter chips, knocked props puff.
+- White puffs vanish on white snow: pair each with a blue-grey ground puff.
