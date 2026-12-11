@@ -73,9 +73,9 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #th-l.on{background:linear-gradient(90deg,rgba(255,61,127,.22),rgba(255,61,127,.04) 80%)}
 #th-r.on{background:linear-gradient(270deg,rgba(255,61,127,.22),rgba(255,61,127,.04) 80%)}
 #tz .split{position:absolute;left:50%;top:22%;bottom:0;border-left:2px dashed rgba(255,255,255,.35);transition:opacity .6s}
-#tz .pad{position:absolute;bottom:23%;width:30%;margin:0 10%;padding:8px 0;border-radius:8px;background:var(--glass);text-align:center;font-size:16px;line-height:1.5;transition:opacity .6s}
-#tz .pad small{display:block;font-size:11px;opacity:.85}
-#tp-l{left:0}#tp-r{right:0}
+#tz .pad{position:absolute;bottom:24%;width:68px;height:46px;border-radius:10px;background:var(--glass);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#tz .pad svg{width:50px;height:34px}
+#tp-l{left:7%}#tp-l svg{transform:scaleX(-1)}#tp-r{right:7%}
 #tz.quiet .pad,#tz.quiet .split{opacity:.3}
 #tz .ring{position:absolute;left:-72px;top:-72px;width:144px;height:144px;border-radius:50%;border:3px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);display:none}
 #tz .ring.on{display:block}
@@ -132,7 +132,7 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 <div id="touch" class="hide">
   <div id="tz">
     <div class="half" id="th-l"></div><div class="half" id="th-r"></div><div class="split"></div>
-    <div class="pad pix" id="tp-l">&#9664; LEAN<small>TOUCH ANYWHERE THIS SIDE</small></div><div class="pad pix" id="tp-r">LEAN &#9654;<small>TOUCH ANYWHERE THIS SIDE</small></div>
+    <div class="pad" id="tp-l"><svg viewBox="0 0 50 34" aria-hidden="true"><path d="M5 30 Q13 12 33 7" fill="none" stroke="#9ad8ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><g transform="rotate(-32 30 20)"><rect x="15" y="16" width="30" height="8" rx="4" fill="#fff"/><rect x="15" y="22" width="30" height="2.5" rx="1.2" fill="#ffd23f"/><circle cx="24" cy="19.5" r="1.8" fill="#141828"/><circle cx="36" cy="19.5" r="1.8" fill="#141828"/></g></svg></div><div class="pad" id="tp-r"><svg viewBox="0 0 50 34" aria-hidden="true"><path d="M5 30 Q13 12 33 7" fill="none" stroke="#9ad8ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><g transform="rotate(-32 30 20)"><rect x="15" y="16" width="30" height="8" rx="4" fill="#fff"/><rect x="15" y="22" width="30" height="2.5" rx="1.2" fill="#ffd23f"/><circle cx="24" cy="19.5" r="1.8" fill="#141828"/><circle cx="36" cy="19.5" r="1.8" fill="#141828"/></g></svg></div>
     <div class="ring" id="tr-l"><i></i></div><div class="ring" id="tr-r"><i></i></div>
     <div id="t-tag" class="disp"></div>
   </div>
