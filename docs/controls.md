@@ -41,6 +41,7 @@ checks it headless.
 
 - Tuning: `THUMB = { R: 58, DEAD: 10, LEAN, RAIL, VERT }` (px). The origin follows a thumb past the
   rim, so pulling back answers at once.
+- **Look:** each half glows faintly at its edge and turns pink while held; a dashed divider marks the middle; two small pads carry a custom SVG lean icon (tilted board + carve arc). The pads are hints only: the whole half is the hit area (an `elementFromPoint` grid found ~98% of the screen live; only pause/rewind are not). Pads and divider fade to 30% after 8 s (`#tz.quiet`).
 - **On-screen UI:** rings under each thumb, the gesture name shown top-centre (`TOUCHUI.tag`), a
   pause button under the timer and a rewind button (↺) beside it that respawns at the last clean
   spot (`bail(r, 'REWIND', true)`). Four first-time hints, remembered in `SAVE.set.hints`. The touch
