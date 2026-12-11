@@ -74,6 +74,7 @@ const GAME = {
     this.acc = 0;
   },
   go(where, arg) {
+    if (where === 'fs') { FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }

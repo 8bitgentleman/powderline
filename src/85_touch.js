@@ -100,6 +100,8 @@ function touchInit() {
     const G = GAME.G, r = G && G.run.rider;
     if (GAME.state === 'race' && G.run.live && r.bail <= 0) bail(r, 'REWIND', true);
   });
+  $('t-fs').classList.toggle('hide', !FS.ok());
+  $('t-fs').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); FS.toggle(); });
   TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') }; TOUCHUI.halves = { L: $('th-l'), R: $('th-r') };
 }
 function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }

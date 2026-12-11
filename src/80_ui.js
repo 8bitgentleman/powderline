@@ -17,6 +17,21 @@ const MEDAL_ICON = ['', '●', '●', '★'];
 function medalFor(t, par) { return t == null ? 0 : t <= par[3] ? 3 : t <= par[2] ? 2 : t <= par[1] ? 1 : 0; }
 
 const $ = (id) => document.getElementById(id);
+
+// Fullscreen: Android Chrome and desktop. iPhone Safari has no element fullscreen (FS.ok() is false there, so the
+// buttons hide); inside an iframe it also needs the frame to allow it.
+const FS = {
+  ok: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+  on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+  toggle() {
+    try {
+      if (FS.on()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
+      Promise.resolve(p).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
+    } catch (e) { /* not allowed here */ }
+  },
+};
+const FS_BTN = () => FS.ok() ? `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exit full screen' : 'Full screen'}</button>` : '';
 const HUD = {
   el: {}, trickT: 0, msgT: 0,
   init() {
@@ -101,7 +116,7 @@ const MENU = {
   title() {
     this.set(`<div class="logo disp">Powder<b>line</b></div>
       <div class="tag">Three runs down one mountain. Go big, land clean, and burn your HYPE to beat the clock.</div>
-      <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>`, 'title');
+      <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
   },
   courses() {
     const cards = COURSES.map((c, i) => {
@@ -151,7 +166,7 @@ const MENU = {
   },
   pause() {
     this.set(`<div class="logo disp" style="font-size:64px">Paused</div><div style="margin-top:18px">
-      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button><button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
+      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
   },
   results(res) {
     const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
