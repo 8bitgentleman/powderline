@@ -52,6 +52,10 @@ Source: `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/bea
 
 Applied: every course now has an early or mid fork marked with `Pchev` boards, First Tracks has an opener rail garden, a breather and a mid-run arena, Glasswing has a second fork, a 4-berm serpentine and an arena, Couloir has an early fork, a 5-berm serpentine with two off-camber turns and a thinner last third. Pro bot: First Tracks 70.7 s, Glasswing 90.3 s, Couloir 117.9 s, 0 bails, with or without the world. Bot test now counts berms as beats and prints a `shape:` line; `BEATS=1` dumps beat times. Pro scores dropped (First Tracks 89k to 70k, Couloir 204k to 126k) because forks split the rails between lanes. Published as `1796998217-1f27` together with the props thread's 12 new props. Not yet played by hand.
 
+## Terrain pass (2026-12-11, not published: Matt said hold publishes)
+
+New tokens `X` crevasse, `K4` mega kicker, `S` secret lane (see the token comment at the top of `40_course.js`, and `docs/beat_findings.md` "Terrain pass"). `crackAt`/`secretAt` live in `40_course.js`; the sim bails "CREVASSE" on landing or riding into a crack and respawns past it; secret lanes count as on the run. Pro bot: about 72/95/124 s, 0 bails with or without scenery. Contact sheet: `/mnt/project-files/terrain/terrain_contact_sheet.png`. Not done: partial-width cliffs (drops are still full width), a full 360° spiral (the line can't cross itself), secret lanes on the minimap (left off on purpose).
+
 ## Known issues / next up
 
 1. ~~Runs are too short and too sparse~~ fixed by the rescript (`1796969015-0b6b`): pro 62/90/118 s, beat median about 2 s.

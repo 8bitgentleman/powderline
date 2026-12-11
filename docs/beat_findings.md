@@ -52,3 +52,12 @@ Source now `tricky_mods/authoring/tools/beat/beat_strip.md`: 15 On Tour + 10 Tri
 - Glasswing: an early rails-vs-kickers fork at ~20% with chevrons (now two forks); a 4-berm serpentine with one off-camber turn; a mid-run arena at the rail-field checkpoint.
 - Couloir: an early fork at ~12%; a 5-berm serpentine with two off-camber turns before the finale; the last third thinned (two rails, a fin, a kicker and an inflatable out).
 - `test/bots.js`: berm and off-camber entries now count as beats (the strips count them); a `shape:` line prints rests ≥ 6 s and longest airs as % of the run plus beats per quarter; `BEATS=1` prints every beat time.
+
+## Terrain pass (2026-12-11): what the renders and strips show
+
+- **Gaps over holes are On Tour's signature.** 50–70% of its jumps cross a hole (crevasse, gap in the ground); gaps run 13–400 u, with 0–3 big ones (100 u and up) per course, at the opener (2–25%) or late (64–90%). On The Rocks' render shows a jagged crack across an open bowl, slots beside the line and ladders bridging crevasses. Tricky lists none.
+- **Braided channels and side runs:** On The Rocks forks into 2–3 snow ribbons between rock spines from the start gate; Alaska's gorge zig-zags with a side channel running off the line.
+- **Tight switchbacks:** Elysium's cliffside S-bends, Alaska's zig-zag gorge, Snowdream's S-bend gully.
+- **Secret lines:** 1–5 branches per course run 40–420 u off the line (often lower), mostly 1.2–3× longer: scenic or trick routes hidden from the main line.
+
+Built: `X` crevasses (jump or bail, snow bridges by splitting one into two), `K4` mega kicker, `S` secret lanes behind a tree screen (+2,500 and hype the first time; bots ignore them), hairpin switchbacks made from tight banked turns. Placed: First Tracks a bridged crevasse and a left secret lane; Glasswing two cracks on the ice (one a kicker gap), a left secret lane, four hairpins, a K4 over a crevasse in the finale; Couloir a right secret lane with two rails, three hairpins, a skewed crack with a narrow bridge, a K4 over a crevasse and an 80-high cliff in the finale. `node test/terrain.js` checks bots clear every crack and a rider can ride each lane.
