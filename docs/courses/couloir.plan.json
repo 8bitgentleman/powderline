@@ -122,23 +122,30 @@
     {
       "name": "Mill Row",
       "s0": 29100,
-      "ground": "pack with a light sawdust speckle",
+      "ground": "pack, skid ruts, light bark speckle",
       "col": "#a49aac",
       "edge": "mill houses and sheds",
       "width": "bowl",
       "density": 3,
       "job": "payoff",
       "kit": [
-        "several sawmill sheds and mill houses, some standing in the run",
-        "fallen trunks scattered everywhere at angles (wood rails and obstacles)",
-        "log piles and woodpiles",
-        "conveyor down-rail",
+        "shed (rideable roof)",
+        "conveyor",
+        "log crib",
+        "log ramp",
+        "peeled log rail",
+        "log deck",
+        "log bridge",
+        "loader crane",
+        "log truck",
         "flume",
-        "sodium lamps"
+        "chevron board",
+        "deadfall",
+        "sodium floodlights"
       ],
       "play": {
         "rule": "jib",
-        "what": "A log-yard trick park: trunks at every angle, sheds to ride round, the conveyor down-rail; every line through it is different."
+        "what": "Three lines that swap sides at a log bridge every ~830 u. Roof line: conveyor up onto a chain of five shed roofs, stick every gap (fastest, riskiest). Floor line: weave log decks, log ramps through the gaps, peeled log rails, stacked trunks (safest, busiest). Flume line: grind or ride the elevated flume under swinging cranes (trick line)."
       }
     },
     {

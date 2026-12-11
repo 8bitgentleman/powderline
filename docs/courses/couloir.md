@@ -24,7 +24,7 @@ Plan: [couloir.plan.json](couloir.plan.json) · sketch: [couloir.svg](couloir.sv
 | 3 | Floodlit Pipe | 12500–18200 | 33–48 s | glazed pipe | pipe walls | neck 200 | payoff | floodlight masts, generator, cable runs, crowd at the lip |
 | 4 | Pylon Gully | 18200–23600 | 48–62 s | ice | rock walls | neck 200 | build | pylons with beacon lamps, teal-lit mine mouth on the secret track, ore carts |
 | 5 | The Trident | 23600–29100 | 62–76 s | three lit lanes | tree islands | bowl 380 | payoff | a light gantry over each lane: magenta, amber, violet |
-| 6 | Mill Row | 29100–39000 | 76–101 s | pack, light sawdust speckle | mill houses, sheds | wide 340 | payoff | a log-yard trick park: several sheds and mill houses (some in the run), trunks scattered everywhere at angles as wood rails, log piles, conveyor down-rail, flume, sodium lamps |
+| 6 | Mill Row | 29100–39000 | 76–101 s | pack, skid ruts, light bark speckle | mill houses, sheds | wide 340 | payoff | a log-yard trick park: several sheds and mill houses (some in the run), trunks scattered everywhere at angles as wood rails, log piles, conveyor down-rail, flume, sodium lamps |
 | 7 | Icefall | 39000–47980 | 101–125 s | black ice and powder | glowing seracs | 240 | release | seracs lit from inside, crevasse beacons, rope lines |
 | 8 | Couloir Mouth | 47980–52468 | 125–134 s | wide pack | open, town below | bowl 380 | payoff | town neon below, finish stands, neon arch |
 
@@ -39,7 +39,7 @@ The look of each room explains its rule. Strip the art and the room should still
 | 3 | Floodlit Pipe | pipe | Floodlit half-pipe. |
 | 4 | Pylon Gully | route | A narrow ice gully, and a dark mine tunnel off to the side as the secret shortcut. |
 | 5 | The Trident | route | Three lanes, three disciplines: the magenta lane is all rails, the amber lane carries the K4, the violet lane is bare ice and the fastest. |
-| 6 | Mill Row | jib | A log-yard trick park: trunks at every angle, sheds to ride round, the conveyor down-rail; every line through it is different. |
+| 6 | Mill Row | jib (three routes) | Three lines that swap sides at a log bridge every ~830 u. Roof line: conveyor up onto a chain of five shed roofs, stick every gap (fastest, riskiest). Floor line: weave log decks, log ramps through the gaps, peeled log rails, stacked trunks (safest, busiest). Flume line: grind or ride the elevated flume under swinging cranes (trick line). |
 | 7 | Icefall | visibility | Dark ice: glowing seracs mark the safe path between crevasses; the partial cliff, or the ride-around. |
 | 8 | Couloir Mouth | bigair | The K4 over the last chasm into the town lights. |
 
@@ -67,3 +67,4 @@ Mill Row is a strong fourth moment ("through the mill") if playtests say the bac
 
 Fails: width ratio 1.9; no release after moments 1 and 2; frame test fails in seven of eight rooms (the
 Trident, the only full room, passes with 43 objects in view). Passes the rest.
+- Mill Row pushed to the crazy limit (Matt, 2026-12-11): three braided lines (roof, floor, flume) that swap sides at each log bridge; new pieces needed: shed with rideable roof, conveyor, log crib, log ramp, peeled log rail, log deck mound, log bridge, loader crane, log truck, chevron board. Mock-up: identity/mill_row_crazy.png.

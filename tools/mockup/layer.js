@@ -68,6 +68,94 @@ def('mk_flag', { N: 16, col: 0.8 }, () => {
   v.box(1, 0, 16, 8, 1, 23, (x, y, z) => (z > 19 ? (SH.flagA || 0x6b3df0) : (SH.flagB || 0xffd23f)));
   return v;
 });
+
+// ---------- log-yard trick park (crazy limit) ----------
+const BARK = (x, y, z) => hashf(x, y * 3 + z, 41) < 0.25 ? 0x5a3c27 : PR_WOODD;
+function logY(v, x, y0, y1, z, r, c) { for (let y = y0; y < y1; y++) for (let zz = Math.floor(z - r); zz <= Math.ceil(z + r); zz++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) { const dx = xx + 0.5 - x, dz = zz + 0.5 - z; if (dx * dx + dz * dz <= r * r) v.set(xx, y, zz, typeof c === 'function' ? c(xx, y, zz) : c); } }
+// log crib: log-cabin square, a plank deck on top you can ride (cyan lip). 40 x 40 x 20
+def('mk_crib', { N: 32, col: [19, 19], outline: 'soft' }, () => {
+  const v = new Vox(40, 40, 21);
+  for (let k = 0; k < 5; k++) { const z = 2 + k * 3.5; if (k % 2 === 0) { prLogX(v, 0, 40, 3, z, 2, BARK); prLogX(v, 0, 40, 36.5, z, 2, BARK); } else { logY(v, 3, 0, 40, z, 2, BARK); logY(v, 36.5, 0, 40, z, 2, BARK); } }
+  v.box(1, 1, 17, 39, 39, 19, (x, y) => (x + y * 7) % 9 === 0 ? PR_WOOD : PR_WOOD2);
+  v.box(1, 1, 19, 39, 39, 20, (x, y) => x < 2 || x > 37 || y < 2 || y > 37 ? PR_CYAN : 0xf4f8fc);
+  v.box(0, 0, 0, 40, 40, 1, (x, y) => ((x + y) >> 2) % 2 ? PR_TANG : PR_INK);
+  return v.snow(0.3, 51);
+});
+// log ramp: logs laid across, rising to a lip with signal-red chevrons. 46 x 24 x 16
+def('mk_logramp', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(46, 24, 17);
+  for (let i = 0; i < 11; i++) { const x = 2 + i * 4, z = 1.5 + i * 1.3; logY(v, x, 0, 24, z, 2.2, (xx, y, zz) => y === 0 || y === 23 ? 0xd9b27c : BARK(xx, y, zz)); if (z > 4) v.box(x - 1, 2, 0, x + 1, 22, Math.floor(z - 1), PR_WOODD); }
+  // chevrons on the top of the last three logs
+  for (let y = 2; y < 22; y++) for (const x of [34, 38, 42]) { const m = Math.abs(y - 11.5); const xx = Math.round(x - 2 + m * 0.35); v.set(xx, y, Math.floor(1.5 + ((x - 2) / 4) * 1.3 + 2.2), 0xff3048, 3); v.set(xx + 1, y, Math.floor(1.5 + ((x - 2) / 4) * 1.3 + 2.2), 0xff3048, 3); }
+  return v.snow(0.25, 52);
+});
+// peeled log rail on X trestles, lemon end caps. 84 x 8 x 10
+def('mk_lograil', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(84, 8, 10);
+  for (let x = 6; x < 84; x += 24) { v.line(x - 3, 0, 0, x + 3, 7, 7, PR_WOODD); v.line(x + 3, 0, 0, x - 3, 7, 7, PR_WOODD); }
+  prLogX(v, 0, 84, 4, 7.5, 1.9, (x, y, z) => x < 3 || x > 80 ? PR_LEMON : z > 8 ? 0xf0d8a8 : (x % 9 === 0 ? 0xc89a60 : 0xe2bf88));
+  return v;
+});
+// flat-roof shed: hazard band at the base, rideable snowy roof with a cyan lip. 58 x 32 x 16
+def('mk_shed', { N: 48, col: [29, 16], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(58, 32, 16);
+  v.box(0, 0, 0, 58, 32, 14, (x, y, z) => z < 2 ? (((x + y) >> 2) % 2 ? PR_TANG : PR_INK) : z % 3 === 0 ? PR_WOODD : PR_WOOD);
+  for (let x = 6; x < 54; x += 9) for (const y of [0, 31]) v.box(x, y, 6, x + 4, y + 1, 10, n ? 0xffe14d : 0x2a2a34, n ? 2 : 1);
+  v.cut(0, 10, 2, 1, 22, 11); v.cut(57, 10, 2, 58, 22, 11); // drive-through doors at both ends
+  v.box(0, 0, 14, 58, 32, 15, (x, y) => x === 0 || x === 57 || y === 0 || y === 31 ? PR_CYAN : 0xf4f8fc);
+  v.box(1, 1, 15, 57, 31, 16, (x, y) => hashf(x, y, 53) < 0.55 ? 0xf7fbff : -1);
+  return v;
+});
+// conveyor: steel frame, dark belt with lemon cleats, from the snow up to shed-roof height. 76 x 12 x 18
+def('mk_conveyor', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(76, 12, 19);
+  for (let x = 0; x < 76; x++) { const z = Math.round(1 + x * 14 / 75); v.box(x, 1, z, x + 1, 11, z + 1, (xx, y) => y === 1 || y === 10 ? PR_STEEL2 : xx % 5 === 0 ? PR_LEMON : 0x24242c); v.set(x, 0, z + 1, PR_STEEL); v.set(x, 11, z + 1, PR_STEEL); if (x % 15 === 10) { v.box(x, 1, 0, x + 1, 2, z, PR_STEEL); v.box(x, 10, 0, x + 1, 11, z, PR_STEEL); } }
+  v.box(0, 0, 0, 3, 12, 3, PR_LEMON); return v;
+});
+// log loader crane: braced mast, tangerine boom over the run, grapple with a log. 74 x 14 x 54
+def('mk_crane', { N: 48, col: 4, outline: 'soft' }, () => {
+  const v = new Vox(74, 14, 54);
+  v.box(0, 0, 0, 12, 14, 4, PR_INK);
+  for (let z = 4; z < 48; z++) { v.set(4, 5, z, PR_STEEL); v.set(8, 5, z, PR_STEEL); v.set(4, 9, z, PR_STEEL); v.set(8, 9, z, PR_STEEL); if (z % 6 === 0) v.box(4, 5, z, 9, 10, z + 1, PR_STEEL2); }
+  v.box(2, 4, 48, 74, 10, 51, (x) => (x >> 2) % 2 ? PR_TANG : PR_INK);
+  v.box(0, 3, 46, 8, 11, 53, PR_INK);
+  v.box(68, 6, 22, 69, 8, 48, 0x2a2a34);
+  v.box(64, 3, 19, 73, 11, 22, PR_STEEL);
+  prLogX(v, 52, 74, 7, 16, 2.6, (x) => x === 52 || x === 73 ? 0xd9b27c : PR_WOODD);
+  return v.snow(0.3, 54);
+});
+// log truck: tangerine cab, stake bed loaded with logs. 66 x 18 x 20
+def('mk_truck', { N: 48, col: [33, 9], outline: 'soft' }, () => {
+  const v = new Vox(66, 18, 20);
+  for (const x of [8, 40, 52]) for (const y of [1, 15]) v.box(x - 3, y - 1, 0, x + 3, y + 1, 5, PR_INK);
+  v.box(0, 1, 4, 66, 17, 6, PR_STEEL);
+  v.box(0, 1, 6, 15, 17, 16, (x, y, z) => z > 12 && x > 2 && x < 13 ? 0x88c8e8 : z < 8 ? PR_INK : PR_TANG);
+  for (let x = 18; x < 66; x += 12) for (const y of [1, 16]) v.box(x, y, 6, x + 1, y + 1, 18, PR_STEEL2);
+  for (const [y, z] of [[4, 8], [8, 8], [12, 8], [6, 11.5], [10, 11.5], [8, 15]]) prLogX(v, 17, 66, y, z, 2, (x) => x === 17 || x === 65 ? 0xd9b27c : BARK(x, y, z));
+  return v.snow(0.4, 55);
+});
+// log deck: a huge pyramid of logs, cut ends to the run, ridden as a mound. 66 x 42 x 20
+def('mk_logdeck', { N: 32, col: [32, 19], outline: 'soft' }, () => {
+  const v = new Vox(66, 42, 21);
+  for (let row = 0; row < 6; row++) { const n = 9 - row; for (let k = 0; k < n; k++) prLogX(v, row * 2, 66 - row * 2, 4 + row * 2.2 + k * 4.4, 2.3 + row * 3.4, 2.2, (x, y, z) => x === row * 2 || x === 65 - row * 2 ? ((x + y + z) % 4 ? 0xd9b27c : 0xc0905a) : BARK(x, y, z)); }
+  return v.snow(0.55, 56);
+});
+// log bridge: two big logs and a plank deck on cribs, spanning a line below. 110 x 16 x 20
+def('mk_logbridge', { N: 48, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(110, 16, 20);
+  for (const x0 of [0, 96]) for (let k = 0; k < 5; k++) { const z = 1.5 + k * 3.4; if (k % 2 === 0) { prLogX(v, x0, x0 + 14, 2, z, 1.8, BARK); prLogX(v, x0, x0 + 14, 13.5, z, 1.8, BARK); } else { logY(v, x0 + 2, 0, 16, z, 1.8, BARK); logY(v, x0 + 12, 0, 16, z, 1.8, BARK); } }
+  prLogX(v, 0, 110, 3.5, 17, 2.2, BARK); prLogX(v, 0, 110, 12, 17, 2.2, BARK);
+  v.box(0, 4, 17, 110, 12, 19, (x) => x % 4 === 0 ? PR_WOODD : PR_WOOD2);
+  v.box(0, 4, 19, 110, 12, 20, (x, y) => y === 4 || y === 11 ? PR_CYAN : hashf(x, y, 57) < 0.6 ? 0xf7fbff : -1);
+  return v;
+});
+// chevron board: the gap you're meant to take. 6 x 3 x 14
+def('mk_chevron', { N: 32, col: 0 }, () => {
+  const v = new Vox(4, 14, 16);
+  v.box(1, 1, 0, 3, 3, 8, PR_STEEL); v.box(1, 11, 0, 3, 13, 8, PR_STEEL);
+  v.box(0, 0, 8, 4, 14, 16, (x, y, z) => ((y + (z - 8) * (y < 7 ? 1 : -1)) % 6 + 6) % 6 < 3 ? PR_TANG : PR_WHITE);
+  return v;
+});
 // ---------- objects ----------
 const bw = buildWorld;
 buildWorld = function (C) {
@@ -144,7 +232,16 @@ paintChunk = function (G, cx, cy) {
       if (pat === 'glass' && h < 0.01) { r = 255; g = 255; b = 255; }
     }
     else if (pat === 'sawdust') { const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 11); if (h < 0.012 || (h2 < 0.05 && h < 0.04)) { r = r * 0.8 + 26; g = g * 0.8 + 16; b = b * 0.8 + 6; } }
+    else if (pat === 'yard') {
+      const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 11); if (h < 0.01 || (h2 < 0.04 && h < 0.03)) { r = r * 0.85 + 18; g = g * 0.85 + 12; b = b * 0.85 + 6; }
+      for (const t of SH.ruts || []) { const c = t.b + t.A * Math.sin(s * t.k + t.ph), dd = Math.abs(Math.abs(lat - c) - 6); if (dd < 1.8) { r *= 0.8; g *= 0.83; b *= 0.9; } else if (dd < 2.6) f = 1.05; }
+    }
     else if (pat === 'plaza') { f = ((s % 22) < 1.4 || (L % 22) < 1.4) ? 0.9 : 1; r *= 1.0; g *= 0.98; b *= 0.95; }
+    else if (pat === 'village') {
+      let dm = 1e9; for (const ln of SH.lanes || []) dm = Math.min(dm, Math.abs(lat - (ln.b + ln.A * Math.sin(s * ln.k + ln.ph))) - ln.w);
+      if (dm < 0) { const c = hashf(Math.floor(s / 4), Math.floor(L / 4), 13); r = 196 + c * 22; g = 188 + c * 20; b = 182 + c * 18; if (dm > -2.5) { r = 120; g = 112; b = 118; } }
+      else if (dm < 5) f = 0.9;
+    }
     else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
     r *= f; g *= f; b *= f;

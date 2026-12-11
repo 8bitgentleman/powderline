@@ -10,7 +10,7 @@ first_rooms=[
  dict(s0=15900,col='#f2f5fa',tint=.3,pat='powder'),
  dict(s0=18270,col='#e4ecf6',tint=.5,pat='race'),
  dict(s0=21130,col='#d8e8f2',tint=.5,pat='cord',creeks=[23310,24400]),
- dict(s0=26300,col='#f0e8e0',tint=.5,pat='plaza',offPat='plaza',offTint=.6),
+ dict(s0=26300,col='#f4eeea',tint=.4,pat='village',offPat='powder',offTint=.3),
 ]
 glass_rooms=[
  dict(s0=0,col='#f6eaf0',tint=.5,pat='sastrugi',amb='#ffe6dc'),
@@ -27,7 +27,7 @@ coul_rooms=[
  dict(s0=12500,col='#c4cce6',tint=.4,pat='ice',light='#f4f8ff',lightStep=260,lightA=1,lightSize=1.3),
  dict(s0=18200,col='#7690b0',tint=.4,pat='ice',light='#40e0c8',lightStep=520),
  dict(s0=23600,col='#8a86b8',tint=.3,pat='cord',light=['#ff3fa4','#ffb347','#9a6bff'],lightStep=260,lightLats=[-0.62,0,0.62],lightA=.9),
- dict(s0=29100,col='#a49aac',tint=.35,pat='sawdust',light='#ff9a30',lightStep=260,lightA=.9),
+ dict(s0=29100,col='#a49aac',tint=.35,pat='yard',light='#ff9a30',lightStep=260,lightA=.9),
  dict(s0=39000,col='#5a6c96',tint=.4,pat='ice',light='#60c8ff',lightStep=780,lightA=.5),
  dict(s0=47980,col='#a090c8',tint=.3,pat='cord',light=['#ff3fa4','#9a6bff','#ffb347'],lightStep=130,lightLats=[-0.9,0.9],lightA=.9),
 ]
@@ -51,22 +51,29 @@ pair('first_2_cannon_line','first',11600,first_rooms,
         dict(type='obj',s=11420,lat=-128,m='prop_watertank'),dict(type='obj',s=11900,lat=125,m='prop_pumphut'),
         dict(type='obj',s=11760,lat=-104,m='prop_snowgun'),dict(type='obj',s=11760,lat=104,m='prop_snowgun',rot=3.14)])
 VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200 Proad@0:500'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 r30:900 s300 Pbridge@0:500 s400 Pcarpet@-170:2 s200 K2@70 s800 w220 V800']]
+LANES=[dict(b=-150,A=70,k=0.0042,ph=0.3,w=20),dict(b=20,A=90,k=0.0031,ph=2.2,w=22),dict(b=170,A=60,k=0.0050,ph=4.1,w=18)]
+laneAt=lambda ln,s_: ln['b']+ln['A']*math.sin(s_*ln['k']+ln['ph'])
 village=[]
-# street grid: each row has blocks of houses with 2-3 lanes between; lanes shift row to row so paths loop
-rowsL=[[(-230,-120),(-40,60),(140,230)],[(-230,-150),(-70,20),(100,230)],[(-230,-90),(10,90),(170,230)],[(-230,-170),(-100,-10),(70,160)],[(-230,-120),(-40,60),(140,230)],[(-230,-60),(30,230)],[(-230,-140),(-60,40),(120,230)]]
-for k,row in enumerate(rowsL):
-    sc=26650+k*170
-    for (a0,a1) in row:
-        n=max(1,int((a1-a0)/30))
-        for j in range(n):
-            lat=a0+15+j*30
-            for i in range(2):
-                village.append(dict(type='obj',s=sc+i*28,lat=lat,m=R.choice(['cottage_snow','cottage_blue','cottage_snow']),rot=1.5708))
-    village.append(dict(type='clump',s=sc+85,lat=R.uniform(-180,180),n=3,r=12,m=['snowman','woodpile','snowspruce1','prop_trailsign']))
+S0,S1=26550,28650
+for s_ in range(S0,S1,30):
+    ls=sorted(laneAt(l,s_) for l in LANES)
+    bounds=[-275]+ls+[275]
+    for i in range(len(bounds)-1):
+        lo,hi=bounds[i]+(30 if i>0 else 0),bounds[i+1]-30
+        if hi-lo<26: continue
+        if R.random()<0.12: continue  # cross alleys
+        # one or two houses deep, hugging the lanes so the terraces follow the curves
+        for lat in ([lo+13,hi-13] if hi-lo>60 else [(lo+hi)/2]):
+            # heading of the nearest lane: d(lat)/ds
+            ln=min(LANES,key=lambda l:abs(laneAt(l,s_)-lat)); slope=ln['A']*ln['k']*math.cos(s_*ln['k']+ln['ph'])
+            village.append(dict(type='obj',s=s_+R.uniform(-3,3),lat=lat,m=R.choice(['cottage_snow','cottage_blue','cottage_snow','cottage_blue','woodpile']),rot=1.5708+math.atan(slope)))
+for k in range(8):
+    s_=S0+150+k*250; village.append(dict(type='clump',s=s_,lat=laneAt(LANES[k%3],s_)+R.choice([-1,1])*34,n=2,r=6,m=['snowspruce1','snowman','prop_trailsign']))
 village+= [dict(type='row',s0=26400,s1=30800,step=48,lats=['L','R'],m=['cottage_snow','cottage_blue'],d=22,rot=1.5708),
            dict(type='row',s0=26420,s1=30800,step=96,lats=['L','R'],m=['mk_flag'],d=4)]
-pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village)
-pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')])
+VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 D18@-290,-40 r30:900 s300 Pbridge@20:500 D18@60,290 s400 D16@-290,120 s200 K2@20 s800 w220 V800']]
+pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village,lanes=LANES,lat=laneAt(LANES[1],27150))
+pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')],lanes=LANES)
 # ---- Glasswing ----
 pair('glass_1_crest_leap','glass',300,glass_rooms,
  replace=[['M8:1400 K3','M8:1400 Pfin@0:150 K3']],
@@ -100,16 +107,47 @@ pair('couloir_1_lantern_switchbacks','couloir',1500,coul_rooms,
 pair('couloir_2_trident','couloir',23950,coul_rooms,
  extra=[dict(type='gantry',s=24200,l0=-180,l1=-100),dict(type='gantry',s=24200,l0=-20,l1=20),dict(type='gantry',s=24200,l0=100,l1=180)],
  gantryCol=0xff3fa4)
+def yard(s0,s1):
+    out=[]; side=1; s=s0; PI=math.pi
+    O=lambda ss,la,m,**k: out.append(dict(type='obj',s=ss,lat=la,m=m,**k))
+    while s<s1-700:
+        L=-side; Rr=side
+        # ROOF LINE (L): conveyor up, five shed roofs with jump gaps, a crib deck, then the bridge swaps sides
+        O(s,L*118,'mk_conveyor')
+        for k in range(5):
+            O(s+112+k*88,L*(118+R.uniform(-6,6)),'mk_shed')
+            O(s+156+k*88,L*90,'mk_chevron',rot=PI/2)
+        O(s+590,L*112,'mk_crib'); O(s+640,L*70,'mk_crib')
+        O(s+700,0,'mk_logbridge',rot=PI/2); O(s+700,-56,'mk_chevron',rot=PI/2); O(s+700,56,'mk_chevron',rot=PI/2)
+        O(s+700,Rr*112,'mk_crib')
+        # FLOOR LINE (centre): weave decks and cribs, ramps aimed through the gaps, peeled log rails
+        for k in range(7):
+            ss=s+40+k*92; j=(-1)**k
+            O(ss,j*R.uniform(15,40),R.choice(['mk_logdeck','mk_logdeck','prop_logpile']))
+            O(ss+46,-j*R.uniform(20,45),R.choice(['mk_logramp','mk_lograil','mk_lograil']),rot=R.uniform(-.3,.3))
+        # FLUME LINE (Rr): elevated flume the whole module, crane swinging logs over it, trucks, sheds
+        O(s+20,Rr*124,'prop_flume_ramp')
+        for k in range(11): O(s+68+48*k,Rr*124,'prop_flume')
+        O(s+200,Rr*180,'mk_crane',rot=-Rr*PI/2); O(s+480,Rr*180,'mk_crane',rot=-Rr*PI/2)
+        O(s+330,Rr*80,'mk_truck',rot=R.uniform(-.2,.2)); O(s+600,Rr*84,'mk_truck',rot=R.uniform(-.2,.2))
+        # trunks everywhere: crossing and stacked at any angle
+        for k in range(34):
+            ss=s+R.uniform(0,820); la=R.uniform(-160,160); ro=R.uniform(0,2*PI)
+            O(ss,la,R.choice(['prop_deadfall','prop_deadfall','prop_logpile']),rot=ro)
+            if R.random()<.5: O(ss+R.uniform(-8,8),la+R.uniform(-8,8),'prop_deadfall',rot=ro+R.uniform(.9,2.2),oz0=6)
+            if R.random()<.15: O(ss+R.uniform(-6,6),la+R.uniform(-6,6),'prop_deadfall',rot=ro+R.uniform(-.3,.3),oz0=12)
+        s+=R.uniform(800,860); side=-side
+    return out
 pair('couloir_3_mill_row','couloir',30150,coul_rooms,
- replace=[['c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1','c w340 g0.32 Pstand@200 s200 Pfence@-50:3 Plog@70 s250 Pmill@95:1 Plog@-110 s300 Pmill@-55:-1 Pflume@60:3']],
+ replace=[['c w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1','c w340 g0.32 Pstand@200 s200 s800']],
  clear=[[29000,39100]],
+ ruts=[dict(b=-30,A=70,k=0.004,ph=0),dict(b=50,A=55,k=0.0065,ph=2),dict(b=0,A=110,k=0.0025,ph=4)],
  extra=[dict(type='row',s0=29300,s1=38800,step=110,lats=['L','R'],m=['prop_sawmill','cottage_snow','cottage_blue','prop_sawmill'],d=30,rot=1.5708),
         dict(type='row',s0=29355,s1=38800,step=110,lats=['L','R'],m=['prop_logpile','woodpile','prop_logpile'],d=6),
-        *[dict(type='clump',s=29300+k*95+R.uniform(-30,30),lat=R.uniform(-125,125),n=R.choice([1,1,2,3]),r=22,m=['prop_deadfall','prop_deadfall','prop_logpile']) for k in range(100)],
-        *[dict(type='obj',s=29500+k*520+R.uniform(-60,60),lat=R.choice([-1,1])*R.uniform(20,80),m=R.choice(['prop_sawmill','cottage_snow','cottage_blue']),rot=R.uniform(0,6.28)) for k in range(18)],
-        dict(type='clump',s=29900,lat=-128,n=5,r=18,m=['prop_logpile','woodpile']),
-        dict(type='clump',s=30450,lat=130,n=5,r=18,m=['prop_logpile','woodpile']),
-        dict(type='row',s0=29320,s1=38800,step=130,lats=['L','R'],m=['mk_floodmast'],d=2)])
+        *yard(29700,38800),
+        *[dict(type='obj',s=29900+k*1050+R.uniform(-60,60),lat=R.choice([-1,1])*R.uniform(40,90),m=R.choice(['cottage_snow','cottage_blue','prop_sawmill']),rot=R.uniform(0,6.28)) for k in range(8)],
+        dict(type='row',s0=29320,s1=38800,step=130,lats=['L','R'],m=['mk_floodmast'],d=2)],
+ lightsAt=[dict(s=29720,lat=-118,c='#ffb347',r=90,z=18),dict(s=30570,lat=118,c='#ffb347',r=90,z=18)])
 pair('couloir_4_into_the_lights','couloir',47900,coul_rooms,
  clear=[[47000,52500]],
  extra=[dict(type='row',s0=48600,s1=52400,step=60,lats=[-260,260,-330,330],m=['mk_neonsign','cottage_snow','cottage_blue']),
