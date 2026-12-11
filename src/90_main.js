@@ -42,9 +42,9 @@ const GAME = {
     const bot = (skill) => { const t = simulateBot(C, skill, 400, W).time; for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; return t; };
     const clean = bot('clean') || 120, pro = bot('pro') || clean;
     const r1 = (v) => Math.round(v * 10) / 10;
-    // gold: near the pro bot (tricks, boost, the rail lines); silver: a clean run with a little boost;
-    // bronze: an ordinary first run with a few bails (test/human.js, average player). See docs/testing.md.
-    const gold = r1(Math.min(pro, clean) * 1.05), silver = r1(Math.max(gold * 1.06, clean * 1.06)), bronze = r1(Math.max(silver * 1.12, clean * 1.22));
+    // Tuned against test/human.js (docs/testing.md): bronze, a decent run with a few bails and the odd
+    // crevasse; silver, a tidy run that knows the line; gold, near the pro bot (tricks, boost, rail lines).
+    const gold = r1(Math.min(pro, clean) * 1.04), silver = r1(Math.max(gold * 1.06, clean * 1.15)), bronze = r1(Math.max(silver * 1.12, clean * 1.4));
     return (this.pars[i] = [0, bronze, silver, gold]);
   },
   _courses: {},
@@ -67,7 +67,7 @@ const GAME = {
     this.stats = { bails: 0, biggest: '', biggestPts: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
-    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
+    if (!attract) { HUD.setCourse(G); HUD.targets(this.par(i)); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
     this.acc = 0;
   },
   go(where, arg) {

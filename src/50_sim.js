@@ -15,7 +15,7 @@ const PH = {
   // only free* bails: anything less is a sketchy landing. sketch*: past this it is sketchy.
   landSpin: 0.8, landFlip: 0.8, freeSpin: 1.35, freeFlip: 1.2, sketchSpin: 0.32, sketchFlip: 0.45,
   spinCarry: 0.25, // a steer already held when you leave the snow only starts a spin after this long in the air
-  crackGrace: 0.1,
+  crackGrace: 0.15, // seconds over a crevasse on the snow before you fall in (+0.05 s per earlier fall into that one, up to 3)
   headOn: 0.55,     // a solid prop or tree hit with more than this share of your speed going into it wipes you out
   // seconds over a crevasse on the snow before you fall in: a late pop still clears it
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
@@ -132,7 +132,8 @@ function stepRider(C, W, r, inp, run) {
   if (C.F.crack.length && !gnd.kick) {
     const ck = crackAt(C, r.s, r.lat);
     r.crackT = ck ? (r.crackT || 0) + DT : 0;
-    if (ck && r.crackT > PH.crackGrace) { r.crackT = 0; crackBail(C, r, ck); return; }
+    const fails = ck && r.crackFails ? r.crackFails.get(ck) || 0 : 0;
+    if (ck && r.crackT > PH.crackGrace + 0.05 * Math.min(3, fails)) { r.crackT = 0; (r.crackFails || (r.crackFails = new Map())).set(ck, fails + 1); crackBail(C, r, ck); return; }
   }
   const wasKick = r.onKick, wasU = r.kickU || 0;
   r.onKick = gnd.kick; r.kickU = gnd.u;

@@ -75,6 +75,11 @@ const HUD = {
     if (this.msgT > 0 && n) return;
     const mult = /x(\d+)/i.exec(m || ''); this.call(n, p, mult && +mult[1] > 1 ? mult[1] : 0, bad);
   },
+  // before the start: the three medal times in the callout slot, through the countdown
+  targets(par) {
+    this.call('MEDAL TIMES', '', 0, false, 3.4);
+    this.callP.innerHTML = [3, 2, 1].map((m) => `<span class="m${m}">${MEDAL_ICON[m]} ${fmtTime(par[m])}</span>`).join(' &nbsp;');
+  },
   msg(t, dur) { this.msgT = t ? (dur || 1.2) : 0; this.call(t, '', 0, false, dur); },
   split(delta) {
     const e = this.el['h-split'];
@@ -211,6 +216,7 @@ const MENU = {
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>
       <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TIME</span>${fmtTime(SAVE.best[c.id].t)}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
+      <div class="row">${[3, 2, 1].map((m) => `<div class="m${m}"${md === m ? ' style="outline:2px solid currentColor;outline-offset:4px"' : ''}><span class="pix">${MEDAL_ICON[m]} ${MEDALS[m].toUpperCase()}</span>${fmtTime(par[m])}<br><small>${fmtDelta(res.time - par[m])}</small></div>`).join('')}</div>
       ${nextMedal}
       <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
   },

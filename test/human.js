@@ -17,6 +17,7 @@ code += `
 if (process.env.PHSET) for (const kv of process.env.PHSET.split(',')) { const [k, v] = kv.split('='); PH[k] = +v; }
 const LEVELS = {
   novice:  { delay: 0.28, noise: 0.5, lapse: 0.06, spinLate: 0.22, railDelay: 0.24, aim: 40 },
+  decent:  { delay: 0.24, noise: 0.4, lapse: 0.045, spinLate: 0.18, railDelay: 0.21, aim: 32 },
   average: { delay: 0.2,  noise: 0.3, lapse: 0.03, spinLate: 0.14, railDelay: 0.18, aim: 25 },
   good:    { delay: 0.14, noise: 0.15, lapse: 0.01, spinLate: 0.07, railDelay: 0.12, aim: 12 },
 };

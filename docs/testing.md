@@ -27,10 +27,11 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 touchdown, or let go), `land-flip-*`, `rail-balance`, `crevasse`, `crevasse-landed-in`, `oob-timer`,
 `oob-far`, `banner`, `groomer-blade`, `groomer-cab`, `hit:<model>`.
 
-**Medals.** `GAME.par` rides both bots with the world in: gold is the pro × 1.05, silver the larger of
-gold × 1.06 and clean × 1.06, bronze the larger of silver × 1.12 and clean × 1.22. Target (human.js,
-10 runs): an average player gets bronze riding clean and silver trying tricks, a good player silver,
-gold only near the pro bot.
+**Medals.** `GAME.par` rides both bots with the world in: gold is the pro × 1.04, silver the larger of
+gold × 1.06 and clean × 1.15, bronze the larger of silver × 1.12 and clean × 1.4. Target (human.js,
+8 runs a level): `novice` mostly no medal, `decent` bronze, `average` silver, `good` silver with the
+odd gold on First Tracks. Matt (playtest after v0.9.0) never got a medal under the old ×1.22 bronze:
+the human bot's `average` level knows the bots' line, so it was too kind a stand-in for a real player.
 
 **What "passing" looks like:** 0 bails for both bots with and without `WORLD=1`; pro times near the
 targets in HANDOFF.md; beat median 2–3 s, p90 5–9 s, about 3 beats per 10 s, and two or three rests of 7–12 s per course
