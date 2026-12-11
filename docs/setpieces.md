@@ -200,3 +200,35 @@ No contradiction with rule 1 (beat gaps) or rule 7 (one theme per 25-75 s sectio
 zone every 20-40 s, each with one big landmark, supports rule 7. It is also the best argument for
 setpieces: a section's theme should be readable from one prop seen early, like the Meltwater tank
 before a water section or the Hollowmill smokestack before a timber section.
+
+## 5. Second batch (built, `src/36_props_more.js`)
+
+The six designs above (13-18) are now built, plus six new props. Tokens are registered in
+`PROP_TOK`. `node test/props_ride.js` rides all of them with both bots and world collisions on.
+
+| prop | token | roles | notes |
+|------|-------|-------|-------|
+| Frostbore mouth | `Pcave[@lat][:gap]` | L, S, O | solid ice buttresses, arch hung at 18, dark floor decal |
+| Creekdeck | `Pdeck[@lat][:span]` | G, L | two low wood handrail grinds (z 5); pair with `D` for the skip-the-deck gap |
+| Boomyard crane | `Pcrane[@lat][:side]` | L, O | solid mast; jib hung at 38 has no collision |
+| Chevron boards | `Pchev[@lat][:dir]` | L | dir 1 points right, -1 left; mark the gap you are meant to take |
+| Pump hut | `Ppump[@lat]` | L, O | water-section marker |
+| Skyhook pad | `Ppad[@lat][:side]` | L | pad decal, solid heli and radio mast |
+| Truss bridge | `Pbridge[@lat][:span]` | L | deck hung at 30 with collision: only big airs clip it |
+| Bullwheel station | `Pstation[@lat]` | L, O | large solid; keep off the racing line |
+| Road crossing | `Proad[@lat][:span]` | L | flat road decal and kerb banks (no collision), parked bus off-piste |
+| Carpet tunnel | `Pcarpet[@lat][:pieces]` | G, L | ramp (3 to 10) onto a roof box grind; ride inside freely |
+| Trail-sign tree | `Psign[@lat]` | L | small solid post |
+| Snow camp | `Pcamp[@lat][:side]` | L, O | uses the formerly unplaced cottage_blue, woodpile, snowman (knockable) |
+
+Pieces may now carry `hang: z` (drawn lifted, `OB_HANG`) and `fx: { kind, dx, dz }` (particle
+emitter in `W.emit`, run by `stepEmitters`). Crowd speakers also emit music notes and hop on the
+kick drum (`auBeat` in `70_audio`).
+
+**Visual language for "you can't go through this":** built solids carry a tangerine and ink
+hazard band round their base (`prHazard`, list at the end of `36_props_more.js`). Rideable
+things (rails, boxes, decks, ramps, troughs) never carry it and keep lemon or cyan tops. A gap you
+are meant to take is marked with chevron boards (the weir does this itself). Natural solids (rocks,
+trees, ice) keep their own colours.
+
+Still unplaced: the Dustline crash pad (`pad` in `30_models.js`).
