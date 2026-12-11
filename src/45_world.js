@@ -36,6 +36,7 @@ function buildWorld(C) {
   const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
   for (let s = -300; s < C.len + 400; s += 12) {
     for (const side of [-1, 1]) {
+      if (roomClears(C, s)) continue; // the room's own edge replaces the forest (47_rooms.js)
       const hw = hwAt(s), base = hw + 30;
       const d = base + Math.pow(rnd(), 0.75) * 560;
       const p = 0.18 + (d - base) / 560 * 0.55;
@@ -160,6 +161,9 @@ function buildWorld(C) {
   { const P = at(60, -(hwAt(60) + 170)); add(mi('lodge'), P.x, P.y, P.a + Math.PI / 2); }
   { const P = at(C.startS - 40, hwAt(0) + 60); add(mi('icehut'), P.x, P.y, P.a); }
   { const P = at(C.finishS + 220, hwAt(C.finishS) + 150); add(mi('cottage_snow'), P.x, P.y, P.a + Math.PI / 2); }
+
+  // rooms: edges, rows and clumps of their own (47_rooms.js)
+  roomDress(C, W, { add: (m, x, y, rot) => add(m, x, y, rot), mi, at, hwAt, onPiste, rnd });
 
   // grid
   const n = W.ox.length;

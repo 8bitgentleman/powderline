@@ -67,7 +67,7 @@
       "ground": "blue sheet ice with cracks",
       "col": "#bfd8e0",
       "edge": "seracs",
-      "width": "neck",
+      "width": "normal",
       "density": 2,
       "job": "payoff",
       "kit": [
@@ -169,19 +169,19 @@
   "moments": [
     {
       "name": "Crest Leap",
-      "s": 602,
+      "s": 544,
       "what": "the run opens with a K3 straight off the crest between the first pair of glass wings, sun behind you",
       "framing": "the wings stand either side of the start gate and glow; the lip is the horizon"
     },
     {
       "name": "Spillway Drop",
-      "s": 25140,
+      "s": 27160,
       "what": "through the dam's single iced spillway, a 30 u drop, then four hairpins down the cliff face",
       "framing": "the dam wall fills the frame with one lit gap; chevrons and the roar of water"
     },
     {
       "name": "Wingspan",
-      "s": 37268,
+      "s": 42704,
       "what": "the K4 launches between two giant ice wings over the last crevasse as the sun drops below the horizon",
       "framing": "the run widens into a bowl and the wings rise at its far side; red run-in arrows"
     }

@@ -67,7 +67,7 @@ const PROP_TOK = {
 
 function buildCourse(def) {
   const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
-  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [] };
   let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
   const push = () => {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
@@ -152,6 +152,7 @@ function buildCourse(def) {
         F.rail.push({ s: s + r.ds, len: r.len, lats, hs: r.hs.slice(), lat: lats[0], mat: r.mat, bar: r.bar !== false });
       }
     }
+    else if ((m = tok.match(/^Z([a-z]\w*)$/))) F.room.push({ s, name: m[1] }); // a room starts here (47_rooms.js)
     else if (c === 'c') F.gate.push({ s });
     else if (c === 'x') F.crowd.push({ s });
     else throw new Error('bad course token ' + tok);
@@ -568,14 +569,39 @@ const COURSES = [
   },
   {
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
-    blurb: 'Opens with a big air, then ice, a rail line and a split. Commit or carve.',
-    script: `w260 g0.3 Pstand@-225:-1 Pstand@225 s300 x s240 M8:1400 K3 s1000 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
-      w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1300@0:45 R160@-100 K1@100 s480 o8 s700 w260 s300 br30:650 s250 Pfin@0 s400 K2 s800
-      c t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
-      c w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 s250 bl30:700 s300 K3 s1000 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Ptank@-200 Pstand@225 x s300 g0.32 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 o8 s1000 g0.4 b30r135:420 b36r135:420 s700 r90:380 g0.32 s400
-      c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 l20:900 s300 K3 s1000
-      c Pstand@225 r20:1000 s300 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
+    blurb: 'Race the sunset down an ice ridge: wallride the glass wings, drop the spillway, launch the finale.',
+    // seven rooms (docs/courses/glass.md): the light walks gold to violet down the run
+    rooms: {
+      crest: { col: '#f6eaf0', tint: 0.5, pat: 'sastrugi', amb: '#ffe6dc', clear: true,
+        edge: [{ m: ['snowrock0', 'snowrock1', 'snowrock2'], d0: 24, rows: 3, gap: 10, skip: 0.2, sides: [-1] }],
+        rows: [{ m: ['snowbank'], step: 20, lats: ['R'], d: 2 }, { m: ['parkflag'], step: 60, lats: ['L', 'R'], d: 4, ds1: 1500 }] },
+      fins: { col: '#f0e0ea', tint: 0.5, pat: 'sastrugi', amb: '#ffd8d4', clear: true,
+        rows: [{ m: ['snowbank'], step: 70, lats: [-70, 70], ds0: 300, ds1: 2000 }, { m: ['snowbank'], step: 25, lats: ['L', 'R'], d: 2 }],
+        edge: [{ m: ['serac', 'snowrock1', 'serac', 'snowspruce0'], d0: 40, rows: 3, gap: 14, skip: 0.35 }] },
+      icefall: { col: '#c8dce6', tint: 0.6, pat: 'ice', amb: '#f8b8b0', clear: true,
+        edge: [{ m: ['serac', 'serac', 'snowrock2'], d0: 34, rows: 2, gap: 22, rowGap: 26, skip: 0.35, ds1: 4200 },
+          { m: ['snowdrift', 'snowbank'], d0: 10, rows: 2, gap: 20, skip: 0.3, ds0: 4200 }],
+        rows: [{ m: ['snowbank'], step: 25, lats: ['L', 'R'], d: 3 }] },
+      timber: { col: '#e8bca8', tint: 0.5, pat: 'cord', amb: '#f0b0b0', light: '#ffb060', lightStep: 390, lightA: 0.6,
+        rows: [{ m: ['snowbank', 'snowdrift'], step: 20, lats: ['L', 'R'], d: 3 }],
+        edge: [{ m: ['snowspruce1', 'snowpine', 'snowspruce0'], d0: 14, rows: 2, gap: 16, skip: 0.25 }] },
+      spill: { col: '#d8b0b8', tint: 0.5, pat: 'sastrugi', amb: '#e0a8c0',
+        rows: [{ m: ['snowbank', 'snowdrift'], step: 26, lats: ['L', 'R'], d: 3 }] },
+      pipe: { col: '#a8c8e8', tint: 0.6, pat: 'glass', amb: '#c8a8d8', clear: true,
+        edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 },
+          { m: ['snowdrift', 'snowbank'], d0: 10, rows: 2, gap: 20, skip: 0.3, ds0: 3800 }],
+        rows: [{ m: ['parkflag2'], step: 140, lats: ['L', 'R'], d: 2, ds0: 2200, ds1: 3600 }, { m: ['snowbank', 'snowdrift'], step: 22, lats: ['L', 'R'], d: 3, ds1: 2200 }] },
+      wing: { col: '#c0b0e0', tint: 0.55, pat: 'powder', amb: '#b8a0e0', clear: true,
+        edge: [{ m: ['snowdrift', 'snowbank'], d0: 30, rows: 2, gap: 30, skip: 0.4 }],
+        rows: [{ m: ['snowbank'], step: 24, lats: ['L', 'R'], d: 3 }, { m: ['snowbank'], step: 60, lats: [-110, 110] }] },
+    },
+    script: `Zcrest w240 g0.3 Pstand@-225:-1 Pstand@225 s300 x s50 Pwings@0:224 s190 M8:1400 Pwings@0:156 K3 s1600 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
+      Zfins w340 s200 Q320l:45 s160 Pwingwall@-190:-1 s240 Q320r:45 s160 Pwingwall@190:1 s240 Q320l:45 s160 Pwingwall@-190:-1 s240 Q320r:45 s160 Pwingwall@190:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
+      c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s300 K2@-10 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
+      c Ztimber w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
+      c Zspill Ptank@-200 Pstand@225 x s300 g0.32 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s1650 R180@-45,45^d s400 K1 s500 w260 o8 s1000 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
+      c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 Zwing l20:900 s300 K3 s1000
+      c w400 Pstand@250 r20:1000 s300 Q500l:45 Q500r:45 s240 Pwingsbig@0:380 s260 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
   {
     id: 'couloir', name: 'Neon Couloir', diff: 'Expert', tod: 'night', seed: 37, cap: 5, crack: 'rock',

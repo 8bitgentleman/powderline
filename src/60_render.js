@@ -210,7 +210,7 @@ function paintChunk(G, cx, cy) {
     const q = locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
     if (q.i < 0) { gs[k] = -1e4; gl[k] = 1e4; } else { gs[k] = q.s; gl[k] = q.lat; anyNear = true; }
   }
-  const isl = C.F.island, gates = C.F.gate, drops = C.F.drop;
+  const isl = C.F.island, gates = C.F.gate, drops = C.F.drop, RM = roomsOf(C);
   // only chunks near raised terrain need the (slower) lifted lookup
   let anyT = false;
   if (anyNear) for (let k = 0; k < gn * gn && !anyT; k++) {
@@ -298,6 +298,8 @@ function paintChunk(G, cx, cy) {
         else for (let j = 0; j < gates.length; j++) if (near(gates[j].s) && (Math.floor(lat / 8) & 1)) { r = 255; g = 61; b = 127; }
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
       }
+      // rooms: each stretch's own ground tint and pattern (47_rooms.js)
+      if (RM && lat < 1e3) { const R = roomAt(C, s); if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
       // a crevasse: an icy lip, then blue going to black down the slot
       if (C.F.crack.length) {
         const ck = crackAt(C, s, lat);
@@ -413,7 +415,7 @@ function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h) {
 // ----- the frame -----
 const _ord = [], _key = new Float32Array(8192), _dx = new Float32Array(8192), _dy = new Float32Array(8192), _item = [];
 function renderFrame(G, dt) {
-  const ctx = V.ctx, W = V.W, H = V.H, world = G.W, run = G.run, r = run.rider, tod = TOD[G.C.def.tod];
+  const ctx = V.ctx, W = V.W, H = V.H, world = G.W, run = G.run, r = run.rider, tod = roomTod(G, TOD[G.C.def.tod]);
   V.frame++;
   camMatrix();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -519,9 +521,10 @@ function renderFrame(G, dt) {
     if (tod.lights) {
       lx.globalCompositeOperation = 'lighter';
       const gs = glowSprite();
-      lx.globalAlpha = 0.9; lx.drawImage(gs, rsx - 90, rsy - zLift(G.rgz) - 70, 180, 130);
-      // the piste is floodlit: pools along the edges every so often
-      for (let s = Math.floor((r.s - 400) / 260) * 260; s < r.s + 900; s += 260) {
+      if (!tod.roomLights || tod.baseLights) { lx.globalAlpha = 0.9; lx.drawImage(gs, rsx - 90, rsy - zLift(G.rgz) - 70, 180, 130); }
+      // the piste is floodlit: pools along the edges every so often (or each room's own coloured light)
+      if (tod.roomLights) roomLights(lx, G, r);
+      else for (let s = Math.floor((r.s - 400) / 260) * 260; s < r.s + 900; s += 260) {
         if (s < 0 || s > G.C.len) continue;
         for (const side of [-1, 1]) {
           const Pt = trackPoint(G.C, s, side * (G.C.hw[clamp(Math.round(s / STEP), 0, G.C.n - 1)] * 0.7));

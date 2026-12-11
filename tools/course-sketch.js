@@ -39,7 +39,7 @@ OUT = COURSES.map(def => {
   let last = 0; for (let i = 0; i < C.n; i++) { if (tAt[i] >= 0) last = i; else if (i > 0) tAt[i] = tAt[last]; }
   const F = C.F, pts = [];
   for (let i = 0; i < C.n; i += 4) pts.push([C.x[i], C.y[i], C.a[i], C.hw[i], i * STEP]);
-  return { id: def.id, name: def.name, diff: def.diff, len: C.len, T: run.time || run.t, step: STEP, tAt: Array.from(tAt),
+  return { rooms: (F.room || []).map(q => ({ name: q.name, s: q.s })), id: def.id, name: def.name, diff: def.diff, len: C.len, T: run.time || run.t, step: STEP, tAt: Array.from(tAt),
     hw: Array.from(C.hw), pts, frames,
     beats: [].concat(F.kick.map(q => ({ k: 'kick', s: q.s, size: q.size })), F.rail.map(q => ({ k: 'rail', s: q.s, e: q.s + q.len })),
       F.sec.filter(q => q.wf > 0.7 && q.k !== XK_PIPE).map(q => ({ k: 'berm', s: q.s0, e: q.s1 })),
@@ -55,6 +55,8 @@ for (const c of sb.OUT) {
   const pf = `docs/courses/${c.id}.plan.json`;
   if (!fs.existsSync(pf)) { console.log(`${c.id}: no plan (${pf})`); continue; }
   const P = JSON.parse(fs.readFileSync(pf, 'utf8'));
+  // a course built with rooms (Z tokens, 47_rooms.js) gives their real starts; the plan's s0 are then only the target
+  if (c.rooms.length && c.rooms.length === P.rooms.length) P.rooms.forEach((r, k) => { r.s0 = c.rooms[k].s; });
   const ts = s => c.tAt[Math.max(0, Math.min(c.tAt.length - 1, Math.round(s / c.step)))];
   const R = P.rooms.map((r, k) => ({ ...r, k: k + 1, s1: k + 1 < P.rooms.length ? P.rooms[k + 1].s0 : c.len }));
   for (const r of R) {
@@ -64,6 +66,7 @@ for (const c of sb.OUT) {
     const fr = c.frames.filter(f => f.s >= r.s0 && f.s < r.s1);
     r.bare = fr.length ? fr.filter(f => f.n === 0).length / fr.length : 0;
     let run = 0; r.bareRun = 0; for (const f of fr) { run = f.n === 0 ? run + 0.5 : 0; r.bareRun = Math.max(r.bareRun, run); }
+    if (process.env.BARE) { const b = fr.filter(f => f.n === 0).map(f => Math.round(f.s)); if (b.length) console.log('bare', r.name, b.join(' ')); }
     r.objs = fr.length ? fr.reduce((a, f) => a + f.n, 0) / fr.length : 0;
   }
   // ---- lint ----

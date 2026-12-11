@@ -1,0 +1,167 @@
+// ==== 47_rooms.js ====
+// Rooms: a course is cut into rooms, each with its own ground, light, edge and dressing, so the run reads
+// as places rather than one long strip (method and reasons: docs/course_method.md).
+//
+// The script marks where a room starts with `Z<name>`; def.rooms[name] says what the room is:
+//   col, tint, pat      ground tint over the piste (hex, 0..1) and a pattern: cord, half, sastrugi, ice, glass, powder, race
+//   offTint, offPat     the same for the snow beside the piste (default a lighter tint, no pattern)
+//   amb                 ambient light (hex) at dusk or night; eased in over the room's first 400 units
+//   light, lightStep, lightA, lightLats, lightSize   coloured light pools (a hex or a list cycled), spacing, alpha,
+//                       lats as fractions of the half-width, size
+//   clear               true: the stock forest stays out of this room, the room's own edge replaces it
+//   edge  [{ m, d0, rows, rowGap, gap, skip, jit, sides, ds0, ds1 }]   edge generator: rows of models from the piste edge out
+//   rows  [{ m, step, lats, d, rot, ds0, ds1 }]  models every step; lats 'L'/'R' (the edge, d beyond it) or numbers
+//   clumps [{ ds, lat, n, r, m }]                clustered fill
+// ds is measured from the room's start. Hooks: buildCourse (Z token), buildWorld (roomClears, roomDress),
+// paintChunk (roomPaint), renderFrame (roomTod, roomLights).
+
+const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+// the course's rooms, in order, with their spans: [{ name, s0, s1, ...def.rooms[name] }]
+function roomsOf(C) {
+  if (C._rooms !== undefined) return C._rooms;
+  const marks = C.F.room || [];
+  if (!marks.length || !C.def.rooms) return (C._rooms = null);
+  C._rooms = marks.map((m, k) => {
+    const d = C.def.rooms[m.name];
+    if (!d) throw new Error('no room ' + m.name);
+    return Object.assign({ name: m.name, s0: m.s, s1: k + 1 < marks.length ? marks[k + 1].s : C.len + 400 }, d,
+      { rgb: d.col ? hexRGB(d.col) : null, ambRGB: d.amb ? hexRGB(d.amb) : null });
+  });
+  return C._rooms;
+}
+function roomAt(C, s) {
+  const R = roomsOf(C); if (!R) return null;
+  let r = null; for (let k = 0; k < R.length; k++) { if (s >= R[k].s0) r = R[k]; else break; }
+  return r;
+}
+const roomClears = (C, s) => { const r = roomAt(C, s); return !!(r && r.clear); };
+
+// ---------- ground ----------
+// cs is [r,g,b] in and out; on: on the piste; hw: half-width here
+function roomPaint(C, R, s, lat, on, hw, cs) {
+  let r = cs[0], g = cs[1], b = cs[2];
+  if (r < 60 && g < 60) return; // slots and dark paint stay
+  const t = on ? (R.tint != null ? R.tint : 0.5) : (R.offTint != null ? R.offTint : 0.3);
+  if (R.rgb) { r = r * (1 - t) + r * R.rgb[0] / 255 * t; g = g * (1 - t) + g * R.rgb[1] / 255 * t; b = b * (1 - t) + b * R.rgb[2] / 255 * t; }
+  const pat = on ? R.pat : R.offPat;
+  let f = 1;
+  if (pat) {
+    const L = lat + 1000, h = hashf(Math.floor(s / 2), Math.floor(L / 2), 5);
+    if (pat === 'cord') f = (L % 5) < 2.2 ? 0.92 : 1.02;
+    else if (pat === 'half') f = lat < -10 ? ((L % 5) < 2.2 ? 0.92 : 1.02) : lat < 0 ? 1.04 : 0.95 + h * 0.08;
+    else if (pat === 'sastrugi') { // wind ripples in blue-violet shadow, never sandy
+      const w = Math.sin(s * 0.11 + 3 * Math.sin(lat * 0.025) + lat * 0.03);
+      if (w > 0.8) { r *= 0.9; g *= 0.93; b = Math.min(255, b * 1.02); } else if (w > 0.55) f = 1.04;
+    } else if (pat === 'ice' || pat === 'glass') {
+      const ic = pat === 'glass' ? [150, 205, 240] : [175, 215, 230], k = pat === 'glass' ? 0.6 : 0.45;
+      r += (ic[0] - r) * k; g += (ic[1] - g) * k; b += (ic[2] - b) * k;
+      if (Math.sin((s + lat * 0.7) * 0.045) > 0.93) f = 1.12;
+      if (Math.abs(Math.sin(s * 0.013 + lat * 0.031 + 2 * Math.sin(lat * 0.011)) * Math.sin(s * 0.0071 - lat * 0.047 + 1.5 * Math.sin(s * 0.004))) < 0.006) f = 0.78;
+      if (pat === 'glass' && h < 0.01) { r = 255; g = 255; b = 255; }
+    } else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
+    else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
+  }
+  cs[0] = r * f; cs[1] = g * f; cs[2] = b * f;
+}
+
+// ---------- scenery ----------
+// api: { add(m, x, y, rot), mi(name), at(s, lat), hwAt(s), onPiste(x, y), rnd() } from buildWorld
+function roomDress(C, W, api) {
+  const R = roomsOf(C); if (!R) return;
+  const { add, mi, at, hwAt, onPiste, rnd } = api;
+  const pick = (a) => a[(rnd() * a.length) | 0];
+  const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
+  for (const r of R) {
+    const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
+    for (const e of r.edge || []) {
+      const [a, b] = span(e);
+      for (let s = a; s < b; s += e.gap || 9) for (const sd of e.sides || [-1, 1]) for (let row = 0; row < (e.rows || 2); row++) {
+        if (rnd() < (e.skip != null ? e.skip : 0.1)) continue;
+        const d = hwAt(s) + (e.d0 != null ? e.d0 : 4) + row * (e.rowGap || 14) + rnd() * (e.jit || 10);
+        const P = at(clamp(s + rnd() * 6, 0, C.len), sd * d);
+        if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, rnd() * TAU);
+      }
+    }
+    for (const e of r.rows || []) {
+      const [a, b] = span(e);
+      for (let s = a; s < b; s += e.step) for (const l of e.lats) {
+        const lat = l === 'L' ? -(hwAt(s) + (e.d || 10)) : l === 'R' ? hwAt(s) + (e.d || 10) : l;
+        put(pick(e.m), s, lat, e.rot);
+      }
+    }
+    for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
+      const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
+      const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
+      if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, rnd() * TAU);
+    }
+  }
+}
+
+// ---------- light ----------
+// the time of day with the current room's ambient, eased in from the previous room's
+const _rtod = {};
+function roomTod(G, base) {
+  const R = roomsOf(G.C); if (!R || !base.amb) return base;
+  const s = G.run.rider.s; let k = 0; while (k + 1 < R.length && s >= R[k + 1].s0) k++;
+  const cur = R[k], prev = k ? R[k - 1] : cur;
+  const A = cur.ambRGB || base.amb, B = prev.ambRGB || base.amb, t = clamp((s - cur.s0) / 400, 0, 1);
+  Object.assign(_rtod, base);
+  _rtod.amb = [0, 1, 2].map(j => Math.round(B[j] + (A[j] - B[j]) * t));
+  _rtod.lights = base.lights || R.some(q => q.light);
+  _rtod.roomLights = R.some(q => q.light); _rtod.baseLights = !!base.lights;
+  return _rtod;
+}
+const _rglow = {};
+function roomGlow(c) {
+  if (_rglow[c]) return _rglow[c];
+  const cv = makeCanvas(64, 64), x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), [R, G, B] = hexRGB(c);
+  gr.addColorStop(0, `rgba(${R},${G},${B},1)`); gr.addColorStop(0.5, `rgba(${R},${G},${B},.45)`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return (_rglow[c] = cv);
+}
+// coloured pools along the room's piste (replaces the white floodlights where a course has room lights)
+function roomLights(lx, G, r) {
+  const C = G.C, W = V.W, H = V.H;
+  for (let s = Math.floor((r.s - 400) / 130) * 130; s < r.s + 900; s += 130) {
+    if (s < 0 || s > C.len) continue;
+    const R = roomAt(C, s); if (!R || !R.light) continue;
+    const step = R.lightStep || 260; if (Math.round(s / 130) % Math.round(step / 130)) continue;
+    const hw = C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
+    for (const fr of R.lightLats || [-0.7, 0.7]) {
+      const lat = fr * hw, Pt = trackPoint(C, s, lat), px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(C, s, lat));
+      if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
+      const c = Array.isArray(R.light) ? R.light[(Math.round(s / step) + (fr > 0 ? 1 : 0)) % R.light.length] : R.light, sz = R.lightSize || 1;
+      lx.globalAlpha = R.lightA || 0.8; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
+    }
+  }
+}
+
+// ---------- room props ----------
+// Glass wings as props, so they sit with the features they frame:
+//   Pwings[@lat][:gap]     a small pair either side of lat (Glasswing's Crest Leap)
+//   Pwingsbig[@lat][:gap]  the giant pair (Wingspan, either side of the K4)
+//   Pwingwall[@lat][:side] one giant wing standing behind a quarter-pipe wall's lip, facing the run
+//                          (write it with the Q: `Q320l Pwingwall@-150:-1`; the wall is what you ride)
+Object.assign(PROPS, {
+  wingpair: {
+    name: 'Glass wings', what: 'two leaning fins of clear ice either side of the line',
+    role: ['landmark'], size: [34, 30, 34], token: 'Pwings[@lat][:gap]', opts: { gap: 156 },
+    pieces(o) { const g = ((o && o.gap) || 156) / 2; return [
+      { m: prM('wing'), ds: 0, dl: -g, rot: 0, col: 6, sort: 'up' },
+      { m: prM('wing'), ds: -10, dl: g, rot: Math.PI, col: 6, sort: 'up' }]; },
+  },
+  wingpairbig: {
+    name: 'Giant glass wings', what: 'the giant pair of ice fins that frame the finale',
+    role: ['landmark'], size: [60, 46, 48], token: 'Pwingsbig[@lat][:gap]', opts: { gap: 264 },
+    pieces(o) { const g = ((o && o.gap) || 264) / 2; return [
+      { m: prM('wingbig'), ds: 0, dl: -g, rot: 0, col: 10, sort: 'up' },
+      { m: prM('wingbig'), ds: -20, dl: g, rot: Math.PI, col: 10, sort: 'up' }]; },
+  },
+  wingwall: {
+    name: 'Wing wall', what: 'a giant glass wing behind a quarter-pipe lip: the wall you wallride',
+    role: ['landmark'], size: [60, 46, 48], token: 'Pwingwall[@lat][:side]', opts: { side: 1 },
+    pieces(o) { const sd = (o && o.side) < 0 ? -1 : 1; return [{ m: prM('wingbig'), ds: 0, dl: 0, rot: sd < 0 ? 0 : Math.PI, col: 10, sort: 'up' }]; },
+  },
+});
+Object.assign(PROP_TOK, { wings: ['wingpair', 'gap'], wingsbig: ['wingpairbig', 'gap'], wingwall: ['wingwall', 'side'] });
