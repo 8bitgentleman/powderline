@@ -17,6 +17,7 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
+| `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |
 
 **What "passing" looks like:** 0 bails for both bots with and without `WORLD=1`; pro times near the
 targets in HANDOFF.md; beat median 1.5–2.5 s and p90 ≤ 6 s (gaps over 6 s only inside half-pipes,
