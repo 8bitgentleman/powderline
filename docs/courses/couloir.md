@@ -36,8 +36,8 @@ The look of each room explains its rule. Strip the art and the room should still
 |---|---|---|---|
 | 1 | Lantern Switchbacks | visibility | Dark between lanterns: the berms are lit only at their apex, so you read the line from the light pools. |
 | 2 | Lift Line | overhead | The chairlift cable hangs low: pop off the kickers to catch it as a grind, or stay low and fast. |
-| 3 | Floodlit Pipe | pipe | Floodlit half-pipe. |
-| 4 | Pylon Gully | route | A narrow ice gully, and a dark mine tunnel off to the side as the secret shortcut. |
+| 3 | Floodlit Pipe | pipe | Ride the walls: the floor is slow ice, so speed and score come from pumping the walls and airing each floodlit lip. |
+| 4 | Pylon Gully | commit | A 200 u ice neck with no room to correct, and a dark mine tunnel off to the side: duck in blind for the shortcut, or hold the gully floor. |
 | 5 | The Trident | route | Three lanes, three disciplines: the magenta lane is all rails, the amber lane carries the K4, the violet lane is bare ice and the fastest. |
 | 6 | Mill Row | jib (three routes) | Three lines that swap sides at a log bridge every ~830 u. Roof line: conveyor up onto a chain of five shed roofs, stick every gap (fastest, riskiest). Floor line: weave log decks, log ramps through the gaps, peeled log rails, stacked trunks (safest, busiest). Flume line: grind or ride the elevated flume under swinging cranes (trick line). |
 | 7 | Icefall | visibility | Dark ice: glowing seracs mark the safe path between crevasses; the partial cliff, or the ride-around. |

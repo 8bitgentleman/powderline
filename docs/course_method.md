@@ -84,12 +84,39 @@ Do these in order. Steps 1–5 are a design doc; only step 6 touches the script.
 6. **Script it.** Write the features into the rooms (the pacing rules in
    [beat_findings.md](beat_findings.md) still hold), then the room and vignette layer, then run the checks.
 
+## Rooms must change how you ride
+
+Matt's test (2026-12-11): a new material on the edges is not a room. **Strip the art: does the room still
+ride differently from its neighbours?** If not, it is a reskin. The log yard passes, because it changes
+your lines; glass wings standing beside the run do not, until they become faces you can wallride.
+
+Give every room one **play rule** from this menu (written as `play: {rule, what}` in the plan):
+
+| rule | what changes | examples |
+|---|---|---|
+| route | two or three lines with different risk and reward that split and rejoin | box line vs jump line; roof, floor and flume lines through the log yard |
+| surface | grip and speed change, so carving and line choice change | powder drag, sheet ice, ruts, groomed vs rough halves |
+| jib | a field of rideables dense enough that you chain them | log-yard trick park, a flume, rails off a crib deck |
+| architecture | built things you ride on, not around: walls, roofs, bridges | wing wallrides, shed roofs, a log bridge over the floor line |
+| levels | the room has a high and a low layer, with drops between | village rooftops vs streets, terraced log decks |
+| mover | something with timing: a groomer, a conveyor, a swinging crane | the groomer's rising blade kicker |
+| visibility | you can't see far, so lights and boards tell you where to go | lantern-lit apexes, snow-gun mist |
+| commit | a choice you can't take back: a gap, a creek, a cliff or the ride-around | creek jumps, spiral, icefall |
+| gates | slalom or hype gates that reward a precise line | gates that fill hype |
+| overhead | something to grab or grind above the run | a low lift cable |
+| risk | a fast line that can give way | a collapsing cornice |
+
+Each room's "what" says, in one or two sentences, what the player does differently there. Keep each
+rule to two rooms or fewer per course, and make the motif rideable at least once.
+
 ## Checklist
 
 A course is ready to show when every box is ticked.
 
 - [ ] Story sentence, motif and palette written; palette differs from the other two courses at a glance.
 - [ ] 6–9 rooms, each 8–30 s; neighbours differ in two or more of ground, edge, width, kit.
+- [ ] Every room has a play rule that differs from its neighbours; no rule used more than twice; the motif is rideable at least once.
+- [ ] Strip-the-art test: described with no art words, each room still rides differently.
 - [ ] Every room boundary is a threshold (neck, gate, bridge, drop, banner, change of ground).
 - [ ] Width ratio widest:narrowest ≥ 2 (from the script), at least two necks below 220 u.
 - [ ] Motif appears in 3+ rooms and peaks in the last third.
@@ -112,9 +139,13 @@ What the mock-ups fake in `tools/mockup/layer.js` and the rebuild has to make re
    stacks, flags and banks, open. Fill is clumped, by room density.
 4. **Vignettes**: authored clusters placed by name and lat (a token or a list in the course def).
 5. **Light**: coloured night pools per room instead of one white pool every 260 u; per-room ambient for dusk.
-6. **Models**: glass wing (small, giant), serac, lantern post and string, light gantry, flood mast, neon
+6. **Play pieces**: wallride faces (glass wings), building islands the bots plan around, rideable roofs
+   and bridges (a second level), movers (conveyor, crane, groomer), a visibility falloff, slalom hype gates,
+   a collapsing cornice. The log-yard kit (shed, conveyor, crib, log ramp, log rail, log deck, log bridge,
+   crane, truck, chevron board) is prototyped in the mock-up layer.
+7. **Models**: glass wing (small, giant), serac, lantern post and string, light gantry, flood mast, neon
    sign, park flag, snowbank. Prototypes are in the mock-up layer.
-7. **Telegraphing**: landmark icons on the run strip; optional camera pull-back in bowls and on big airs;
+8. **Telegraphing**: landmark icons on the run strip; optional camera pull-back in bowls and on big airs;
    announcer room calls (new voice lines).
 
 ## Tools

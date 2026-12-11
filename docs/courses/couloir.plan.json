@@ -77,7 +77,7 @@
       ],
       "play": {
         "rule": "pipe",
-        "what": "Floodlit half-pipe."
+        "what": "Ride the walls: the floor is slow ice, so speed and score come from pumping the walls and airing each floodlit lip."
       }
     },
     {
@@ -96,8 +96,8 @@
         "rock fins"
       ],
       "play": {
-        "rule": "route",
-        "what": "A narrow ice gully, and a dark mine tunnel off to the side as the secret shortcut."
+        "rule": "commit",
+        "what": "A 200 u ice neck with no room to correct, and a dark mine tunnel off to the side: duck in blind for the shortcut, or hold the gully floor."
       }
     },
     {

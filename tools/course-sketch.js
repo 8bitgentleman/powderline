@@ -96,6 +96,15 @@ for (const c of sb.OUT) {
     if (!gapFound && after.length && after[0] - m.t < 4 && m !== M[M.length - 1]) noRel.push(m.name);
   }
   ok(!noRel.length, 'each moment (not the finale) gets a 4 s+ release within 10 s' + (noRel.length ? ': ' + noRel.join(', ') : ''));
+  // play rules: every room changes how you ride, neighbours differ, no rule more than twice
+  const noPlay = R.filter(r => !r.play || !r.play.rule || !r.play.what);
+  ok(!noPlay.length, 'every room has a play rule' + (noPlay.length ? ': missing in ' + noPlay.map(r => r.name).join(', ') : ''));
+  const ruleOf = r => (r.play && r.play.rule) || '';
+  const samePlay = []; for (let i = 1; i < R.length; i++) if (ruleOf(R[i]) && ruleOf(R[i]) === ruleOf(R[i - 1])) samePlay.push(R[i - 1].name + ' / ' + R[i].name);
+  ok(!samePlay.length, 'neighbouring rooms have different play rules' + (samePlay.length ? ': ' + samePlay.join(', ') : ''));
+  const cnt = {}; for (const r of R) if (ruleOf(r)) cnt[ruleOf(r)] = (cnt[ruleOf(r)] || 0) + 1;
+  const over = Object.entries(cnt).filter(([, n]) => n > 2);
+  ok(!over.length, 'no play rule used more than twice' + (over.length ? ': ' + over.map(([k, n]) => `${k} ×${n}`).join(', ') : ''));
   const kits = R.filter(r => r.kit.length < 3);
   ok(!kits.length, 'every room has a kit of 3+ pieces' + (kits.length ? ': ' + kits.map(r => r.name).join(', ') : ''));
   const bareRooms = R.filter(r => !r.emptyOnPurpose && (r.bare > 0.10 || r.bareRun > 2));
