@@ -124,6 +124,7 @@ function touchRead(r) {
 // Once a frame: classic buttons or the thumb layer, the rings under each thumb, the gesture tag and hints.
 function touchDraw(dt) {
   const classic = touchClassic();
+  V.leadK = 1.15; // thumbs sit over the lower screen: look a little further down the hill
   $('t-btns').classList.toggle('hide', !classic); $('tz').classList.toggle('hide', !!classic);
   if (classic) return;
   for (const s of ['L', 'R']) {
@@ -137,7 +138,9 @@ function touchDraw(dt) {
   }
   $('t-tag').textContent = TOUCHUI.tag;
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
-  const h = $('t-hint'); h.textContent = TOUCHUI.hint; h.classList.toggle('hide', !(TOUCHUI.hintT > 0));
+  const h = $('t-hint'), turn = V.portrait && GAME.G && !GAME.G.run.live && !GAME.G.run.done;
+  h.textContent = turn ? 'TURN YOUR PHONE SIDEWAYS: ROOM FOR BOTH THUMBS AND MORE HILL' : TOUCHUI.hint;
+  h.classList.toggle('hide', !(turn || TOUCHUI.hintT > 0));
 }
 
 // ---- haptics: Android buzzes through navigator.vibrate. iPhone Safari has no vibrate, but since iOS 18

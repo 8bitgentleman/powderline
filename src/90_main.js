@@ -194,6 +194,7 @@ function frame(now) {
   updateCam(G, dt, false);
   renderFrame(G, dt);
   if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
+  if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) { touchDraw(dt); hapticTick(G.run.rider, dt); }
   auRider(G.run.rider, GAME.state === 'race' && !G.attract, G.rgz);
   auTick();

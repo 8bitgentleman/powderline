@@ -41,7 +41,7 @@ function updateCam(G, dt, snap) {
   cam.ang += angDiff(want, cam.ang) * k;
   // lead ahead with speed, further while airborne so the landing is visible
   const sp = r.speed || 0;
-  const leadT = (V.portrait ? 0.16 : 0.12) * sp + (r.air ? Math.min(90, r.z * 0.8) : 0);
+  const leadT = (V.portrait ? 0.16 : 0.12) * sp * (V.leadK || 1) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
   cam.lead += (leadT - cam.lead) * (snap ? 1 : Math.min(1, dt * 2));
   // follow the rider sideways but lag a bit so carving reads as movement
   const ca = Math.cos(cam.ang), sa = Math.sin(cam.ang);
