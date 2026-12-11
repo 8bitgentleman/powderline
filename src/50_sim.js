@@ -503,7 +503,8 @@ function stepBail(C, W, r, run) {
   r.vx *= f; r.vy *= f;
   r.x += r.vx * DT; r.y += r.vy * DT;
   const q0 = locate(C, r.x, r.y, r.i);
-  if (q0.s > r.bailS) { const P = trackPoint(C, r.bailS, q0.lat); r.x = P.x; r.y = P.y; const tx = Math.cos(P.a), ty = Math.sin(P.a), va = r.vx * tx + r.vy * ty; if (va > 0) { r.vx -= tx * va; r.vy -= ty * va; } q0.s = r.bailS; }
+  // (a crevasse fall stays in the slot where you went in: the respawn uses the spot before its lip, r.gi)
+  if (q0.s > r.bailS && !r.bailCrack) { const P = trackPoint(C, r.bailS, q0.lat); r.x = P.x; r.y = P.y; const tx = Math.cos(P.a), ty = Math.sin(P.a), va = r.vx * tx + r.vy * ty; if (va > 0) { r.vx -= tx * va; r.vy -= ty * va; } q0.s = r.bailS; }
   r.i = q0.i;
   r.z = groundAt(C, r.x, r.y, r.i, r.kicks).z; r.speed = speedOf(r);
   if (r.bail <= 0) {
