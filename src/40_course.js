@@ -43,7 +43,8 @@
 // The line may cross itself (a 360 spiral: b30r270:420 s680 r90:380). Each crossing becomes an
 // overpass, found after the walk (findCrossings): the earlier stretch rises onto a bridge deck BRIDGE_H
 // high with parapets and rolls back down after it; the later stretch passes underneath. Crossings must
-// be at least 30 degrees and keep features (kickers, rails) off the deck and out from under it.
+// be at least 30 degrees and keep features (kickers, rails) off the deck and out from under it: the deck
+// brings its own pair of ride-on grind rails, one inside each parapet.
 const STEP = 4;
 const BRIDGE_H = 36, BRIDGE_PAD = 14; // deck height; parapet band past the upper piste edge
 const SURF = {
@@ -238,6 +239,11 @@ function findCrossings(T, F) {
       const hU = (hwL + 30) / sinT + (hwU + BRIDGE_PAD) * cotT, hL = (hwU + BRIDGE_PAD + 20) / sinT + hwL * cotT;
       const o = { sU, sL, sU0: sU - hU, sU1: sU + hU, sL0: sL - hL, sL1: sL + hL, h: BRIDGE_H, pad: BRIDGE_PAD };
       F.drop.push({ s: o.sU1, h: BRIDGE_H, L: Math.max(300, BRIDGE_H * 9), H: o.sU1 - o.sU0 + 60, R: Math.max(360, BRIDGE_H * 10), bridge: o });
+      // the deck is a jib: a ride-on grind rail just inside each parapet, the length of the deck
+      for (const sd of [-1, 1]) {
+        const l = sd * (hwU - 16);
+        F.rail.push({ s: o.sU0 + 10, len: Math.round(o.sU1 - o.sU0 - 20), lats: [l], hs: [2, 8, 8, 2], lat: l, mat: 'metal', bridge: true });
+      }
       out.push(o);
     }
   }

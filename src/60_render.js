@@ -590,8 +590,13 @@ function drawOverpasses(G, r, gh, pass) {
     const L0 = ovEdge(C, o, -ew, 0), R0 = ovEdge(C, o, ew, 0), L1 = ovEdge(C, o, -ew, lift), R1 = ovEdge(C, o, ew, lift);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // its shadow on the snow below, thrown away from the low sun
-    if (pass === 0) {
-      ctx.save(); ctx.translate(o.h * SH_DX * 1.3, o.h * SH_DY * 1.3);
+    // (looking along the deck its near end is its own ramp: no gap, no shadow to see)
+    const Pd = trackPoint(C, o.sU + 40, 0), along = Math.abs(scrY(Pd.x, Pd.y) - my) > Math.abs(scrX(Pd.x, Pd.y) - mx) * 1.2;
+    if (pass === 0 && !along) {
+      // only on the lower run's corridor: elsewhere the deck meets its own ramp and there is no gap
+      const lo = (sd) => { const out = []; for (let u = o.sL0 - 80; u <= o.sL1 + 80.01; u += 16) { const i = clamp(Math.round(u / STEP), 0, C.n - 1), P = trackPoint(C, u, sd * (C.hw[i] + 24)); out.push(scrX(P.x, P.y), scrY(P.x, P.y), u); } return out; };
+      ctx.save(); ovPoly(ctx, lo(-1), lo(1)); ctx.clip();
+      ctx.translate(o.h * SH_DX * 1.3, o.h * SH_DY * 1.3);
       ctx.fillStyle = 'rgba(30,40,72,' + Math.min(0.4, tod.shadow * 1.2).toFixed(2) + ')';
       ovPoly(ctx, L0, R0); ctx.fill(); ctx.restore();
     }
@@ -607,8 +612,14 @@ function drawOverpasses(G, r, gh, pass) {
         if (open) { const g = ctx.createLinearGradient(0, y0 - lift + slab, 0, y0); g.addColorStop(0, 'rgba(16,22,38,0.9)'); g.addColorStop(1, 'rgba(40,52,84,0.25)'); ctx.fillStyle = g; }
         else ctx.fillStyle = (k / 3) % 4 === 0 ? '#8e96a2' : '#a6adb8';
         ctx.fill();
-        // the slab: the deck's dark steel edge
-        ctx.fillStyle = '#34404f'; ctx.beginPath(); ctx.moveTo(x0, y0 - lift); ctx.lineTo(x1 + 0.5, y1 - lift); ctx.lineTo(x1 + 0.5, y1 - lift + slab); ctx.lineTo(x0, y0 - lift + slab); ctx.closePath(); ctx.fill();
+        // the slab: dark steel over the abutments; over the opening a violet and lemon chevron board
+        // (the gap you are meant to take) with a neon strip along its foot
+        const seg = k / 3, ch = open ? (seg % 4 < 2 ? '#7a4cff' : '#ffd23f') : '#34404f';
+        ctx.fillStyle = ch; ctx.beginPath(); ctx.moveTo(x0, y0 - lift); ctx.lineTo(x1 + 0.5, y1 - lift); ctx.lineTo(x1 + 0.5, y1 - lift + slab); ctx.lineTo(x0, y0 - lift + slab); ctx.closePath(); ctx.fill();
+        if (open) {
+          ctx.fillStyle = '#1c2430'; ctx.fillRect(Math.round(x0), Math.round(y0 - lift), Math.max(1, Math.round(x1 - x0)), 1);
+          ctx.fillStyle = (seg + ((V.frame >> 3) & 1)) % 2 ? '#ff3d7f' : '#4fd8ff'; ctx.fillRect(Math.round(x0), Math.round(y0 - lift + slab - 1), Math.max(1, Math.round(x1 - x0 + 0.5)), 2);
+        }
         if (open && (k / 3) % 2) { ctx.fillStyle = 'rgba(232,244,255,0.9)'; ctx.fillRect(Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2 - lift + slab), 1, 2 + ((k * 7) % 5)); }
       }
     }
@@ -634,6 +645,13 @@ function drawOverpasses(G, r, gh, pass) {
       ctx.strokeStyle = '#1c2430'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(T[0], T[1]);
       for (let k = 3; k < T.length; k += 3) ctx.lineTo(T[k], T[k + 1]);
       ctx.stroke();
+      // pennants strung along the rail, a little sway
+      const PC = ['#ffd23f', '#ff3d7f', '#4fd8ff', '#7a4cff'];
+      for (let k = 3; k < T.length; k += 3) {
+        const sw = Math.sin(G.time * 5 + k) * 0.8;
+        ctx.fillStyle = PC[(k / 3) % 4];
+        ctx.beginPath(); ctx.moveTo(T[k - 3], T[k - 2]); ctx.lineTo(T[k], T[k + 1]); ctx.lineTo((T[k - 3] + T[k]) / 2 + sw, (T[k - 2] + T[k + 1]) / 2 + 4); ctx.closePath(); ctx.fill();
+      }
     }
   }
 }
