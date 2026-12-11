@@ -88,6 +88,7 @@ function touchInit() {
     let s = e.clientX < innerWidth / 2 ? 'L' : 'R';
     if (TP[s]) s = s === 'L' ? 'R' : 'L'; // a second finger on the same side takes the free thumb
     if (TP[s]) return;
+    TOUCHUI.touched = true;
     TP[s] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, air: false };
     try { z.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
   });
@@ -106,6 +107,8 @@ function touchInit() {
   $('t-fs').addEventListener('click', (e) => { e.stopPropagation(); FS.toggle(); }); // click: a touch pointerdown does not count as a user gesture for fullscreen
   TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') }; TOUCHUI.halves = { L: $('th-l'), R: $('th-r') };
 }
+// A new race: the side pads, divider and gesture names are onboarding, shown on the first runs only.
+function touchRun() { SAVE.set.touchRuns = (SAVE.set.touchRuns || 0) + 1; saveNow(); TOUCHUI.touched = false; }
 function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }
 
 // One sim step's touch input for rider r.
@@ -117,7 +120,7 @@ function touchRead(r) {
   if (!st.air && !st.rail && !g.steer && !g.down) g.up = true;
   TOUCHUI.tag = g.tag;
   if (r && GAME.state === 'race' && GAME.G.run.live) {
-    if (!(SAVE.set.hints && SAVE.set.hints.start)) touchHint('start');
+    if (!(SAVE.set.hints && SAVE.set.hints.start)) { if (GAME.G.run.t > 1) touchHint('start'); }
     else if (st.air && r.airT > 0.25) touchHint('air');
     else if (st.rail) touchHint('rail');
     else if (r.hype >= 0.5) touchHint('hype');
@@ -140,9 +143,10 @@ function touchDraw(dt) {
       el.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
     }
   }
-  $('t-tag').textContent = TOUCHUI.tag;
-  // the side labels and divider step back once you are a few seconds into the run
-  $('tz').classList.toggle('quiet', !!(GAME.G && GAME.G.run.t > 8));
+  const runs = SAVE.set.touchRuns || 0;
+  $('t-tag').textContent = runs <= 2 ? TOUCHUI.tag : '';
+  // pads and divider are hints: gone after the first touch, 6 s in, or after the first three runs
+  $('tz').classList.toggle('quiet', runs > 3 || TOUCHUI.touched || !!(GAME.G && GAME.G.run.t > 6));
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
   const h = $('t-hint'), turn = V.portrait && GAME.G && !GAME.G.run.live && !GAME.G.run.done;
   h.textContent = turn ? 'TURN YOUR PHONE SIDEWAYS: ROOM FOR BOTH THUMBS AND MORE HILL' : TOUCHUI.hint;

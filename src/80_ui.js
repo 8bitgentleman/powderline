@@ -42,19 +42,14 @@ const FS = {
 const FS_URL = 'https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7';
 const FS_BTN = () => `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exit full screen' : 'Full screen'}</button>`;
 const HUD = {
-  el: {}, trickT: 0, msgT: 0,
+  el: {}, callT: 0, msgT: 0, stripT: 0, hkGone: false,
   init() {
-    for (const id of ['hud', 'h-t', 'h-split', 'h-prog', 'h-sv', 'h-strip', 'h-combo', 'h-trick', 'h-count', 'h-msg', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
-    this.trickN = this.el['h-trick'].querySelector('.n'); this.trickP = this.el['h-trick'].querySelector('.p'); this.trickM = this.el['h-trick'].querySelector('.m');
+    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
+    this.callN = this.el['h-call'].querySelector('.n'); this.callP = this.el['h-call'].querySelector('.p');
     this.fill = this.el['h-hype'].querySelector('.fill'); this.bal = this.el['h-bal'].querySelector('i');
   },
   show(on) { this.el.hud.classList.toggle('hide', !on); },
   setCourse(G) {
-    const p = this.el['h-prog'];
-    p.innerHTML = '';
-    for (const g of G.C.F.gate) { if (g.s <= G.C.startS + 50) continue; const i = document.createElement('i'); i.className = 'g'; i.style.left = (100 * (g.s - G.C.startS) / (G.C.finishS - G.C.startS)) + '%'; p.appendChild(i); }
-    this.dotG = document.createElement('i'); this.dotG.style.background = 'rgba(154,216,255,.6)'; p.appendChild(this.dotG);
-    this.dot = document.createElement('i'); this.dot.style.background = 'var(--hot)'; p.appendChild(this.dot);
     // run strip: one line from start (bottom) to finish (top) with you, your ghost and the forks
     const P = (s) => (100 * clamp((s - G.C.startS) / (G.C.finishS - G.C.startS), 0, 1)).toFixed(2) + '%';
     this.el['h-strip'].innerHTML = '<b class="ln"></b><b class="done"></b>' +
@@ -65,30 +60,38 @@ const HUD = {
     this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
     this.trick('', '', ''); this.msg('');
   },
-  trick(n, p, m, bad) {
-    const e = this.el['h-trick'];
-    this.trickN.textContent = n; this.trickP.textContent = p; this.trickM.textContent = m;
-    e.classList.toggle('bad', !!bad);
+  // One callout slot at the top centre (far look-ahead band) for tricks, combo and messages.
+  // Line 1: the name; line 2: points and the multiplier. Messages win over tricks while they show.
+  call(n, p, mult, bad, dur) {
+    const e = this.el['h-call'];
+    this.callN.textContent = n;
+    this.callP.textContent = p || '';
+    if (mult) { const em = document.createElement('em'); em.textContent = (p ? ' ' : '') + '\u00d7' + mult; this.callP.appendChild(em); }
+    e.classList.toggle('bad', !!bad); e.classList.toggle('on', !!n);
     e.classList.remove('pop'); void e.offsetWidth; if (n) e.classList.add('pop');
-    this.trickT = n ? 1.6 : 0;
+    this.callT = n ? (dur || 1.2) : 0;
   },
-  msg(t, dur) { this.el['h-msg'].textContent = t; this.msgT = t ? (dur || 1.6) : 0; },
+  trick(n, p, m, bad) {
+    if (this.msgT > 0 && n) return;
+    const mult = /x(\d+)/i.exec(m || ''); this.call(n, p, mult && +mult[1] > 1 ? mult[1] : 0, bad);
+  },
+  msg(t, dur) { this.msgT = t ? (dur || 1.2) : 0; this.call(t, '', 0, false, dur); },
   split(delta) {
     const e = this.el['h-split'];
-    if (delta == null) { e.textContent = ''; return; }
-    e.textContent = fmtDelta(delta); e.className = delta > 0 ? 'up' : 'dn';
-    this.splitT = 3;
+    if (delta == null) { e.textContent = ''; e.className = 'disp'; return; }
+    e.textContent = fmtDelta(delta); e.className = 'disp ' + (delta > 0 ? 'up' : 'dn');
+    this.splitT = 3; this.stripT = 1.5;
   },
   update(G, dt) {
     const run = G.run, r = run.rider, C = G.C;
     const t = run.done ? run.time : Math.max(0, run.t);
     this.el['h-t'].textContent = fmtTime(t);
-    this.el['h-sv'].textContent = r.score.toLocaleString();
-    const c = r.combo;
-    this.el['h-combo'].textContent = c.mult ? 'x' + c.mult + '  ' + c.pts.toLocaleString() : '';
+    this.el['h-sv'].textContent = r.score ? r.score.toLocaleString() : '';
     const prog = clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1);
-    this.dot.style.left = (prog * 100) + '%';
-    if (G.ghostPos) { this.dotG.style.display = ''; this.dotG.style.left = (clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100) + '%'; } else this.dotG.style.display = 'none';
+    this.el.hud.classList.toggle('paused', GAME.state === 'paused');
+    // key hint: desktop only, until the first boost
+    if (r.boosting) this.hkGone = true;
+    this.el['h-hk'].classList.toggle('hide', this.hkGone || TOUCH.used);
     this.fill.style.width = (r.hype * 100).toFixed(1) + '%';
     this.el['h-hype'].classList.toggle('full', r.hype > 0.98);
     this.el['h-hype'].classList.toggle('on', r.boosting);
@@ -97,6 +100,9 @@ const HUD = {
     bal.classList.toggle('hide', !r.rail);
     if (r.rail) {
       this.bal.style.left = (50 + clamp(r.bal, -1, 1) * 48) + '%';
+      // under the rider, never above it
+      const ry = (scrY(G.rx, G.ry) - zLift(G.rz)) * V.scale, rx = scrX(G.rx, G.ry) * V.scale;
+      bal.style.top = Math.round(ry + 34) + 'px'; bal.style.left = Math.round(rx) + 'px';
       // the arrow says which way to push: away from the needle
       bal.children[0].classList.toggle('on', r.bal > 0.3); bal.children[2].classList.toggle('on', r.bal < -0.3);
     }
@@ -106,8 +112,10 @@ const HUD = {
     else if (!run.live && !run.done && run.t < 0) cd.textContent = String(Math.ceil(-run.t - 0.2) || '');
     else if (run.live && run.t < 0.8) cd.textContent = 'GO!';
     else cd.textContent = '';
-    if (this.trickT > 0) { this.trickT -= dt; if (this.trickT <= 0) this.trick('', '', ''); }
-    if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) this.msg(''); }
+    if (this.msgT > 0) this.msgT -= dt;
+    if (this.callT > 0) { this.callT -= dt; if (this.callT <= 0) this.el['h-call'].classList.remove('on'); }
+    if (this.stripT > 0) this.stripT -= dt;
+    this.el['h-strip'].classList.toggle('lit', this.stripT > 0);
     if (this.splitT > 0) { this.splitT -= dt; if (this.splitT <= 0) this.split(null); }
     // run strip
     const S = this.strip, pc = (prog * 100).toFixed(2) + '%';

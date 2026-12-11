@@ -70,7 +70,7 @@ const GAME = {
     this.stats = { bails: 0, biggest: '', biggestPts: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
-    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); }
+    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
     this.acc = 0;
   },
   go(where, arg) {
