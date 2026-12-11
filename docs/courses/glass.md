@@ -28,6 +28,20 @@ Plan: [glass.plan.json](glass.plan.json) · sketch: [glass.svg](glass.svg) · me
 | 6 | Glass Pipe | 30200–36500 | 81–98 s | glowing glass ice | ice walls | neck 200 | payoff | lights frozen in the walls, icicles, lip flags |
 | 7 | Wingspan | 36500–40336 | 98–105 s | violet dusk snow | open sky | bowl 340 | payoff | giant wing pair, finish deck, crowd stand, valley lights |
 
+## How each room plays
+
+The look of each room explains its rule. Strip the art and the room should still ride differently.
+
+| # | Room | Rule | What changes for the rider |
+|---|---|---|---|
+| 1 | Crest & Cornice | risk | The fastest line hugs the cornice lip over the void. The lip breaks away under a rider who lingers on it. |
+| 2 | Fin Garden | architecture | The glass wings are wallride faces: lean into a fin to ride up it, carry speed and pop off its top. Fins stand in the run as islands, so you pick which ones to ride. |
+| 3 | Pylon Icefall | surface | Sheet ice: low grip, so you can't carve hard and must turn early. The pylon cables give a grind line above the ice; crevasses to jump. |
+| 4 | Timber Shelf | jib | A sheltered rest with the long flume grind and a fork; the mid-course K3. |
+| 5 | Spillway Wall | commit | One iced spillway gap through the dam, the drop, then the spiral that passes under its own deck. |
+| 6 | Glass Pipe | pipe | Glass half-pipe: transfers and spins off glowing walls. |
+| 7 | Wingspan | architecture | The giant wings either side of the K4 are wallride ramps: take the K4 down the middle, or ride a wing and launch off it over the crevasse's narrow end (riskier, more points). |
+
 ## Signature moments
 
 | # | Name | Time | Landmark + feature | Framing |

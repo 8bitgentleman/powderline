@@ -30,6 +30,21 @@ method: [../course_method.md](../course_method.md). Status: **draft for Matt's s
 opening into the meadow (3→4), the trees closing in (4→5), the first slalom gate (5→6), the lift cable
 overhead (6→7), the first chalet roofs (7→8).
 
+## How each room plays
+
+The look of each room explains its rule. Strip the art and the room should still ride differently.
+
+| # | Room | Rule | What changes for the rider |
+|---|---|---|---|
+| 1 | Summit Park | route | Pick a line: the box line (three rails) on one side, a jump line (two K1s) on the other. You learn which one you like. |
+| 2 | Groomer Alley | mover | The groomed half is fast corduroy, the rough half is slow. The working groomer runs up the fast half: time it, or use its blade as a kicker. |
+| 3 | Snowmaking Woods | visibility | Snow-gun plumes blow across the neck. In the mist you see less and land in fresh, slower snow. Commit to the K3 through it, or grind the snowmaking pipe along the edge. |
+| 4 | Sunny Meadow | freeride | No set line: natural hits anywhere (pillows, stumps, rollers) and the box side line. A breather where you choose. |
+| 5 | Logger's Cut | surface | Deep powder drags you unless you stay in the old logging ruts. Following the ruts keeps speed; the secret logging road is faster still. |
+| 6 | Race Meadow | gates | Slalom gates through the berm chicane. Pass through a gate for hype; miss one and you lose it. A rhythm test. |
+| 7 | Chairlift Creek | commit | The creek crosses the line three times. Jump it off the bank, or take a narrow plank bridge (a wood grind). |
+| 8 | Base Village | levels | A village of curved streets on stepped terraces. Upper line: roof boxes and roof-to-roof gaps. Lower line: faster streets. They rejoin at the chute. |
+
 ## Signature moments
 
 | # | Name | Time | Landmark + feature | Framing |

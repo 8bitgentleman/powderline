@@ -4,30 +4,21 @@ const SH = window.SHOT, ROOMS = SH.rooms || [];
 const hx = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const roomAt = s => { let r = null; for (const q of ROOMS) if (s >= q.s0) r = q; return r; };
 // ---------- mockup models ----------
-def('mk_wing', { N: 48, col: 6, outline: 'soft' }, () => {
-  const v = new Vox(34, 8, 46);
-  for (let z = 0; z < 46; z++) {
-    const L = Math.round(30 * Math.sin(Math.min(1, (z + 4) / 50) * Math.PI) * (1 - z / 70)), x0 = Math.round(2 + z * 0.35);
-    for (let x = x0; x < Math.min(34, x0 + L); x++) for (let y = 2; y < 6; y++) {
-      const edge = x === x0 || x === x0 + L - 1 || z === 45;
-      const face = y === 2 ? 0xffc6a8 : y === 5 ? 0x9fe2f0 : 0xc8f4ff;
-      v.set(x, y + Math.round(Math.sin(z * 0.15) * 1), z, edge ? 0xf4ffff : (hashf(x, z, 7) < 0.12 ? 0xffffff : face), (hashf(x, z, 9) < 0.25 || edge) ? 2 : 1);
+function vWing(X, Y, Z, lean) {
+  const v = new Vox(X, Y, Z);
+  for (let z = 0; z < Z; z++) {
+    const L = Math.round((X - 4) * Math.sin(Math.min(1, (z + 3) / (Z + 4)) * Math.PI) * (1 - z / (Z * 1.6))), x0 = Math.round(2 + z * 0.3);
+    const y0 = Math.round(1 + z * lean);
+    for (let x = x0; x < Math.min(X, x0 + L); x++) for (let y = y0; y < Math.min(Y, y0 + 3); y++) {
+      const edge = x === x0 || x === x0 + L - 1 || z === Z - 1;
+      const c = edge ? 0xf4ffff : hashf(x, z, 7) < 0.12 ? 0xffffff : (z / Z < 0.5 ? 0xa8e4f2 : 0xd0f4ff);
+      v.set(x, y, z, c, (hashf(x, z, 9) < 0.3 || edge) ? 2 : 1);
     }
   }
   return v;
-});
-def('mk_wingbig', { N: 64, col: 10, outline: 'soft' }, () => {
-  const v = new Vox(56, 12, 80);
-  for (let z = 0; z < 80; z++) {
-    const L = Math.round(52 * Math.sin(Math.min(1, (z + 6) / 86) * Math.PI) * (1 - z / 120)), x0 = Math.round(2 + z * 0.4);
-    for (let x = x0; x < Math.min(56, x0 + L); x++) for (let y = 3; y < 9; y++) {
-      const edge = x === x0 || x === x0 + L - 1 || z === 79;
-      const face = y === 3 ? 0xffb894 : y === 8 ? 0x8fd6ee : 0xc0f0ff;
-      v.set(x, y + Math.round(Math.sin(z * 0.1) * 2), z, edge ? 0xf4ffff : (hashf(x, z, 7) < 0.1 ? 0xffffff : face), (hashf(x, z, 9) < 0.3 || edge) ? 2 : 1);
-    }
-  }
-  return v;
-});
+}
+def('mk_wing', { N: 48, col: 6, outline: 'soft' }, () => vWing(34, 30, 34, 0.8));
+def('mk_wingbig', { N: 64, col: 10, outline: 'soft' }, () => vWing(60, 56, 60, 0.85));
 def('mk_serac', { N: 24, col: 7, outline: 'soft' }, () => {
   const v = new Vox(16, 16, 20);
   for (let k = 0; k < 5; k++) {
@@ -153,7 +144,7 @@ paintChunk = function (G, cx, cy) {
       if (pat === 'glass' && h < 0.01) { r = 255; g = 255; b = 255; }
     }
     else if (pat === 'sawdust') { const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 11); if (h < 0.012 || (h2 < 0.05 && h < 0.04)) { r = r * 0.8 + 26; g = g * 0.8 + 16; b = b * 0.8 + 6; } }
-    else if (pat === 'plaza') { f = ((s % 22) < 1.4 || (L % 22) < 1.4) ? 0.86 : 1; if (!(Math.abs(lat) < hw - 40)) f = 1; }
+    else if (pat === 'plaza') { f = ((s % 22) < 1.4 || (L % 22) < 1.4) ? 0.9 : 1; r *= 1.0; g *= 0.98; b *= 0.95; }
     else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
     r *= f; g *= f; b *= f;

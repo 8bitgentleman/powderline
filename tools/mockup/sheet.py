@@ -22,7 +22,8 @@ def sheet(prefix,title,captions,out):
 sheet('first','First Tracks: opening morning (portrait phone view, in-engine mock-up)',[
  ['1. Summit Park: First Chair Box Line','corduroy, park flags and banks at a 220 u width,','lift line along the edge, park arch banner'],
  ['2. Snowmaking Woods: The Cannon Line','200 u neck, tree wall, snowmaking pipe run,','tank, pump hut, two snow guns at the K3'],
- ['3. Base Village: Rooftop Gap','chalets line the chute, snowmen and woodpiles,','paved plaza off-piste, base station past the lip']],'/tmp/mock/first_mock.png')
+ ['3. Base Village: the village maze','560 u wide: terraces of chalets as islands,','braided lanes, footbridge, road, rooftop box'],
+ ['4. Base Village: Rooftop Gap','lanes rejoin into a 220 u chute between chalets,','K3 over the plaza to the base station']],'/tmp/mock/first_mock.png')
 sheet('glass','Glasswing Ridge: last light on the ridge (portrait, in-engine mock-up)',[
  ['1. Crest & Cornice: Crest Leap','first glass-wing pair at the K3, sastrugi,','rock teeth left, cornice right, gold light'],
  ['2. Pylon Icefall','blue sheet ice with cracks, serac walls,','210 u neck, rose light'],

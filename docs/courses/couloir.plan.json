@@ -35,7 +35,11 @@
         "lantern strings across the run",
         "lit trees",
         "fork island"
-      ]
+      ],
+      "play": {
+        "rule": "visibility",
+        "what": "Dark between lanterns: the berms are lit only at their apex, so you read the line from the light pools."
+      }
     },
     {
       "name": "Lift Line",
@@ -50,7 +54,11 @@
         "lift towers with amber lamps",
         "chairs overhead",
         "lift shack"
-      ]
+      ],
+      "play": {
+        "rule": "overhead",
+        "what": "The chairlift cable hangs low: pop off the kickers to catch it as a grind, or stay low and fast."
+      }
     },
     {
       "name": "Floodlit Pipe",
@@ -66,7 +74,11 @@
         "generator",
         "cable runs",
         "small crowd at the lip"
-      ]
+      ],
+      "play": {
+        "rule": "pipe",
+        "what": "Floodlit half-pipe."
+      }
     },
     {
       "name": "Pylon Gully",
@@ -82,7 +94,11 @@
         "mine mouth lit teal on the secret track",
         "ore carts",
         "rock fins"
-      ]
+      ],
+      "play": {
+        "rule": "route",
+        "what": "A narrow ice gully, and a dark mine tunnel off to the side as the secret shortcut."
+      }
     },
     {
       "name": "The Trident",
@@ -97,7 +113,11 @@
         "a light gantry over each lane",
         "magenta, amber and violet pools",
         "banners"
-      ]
+      ],
+      "play": {
+        "rule": "route",
+        "what": "Three lanes, three disciplines: the magenta lane is all rails, the amber lane carries the K4, the violet lane is bare ice and the fastest."
+      }
     },
     {
       "name": "Mill Row",
@@ -115,7 +135,11 @@
         "conveyor down-rail",
         "flume",
         "sodium lamps"
-      ]
+      ],
+      "play": {
+        "rule": "jib",
+        "what": "A log-yard trick park: trunks at every angle, sheds to ride round, the conveyor down-rail; every line through it is different."
+      }
     },
     {
       "name": "Icefall",
@@ -130,7 +154,11 @@
         "seracs lit from inside",
         "crevasse beacons",
         "rope lines"
-      ]
+      ],
+      "play": {
+        "rule": "visibility",
+        "what": "Dark ice: glowing seracs mark the safe path between crevasses; the partial cliff, or the ride-around."
+      }
     },
     {
       "name": "Couloir Mouth",
@@ -145,7 +173,11 @@
         "town neon below",
         "finish stands",
         "neon arch"
-      ]
+      ],
+      "play": {
+        "rule": "bigair",
+        "what": "The K4 over the last chasm into the town lights."
+      }
     }
   ],
   "moments": [

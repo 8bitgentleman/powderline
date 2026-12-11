@@ -35,7 +35,11 @@
         "park arch banner",
         "flag line",
         "braided box line under the cable"
-      ]
+      ],
+      "play": {
+        "rule": "route",
+        "what": "Pick a line: the box line (three rails) on one side, a jump line (two K1s) on the other. You learn which one you like."
+      }
     },
     {
       "name": "Groomer Alley",
@@ -52,7 +56,11 @@
         "fuel drums",
         "berm stakes",
         "lift towers alongside"
-      ]
+      ],
+      "play": {
+        "rule": "mover",
+        "what": "The groomed half is fast corduroy, the rough half is slow. The working groomer runs up the fast half: time it, or use its blade as a kicker."
+      }
     },
     {
       "name": "Snowmaking Woods",
@@ -70,7 +78,11 @@
         "pump hut",
         "fence lines",
         "tree-island fork"
-      ]
+      ],
+      "play": {
+        "rule": "visibility",
+        "what": "Snow-gun plumes blow across the neck. In the mist you see less and land in fresh, slower snow. Commit to the K3 through it, or grind the snowmaking pipe along the edge."
+      }
     },
     {
       "name": "Sunny Meadow",
@@ -86,7 +98,11 @@
         "picnic table",
         "trail sign",
         "box-rail side line"
-      ]
+      ],
+      "play": {
+        "rule": "freeride",
+        "what": "No set line: natural hits anywhere (pillows, stumps, rollers) and the box side line. A breather where you choose."
+      }
     },
     {
       "name": "Logger's Cut",
@@ -103,7 +119,11 @@
         "old cabin on the secret track",
         "sledge",
         "split-rail fence"
-      ]
+      ],
+      "play": {
+        "rule": "surface",
+        "what": "Deep powder drags you unless you stay in the old logging ruts. Following the ruts keeps speed; the secret logging road is faster still."
+      }
     },
     {
       "name": "Race Meadow",
@@ -120,7 +140,11 @@
         "start clock",
         "small crowd",
         "netting"
-      ]
+      ],
+      "play": {
+        "rule": "gates",
+        "what": "Slalom gates through the berm chicane. Pass through a gate for hype; miss one and you lose it. A rhythm test."
+      }
     },
     {
       "name": "Chairlift Creek",
@@ -137,7 +161,11 @@
         "plank bridge",
         "creek bank step",
         "lift hut"
-      ]
+      ],
+      "play": {
+        "rule": "commit",
+        "what": "The creek crosses the line three times. Jump it off the bank, or take a narrow plank bridge (a wood grind)."
+      }
     },
     {
       "name": "Base Village",
@@ -157,7 +185,11 @@
         "snowmen and woodpiles",
         "chute between chalets into the finish",
         "base station bullwheel"
-      ]
+      ],
+      "play": {
+        "rule": "levels",
+        "what": "A village of curved streets on stepped terraces. Upper line: roof boxes and roof-to-roof gaps. Lower line: faster streets. They rejoin at the chute."
+      }
     }
   ],
   "moments": [

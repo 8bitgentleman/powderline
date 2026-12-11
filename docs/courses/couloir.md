@@ -28,6 +28,21 @@ Plan: [couloir.plan.json](couloir.plan.json) · sketch: [couloir.svg](couloir.sv
 | 7 | Icefall | 39000–47980 | 101–125 s | black ice and powder | glowing seracs | 240 | release | seracs lit from inside, crevasse beacons, rope lines |
 | 8 | Couloir Mouth | 47980–52468 | 125–134 s | wide pack | open, town below | bowl 380 | payoff | town neon below, finish stands, neon arch |
 
+## How each room plays
+
+The look of each room explains its rule. Strip the art and the room should still ride differently.
+
+| # | Room | Rule | What changes for the rider |
+|---|---|---|---|
+| 1 | Lantern Switchbacks | visibility | Dark between lanterns: the berms are lit only at their apex, so you read the line from the light pools. |
+| 2 | Lift Line | overhead | The chairlift cable hangs low: pop off the kickers to catch it as a grind, or stay low and fast. |
+| 3 | Floodlit Pipe | pipe | Floodlit half-pipe. |
+| 4 | Pylon Gully | route | A narrow ice gully, and a dark mine tunnel off to the side as the secret shortcut. |
+| 5 | The Trident | route | Three lanes, three disciplines: the magenta lane is all rails, the amber lane carries the K4, the violet lane is bare ice and the fastest. |
+| 6 | Mill Row | jib | A log-yard trick park: trunks at every angle, sheds to ride round, the conveyor down-rail; every line through it is different. |
+| 7 | Icefall | visibility | Dark ice: glowing seracs mark the safe path between crevasses; the partial cliff, or the ride-around. |
+| 8 | Couloir Mouth | bigair | The K4 over the last chasm into the town lights. |
+
 ## Signature moments
 
 | # | Name | Time | Landmark + feature | Framing |

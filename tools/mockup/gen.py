@@ -1,4 +1,4 @@
-import json, random
+import json, random, math
 R=random.Random(7)
 TREES=['snowspruce0','snowspruce1','snowspruce2','snowpine']
 ROCKS=['snowrock0','snowrock1','snowrock2']
@@ -10,7 +10,7 @@ first_rooms=[
  dict(s0=15900,col='#f2f5fa',tint=.3,pat='powder'),
  dict(s0=18270,col='#e4ecf6',tint=.5,pat='race'),
  dict(s0=21130,col='#d8e8f2',tint=.5,pat='cord',creeks=[23310,24400]),
- dict(s0=26300,col='#f0e8e0',tint=.5,pat='cord',offPat='plaza',offTint=.6),
+ dict(s0=26300,col='#f0e8e0',tint=.5,pat='plaza',offPat='plaza',offTint=.6),
 ]
 glass_rooms=[
  dict(s0=0,col='#f6eaf0',tint=.5,pat='sastrugi',amb='#ffe6dc'),
@@ -50,14 +50,23 @@ pair('first_2_cannon_line','first',11600,first_rooms,
         dict(type='row',s0=10300,s1=12700,step=34,lats=['L'],m=['prop_snowpipe'],d=2),
         dict(type='obj',s=11420,lat=-128,m='prop_watertank'),dict(type='obj',s=11900,lat=125,m='prop_pumphut'),
         dict(type='obj',s=11760,lat=-104,m='prop_snowgun'),dict(type='obj',s=11760,lat=104,m='prop_snowgun',rot=3.14)])
-pair('first_3_rooftop_gap','first',28720,first_rooms,
- replace=[['s500 K2 s800 V800','s500 K2 w200 s800 V800']],
- clear=[[27400,30900]],
- extra=[dict(type='row',s0=27600,s1=30800,step=58,lats=['L','R'],m=['cottage_snow','cottage_blue','cottage_snow'],d=26,rot=1.5708),
-        dict(type='row',s0=27629,s1=30800,step=58,lats=['L','R'],m=['cottage_blue','cottage_snow'],d=60,rot=1.5708),
-        dict(type='row',s0=27640,s1=30800,step=116,lats=['L','R'],m=['snowman','woodpile'],d=10),
-        dict(type='row',s0=27630,s1=30800,step=36,lats=['L','R'],m=['mk_flag'],d=2),
-        dict(type='obj',s=29600,lat=150,m='prop_liftstation'),dict(type='obj',s=29350,lat=-170,m='lodge',rot=1.5708)])
+VREP=[['D20 s300 l22:900 s200','D20 s300 w560 l22:900 s200 Proad@0:500'],['g0.32 r30:900 s500 K2 s800 V800','g0.32 r30:900 s300 Pbridge@0:500 s400 Pcarpet@-170:2 s200 K2@70 s800 w220 V800']]
+village=[]
+# street grid: each row has blocks of houses with 2-3 lanes between; lanes shift row to row so paths loop
+rowsL=[[(-230,-120),(-40,60),(140,230)],[(-230,-150),(-70,20),(100,230)],[(-230,-90),(10,90),(170,230)],[(-230,-170),(-100,-10),(70,160)],[(-230,-120),(-40,60),(140,230)],[(-230,-60),(30,230)],[(-230,-140),(-60,40),(120,230)]]
+for k,row in enumerate(rowsL):
+    sc=26650+k*170
+    for (a0,a1) in row:
+        n=max(1,int((a1-a0)/30))
+        for j in range(n):
+            lat=a0+15+j*30
+            for i in range(2):
+                village.append(dict(type='obj',s=sc+i*28,lat=lat,m=R.choice(['cottage_snow','cottage_blue','cottage_snow']),rot=1.5708))
+    village.append(dict(type='clump',s=sc+85,lat=R.uniform(-180,180),n=3,r=12,m=['snowman','woodpile','snowspruce1','prop_trailsign']))
+village+= [dict(type='row',s0=26400,s1=30800,step=48,lats=['L','R'],m=['cottage_snow','cottage_blue'],d=22,rot=1.5708),
+           dict(type='row',s0=26420,s1=30800,step=96,lats=['L','R'],m=['mk_flag'],d=4)]
+pair('first_3_village_maze','first',27150,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village)
+pair('first_4_rooftop_gap','first',29260,first_rooms,replace=VREP,clear=[[26000,31200]],extra=village+[dict(type='obj',s=29900,lat=150,m='prop_liftstation')])
 # ---- Glasswing ----
 pair('glass_1_crest_leap','glass',300,glass_rooms,
  replace=[['M8:1400 K3','M8:1400 Pfin@0:150 K3']],
@@ -82,7 +91,7 @@ pair('glass_4_wingspan','glass',37050,glass_rooms,
  replace=[['c Pstand@225 r20:1000 s300 K4','c Pstand@225 w250 r20:1000 s300 K4']],
  clear=[[36000,40400]],
  extra=[dict(type='obj',s=37290,lat=-132,m='mk_wingbig'),dict(type='obj',s=37270,lat=132,m='mk_wingbig',rot=3.14159),
-        dict(type='row',s0=36300,s1=37200,step=90,lats=['L','R'],m=['mk_wing'],d=10)])
+        dict(type='row',s0=36300,s1=37200,step=110,lats=['L','R'],m=['mk_wing'],d=10)])
 # ---- Couloir ----
 pair('couloir_1_lantern_switchbacks','couloir',1500,coul_rooms,
  clear=[[0,6700]],

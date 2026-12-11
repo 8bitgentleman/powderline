@@ -35,7 +35,11 @@
         "rock teeth",
         "cornice lip",
         "wind flags"
-      ]
+      ],
+      "play": {
+        "rule": "risk",
+        "what": "The fastest line hugs the cornice lip over the void. The lip breaks away under a rider who lingers on it."
+      }
     },
     {
       "name": "Fin Garden",
@@ -51,7 +55,11 @@
         "small fins as islands",
         "wind-stripped bushes",
         "fork poles"
-      ]
+      ],
+      "play": {
+        "rule": "architecture",
+        "what": "The glass wings are wallride faces: lean into a fin to ride up it, carry speed and pop off its top. Fins stand in the run as islands, so you pick which ones to ride."
+      }
     },
     {
       "name": "Pylon Icefall",
@@ -68,7 +76,11 @@
         "crevasse poles",
         "anchor posts",
         "cable drum"
-      ]
+      ],
+      "play": {
+        "rule": "surface",
+        "what": "Sheet ice: low grip, so you can't carve hard and must turn early. The pylon cables give a grind line above the ice; crevasses to jump."
+      }
     },
     {
       "name": "Timber Shelf",
@@ -85,7 +97,11 @@
         "weather hut with lit windows",
         "anemometer mast",
         "woodpile"
-      ]
+      ],
+      "play": {
+        "rule": "jib",
+        "what": "A sheltered rest with the long flume grind and a fork; the mid-course K3."
+      }
     },
     {
       "name": "Spillway Wall",
@@ -103,7 +119,11 @@
         "pipes",
         "railings",
         "wing fins at the spillway"
-      ]
+      ],
+      "play": {
+        "rule": "commit",
+        "what": "One iced spillway gap through the dam, the drop, then the spiral that passes under its own deck."
+      }
     },
     {
       "name": "Glass Pipe",
@@ -118,7 +138,11 @@
         "lights frozen in the walls",
         "icicles",
         "lip flags"
-      ]
+      ],
+      "play": {
+        "rule": "pipe",
+        "what": "Glass half-pipe: transfers and spins off glowing walls."
+      }
     },
     {
       "name": "Wingspan",
@@ -135,7 +159,11 @@
         "crowd stand",
         "lanterns",
         "valley lights below"
-      ]
+      ],
+      "play": {
+        "rule": "architecture",
+        "what": "The giant wings either side of the K4 are wallride ramps: take the K4 down the middle, or ride a wing and launch off it over the crevasse's narrow end (riskier, more points)."
+      }
     }
   ],
   "moments": [
