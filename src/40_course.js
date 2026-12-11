@@ -637,7 +637,7 @@ const COURSES = [
     script: `Zlantern w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 M9:1300 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s350 Ppylon@-45:2 s450
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s950 w220 s300 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s800
       Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s550 br30:600 s150 Pfence@45:3 s500 o9 s250 K2 s800
-      c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@-30:600 s950 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
+      c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@0 s400 t:pack s600 br30:700 s300
       c Ztrident w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 R240@140 s1200 R200@-140 o9 K2@140 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
       c Zmill w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s700 K1@20 s550 Pflume@0:4 s950 K2@-20 s800 R180@-30,30:wood s800 K1@-20 s900 Pmill@45 s700 Pfence@0:3 s900 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
