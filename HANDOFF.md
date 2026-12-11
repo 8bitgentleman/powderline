@@ -117,9 +117,12 @@ edge and lip jumps threw him over tree walls (OFF COURSE); after some crashes th
   snow pours in. Red run-in arrows before every crevasse (58_cues). Snow bridges on First Tracks and
   Couloir widened to 60 and marked with `Pchev` boards. Every crevasse stays olliable (test/playtest3.js).
 - Groomer on every course: 2 on First Tracks, 2 on Glasswing (crest, spillway), 1 on Couloir (after the pipe-room kicker).
-- Audit: 11 of the 13 second-batch props are built but placed on no course (cave, creekdeck, crane,
-  pumphut, helipad, trussbridge, liftstation, road, carpet, trailsign, snowcamp). Rooms exist only on
-  Glasswing; overpass only on Glasswing; partial cliff only on Couloir; secret lanes have no hint. Open.
+- Audit: 11 of the 13 second-batch props were built but placed on no course. Matt: "place them where they
+  add play" and spruce up sparse stretches. Done (c8a91f4): each placed where it changes the line (carpet
+  grind, creekdeck over D20, snow camp snowmen, lift station split, pump hut split, road + K1, crane over the
+  left lane, truss bridge, optional ice-cave line, helipad finish), trail signs at all three secret lanes,
+  extra grinds in Couloir's top half and after its serpentine. Couloir groomer moved to the middle (74da836).
+  Screens: project files `playtest3/new_props_in_place.png`.
 - `node test/playtest3.js`. Unpublished (would be v0.9.1).
 
 **2026-12-11, playtest 2 (Matt).** Never placed, wiped out about 12 times a run, voice lines didn't
