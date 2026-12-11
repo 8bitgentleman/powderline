@@ -738,6 +738,8 @@ function botInput(C, r, skill, mem) {
     const mv = SIM_W && PROPS[p.kind].mover ? SIM_W.movers.find(q => q.s0 === p.s && q.lat === p.lat) : null;
     const m = mv ? moverAt(C, mv, SIM_W.t) : null, ps = m ? m.s : p.s;
     if (!(ps > r.s - 30 && ps < r.s + 250 + sp * 0.9)) continue;
+    // an ice cave is a choice, not a forced gate: go through only when already lined up, else keep clear of its walls
+    if (p.kind === 'cave' && Math.abs(r.lat - p.lat) > 24) { if (Math.abs(lat - p.lat) < 70) lat = p.lat + (Math.sign(r.lat - p.lat) || -1) * 72; break; }
     lat = p.lat; sl = r.s + look; gain = 2.6;
     // hit the blade only if it will still be down when we get there, else go round it
     if (m) {
