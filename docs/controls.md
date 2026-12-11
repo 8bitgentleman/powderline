@@ -18,9 +18,46 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 | R | restart | | |
 | M | mute | | |
 
-## Gamepad
+## Controllers (`src/87_pad.js`)
 
-Left stick or d-pad steers (stick up/down = up/down), A jump, X grab, B, RB or RT boost, Start pause.
+Any controller the browser sees through the Gamepad API works: Xbox, PlayStation, Switch Pro and generic
+pads, USB or Bluetooth, on desktop, tablet or phone. Most browsers only reveal a pad after a button press,
+so "press any button" is the whole setup. Buttons are by position (W3C standard mapping), so the bottom face
+button is ✕ on PlayStation and B on Switch.
+
+| | On snow | In the air | On a rail |
+|---|---|---|---|
+| Left stick / d-pad ← → | steer, carve (analog) | spin | balance |
+| Stick up | tuck | front flip (diagonal: cork) | nosepress |
+| Stick down, or LT | brake | back flip (diagonal: cork) | tailpress |
+| Right stick | steer | trick stick: spins and flips, wins while pushed | balance |
+| A / ✕ (bottom) | jump, hold to load | | hop off |
+| X / □ (left) or LB | | grab; the stick picks nose, tail or a side | |
+| RT, RB or B / ○ (right) | boost | | |
+| Start / Options / + | pause | | |
+| View / Create / − | back to last spot (rewind) | | |
+
+- **Pad mode.** The first stick push or button press on a pad switches the game to pad mode (`body.pad`):
+  prompts show that pad's glyphs (Xbox ABXY in colour, PlayStation ✕○□△, Switch BAYX with A to confirm,
+  generic ABXY), the HUD's boost hint shows the boost button, the touch layer hides, and the help screen
+  shows the pad table instead of keys and thumbs. A key press, mouse click or touch switches back.
+- **Hot-plug.** A toast says "PlayStation controller connected" and so on. Unplug (or let it sleep) the
+  pad you are riding with and the run pauses with a note in the pause menu. Any other pad, or the keys or
+  touch, carries on.
+- **Menus.** D-pad or left stick moves focus to the nearest item that way (cards, button rows, sliders),
+  with key repeat; A selects, B backs out (Resume on the pause menu), Start resumes or selects, ← → move a
+  focused slider. A hint bar at the bottom shows the buttons. A button held through a menu (A on a course
+  card, Start on Resume) does nothing in the race until you let go of it.
+- **Rumble.** `haptic(kind)` rumbles the pad instead of vibrating the phone while a pad is in use
+  (`RUMBLE` table: pop, land, hard landing, trick, bail, boost, grind pulse on rails). Dual-rumble works in
+  Chrome and Edge (desktop and Android); Safari and Firefox have no pad rumble, so it is silent there.
+  The "Vibration and controller rumble" setting turns both off.
+- **Caveats.** Inside an iframe the page's permissions policy can hide pads from `getGamepads()`; the
+  game then behaves as if none is connected. Pads that report a non-standard mapping use the same indices,
+  best effort.
+- **Testing.** `node test/pad.js` checks `padRead`, pad detection and glyphs headless. For the browser,
+  override `navigator.getGamepads` in an init script with fake pads and dispatch `gamepadconnected` /
+  `gamepaddisconnected` events (see docs/testing.md).
 
 ## Touch: two thumbs (`src/85_touch.js`)
 

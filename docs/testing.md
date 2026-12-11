@@ -19,6 +19,7 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
 | `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
+| `node test/pad.js` | the controller mapping, pad detection and glyphs (asserts) |
 | `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |
 
 **Bail causes.** Every `bail` event carries `why`: `land-spin-held` / `-free` (still steering at
@@ -70,6 +71,16 @@ The harness used for the contact sheets in the project files (props, terrain, cu
 4. Grab the canvas with `V.cv.toDataURL()` (`page.screenshot` hangs).
 
 For single models, call the game's own `drawBaked` onto a blank canvas.
+
+## Controllers in the browser
+
+Fake pads with Playwright: in `addInitScript`, replace `navigator.getGamepads` with a function returning a
+4-slot array of plain objects `{ id, index, connected, mapping: 'standard', axes: [0,0,0,0], buttons: [{pressed, value} x17],
+vibrationActuator: { playEffect } }`, then flip `buttons[i]` / `axes` and wait ~120 ms between edges
+(`padPoll` reads once a frame). `new Event('gamepadconnected')` with a `gamepad` property set stands in for
+the real event. The 2026-12-11 run checked: menu navigation, A to start a race with the held A masked,
+analog steer and cork, Start pause and resume, View rewind, unplug pause with the note, PS to Xbox glyph
+switch, keys taking prompts back, slider adjust, rumble calls.
 
 **Nothing replaces Matt playing it.** Many features are only verified by bots or by an agent's
 screenshots; HANDOFF.md lists what nobody has checked by hand yet.

@@ -35,6 +35,7 @@ for new files; pick the slot by what the file needs at load time.
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals |
 | 85 | `src/85_touch.js` | two-thumb touch controls; `touchGesture()` is pure. See [controls.md](controls.md) |
+| 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
 | 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |
 | | `src/shell.html` | HTML, CSS and HUD/menu markup |
 

@@ -33,6 +33,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Recent passes
 
+- **Controllers** (2026-12-11, unpublished, ships as v0.9.0): any Gamepad API pad just works (Xbox,
+  PlayStation, Switch, generic; USB or Bluetooth; desktop, tablet, phone). Full move parity, right stick
+  as a trick stick, menus on the d-pad, Start pause, View rewind, pause on unplug, rumble, per-pad
+  glyphs, touch layer hidden in pad mode. `src/87_pad.js`, `node test/pad.js`, faked pads in Playwright.
+  See [docs/controls.md](docs/controls.md#controllers-src87_padjs).
+
 - **Course identity pass** (design only, waiting on Matt's sign-off): composition study of the reference courses,
   method and checklist in docs/course_method.md, a design doc per course in docs/courses/ (rooms, three named
   moments, motif, palette), sketch maps and lint (`tools/course-sketch.js`), frame test (`tools/course-frames.js`:
@@ -71,6 +77,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, the groomer cab): fair or cheap?
 - [ ] Voice and SFX in real play: do the announcer lines match what's on screen, is the mix right?
 - [ ] Haptics on a real phone (Android; iOS has none in Safari)
+- [ ] A real controller (only faked so far): stick feel and dead zone, rumble strength, menu navigation, Bluetooth on a phone
 - [ ] The working groomer on First Tracks (~13 s in): readable blade, fair launches?
 - [ ] Couloir's partial icefall cliff and Glasswing's 360° spiral overpass: do they read, and is going under the deck OK?
 

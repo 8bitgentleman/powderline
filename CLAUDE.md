@@ -35,6 +35,7 @@ node test/terrain.js       # crevasses jumped, secret lanes found
 node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)
 node test/props_ride.js    # every second-batch prop ridden by both bots
 node test/touch.js         # touch gesture grammar
+node test/pad.js           # controller mapping and glyphs
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
@@ -48,7 +49,7 @@ python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launc
 | Course script DSL: every token, the three courses, gotchas | [docs/course-dsl.md](docs/course-dsl.md) |
 | Terrain shapes, surfaces, crevasses, out of bounds, painted cues, FX | [docs/terrain.md](docs/terrain.md) |
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
-| Controls: keyboard, gamepad, two-thumb touch, haptics | [docs/controls.md](docs/controls.md) |
+| Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
 | Announcer voice pipeline (Gemini TTS, Fenrir) | [docs/voice.md](docs/voice.md) |
 | Tests, bots, screenshots, browser-driving gotchas, git in a shared tree | [docs/testing.md](docs/testing.md) |
 | Publishing the artifact (ask Matt first) | [docs/publishing.md](docs/publishing.md) |
