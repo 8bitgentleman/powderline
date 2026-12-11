@@ -155,10 +155,12 @@ function liftedSource(C, s, lat) {
 }
 // Crevasse looks. Seen from up the slope, the near (uphill) wall is hidden under its lip and the far
 // (downhill) wall faces you: u runs 0 at the near lip to 1 at the far lip, ed is how far in from its ends
-// 0 flat slot (old), 1 ice wall, 2 rock ravine, 3 ice wall with hazard markings, 4 glowing ice
-let CRACK_LOOK = 1;
-function crackPaint(c, u, ed, lat, n1, out) {
-  const L = CRACK_LOOK, w = c.w, us = u * w, uf = (1 - u) * w; // distance from the near and far lips
+// 0 flat slot (old), 1 ice wall, 2 rock ravine, 3 ice wall (same as 1), 4 glowing ice. Each course picks ice or
+// rock (def.crack); CRACK_LOOK, when set, overrides it for every course. All but 0 get the hazard line and poles
+let CRACK_LOOK = null;
+const crackLook = (C) => CRACK_LOOK != null ? CRACK_LOOK : C.def.crack === 'rock' ? 2 : 1;
+function crackPaint(c, u, ed, lat, n1, out, L) {
+  const w = c.w, us = u * w, uf = (1 - u) * w; // distance from the near and far lips
   const mix = (a, b, t) => { out[0] = a[0] + (b[0] - a[0]) * t; out[1] = a[1] + (b[1] - a[1]) * t; out[2] = a[2] + (b[2] - a[2]) * t; };
   if (L === 0) { const cd = Math.min(us, uf, ed); if (cd < 2.5) mix([170, 214, 240], [170, 214, 240], 0); else mix([96, 156, 204], [14, 28, 56], Math.min(1, (cd - 2.5) / 18)); return; }
   const glow = L === 4, rock = L === 2;
@@ -298,8 +300,9 @@ function paintChunk(G, cx, cy) {
       // a crevasse: an icy lip, then blue going to black down the slot
       if (C.F.crack.length) {
         const ck = crackAt(C, s, lat);
-        if (ck) { crackPaint(ck, crackAt.u, crackAt.e, lat, n1, _col); r = _col[0]; g = _col[1]; b = _col[2]; }
-        else if (CRACK_LOOK === 3) {
+        const LK = crackLook(C);
+        if (ck) { crackPaint(ck, crackAt.u, crackAt.e, lat, n1, _col, LK); r = _col[0]; g = _col[1]; b = _col[2]; }
+        else if (LK) {
           // a sprayed hazard line on the snow just above the lip, dashed across the run
           for (let j = 0; j < C.F.crack.length; j++) {
             const c = C.F.crack[j], d = crackEdge(c, lat) - s;

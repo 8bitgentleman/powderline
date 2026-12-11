@@ -60,8 +60,8 @@ function buildWorld(C) {
       }
     }
   }
-  // crevasse hazard markers (look 3): poles along the near lip
-  if (typeof CRACK_LOOK !== 'undefined' && CRACK_LOOK === 3) for (const c of C.F.crack) {
+  // crevasse hazard markers: poles along the near lip (not on the old flat look, 0)
+  if (typeof CRACK_LOOK === 'undefined' || CRACK_LOOK !== 0) for (const c of C.F.crack) {
     for (let lat = Math.max(c.l0, -260) + 6; lat < Math.min(c.l1, 260) - 6; lat += 30) {
       const s = crackEdge(c, lat) - 12, P = at(s, lat); add(mi('snowpole'), P.x, P.y, 0);
     }
