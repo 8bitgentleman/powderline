@@ -9,7 +9,7 @@ let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
 // Beat check vs docs/beat_findings.md: median gap 1.5-2.5 s, p90 <= 6 s, longest rest 8-12 s.
 function beatLine(b, T, splits) {
-  const t = [0, ...b.filter(x => x > 0), T], g = [];
+  b = b.slice().sort((x, y) => x - y); const t = [0, ...b.filter(x => x > 0), T], g = [];
   for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] > 0.25) g.push(t[i] - t[i - 1]);
   g.sort((a, c) => a - c);
   const q = f => g.length ? g[Math.min(g.length - 1, Math.floor(f * g.length))].toFixed(1) : '-';
@@ -17,7 +17,7 @@ function beatLine(b, T, splits) {
 }
 // Shape vs the strips: where the rests (>= 6 s) and the longest airs fall (as % of the run), and beats per quarter
 function shapeLine(b, airs, T) {
-  const t = [0, ...b, T], rests = [], q = [0, 0, 0, 0], P = x => Math.round(100 * x / T) + '%';
+  b = b.slice().sort((x, y) => x - y); const t = [0, ...b, T], rests = [], q = [0, 0, 0, 0], P = x => Math.round(100 * x / T) + '%';
   for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] >= 6) rests.push(P(t[i - 1]) + ' ' + (t[i] - t[i - 1]).toFixed(1) + 's');
   for (const x of b) q[Math.min(3, Math.floor(4 * x / T))]++;
   const top = airs.slice().sort((a, c) => c[1] - a[1]).slice(0, 3).map(a => a[1].toFixed(1) + 's@' + P(a[0]));
@@ -33,10 +33,12 @@ for (const def of COURSES) {
     r.hype = 0;
     let bails = 0, tricks = 0, grinds = 0, airs = 0, maxLat = 0, onWall = 0, offCam = 0; const tags = {}, why = []; const beats = [], splits = [], hit = new Set(), airs2 = [];
     while (!run.done && run.t < 400) {
-      const wasRail = !!r.rail; // the hop off a rail's end is part of that grind's beat, not a new one
+      const wasRail = !!r.rail, s0 = r.s; // the hop off a rail's end is part of that grind's beat, not a new one
       stepRun(run, botInput(C, r, skill, mem));
       for (const e of r.events) { if (e.k === 'bail') { bails++; why.push((e.why || e.msg || '?') + '@' + r.s.toFixed(0)); } if (e.k === 'bounce') tags.inflatable = (tags.inflatable || 0) + 1; if (e.k === 'jump' && e.tag) { tags[e.tag] = (tags[e.tag] || 0) + 1; if (process.env.DBG && e.tag !== 'pop') console.log(e.tag, r.s.toFixed(0), r.lat.toFixed(0), C.hw[r.i], r.vz.toFixed(0), C.xk[r.i], r.gvz.toFixed(0)); } if (e.k === 'trick') tricks++; if (e.k === 'grind' && e.on) { grinds++; hit.add(e.q); beats.push(run.t); } if (e.k === 'jump') { airs++; if (!wasRail) beats.push(run.t); } if (e.k === 'split') splits.push(run.t); if (e.k === 'land') airs2.push([run.t, r.airT]); }
       r.events.length = 0;
+      // a berm or off-camber turn is a beat too (the strips count them): entering one counts once
+      for (const q of C.F.sec) if ((q.k === XK_WALL || q.k === XK_TILT) && s0 < q.s0 && r.s >= q.s0) beats.push(run.t);
       if (!r.air && !r.rail && Math.abs(r.gsl) > 0.15) { if (C.xk[r.i] === XK_TILT) offCam += DT; else onWall += DT; }
       maxLat = Math.max(maxLat, Math.abs(r.lat) - C.hw[r.i]);
     }

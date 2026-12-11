@@ -386,7 +386,7 @@ const COURSES = [
     script: `w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s250 Plift@-165:5 s100
       g0.24 Ppipe@0:2 s320 Ppipe@-45:2 s320 Ppipe@35:2 s300 R200@-20,20^b s450 K1 s500 Pcat@165:20 Ppipe@-30:3 s450 o7 s250 K1@20 s520
       b30l40:600 s100 Ppipe@20:2 s250 br35:600 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
-      c Ptank@-190 l18:900 w300 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w250 s250 K2 s750 o6 s350 o6 s300
+      c Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w250 s250 K2 s750 o6 s350 o6 s300
       t:pow w300 r20:800 Pfence@-60:4 s450 B@-40 s320 K1@-20 s500 Plog@20 s300 t:pack w250 K2@-20 s750
       c bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s550 g0.3 Plift@170:4 s100 K2@-20 s900 Ppipe@-30:2 s350 K1@-20 s500 B@-10 s300 K2 s800 Pfence@-30:3 s300 s200 D20 s200 K1@-10 s500
@@ -396,10 +396,10 @@ const COURSES = [
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
     blurb: 'Opens with a big air, then ice, a rail line and a split. Commit or carve.',
     script: `w260 g0.3 Pstand@-225:-1 Pstand@225 s300 x s240 K3 s1000 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
-      R160@-40 s480 R160@30 s450 o8 s250 K1@20 s500 br30:650 s250 Pfin@0 s400 K2 s800
+      w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1300@0:45 R160@-100 K1@100 s480 R160@-100 o8 s450 K1@100 s250 w260 s300 br30:650 s250 Pfin@0 s400 K2 s800
       c t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 K2@-30 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s650 R140@20 s450 K1@20 s450 o9 s300 t:pack br30:650 s200 h s200
       c w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 Plog@-100 s250 B@100 s350 Pflume@-104:3 K2@100 s700 R180@-90:wood s300 K1@100 s500 Pfence@-95:3 s300 K1@100 s450 Plog@-95 s400 w260 s250 bl30:700 s300 K1 s500
-      c Ptank@-200 s300 g0.32 R140@-40 s400 R140@40 s450 K1 s500 R160@-30,30,-30:wood s450 K1 s600 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 br40:600 s200 bl30:600 s500
+      c Ptank@-200 Pstand@225 x s300 g0.32 R140@-40 s400 R140@40 s450 K1 s500 R160@-30,30,-30:wood s450 K1 s600 Pweir@0:300 s60 D30 s400 R160@-45 s350 R180@-45,45^d s400 R160@0 s400 K1 s500 br35:560 s100 bl35:560 s100 b-12r25:560 s100 bl35:560 s400
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 l20:900 s300 K3 s1000
       c Pstand@225 r20:1000 s300 K3 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
