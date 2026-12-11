@@ -4,7 +4,7 @@ const SAVE_KEY = 'powderline.v1';
 const SAVE = (() => {
   let d = { best: {}, set: {} };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
-  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true }, d.set);
+  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true }, d.set);
   return d;
 })();
 function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; }
@@ -133,10 +133,11 @@ const MENU = {
       ${[['sfx', 'Sound effects'], ['music', 'Music'], ['voice', 'Announcer voice'], ['fx', 'Screen FX (shake, speed lines)']].map(([k, n]) =>
         `<label class="sld"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(s[k] * 100)}"><b>${Math.round(s[k] * 100)}</b></label>`).join('')}
       <label class="chk"><input type="checkbox" id="o-gh" ${s.ghost ? 'checked' : ''}> Race my best-run ghost</label>
+      <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration on phones <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
       <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
-    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-tb', 'touchButtons');
+    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
       s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();
       if (inp.dataset.k === 'sfx') SFX.ui(); if (inp.dataset.k === 'voice') say('clean', true);

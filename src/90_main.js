@@ -124,15 +124,15 @@ function handleEvents(G) {
     if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
     switch (e.k) {
       case 'go': SFX.count(true); say('go', true); break;
-      case 'jump': SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); break;
+      case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); break;
       case 'bounce': SFX.jump(true); if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
       case 'land':
-        SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
+        haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
         if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
         if (e.sketchy) HUD.msg('SKETCHY', 0.9);
         break;
       case 'trick': {
-        SFX.trick(e.mult);
+        if (!e.sketchy) haptic('trick'); SFX.trick(e.mult);
         HUD.trick(e.name, '+' + e.pts.toLocaleString(), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
         if (e.pts > GAME.stats.biggestPts) { GAME.stats.biggestPts = e.pts; GAME.stats.biggest = e.name; }
         if (e.sketchy) { if (Math.random() < 0.5) say('sketchy'); }
@@ -143,7 +143,7 @@ function handleEvents(G) {
       }
       case 'bank': SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
       case 'lost': HUD.trick('COMBO LOST', '-' + e.pts.toLocaleString(), '', true); if (e.pts >= 1000) say('lost'); break;
-      case 'bail': SFX.bail(); if (Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
+      case 'bail': haptic('bail'); SFX.bail(); if (Math.random() < 0.6) say('bail', true); GAME.stats.bails++; cam.shake = 1; burst(r.x, r.y, r.tz, 16, 110); if (e.msg !== 'BAIL') HUD.msg(e.msg, 1.2); else HUD.trick('BAIL', '', '', true); break;
       case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
       case 'knock': SFX.knock(); break;
       case 'secret': SFX.gate(); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
@@ -177,7 +177,7 @@ function frame(now) {
       const inp = G.attract ? botInput(G.C, G.run.rider, 'pro', G.mem) : live ? readInput() : { steer: 0, up: false, down: true, jump: false, grab: false, boost: false };
       stepRun(G.run, inp);
       if (live && !G.run.live && !G.run.done && Math.floor(G.run.t) !== prevCount && G.run.t < 0) { SFX.count(false); say([, 'one', 'two', 'three'][-Math.floor(G.run.t)], true); }
-      if (live && !wasBoost && G.run.rider.boosting) SFX.boost();
+      if (live && !wasBoost && G.run.rider.boosting) { SFX.boost(); haptic('boost'); }
       handleEvents(G);
       GAME.acc -= DT; steps++;
     }
@@ -194,7 +194,7 @@ function frame(now) {
   updateCam(G, dt, false);
   renderFrame(G, dt);
   if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
-  if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
+  if (GAME.state === 'race' && TOUCH.used) { touchDraw(dt); hapticTick(G.run.rider, dt); }
   auRider(G.run.rider, GAME.state === 'race' && !G.attract, G.rgz);
   auTick();
 }

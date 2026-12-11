@@ -131,3 +131,31 @@ function touchDraw(dt) {
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
   const h = $('t-hint'); h.textContent = TOUCHUI.hint; h.classList.toggle('hide', !(TOUCHUI.hintT > 0));
 }
+
+// ---- haptics: Android buzzes through navigator.vibrate. iPhone Safari has no vibrate, but since iOS 18
+// clicking the label of a switch-style checkbox gives the system tap, so that stands in (one tap per cue,
+// best effort: it may only fire close to a touch).
+const HAPTIC = { el: null, t: 0, grindT: 0 };
+const HAPTIC_PAT = { land: 15, trick: [12, 50, 20], hard: 35, bail: [70, 50, 110], grind: 7, boost: 25, pop: 10 };
+function haptic(kind) {
+  if (!TOUCH.used || SAVE.set.haptics === false) return;
+  const now = performance.now();
+  if (now - HAPTIC.t < 60 && kind !== 'bail') return;
+  HAPTIC.t = now;
+  if (navigator.vibrate) { try { navigator.vibrate(HAPTIC_PAT[kind] || 12); } catch (e) { /* blocked */ } return; }
+  if (kind === 'grind' || kind === 'pop') return; // too many single taps feel like noise on iPhone
+  if (!HAPTIC.el) {
+    const l = document.createElement('label'), i = document.createElement('input');
+    i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i);
+    l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+    document.body.appendChild(l); HAPTIC.el = l;
+  }
+  HAPTIC.el.click();
+  if (kind === 'bail') setTimeout(() => HAPTIC.el.click(), 110);
+}
+// Grind pulse, once a frame while on a rail.
+function hapticTick(r, dt) {
+  if (!r || !r.rail) { HAPTIC.grindT = 0; return; }
+  HAPTIC.grindT -= dt;
+  if (HAPTIC.grindT <= 0) { HAPTIC.grindT = 0.16; haptic('grind'); }
+}
