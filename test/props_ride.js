@@ -8,7 +8,7 @@ vm.createContext(sandbox);
 const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/40_course.js', 'src/45_world.js', 'src/50_sim.js'];
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
-const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s300 Pgroomer@0 s700';
+const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s500 Pgroomer@0 s700';
 const C = buildCourse({ id: 'props', name: 'props', script, seed: 5, tod: 'day' });
 const W = buildWorld(C);
 let fail = 0;

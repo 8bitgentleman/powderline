@@ -497,7 +497,7 @@ function renderFrame(G, dt) {
     } else if (o === -2) {
       drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
     } else if (o <= -5000) {
-      const k = -5000 - o, mv = mvs[k], m = mvState[k], md = models[m.up ? mv.mUp : mv.mDown];
+      const k = -5000 - o, mv = mvs[k], m = mvState[k], md = models[mv.mF[Math.round(m.b * (mv.mF.length - 1))]];
       drawBakedShadow(ctx, md, _dx[i] + 2, _dy[i] + 1, m.a + cam.phi);
       drawBaked(ctx, md, _dx[i], _dy[i], m.a + cam.phi);
     } else {

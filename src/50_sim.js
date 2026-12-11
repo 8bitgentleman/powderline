@@ -504,7 +504,8 @@ function collide(W, r, sp, air) {
   });
 }
 
-// movers: the blade throws you (a jump scored like any other), the cab behind it is solid
+// movers: the lowered blade throws you (a jump scored like any other); the raised blade and the cab
+// behind it are solid
 function collideMovers(W, r, sp, air) {
   if (r.bail > 0 || r.rail) return;
   for (const mv of W.movers) {
@@ -516,9 +517,15 @@ function collideMovers(W, r, sp, air) {
     if (air && (r.z - gz > 14 || r.vz > 0)) continue; // rising off the blade clears the cab
     // closing speed along the run: the rider has to be coming down onto the blade
     const vin = r.vx * cs + r.vy * sn;
-    if (along > -23 && along < -10 && vin > 40 && !air) {
-      launch(r, (m.up ? 210 : 120) + Math.min(80, vin * 0.15), 'blade');
+    // lowered (arrow) or still low: a ramp that throws you; raised (X): a wall
+    if (along > -24 && along < -10 && vin > 40 && !air && m.b < 0.5) {
+      launch(r, lerp(220, 150, m.b * 2) + Math.min(80, vin * 0.15), 'blade');
       emit(r, { k: 'bounce' });
+      continue;
+    }
+    if (along > -24 && along < -10 && !air && r.hitT <= 0) {
+      if (sp > 140) bail(r, 'WIPEOUT');
+      else { const push = -24 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.4; r.vy *= 0.4; }
       continue;
     }
     if (along >= -10 && along < 20 && Math.abs(side) < 13 && r.hitT <= 0) {
@@ -541,6 +548,7 @@ function stepRun(run, inp) {
   run.step++;
   run.t += DT;
   if (W) W.t = run.t;
+  SIM_W = W; // the bot planner reads movers through this
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
   if (!run.live && !run.done) { inp = { steer: 0, up: false, down: false, jump: inp.jump, grab: false, boost: false }; }
   stepRider(C, W, r, inp, run);
@@ -566,6 +574,7 @@ function stepRun(run, inp) {
 }
 
 // ----- bot driver: sets the medal times and runs the attract mode -----
+let SIM_W = null;
 function botInput(C, r, skill, mem) {
   const sp = speedOf(r);
   const look = 90 + sp * 0.45;
@@ -597,7 +606,26 @@ function botInput(C, r, skill, mem) {
     if (Math.abs(lat - p.lat) < 55) { lat = p.lat + (Math.sign(r.lat - p.lat) || -Math.sign(p.lat) || 1) * 60; break; }
   }
   // a prop gate (weir spillway, rock fins) close ahead: thread the gap, whatever else was planned
-  for (const p of C.F.prop) if (p.gate && p.s > r.s - 30 && p.s < r.s + 250 + sp * 0.9) { lat = p.lat; sl = r.s + look; gain = 2.6; break; }
+  for (const p of C.F.prop) {
+    if (!p.gate) continue;
+    // a groomer is somewhere along its stretch, not at its token: use where it is now
+    const mv = SIM_W && PROPS[p.kind].mover ? SIM_W.movers.find(q => q.s0 === p.s && q.lat === p.lat) : null;
+    const m = mv ? moverAt(C, mv, SIM_W.t) : null, ps = m ? m.s : p.s;
+    if (!(ps > r.s - 30 && ps < r.s + 250 + sp * 0.9)) continue;
+    lat = p.lat; sl = r.s + look; gain = 2.6;
+    // hit the blade only if it will still be down when we get there, else go round it
+    if (m) {
+      // decide once, about two seconds out, and stick to it: flip-flopping leaves no time to get round
+      const eta = Math.max(0, m.s - r.s) / Math.max(60, sp), key = 'mv' + p.s;
+      const down = Math.max(bladeAt(mv, SIM_W.t + eta), bladeAt(mv, SIM_W.t + eta * 0.7)) <= 0.3;
+      // go round on the side toward the middle of the run (more room), or our own side if it sits central
+      const side = p.lat > 12 ? -1 : p.lat < -12 ? 1 : r.lat >= p.lat ? 1 : -1;
+      if (mem[key] == null || eta > 2.6) mem[key] = down ? 0 : side;
+      if (mem[key] === 0 && !down && eta > 0.5) mem[key] = side; // it will be up after all: still time to go round
+      if (mem[key]) lat = p.lat + mem[key] * 50;
+    }
+    break;
+  }
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par

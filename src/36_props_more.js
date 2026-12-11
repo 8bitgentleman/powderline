@@ -489,53 +489,68 @@ for (const [name, z1] of [['prop_pylon', 3], ['prop_watertank', 4], ['prop_liftt
 }
 
 // ----- Working groomer: a mover. It crawls up and back down a stretch of the run, blade toward
-// the riders coming down, and the blade cycles up and down. Hit the blade and it throws you: a big
-// launch when it is raised like a kicker lip, a small pop when it is lowered on the snow. The cab
-// behind it is solid. Movers live in W.movers, run on sim time (moverAt), drawn like knocked props.
-// 40 x 32 x 16. The blade is oversized on purpose so it reads as the thing to hit: x 0..9 (the
-// front, -x), 32 wide, wider than the tracks. Up: a curved kicker lip to 11 with a striped edge.
-// Down: a low wedge to 5 with a big lemon arrow on it pointing the way you ride (+x)
-function vGroomer(up) {
-  const v = new Vox(40, 32, 16), cy = 16;
-  for (const y0 of [6, 21]) v.box(12, y0, 0, 36, y0 + 5, 5, (x, y, z) => z === 4 && x % 3 === 0 ? 0x4a4a55 : PR_INK);
-  v.box(14, 9, 4, 34, 23, 10, (x, y, z) => z === 9 ? 0xff8a2c : PR_TANG);
-  v.box(20, 10, 10, 31, 22, 14, (x, y, z) => (y === 10 || y === 21 || x === 20) && z < 13 ? 0x2a3a50 : PR_TANG);
-  v.box(20, 10, 14, 31, 22, 15, PR_WHITE);
-  v.box(25, 15, 15, 27, 17, 16, 0xffe14d, 2);
-  v.box(36, 8, 1, 40, 24, 4, PR_STEEL);                                       // tiller
-  for (const y of [11, 19]) v.box(9, y, 2, 14, y + 2, 4, PR_STEEL);            // push arms
-  const arrow = (x, y) => { const d = Math.abs(Math.abs(y + 0.5 - cy) - (8.5 - x) * 1.6); return x >= 1 && x <= 8 ? d : 99; };
-  for (let x = 0; x < 10; x++) {
-    const h = up ? Math.round(Math.pow((x + 1) / 10, 1.7) * 11) : Math.round(1 + x * 0.45);
+// the riders coming down, and the blade cycles up and down. Lowered, the blade is a ramp with a
+// lemon arrow on it: hit it and it throws you. Raised, it is a wall with a pink X: hit it and you
+// wipe out. In between it moves through GROOMER_FRAMES models: the blade rises and its two arrow
+// strokes swing round into the X while the paint shifts lemon to pink, so the change reads as one
+// motion. The cab is always solid. Movers live in W.movers, run on sim time (moverAt).
+// 42 x 32 x 16. The blade is oversized: x 0..11 (the front, -x), 32 wide, wider than the tracks
+const GROOMER_FRAMES = 6;
+function vGroomer(b) {
+  const v = new Vox(42, 32, 16), cy = 16, D = 2;                              // D: body offset for the deeper blade
+  for (const y0 of [6, 21]) v.box(12 + D, y0, 0, 36 + D, y0 + 5, 5, (x, y, z) => z === 4 && x % 3 === 0 ? 0x4a4a55 : PR_INK);
+  v.box(14 + D, 9, 4, 34 + D, 23, 10, (x, y, z) => z === 9 ? 0xff8a2c : PR_TANG);
+  v.box(20 + D, 10, 10, 31 + D, 22, 14, (x, y, z) => (y === 10 || y === 21 || x === 20 + D) && z < 13 ? 0x2a3a50 : PR_TANG);
+  v.box(20 + D, 10, 14, 31 + D, 22, 15, PR_WHITE);
+  v.box(25 + D, 15, 15, 27 + D, 17, 16, 0xffe14d, 2);
+  v.box(36 + D, 8, 1, 40 + D, 24, 4, PR_STEEL);                                // tiller
+  for (const y of [11, 19]) v.box(11, y, 2 + Math.round(b * 6), 14 + D, y + 2, 4 + Math.round(b * 6), PR_STEEL); // push arms ride up
+  // the mark: two strokes from the front corners. Their far ends meet at the tip (an arrow
+  // pointing the way you ride) when b = 0 and cross to the far corners (an X) when b = 1
+  const ink = mixCol(PR_LEMON, PR_PINK, b), seg = (px, py, ax, ay, bx, by) => {
+    const vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy), 0, 1);
+    return Math.hypot(px - ax - vx * t, py - ay - vy * t);
+  };
+  const ya = lerp(16, 28, b), yb = lerp(16, 4, b);
+  for (let x = 0; x < 12; x++) {
+    // lowered: a ramp from 1 to 6. Raised: a wall with a flat top at 13. Frames blend the profile
+    const h = Math.round(lerp(1 + x * 0.45, 12 + Math.min(1, x / 3), b));
     v.box(x, 0, 0, x + 1, 32, h + 1, (xx, y, z) => {
-      if (z < h) return 0xb8c2ce;
-      if (x === 0 || y === 0 || y === 31) return ((y >> 1) & 1) ? PR_LEMON : PR_INK;   // striped rim
-      if (!up) { const d = arrow(x, y); if (d < 2.4) return PR_LEMON; if (d < 3.4) return PR_INK; }
-      return up && x > 6 ? PR_LEMON : 0xd2dbe6;
+      if (z < h) return b > 0.5 && z > 2 && ((y + z) >> 2) % 2 ? 0x9aa4b0 : 0xb8c2ce;
+      if (x === 0 || y === 0 || y === 31) return ((y >> 1) & 1) ? ink : PR_INK;  // striped rim in the mark colour
+      const d = Math.min(seg(x + 0.5, y + 0.5, 1.5, 4, 10.5, ya), seg(x + 0.5, y + 0.5, 1.5, 28, 10.5, yb));
+      return d < 2.1 ? ink : d < 3.1 ? PR_INK : 0xd2dbe6;
     });
   }
   return v;
 }
-def('prop_groomer_up', { N: 48, col: 12, outline: 'soft' }, () => vGroomer(true));
-def('prop_groomer_down', { N: 48, col: 12, outline: 'soft' }, () => vGroomer(false));
+for (let k = 0; k < GROOMER_FRAMES; k++) def('prop_groomer' + k, { N: 48, col: 12, outline: 'soft' }, () => vGroomer(k / (GROOMER_FRAMES - 1)));
 
 PROPS.groomer = {
   name: 'Working groomer', what: 'a snowcat crawling up and back down the run, blade toward you, blade cycling up and down: launch off it',
-  role: ['air', 'obstacle', 'mover'], size: [40, 32, 16], token: 'Pgroomer[@lat][:len]',
+  role: ['air', 'obstacle', 'mover'], size: [42, 32, 16], token: 'Pgroomer[@lat][:len]',
   opts: { len: 260 },
   // drawn by the mover system, so no static pieces
   pieces() { return []; },
   // what the bake test and contact sheet show in place of pieces
-  preview() { return [{ m: prM('prop_groomer_up'), ds: 0, dl: 0, rot: 0, col: 10, sort: 'up' }, { m: prM('prop_groomer_down'), ds: 0, dl: 30, rot: 0, col: 10, sort: 'up' }]; },
-  mover(o) { return { len: (o && o.len) || 260, speed: 24, period: 2.8, up: 0.5 }; },
+  preview() { const out = []; for (let k = 0; k < GROOMER_FRAMES; k++) out.push({ m: prM('prop_groomer' + k), ds: 0, dl: 40 * k, rot: 0, col: 12, sort: 'up' }); return out; },
+  // blade cycle: down 45% (ramp), rise 10%, up 35% (wall), fall 10%
+  mover(o) { return { len: (o && o.len) || 260, speed: 24, period: 3.2, cyc: [0.45, 0.1, 0.35, 0.1] }; },
 };
 
-// where a mover is at sim time t: s along the run, heading a, blade 1 = raised. It shuttles uphill
+// where a mover is at sim time t: s along the run, heading a, blade b (0 lowered .. 1 raised). It shuttles uphill
 // from s0 + len to s0 and backs down again, always nose (blade) uphill
 function moverAt(C, mv, t) {
   const span = mv.len / mv.speed, k = ((t + mv.phase) / span) % 2, u = k < 1 ? k : 2 - k;
   const s = mv.s0 + mv.len * (1 - (u < 0 ? u + 1 : u));
   const P = trackPoint(C, clamp(s, 0, C.len), mv.lat);
-  const b = ((t + mv.phase) % mv.period + mv.period) % mv.period / mv.period;
-  return { s, x: P.x, y: P.y, a: P.a, up: b < mv.up };
+  return { s, x: P.x, y: P.y, a: P.a, b: bladeAt(mv, t) };
+}
+// how far the blade is raised at time t: 0 = ramp, 1 = wall, eased through the transitions
+function bladeAt(mv, t) {
+  const c = mv.cyc, f = (((t + mv.phase) % mv.period) + mv.period) % mv.period / mv.period;
+  if (f < c[0]) return 0;
+  if (f < c[0] + c[1]) return smooth((f - c[0]) / c[1]);
+  if (f < c[0] + c[1] + c[2]) return 1;
+  return 1 - smooth((f - c[0] - c[1] - c[2]) / c[3]);
 }

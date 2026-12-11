@@ -107,7 +107,7 @@ function buildWorld(C) {
   for (const p of C.F.prop) {
     const PK = PROPS[p.kind];
     // movers (the working groomer): their state is a function of sim time, see moverAt
-    if (PK.mover) W.movers.push(Object.assign(PK.mover(p.o), { s0: p.s, lat: p.lat, phase: (p.s * 0.37) % 5, mUp: mi('prop_groomer_up'), mDown: mi('prop_groomer_down') }));
+    if (PK.mover) W.movers.push(Object.assign(PK.mover(p.o), { s0: p.s, lat: p.lat, phase: (p.s * 0.37) % 5, mF: Array.from({ length: GROOMER_FRAMES }, (_, k) => mi('prop_groomer' + k)) }));
     for (const pc of PK.pieces(p.o)) {
       if (!propIdx.has(pc.m)) propIdx.set(pc.m, mAdd(pc.m));
       const s = p.s + pc.ds, lat = p.lat + pc.dl, P = at(s, lat), low = pc.sort === 'low';
