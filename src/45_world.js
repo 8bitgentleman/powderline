@@ -129,7 +129,7 @@ function buildWorld(C) {
       // hang: drawn lifted by that height and only hit by a rider whose head reaches it
       const fl = low ? OB_NOCOL : pc.hang ? OB_HANG : 0;
       add(propIdx.get(pc.m), P.x, P.y, P.a + pc.rot, fl, low ? 0 : pc.col, terrainSL(C, clamp(s, 0, C.len), lat), pc.hang || 0);
-      if (pc.fx) { const h = P.a + pc.rot; W.emit.push({ kind: pc.fx.kind, x: P.x + Math.cos(h) * pc.fx.dx, y: P.y + Math.sin(h) * pc.fx.dx, z: W.oz[W.oz.length - 1] + pc.fx.dz, a: h }); }
+      if (pc.fx) { const h = P.a + pc.rot; W.emit.push({ L: PK.line ? W.lifts.find(q => q.s === p.s && q.lat === p.lat) : null, kind: pc.fx.kind, x: P.x + Math.cos(h) * pc.fx.dx, y: P.y + Math.sin(h) * pc.fx.dx, z: W.oz[W.oz.length - 1] + pc.fx.dz, a: h }); }
     }
   }
   // banners strung across the run: cloth pieces that only catch you in the air, on two poles

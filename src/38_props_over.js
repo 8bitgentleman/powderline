@@ -116,7 +116,10 @@ function trestleSpec(o) {
     anchors: [{ ds: -30, z: 0 }, { ds: 30, z: 0 }], span: [-30, 30], clear: [-30, 30, -P - 30, P + 30], carsAt: trainCars };
 }
 // the train runs out of one portal, across and into the other, then back the other way next pass
+// each line runs on its own phase from where it sits (plus L.phase, which tests set)
+const trainT = (L, t) => t + ((L.s || 0) * 0.37) % L.period + (L.phase || 0);
 function trainCars(L, t, out) {
+  t = trainT(L, t);
   const per = L.period, k = Math.floor(t / per), f = t - k * per, dir = (k & 1) ? -1 : 1;
   const head = -L.P + f * L.speed;
   for (let j = 0; j < L.nCar; j++) {
@@ -412,4 +415,82 @@ PROPS.gateflags = {
     }
     return out;
   },
+};
+
+// ===== Level crossing: the railway crosses the run at grade =====
+// A train comes through every period seconds, alternating direction, out of the trees on one side and
+// into them on the other. Signal posts on both piste edges flash red while it is coming or crossing
+// (the 'signal' emitter, linked to the line in buildWorld). The train is solid: collideTrains bails
+// you if you meet it; the bots brake for it (botTrainBrake).
+// track at grade, x along the track: ties, two rails, packed ballast edges. 20 x 16 x 2
+function vGradeTrack() {
+  const v = new Vox(20, 16, 2);
+  v.box(0, 0, 0, 20, 16, 1, (x, y) => y < 2 || y > 13 ? (hashf(x, y, 9) < 0.5 ? 0x8a8478 : 0x6e6a62) : -1);
+  for (let x = 0; x < 20; x += 3) v.box(x, 2, 0, x + 2, 14, 1, PR_TIMBD);
+  for (const y of [5, 10]) v.box(0, y, 1, 20, y + 1, 2, PR_RAILC);
+  return v;
+}
+def('prop_gradetrack', { N: 16, outline: false, shadow: false }, () => vGradeTrack());
+// crossing signal: a post with crossbuck boards, two lamps on a bar and a bell. 6 x 14 x 26
+function vXSignal() {
+  const v = new Vox(6, 14, 26);
+  v.box(2, 6, 0, 4, 8, 24, (x, y, z) => (z >> 2) % 2 ? PR_WHITE : PR_INK);
+  v.box(1, 5, 0, 5, 9, 2, PR_CONC);
+  for (let k = 0; k < 10; k++) { v.box(2, 2 + k, 15 + k * 0.9 | 0, 4, 3 + k, 17 + k * 0.9 | 0, k % 3 ? PR_WHITE : 0xff3d3d); v.box(2, 11 - k, 15 + k * 0.9 | 0, 4, 12 - k, 17 + k * 0.9 | 0, k % 3 ? PR_WHITE : 0xff3d3d); }
+  v.box(2, 1, 10, 4, 13, 11, PR_INK);                                          // lamp bar
+  for (const y of [1, 11]) v.box(1, y, 8, 5, y + 2, 12, (x, y2, z) => x === 0 || x === 4 ? 0x7a1010 : PR_INK);
+  v.box(1, 6, 24, 5, 8, 26, PR_LEMON);                                         // bell
+  return prHazard(v, 2);
+}
+def('prop_xsignal', { N: 16, col: 1.5, outline: 'soft' }, () => vXSignal());
+function gradeSpec(o) {
+  const half = crossHalf(o), P = half + 420;
+  return { kind: 'train', grade: true, half, P, car: 'prop_train', nCar: 4, hang: 0, z: 1, speed: 170, period: 18, gap: 30,
+    anchors: [{ ds: -30, z: 0 }, { ds: 30, z: 0 }], span: [-30, 30], clear: [-30, 30, -P, P], carsAt: trainCars };
+}
+// is the train on the piste (or about to be) at time t? warn: seconds of notice before it reaches the edge
+function trainNear(L, t, warn) {
+  t = trainT(L, t);
+  const per = L.period, k = Math.floor(t / per), f = t - k * per;
+  const tIn = (L.P - L.half - 20) / L.speed, tOut = (L.P + L.half + 20 + L.nCar * L.gap) / L.speed;
+  return f > tIn - (warn || 0) && f < tOut;
+}
+// does a car cover lat (absolute) at time t, give or take pad?
+const _tc = [];
+function trainAtLat(L, t, lat, pad) {
+  _tc.length = 0; trainCars(L, t, _tc);
+  for (const c of _tc) if (Math.abs(L.lat + c.dl - lat) < L.gap / 2 + pad) return true;
+  return false;
+}
+function collideTrains(W, r, sp, air) {
+  if (r.bail > 0 || r.rail) return;
+  for (const L of W.lifts) {
+    if (!L.grade || Math.abs(r.s - L.s) > 10) continue;
+    if (air && r.z - terrainAt(W.C, r.x, r.y) > 17) continue;               // cleared it
+    if (trainAtLat(L, W.t, r.lat, 2)) bail(r, 'WIPEOUT', false, 'train');
+  }
+}
+// bots: brake while the train would be across our lat when we got there
+function botTrainBrake(r, sp) {
+  if (!SIM_W) return false;
+  for (const L of SIM_W.lifts) {
+    if (!L.grade) continue;
+    const d = L.s - r.s;
+    if (d < -6 || d > 60 + sp * 2.2) continue;
+    const eta = Math.max(0, d) / Math.max(40, sp);
+    for (const dt of [-0.3, 0, 0.3, 0.6]) if (trainAtLat(L, SIM_W.t + eta + dt, r.lat, 14)) return true;
+  }
+  return false;
+}
+PROPS.levelcrossing = {
+  name: 'Level crossing', what: 'a railway crossing the run at grade: track across the snow, flashing signals on both edges, and a snow train every 18 s. It is solid: wait for it, or time it',
+  role: ['obstacle', 'timing'], size: [20, 16, 2], token: 'Pxing[@lat][:half]',
+  opts: {},
+  pieces(o) {
+    const L = gradeSpec(o), out = [], n = Math.ceil(2 * L.P / 20), len = 2 * L.P / n;
+    for (let j = 0; j < n; j++) out.push({ m: prM('prop_gradetrack'), ds: 0, dl: -L.P + len * (j + 0.5), rot: Math.PI / 2, col: 0, sort: 'low' });
+    for (const sd of [-1, 1]) out.push({ m: prM('prop_xsignal'), ds: sd * -14, dl: sd * (L.half - 12), rot: 0, col: 1.5, sort: 'up', fx: { kind: 'signal', dx: 0, dz: 10 } });
+    return out;
+  },
+  line(o) { return gradeSpec(o); },
 };

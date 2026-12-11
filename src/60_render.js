@@ -714,6 +714,7 @@ function burst(x, y, z, n, spd, col, life) {
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.6); spawnP(0, x, y, z + 1, Math.cos(a) * v, Math.sin(a) * v, 20 + Math.random() * 40, life || 0.7, 2, 8, col || '#ffffff', z); }
 }
 // prop emitters near the rider: snow guns blow a plume of puffs that drift and settle
+const G_T = () => GAME.G && GAME.G.run ? GAME.G.run.t : 0;
 function stepEmitters(W, rider, dt) {
   if (!W || !W.emit) return;
   for (const e of W.emit) {
@@ -729,6 +730,10 @@ function stepEmitters(W, rider, dt) {
           spawnP(3, e.x, e.y, e.z, Math.cos(a) * 14, Math.sin(a) * 14, 26 + Math.random() * 10, 1.4, Math.random() < 0.35 ? 2 : 1, 0, cols[(Math.random() * 4) | 0]);
         }
       }
+    }
+    if (e.kind === 'signal' && e.L) {
+      // level-crossing lamps: alternate left and right red flashes while the train is near
+      if (trainNear(e.L, G_T(), 2.5)) { const ph = Math.floor(G_T() * 3) & 1; for (const sd of [-1, 1]) if ((sd > 0) === !!ph) spawnP(0, e.x - Math.sin(e.a) * sd * 5, e.y + Math.cos(e.a) * sd * 5, e.z, 0, 0, 0, 0.12, 2.6, 0, '#ff3a2a', e.z); }
     }
     if (e.kind === 'smoke') {
       // chimney smoke: slow grey puffs that lift, drift downwind and swell
