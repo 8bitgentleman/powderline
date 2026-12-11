@@ -27,7 +27,7 @@ in ragged patches (`cueSurface` in `58_cues.js`).
 - **Half-pipe `H`, quarter-pipe `Q`, V-chute `V`**: cross-section profiles over a length. Pipe lips
   launch you; carving in a pipe counts as no beat in the bot's pacing check.
 - **Drops `D`**: the run falls away (cliff, or roll-over with a length). Ground before it is lifted
-  gently. A partial cliff (`D40@-200,15`) drops only across its span; the rest rolls down a
+  gently. Overpass decks reuse drops (a held top). A partial cliff (`D40@-200,15`) drops only across its span; the rest rolls down a
   ride-around ramp baked into `C.gz`, and `dropX` (in `40_course.js`) takes the cliff span down from
   it. `terrainSL` and `groundAt` both add `dropX`, so the sim, bots and painter all see it.
 - **Rollers `o`**: bumps across the piste, the filler for flats.
@@ -36,6 +36,27 @@ in ragged patches (`cueSurface` in `58_cues.js`).
 - **Off-piste**: `C.dk` holds the raised snow just off each edge, so off-piste snow tapers instead
   of stepping. Rock outcrops are painted off-piste, except where `C.dk` is nonzero (a lift seam at
   chunk edges would show).
+
+## Overpasses (self-crossings)
+
+The centre line may cross itself (a 360° spiral). `findCrossings` in `40_course.js` runs after the
+walk and finds every crossing between stretches at least 1200 units apart (it throws under 30°).
+For each it records `C.over` `{ sU, sL, sU0..sU1 (deck along the upper run), sL0..sL1 (lower run under it) }`
+and adds a bridge to `F.drop`: the earlier (upper) stretch ramps up `BRIDGE_H` = 36 over 360 units,
+holds across the deck, then rolls back down over 324 (a drop with a held top, `d.H`, and lead `d.R`).
+The later (lower) stretch is untouched and passes underneath.
+
+- **Lookups:** the rider's `locate` is windowed by sample index, so it never jumps stretch. The
+  grid lookup `locateAny` (painting, scenery, `terrainAt`) prefers the deck wherever a point is within
+  `hw + BRIDGE_PAD` of the upper stretch, and the lower run beside the deck over the upper stretch's
+  off-piste. `deckAt(C, s)` / `underAt(C, s)` answer "on a deck" / "under one".
+- **Sim:** `bridgeRail` (50_sim) holds riders on the deck inside the parapets (push back, outward
+  speed gone, a knock sound past 80).
+- **Render:** `drawOverpasses` (60_render) draws the concrete side walls and the tangerine/ink
+  parapets after the sprites, and while the player or ghost is under a deck it redraws the deck's
+  chunks clipped to the deck, so the rider below shows only through the faint see-through pass.
+- **Not done:** no shadow under the deck; nothing stops a rider jumping into the deck from below
+  (don't put a kicker under one).
 
 ## Crevasses (`X`)
 

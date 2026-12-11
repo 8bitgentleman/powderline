@@ -33,6 +33,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Recent passes
 
+- **Terrain gaps** (2026-12-11, unpublished): partial-width cliffs `D<h>[:len]@lat0,lat1` (Couloir
+  icefall cliffs the left two-thirds, ride-around ramp on the right); self-crossing lines become
+  overpasses, so true 360° spirals work (Glasswing's serpentine below the weir is now a spiral that
+  passes under its own entry); the working groomer is placed on First Tracks beside the parked
+  snowcat (it was built but never placed). Bots 0 bails. Screens: project files `terrain/overpass_*.png`.
+  See [docs/terrain.md](docs/terrain.md#overpasses-self-crossings).
+
 - **Beat strips, course by course** (published in `1f27`): every course has an early or mid fork
   marked with `Pchev` boards; First Tracks got an opener rail garden, a breather and a mid-run
   arena; Glasswing a second fork, a 4-berm serpentine and an arena; Couloir an early fork, a 5-berm
@@ -54,6 +61,14 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Known issues / next up
 
+**Only Matt can check these (play by hand), tracked here until he has:**
+- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`)
+- [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, the groomer cab): fair or cheap?
+- [ ] Voice and SFX in real play: do the announcer lines match what's on screen, is the mix right?
+- [ ] Haptics on a real phone (Android; iOS has none in Safari)
+- [ ] The working groomer on First Tracks (~13 s in): readable blade, fair launches?
+- [ ] Couloir's partial icefall cliff and Glasswing's 360° spiral overpass: do they read, and is going under the deck OK?
+
 1. **Playtest by hand**: steering feel, trick input timing, landing tolerance (`land` in `50_sim`),
    Kiko at all scales, the flip belly, spline rail art, switch carve mirroring, shadows on rails,
    the voice and SFX, the pipes, the medal spread, touch on a real phone (iOS haptics untested).
@@ -66,8 +81,8 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 5. **Solid props on the piste** (snowgun by each pipe, pylon towers, sawmill sheds) are deliberate
    obstacles; bots avoid them, nobody has judged fairness by hand.
 6. **Terrain leftovers:** faint diagonal seams on the Glasswing quarter-pipe wall; head-on inflatable
-   hits keep about 50% speed; drops are always full width; no 360° spirals (the line can't cross
-   itself).
+   hits keep about 50% speed. Partial cliffs and self-crossing spirals with overpasses are built
+   (see Recent passes); no shadow under an overpass deck yet.
 7. **Ghost:** never checked by eye when it diverges from the rider; no tint or label.
 8. To watch: kicker sort order against trees (−40), collision radii, chunk paint cost (3 per frame),
    whether the minimap orientation reads well.

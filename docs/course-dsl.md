@@ -85,6 +85,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 - **A berm chicane:** `bl35:600 s100 ... br35:600 s250 ...`; off-camber with a negative bank.
 - **A crevasse with a snow bridge:** `X45@-300,-28 X45@28,300` leaves the middle 56 units rideable.
 - **A partial cliff:** `D40@-200,15` on a 220-wide run: huck the left two-thirds, or ride the ramp on the right.
+- **A spiral with an overpass:** see Gotchas; the turn and the straight after it pass under the entry.
 - **Big air finale:** `K4 s260 X110 s1000`: a mega kicker straight over a crevasse.
 
 ## Gotchas
@@ -93,7 +94,10 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 - No leading `c`: a checkpoint at the start gives a 2 s first split. First split should be 13–20 s in.
 - A turn's length is `deg × π/180 × r`, and the meander quiet zones are computed from a pre-pass
   that only counts `s`, `l`/`r` and banked turns.
-- The line can't cross itself, so spirals of 360° or more don't work. Turns of ≤300° do.
+- The line **may** cross itself: every crossing becomes an overpass (see [terrain.md](terrain.md#overpasses-self-crossings)).
+  A 360° spiral: `g0.4 b30r135:420 b36r135:420 s700 r90:380` after a clean entry straight of ~1000 units
+  (Glasswing). Crossings under 30° throw. Keep kickers and rails off ~600 units of the upper stretch
+  before the crossing and ~400 after it (the deck's ramp and roll), and off the lower stretch within ~200.
 - Kickers sort at −40 against trees; check by eye if you put one in a forest.
 - After changing a script, run `node test/bots.js` (times, bails, rails hit, beat gaps) and
   `node test/terrain.js`. Pacing targets are in [beat_findings.md](beat_findings.md#rules-for-powderline).
