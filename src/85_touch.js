@@ -52,3 +52,74 @@ function touchGesture(T, st) {
   }
   return o;
 }
+
+// ---- wiring: pointers, the read each sim step, the thumb rings, hints ----
+const TOUCHUI = { tag: '', hint: '', hintT: 0, rings: null };
+const TOUCH_HINTS = {
+  start: 'HOLD A SIDE TO CARVE · HOLD BOTH, LIFT ONE TO POP',
+  air: 'AIR: HOLD A SIDE TO SPIN · PUSH UP / PULL DOWN TO FLIP · BOTH THUMBS TO GRAB',
+  rail: 'RAIL: SLIDE A THUMB TO BALANCE · HOLD BOTH, LIFT ONE TO HOP OFF',
+  hype: 'HYPE: PUSH A THUMB UP TO BOOST',
+};
+function touchClassic() { return SAVE.set.touchButtons; }
+function touchHint(k) {
+  const seen = SAVE.set.hints || (SAVE.set.hints = {});
+  if (seen[k] || TOUCHUI.hintT > 0) return;
+  seen[k] = 1; saveNow();
+  TOUCHUI.hint = TOUCH_HINTS[k]; TOUCHUI.hintT = 4.5;
+}
+
+function touchInit() {
+  const z = $('tz');
+  const find = (e) => TP.L && TP.L.id === e.pointerId ? 'L' : TP.R && TP.R.id === e.pointerId ? 'R' : null;
+  z.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    e.preventDefault();
+    let s = e.clientX < innerWidth / 2 ? 'L' : 'R';
+    if (TP[s]) s = s === 'L' ? 'R' : 'L'; // a second finger on the same side takes the free thumb
+    if (TP[s]) return;
+    TP[s] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, air: false };
+    try { z.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+  });
+  z.addEventListener('pointermove', (e) => { const s = find(e); if (s) { TP[s].x = e.clientX; TP[s].y = e.clientY; } });
+  const up = (e) => { const s = find(e); if (s) TP[s] = null; };
+  z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+  $('t-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); GAME.togglePause(); });
+  TOUCHUI.rings = { L: $('tr-l'), R: $('tr-r') };
+}
+function touchReset() { TP.L = TP.R = null; TOUCHUI.tag = ''; }
+
+// One sim step's touch input for rider r.
+function touchRead(r) {
+  const st = { air: !!(r && r.air), rail: !!(r && r.rail) };
+  if (st.air) { if (TP.L) TP.L.air = true; if (TP.R) TP.R.air = true; }
+  const g = touchGesture(TP, st);
+  // nothing pressed on the snow: tuck and let it run
+  if (!st.air && !st.rail && !g.steer && !g.down) g.up = true;
+  TOUCHUI.tag = g.tag;
+  if (r && GAME.state === 'race') {
+    if (st.air && r.airT > 0.25) touchHint('air');
+    else if (st.rail) touchHint('rail');
+    else if (r.hype >= 0.5) touchHint('hype');
+  }
+  return g;
+}
+
+// Once a frame: classic buttons or the thumb layer, the rings under each thumb, the gesture tag and hints.
+function touchDraw(dt) {
+  const classic = touchClassic();
+  $('t-btns').classList.toggle('hide', !classic); $('tz').classList.toggle('hide', !!classic);
+  if (classic) return;
+  for (const s of ['L', 'R']) {
+    const t = TP[s], el = TOUCHUI.rings[s];
+    el.classList.toggle('on', !!t);
+    if (t) {
+      el.style.transform = `translate(${t.ox}px,${t.oy}px)`;
+      const dx = clamp(t.x - t.ox, -THUMB.R, THUMB.R), dy = clamp(t.y - t.oy, -THUMB.R, THUMB.R);
+      el.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+    }
+  }
+  $('t-tag').textContent = TOUCHUI.tag;
+  if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
+  const h = $('t-hint'); h.textContent = TOUCHUI.hint; h.classList.toggle('hide', !(TOUCHUI.hintT > 0));
+}

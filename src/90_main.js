@@ -24,11 +24,18 @@ function readInput() {
     break;
   }
   if (TOUCH.used) {
-    if (TOUCH.left || TOUCH.right) inp.steer = (TOUCH.right ? 1 : 0) - (TOUCH.left ? 1 : 0);
-    inp.jump = inp.jump || TOUCH.jump; inp.grab = inp.grab || TOUCH.grab; inp.boost = inp.boost || TOUCH.boost;
-    // phones tuck on their own when you are not steering
     const r = GAME.G && GAME.G.run.rider;
-    if (r && !r.air && !inp.steer) inp.up = true;
+    if (touchClassic()) {
+      if (TOUCH.left || TOUCH.right) inp.steer = (TOUCH.right ? 1 : 0) - (TOUCH.left ? 1 : 0);
+      inp.jump = inp.jump || TOUCH.jump; inp.grab = inp.grab || TOUCH.grab; inp.boost = inp.boost || TOUCH.boost;
+      // phones tuck on their own when you are not steering
+      if (r && !r.air && !inp.steer) inp.up = true;
+    } else {
+      // two-thumb gestures (85_touch.js); keys and pad still work alongside
+      const g = touchRead(r);
+      if (g.any) inp.steer = g.steer;
+      inp.up = inp.up || g.up; inp.down = inp.down || g.down; inp.jump = inp.jump || g.jump; inp.grab = inp.grab || g.grab; inp.boost = inp.boost || g.boost;
+    }
   }
   return inp;
 }
@@ -63,7 +70,7 @@ const GAME = {
     this.stats = { bails: 0, biggest: '', biggestPts: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
-    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); }
+    if (!attract) { HUD.setCourse(G); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used && !touchClassic()) touchHint('start'); }
     this.acc = 0;
   },
   go(where, arg) {
@@ -77,7 +84,7 @@ const GAME = {
     }
   },
   togglePause() {
-    if (this.state === 'race') { this.state = 'paused'; MENU.pause(); }
+    if (this.state === 'race') { this.state = 'paused'; touchReset(); MENU.pause(); }
     else if (this.state === 'paused' && MENU.screen === 'pause') this.go('resume');
   },
   finish() {
@@ -186,13 +193,14 @@ function frame(now) {
   updateCam(G, dt, false);
   renderFrame(G, dt);
   if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
+  if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
   auRider(G.run.rider, GAME.state === 'race' && !G.attract, G.rgz);
   auTick();
 }
 
 function boot() {
   V.cv = $('cv');
-  TOUCH_EL = $('touch');
+  TOUCH_EL = $('touch'); touchInit();
   HUD.init(); MENU.init();
   const rs = () => { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); };
   rs(); addEventListener('resize', rs);
@@ -207,7 +215,7 @@ function boot() {
     if (e.code === 'KeyR' && (GAME.state === 'race' || GAME.state === 'paused' || GAME.state === 'results')) GAME.go('race', GAME.ci);
   });
   addEventListener('keyup', (e) => { KEYS[e.code] = false; });
-  addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (GAME.state === 'race') GAME.togglePause(); });
+  addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; touchReset(); if (GAME.state === 'race') GAME.togglePause(); });
   // touch buttons
   const tb = { 't-l': 'left', 't-r': 'right', 't-j': 'jump', 't-g': 'grab', 't-b': 'boost' };
   for (const id in tb) {
@@ -215,7 +223,7 @@ function boot() {
     const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
     el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
   }
-  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = 'TAP BOOST'; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = touchClassic() ? 'TAP BOOST' : 'THUMB \u25B2'; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
   GAME.start(0, true);
   MENU.title();
