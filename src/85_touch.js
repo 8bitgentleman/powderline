@@ -159,7 +159,9 @@ function touchDraw(dt) {
 const HAPTIC = { el: null, t: 0, grindT: 0 };
 const HAPTIC_PAT = { land: 15, trick: [12, 50, 20], hard: 35, bail: [70, 50, 110], grind: 7, boost: 25, pop: 10 };
 function haptic(kind) {
-  if (!TOUCH.used || SAVE.set.haptics === false) return;
+  if (SAVE.set.haptics === false) return;
+  if (PAD.active) return padRumble(kind); // a controller in hand: rumble it, not the phone (87_pad.js)
+  if (!TOUCH.used) return;
   const now = performance.now();
   if (now - HAPTIC.t < 60 && kind !== 'bail') return;
   HAPTIC.t = now;
@@ -174,7 +176,7 @@ function haptic(kind) {
   HAPTIC.el.click();
   if (kind === 'bail') setTimeout(() => HAPTIC.el.click(), 110);
 }
-// Grind pulse, once a frame while on a rail.
+// Grind pulse, once a frame while on a rail (phone buzz or pad rumble).
 function hapticTick(r, dt) {
   if (!r || !r.rail) { HAPTIC.grindT = 0; return; }
   HAPTIC.grindT -= dt;

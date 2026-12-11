@@ -10,18 +10,11 @@ const TOUCH = { left: false, right: false, jump: false, grab: false, boost: fals
 function readInput() {
   const k = (n) => Object.keys(KMAP).some((c) => KMAP[c] === n && KEYS[c]);
   const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost') };
-  // gamepad
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const p of pads) {
-    if (!p) continue;
-    const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = (i) => p.buttons[i] && p.buttons[i].pressed;
-    if (Math.abs(ax) > 0.2) inp.steer = clamp(ax * 1.2, -1, 1);
-    if (b(14)) inp.steer = -1; if (b(15)) inp.steer = 1;
-    if (ay < -0.5 || b(12)) inp.up = true; if (ay > 0.5 || b(13)) inp.down = true;
-    if (b(0)) inp.jump = true; if (b(2)) inp.grab = true; if (b(1) || b(7) || b(5)) inp.boost = true;
-    if (b(9) && !GAME.padStart) GAME.togglePause();
-    GAME.padStart = b(9);
-    break;
+  // gamepad: polled once a frame by padPoll (87_pad.js); pause and rewind are handled there
+  const g = PAD.inp;
+  if (g) {
+    if (g.steer) inp.steer = g.steer;
+    inp.up = inp.up || g.up; inp.down = inp.down || g.down; inp.jump = inp.jump || g.jump; inp.grab = inp.grab || g.grab; inp.boost = inp.boost || g.boost;
   }
   if (TOUCH.used) {
     const r = GAME.G && GAME.G.run.rider;
@@ -202,6 +195,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
   const G = GAME.G; if (!G) return;
+  padPoll(dt);
   const running = GAME.state === 'race' || GAME.state === 'results' || GAME.state === 'menu';
   if (running) {
     GAME.acc += dt;
@@ -233,14 +227,15 @@ function frame(now) {
   renderFrame(G, dt);
   if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
-  if (GAME.state === 'race' && TOUCH.used) { touchDraw(dt); hapticTick(G.run.rider, dt); }
+  if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
+  if (GAME.state === 'race' && (TOUCH.used || PAD.active)) hapticTick(G.run.rider, dt);
   auRider(G.run.rider, GAME.state === 'race' && !G.attract, G.rgz);
   auTick(); sayTick();
 }
 
 function boot() {
   V.cv = $('cv');
-  TOUCH_EL = $('touch'); touchInit();
+  TOUCH_EL = $('touch'); touchInit(); padInit();
   HUD.init(); MENU.init();
   const rs = () => { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); };
   rs(); addEventListener('resize', rs);
@@ -263,7 +258,7 @@ function boot() {
     const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
     el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
   }
-  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; $('h-hk').textContent = touchClassic() ? 'TAP BOOST' : ''; if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
   GAME.start(0, true);
   MENU.title();

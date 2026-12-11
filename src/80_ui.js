@@ -91,7 +91,7 @@ const HUD = {
     this.el.hud.classList.toggle('paused', GAME.state === 'paused');
     // key hint: desktop only, until the first boost
     if (r.boosting) this.hkGone = true;
-    this.el['h-hk'].classList.toggle('hide', this.hkGone || TOUCH.used);
+    this.el['h-hk'].classList.toggle('hide', this.hkGone || (TOUCH.used && !PAD.active));
     this.fill.style.width = (r.hype * 100).toFixed(1) + '%';
     this.el['h-hype'].classList.toggle('full', r.hype > 0.98);
     this.el['h-hype'].classList.toggle('on', r.boosting);
@@ -132,9 +132,10 @@ const MENU = {
   init() { this.el = $('menu'); },
   hide() { this.el.classList.add('hide'); this.screen = ''; },
   set(html, screen) {
-    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : ''); this.screen = screen;
+    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
     const first = this.el.querySelector('[data-go]'); if (first) first.focus();
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
+    padHints();
   },
   title() {
     this.set(`<div class="logo disp">Powder<b>line</b></div>
@@ -157,14 +158,21 @@ const MENU = {
   help() {
     this.set(`<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
       <div class="tag">The slope does the work. Tuck to go faster, carve or drag an edge to slow down. Hold JUMP to load up and let go to pop, ideally right at a kicker's lip. In the air, spin, flip and grab, then line up with your travel before you touch down; either end of the board can lead, and switch tricks score extra. Ride up to a rail or jump onto it to grind. Every landed trick adds to the combo; stay on your feet for a moment and it banks. Tricks fill HYPE; burn it for speed.</div>
-      <div class="keys">
+      <div class="keys padonly">
+        <div><span data-pa="steer dpad"></span> steer · carve · spin · balance</div><div><span data-pa="trick"></span> trick stick: spin · flip</div>
+        <div><b>Stick up</b> tuck · front flip · nosepress</div><div><b>Stick down</b> brake · back flip · tailpress</div>
+        <div><b>Diagonal</b> in the air: cork</div><div><span data-pa="jump"></span> jump (hold to load) · hop off</div>
+        <div><span data-pa="grab"></span> grab (+ stick: nose, tail, sides)</div><div><span data-pa="boost alt"></span> boost</div>
+        <div><span data-pa="brake"></span> brake</div><div><span data-pa="pause"></span> pause</div><div><span data-pa="rewind"></span> back to last spot</div>
+      </div>
+      <div class="keys keyonly">
         <div><b>← →  A D</b> steer · spin</div><div><b>↑  W</b> tuck · front flip</div>
         <div><b>↓  S</b> carve/brake · back flip</div><div><b>Space</b> jump (hold to load)</div>
         <div><b>J  X</b> grab (+ direction)</div><div><b>K  C  Shift</b> boost</div>
         <div><b>R</b> restart</div><div><b>Esc  P</b> pause</div><div><b>M</b> mute all sound</div>
-        <div><b>Rails</b> push ← → away from the needle · ↑ nosepress · ↓ tailpress</div><div><b>Pad</b> A jump · X grab · B/RT boost</div>
+        <div><b>Rails</b> push ← → away from the needle · ↑ nosepress · ↓ tailpress</div><div><b>Controller</b> plug one in or press any button on it</div>
       </div>
-      <div class="tag" style="font-size:14px"><b>On a phone</b> each half of the screen is a thumb. <b>Hold a side</b> to lean onto that edge and carve; slide it out to carve harder. <b>Hold both</b> to crouch, <b>lift one</b> to pop. <b>Push a thumb up</b> to boost, <b>pull it down</b> to scrub speed. In the air: <b>hold a side</b> to spin, <b>push up / pull down</b> to front / back flip (diagonal for a cork), <b>both thumbs</b> to grab (both up: nose, both down: tail). <b>Let go</b> to stomp the landing. On rails, push a thumb away from the needle to balance, up for a nosepress, down for a tailpress. Classic buttons are in Settings.</div>
+      <div class="tag keyonly" style="font-size:14px"><b>On a phone</b> each half of the screen is a thumb. <b>Hold a side</b> to lean onto that edge and carve; slide it out to carve harder. <b>Hold both</b> to crouch, <b>lift one</b> to pop. <b>Push a thumb up</b> to boost, <b>pull it down</b> to scrub speed. In the air: <b>hold a side</b> to spin, <b>push up / pull down</b> to front / back flip (diagonal for a cork), <b>both thumbs</b> to grab (both up: nose, both down: tail). <b>Let go</b> to stomp the landing. On rails, push a thumb away from the needle to balance, up for a nosepress, down for a tailpress. Classic buttons are in Settings.</div>
       <div class="tag" style="font-size:12px;opacity:.6">Announcer voice is AI-generated (Gemini text-to-speech).</div>
       <button class="btn disp" data-go="back">Back</button>`, 'help');
   },
@@ -176,7 +184,7 @@ const MENU = {
         `<label class="sld"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(s[k] * 100)}"><b>${Math.round(s[k] * 100)}</b></label>`).join('')}
       <label class="chk"><input type="checkbox" id="o-gh" ${s.ghost ? 'checked' : ''}> Race my best-run ghost</label>
       <label class="sld"><span>Thumb sensitivity</span><input type="range" min="50" max="150" step="10" data-k="touchSens" value="${Math.round(s.touchSens * 100)}"><b>${Math.round(s.touchSens * 100)}</b></label>
-      <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration on phones <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
+      <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration and controller rumble <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
       <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
@@ -188,7 +196,8 @@ const MENU = {
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('change', saveNow));
   },
   pause() {
-    this.set(`<div class="logo disp" style="font-size:64px">Paused</div><div style="margin-top:18px">
+    const note = PAD.note ? `<div class="tag" style="color:var(--sun)">${PAD.note}</div>` : ''; PAD.note = '';
+    this.set(`<div class="logo disp" style="font-size:64px">Paused</div>${note}<div style="margin-top:18px">
       <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="rewind">Back to last spot</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
   },
   results(res) {

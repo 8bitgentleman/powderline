@@ -118,6 +118,23 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 .chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px;cursor:pointer}
 .sld{display:grid;grid-template-columns:1fr 160px 36px;align-items:center;gap:12px;margin:10px 0;font-size:16px;max-width:460px}
 .sld input{accent-color:var(--hot);width:100%}.sld b{text-align:right;font-variant-numeric:tabular-nums}
+/* controllers (87_pad.js): glyphs, pad mode, focus for the d-pad, the menu hint bar and the connect toast */
+.pg{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;padding:0 .3em;margin:0 .22em 0 0;border-radius:.8em;font:700 .78em/1 system-ui,sans-serif;color:var(--ink);background:var(--paper);box-shadow:0 2px 0 rgba(0,0,0,.45);vertical-align:-.15em;letter-spacing:0}
+.pg.f{width:1.55em;padding:0;border-radius:50%;background:#1b2236;color:var(--c);box-shadow:0 0 0 2px var(--c),0 2px 0 2px rgba(0,0,0,.45)}
+.pg.s{border-radius:.35em;background:#2a3350;color:var(--paper);font-size:.66em;height:1.8em;padding:0 .45em}
+.pg.st{width:1.55em;padding:0;border-radius:50%;background:radial-gradient(circle,#2a3350 52%,var(--paper) 56%);color:var(--paper)}
+.pg.dp{width:1.55em;padding:0;border-radius:.3em;background:#2a3350;color:var(--paper)}
+.keys b.pg{font-size:.95em;min-width:1.55em;color:var(--paper)}.keys b.pg.f{color:var(--c)}.keys span[data-pa]{display:inline-block;min-width:74px}
+.padonly,body.pad .keyonly{display:none!important}
+body.pad .keys.padonly{display:block!important}
+body.pad #touch{display:none!important}
+body.pad #menu .btn:focus,body.pad #menu .card:focus{box-shadow:0 0 0 3px var(--ice),0 4px 0 var(--hot)}
+body.pad #menu input:focus{outline:3px solid var(--ice);outline-offset:3px}
+#menu .padbar{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:calc(var(--sb) + 4px);font-size:13px;color:#fff;text-shadow:var(--ol);display:none;gap:6px;align-items:center}
+body.pad #menu .padbar{display:flex}
+#h-hk .pg{font-size:12px;margin:0}
+#padtoast{position:absolute;left:50%;top:calc(var(--st) + 8px);transform:translate(-50%,-140%);padding:8px 16px;border-radius:6px;background:var(--glass);color:var(--paper);font-size:14px;text-shadow:var(--ol);opacity:0;transition:transform .25s ease,opacity .25s;pointer-events:none;z-index:5}
+#padtoast.on{transform:translate(-50%,0);opacity:1}
 </style>
 </head>
 <body>
