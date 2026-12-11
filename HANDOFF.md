@@ -108,6 +108,20 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 _Newest first, with what was changed._
 
+**2026-12-11, playtest 3 (Matt, all three courses, v0.9.0).** Features he never found; saw the groomer
+once; the rider sat on top of crevasses instead of falling in; the middle crevasse was hard to get through;
+edge and lip jumps threw him over tree walls (OFF COURSE); after some crashes the sprite stayed upside down.
+- Air fence (`airFence`, 50_sim): in the air you can't go more than `AIR_EDGE` (14) past the run's edge,
+  widened over a secret lane's stretch; the outward speed goes. Recovery clears flip, spin and grab.
+- Crevasse fall: you stop in the slot, drop, shrink and fade while the camera settles on it, dips dark and
+  snow pours in. Red run-in arrows before every crevasse (58_cues). Snow bridges on First Tracks and
+  Couloir widened to 60 and marked with `Pchev` boards. Every crevasse stays olliable (test/playtest3.js).
+- Groomer on every course: 2 on First Tracks, 2 on Glasswing (crest, spillway), 1 on Couloir (after the pipe-room kicker).
+- Audit: 11 of the 13 second-batch props are built but placed on no course (cave, creekdeck, crane,
+  pumphut, helipad, trussbridge, liftstation, road, carpet, trailsign, snowcamp). Rooms exist only on
+  Glasswing; overpass only on Glasswing; partial cliff only on Couloir; secret lanes have no hint. Open.
+- `node test/playtest3.js`. Unpublished (would be v0.9.1).
+
 **2026-12-11, playtest 2 (Matt).** Never placed, wiped out about 12 times a run, voice lines didn't
 match the screen, never saw the groomer (it was placed after v0.8.0, in b9f3d84).
 - Wipeouts (146cb1e): `test/human.js` (noisy human-like bot) reproduced 9–13 bails a run; ~90% were
