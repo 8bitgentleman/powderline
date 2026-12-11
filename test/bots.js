@@ -4,7 +4,7 @@ const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
 const sandbox = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
 vm.createContext(sandbox);
-const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/40_course.js', 'src/45_world.js', 'src/50_sim.js'];
+const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/40_course.js', 'src/45_world.js', 'src/50_sim.js'];
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
 // Beat check vs docs/beat_findings.md: median gap 1.5-2.5 s, p90 <= 6 s, longest rest 8-12 s.

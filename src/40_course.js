@@ -42,6 +42,10 @@ const PROP_TOK = {
   pylon: ['pylonline', 'spans'], flume: ['flume', 'n'], pipe: ['snowpipe', 'n'], fence: ['fence', 'n'],
   log: ['deadfall', null], mill: ['sawmill', 'side'], tank: ['watertank', null], weir: ['weir', 'span'],
   lift: ['lifttower', 'n'], cat: ['snowcat', 'deg'], fin: ['ridgefin', 'gap'], stand: ['bleachers', 'side'],
+  // 36_props_more.js
+  cave: ['cave', 'gap'], deck: ['creekdeck', 'span'], crane: ['crane', 'side'], chev: ['chevron', 'dir'],
+  pump: ['pumphut', null], pad: ['helipad', 'side'], bridge: ['trussbridge', 'span'], station: ['liftstation', null],
+  road: ['road', 'span'], carpet: ['carpet', 'n'], sign: ['trailsign', null], camp: ['snowcamp', 'side'],
 };
 
 function buildCourse(def) {

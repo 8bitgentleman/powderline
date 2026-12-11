@@ -477,6 +477,21 @@ function riderFx(G, dt) {
 function burst(x, y, z, n, spd, col, life) {
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.6); spawnP(0, x, y, z + 1, Math.cos(a) * v, Math.sin(a) * v, 20 + Math.random() * 40, life || 0.7, 2, 8, col || '#ffffff', z); }
 }
+// prop emitters near the rider: snow guns blow a plume of puffs that drift and settle
+function stepEmitters(W, rider, dt) {
+  if (!W || !W.emit) return;
+  for (const e of W.emit) {
+    const dx = e.x - rider.x, dy = e.y - rider.y;
+    if (dx * dx + dy * dy > 700 * 700) continue;
+    if (e.kind === 'snow') {
+      const n = Math.random() < 30 * dt ? 2 : 0, gz = e.z - 14;
+      for (let i = 0; i < n; i++) {
+        const a = e.a + (Math.random() - 0.5) * 0.5, v = 110 + Math.random() * 70;
+        spawnP(0, e.x, e.y, e.z, Math.cos(a) * v, Math.sin(a) * v, 25 + Math.random() * 30, 1.1 + Math.random() * 0.5, 1.5, 7, Math.random() < 0.3 ? '#dfeaf6' : '#ffffff', gz);
+      }
+    }
+  }
+}
 function stepKnocked(W, dt) {
   const kn = W.knocked;
   for (let i = kn.length - 1; i >= 0; i--) {

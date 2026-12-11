@@ -9,6 +9,8 @@
 //                 ds along the run, dl sideways (+ = right, like lat), rot added to the run heading.
 //                 col: circle radius for collisions (0 = none). sort: 'low' (rider draws over it,
 //                 like kickers and rails), 'up' (ordinary upright scenery)
+//                 optional fx: { kind, dx, dz } a particle emitter dx ahead along the piece's heading,
+//                 dz up (W.emit, stepEmitters in 60_render)
 //   rails(o)   -> [{ ds, len, lats, hs, mat, bar }] rail splines for bakeRail: start ds from the
 //                 anchor, lats relative to the anchor lat, hs bar-top heights spread evenly along.
 //                 bar: false when the prop's own model already draws the bar
@@ -98,6 +100,16 @@ function vSnowgun() {
   return v;
 }
 def('prop_snowgun', { N: 32, col: 4, outline: 'soft' }, () => vSnowgun());
+// feed hose from the end of the main across to the gun's base: an elbow, then a cyan-collared run
+// along y. 4 x 12 x 4 (y runs from the pipe at 0 to the gun at 11)
+function vSnowhose() {
+  const v = new Vox(4, 12, 4);
+  v.box(0, 0, 0, 4, 3, 4, 0xffd23f);                                        // elbow cap on the pipe end
+  for (let y = 2; y < 12; y++) v.box(1, y, 0, 3, y + 1, 2, y % 4 === 0 ? 0x4fd8ff : 0x1b1b20);
+  v.box(0, 10, 0, 4, 12, 3, PR_STEEL2);                                     // coupling at the gun
+  return v;
+}
+def('prop_snowhose', { N: 32, outline: 'soft' }, () => vSnowhose());
 
 // ----- Ranch rail: split-rail fence, two rails, grind the top one. 48 x 3 x 7, bar top 5 -----
 function vFence() {
@@ -294,7 +306,9 @@ const PROPS = {
     pieces(o) {
       const n = (o && o.n) || 2, out = [];
       for (let k = 0; k < n; k++) out.push({ m: prM('prop_snowpipe'), ds: 30 + 60 * k, dl: 0, rot: 0, col: 0, sort: 'low' });
-      out.push({ m: prM('prop_snowgun'), ds: 60 * n + 8, dl: 10, rot: 0, col: 4, sort: 'up' });
+      out.push({ m: prM('prop_snowhose'), ds: 60 * n + 2, dl: 5, rot: 0, col: 0, sort: 'low' });
+      // fx: the gun blows a snow plume from the barrel tip (5 ahead of the piece, 14 up), see stepEmitters
+      out.push({ m: prM('prop_snowgun'), ds: 60 * n + 8, dl: 10, rot: 0, col: 4, sort: 'up', fx: { kind: 'snow', dx: 6, dz: 14 } });
       return out;
     },
     rails(o) { const n = (o && o.n) || 2; return [{ ds: 0, len: 60 * n, lats: [0], hs: [4, 4], mat: 'metal', bar: false }]; },

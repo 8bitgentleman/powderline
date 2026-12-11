@@ -7,7 +7,7 @@ function buildWorld(C) {
   const def = C.def, rnd = mulberry32(def.seed * 977 + 5);
   const night = def.tod === 'night';
   // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
-  const W = { C, models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
+  const W = { C, emit: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
   const mi = (name) => {
     if (W.mIdx[name] != null) return W.mIdx[name];
     const m = getModel(name, night); bakeModel(m, m.Nang);
@@ -84,7 +84,10 @@ function buildWorld(C) {
     for (const pc of PROPS[p.kind].pieces(p.o)) {
       if (!propIdx.has(pc.m)) propIdx.set(pc.m, mAdd(pc.m));
       const s = p.s + pc.ds, lat = p.lat + pc.dl, P = at(s, lat), low = pc.sort === 'low';
-      add(propIdx.get(pc.m), P.x, P.y, P.a + pc.rot, low ? OB_NOCOL : 0, low ? 0 : pc.col, terrainSL(C, clamp(s, 0, C.len), lat));
+      // hang: drawn lifted by that height and only hit by a rider whose head reaches it
+      const fl = low ? OB_NOCOL : pc.hang ? OB_HANG : 0;
+      add(propIdx.get(pc.m), P.x, P.y, P.a + pc.rot, fl, low ? 0 : pc.col, terrainSL(C, clamp(s, 0, C.len), lat), pc.hang || 0);
+      if (pc.fx) { const h = P.a + pc.rot; W.emit.push({ kind: pc.fx.kind, x: P.x + Math.cos(h) * pc.fx.dx, y: P.y + Math.sin(h) * pc.fx.dx, z: W.oz[W.oz.length - 1] + pc.fx.dz, a: h }); }
     }
   }
   // banners strung across the run: cloth pieces that only catch you in the air, on two poles

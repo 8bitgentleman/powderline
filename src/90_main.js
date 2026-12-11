@@ -181,7 +181,7 @@ function frame(now) {
   }
   interp(G, running ? GAME.acc / DT : 1);
   G.ghostPos = ghostAt(G);
-  stepParticles(dt); stepKnocked(G.W, dt);
+  stepParticles(dt); stepKnocked(G.W, dt); stepEmitters(G.W, G.run.rider, dt);
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
