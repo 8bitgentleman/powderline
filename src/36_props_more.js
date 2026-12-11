@@ -492,30 +492,36 @@ for (const [name, z1] of [['prop_pylon', 3], ['prop_watertank', 4], ['prop_liftt
 // the riders coming down, and the blade cycles up and down. Hit the blade and it throws you: a big
 // launch when it is raised like a kicker lip, a small pop when it is lowered on the snow. The cab
 // behind it is solid. Movers live in W.movers, run on sim time (moverAt), drawn like knocked props.
-// 34 x 20 x 15; the blade is at x 0..5 (the front, -x), the tiller at the back
+// 40 x 32 x 16. The blade is oversized on purpose so it reads as the thing to hit: x 0..9 (the
+// front, -x), 32 wide, wider than the tracks. Up: a curved kicker lip to 11 with a striped edge.
+// Down: a low wedge to 5 with a big lemon arrow on it pointing the way you ride (+x)
 function vGroomer(up) {
-  const v = new Vox(34, 20, 15);
-  for (const y0 of [0, 15]) v.box(6, y0, 0, 30, y0 + 5, 5, (x, y, z) => z === 4 && x % 3 === 0 ? 0x4a4a55 : PR_INK);
-  v.box(8, 3, 4, 28, 17, 10, (x, y, z) => z === 9 ? 0xff8a2c : PR_TANG);
-  v.box(14, 4, 10, 25, 16, 14, (x, y, z) => (y === 4 || y === 15 || x === 14) && z < 13 ? 0x2a3a50 : PR_TANG);
-  v.box(14, 4, 14, 25, 16, 15, PR_WHITE);
-  v.box(19, 9, 14, 21, 11, 15, 0xffe14d, 2);
-  v.box(30, 2, 1, 34, 18, 4, PR_STEEL);                                      // tiller
-  v.box(5, 8, 2, 8, 12, 4, PR_STEEL);                                        // push arm
-  // blade: curved moldboard, lemon edge. Up: a ramp lip from the snow to 8. Down: flat, to 3
-  for (let x = 0; x < 6; x++) {
-    const h = up ? Math.round(Math.pow((x + 1) / 6, 1.6) * 8) : (x < 4 ? 1 : x === 4 ? 2 : 3);
-    v.box(x, 0, 0, x + 1, 20, h + 1, (xx, y, z) => z === h ? (x === 0 ? PR_LEMON : 0xd2dbe6) : 0xb8c2ce);
-    if (x === 0) v.box(0, 0, 0, 1, 20, 1, (xx, y) => (y >> 1) & 1 ? PR_LEMON : PR_INK); // striped cutting edge
+  const v = new Vox(40, 32, 16), cy = 16;
+  for (const y0 of [6, 21]) v.box(12, y0, 0, 36, y0 + 5, 5, (x, y, z) => z === 4 && x % 3 === 0 ? 0x4a4a55 : PR_INK);
+  v.box(14, 9, 4, 34, 23, 10, (x, y, z) => z === 9 ? 0xff8a2c : PR_TANG);
+  v.box(20, 10, 10, 31, 22, 14, (x, y, z) => (y === 10 || y === 21 || x === 20) && z < 13 ? 0x2a3a50 : PR_TANG);
+  v.box(20, 10, 14, 31, 22, 15, PR_WHITE);
+  v.box(25, 15, 15, 27, 17, 16, 0xffe14d, 2);
+  v.box(36, 8, 1, 40, 24, 4, PR_STEEL);                                       // tiller
+  for (const y of [11, 19]) v.box(9, y, 2, 14, y + 2, 4, PR_STEEL);            // push arms
+  const arrow = (x, y) => { const d = Math.abs(Math.abs(y + 0.5 - cy) - (8.5 - x) * 1.6); return x >= 1 && x <= 8 ? d : 99; };
+  for (let x = 0; x < 10; x++) {
+    const h = up ? Math.round(Math.pow((x + 1) / 10, 1.7) * 11) : Math.round(1 + x * 0.45);
+    v.box(x, 0, 0, x + 1, 32, h + 1, (xx, y, z) => {
+      if (z < h) return 0xb8c2ce;
+      if (x === 0 || y === 0 || y === 31) return ((y >> 1) & 1) ? PR_LEMON : PR_INK;   // striped rim
+      if (!up) { const d = arrow(x, y); if (d < 2.4) return PR_LEMON; if (d < 3.4) return PR_INK; }
+      return up && x > 6 ? PR_LEMON : 0xd2dbe6;
+    });
   }
   return v;
 }
-def('prop_groomer_up', { N: 48, col: 10, outline: 'soft' }, () => vGroomer(true));
-def('prop_groomer_down', { N: 48, col: 10, outline: 'soft' }, () => vGroomer(false));
+def('prop_groomer_up', { N: 48, col: 12, outline: 'soft' }, () => vGroomer(true));
+def('prop_groomer_down', { N: 48, col: 12, outline: 'soft' }, () => vGroomer(false));
 
 PROPS.groomer = {
   name: 'Working groomer', what: 'a snowcat crawling up and back down the run, blade toward you, blade cycling up and down: launch off it',
-  role: ['air', 'obstacle', 'mover'], size: [34, 20, 15], token: 'Pgroomer[@lat][:len]',
+  role: ['air', 'obstacle', 'mover'], size: [40, 32, 16], token: 'Pgroomer[@lat][:len]',
   opts: { len: 260 },
   // drawn by the mover system, so no static pieces
   pieces() { return []; },

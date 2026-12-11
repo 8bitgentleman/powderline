@@ -497,19 +497,19 @@ function collideMovers(W, r, sp, air) {
     if (Math.abs(r.s - mv.s0 - mv.len / 2) > mv.len / 2 + 60) continue;
     const m = moverAt(W.C, mv, W.t), cs = Math.cos(m.a), sn = Math.sin(m.a);
     const dx = r.x - m.x, dy = r.y - m.y, along = dx * cs + dy * sn, side = -dx * sn + dy * cs;
-    if (Math.abs(side) > 12) continue;
+    if (Math.abs(side) > 17) continue;  // the blade is 32 wide, the cab 24
     const gz = terrainAt(W.C, r.x, r.y);
     if (air && (r.z - gz > 14 || r.vz > 0)) continue; // rising off the blade clears the cab
     // closing speed along the run: the rider has to be coming down onto the blade
     const vin = r.vx * cs + r.vy * sn;
-    if (along > -19 && along < -11 && vin > 40 && !air) {
+    if (along > -23 && along < -10 && vin > 40 && !air) {
       launch(r, (m.up ? 210 : 120) + Math.min(80, vin * 0.15), 'blade');
       emit(r, { k: 'bounce' });
       continue;
     }
-    if (along >= -11 && along < 18 && r.hitT <= 0) {
+    if (along >= -10 && along < 20 && Math.abs(side) < 13 && r.hitT <= 0) {
       if (sp > 140) bail(r, 'WIPEOUT');
-      else { const push = along < 3 ? -11 - along : 18 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.5; r.vy *= 0.5; }
+      else { const push = along < 5 ? -10 - along : 20 - along; r.x += cs * push; r.y += sn * push; r.vx *= 0.5; r.vy *= 0.5; }
     }
   }
 }
