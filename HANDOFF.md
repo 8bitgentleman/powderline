@@ -11,8 +11,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Committed but not published** (Matt said hold publishes): touch controls, the terrain pass
   (crevasses, mega kicker, secret lanes, hairpins), meander, per-course crevasse looks, terrain cue
   paint, interaction FX, the working groomer, weir and hazard-band tweaks, these docs.
-- **Bots** (pro): about 72 / 95 / 124 s on First Tracks / Glasswing / Couloir, 0 bails with or
-  without scenery. Beat gaps median about 2 s; the only gaps over 6 s are inside half-pipes.
+- **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
+  without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
+  10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
 - **Not yet played by hand** since the first playtest: nearly everything after it. Matt's next
   playtest is the main open item.
 

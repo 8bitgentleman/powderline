@@ -25,9 +25,9 @@ All three courses live in `COURSES` at the bottom of `40_course.js`:
 
 | id | name | difficulty | time of day | pro bot (approx.) |
 |---|---|---|---|---|
-| `first` | First Tracks | Beginner | day | 72 s |
-| `glass` | Glasswing Ridge | Intermediate | dusk | 95 s |
-| `couloir` | Neon Couloir | Expert | night | 124 s |
+| `first` | First Tracks | Beginner | day | 91 s |
+| `glass` | Glasswing Ridge | Intermediate | dusk | 105 s |
+| `couloir` | Neon Couloir | Expert | night | 134 s |
 
 Run `node test/bots.js` for current numbers; HANDOFF.md records the last known ones.
 

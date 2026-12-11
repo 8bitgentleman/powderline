@@ -64,3 +64,33 @@ A human is slower than the pro bot, but the clean bot (15–20% slower) gives ne
 - **F. More turning on First Tracks.** Raise its meander toward ~100 deg per 10 s.
 
 My pick: **A + B + D**, then C on First Tracks. E and F are optional polish.
+
+## Applied (Matt chose all of A–F, 2026-12-11)
+
+| | First Tracks | Glasswing | Couloir |
+|---|---:|---:|---:|
+| Beats per 10 s | 4.3 → 3.2 | 3.5 → 3.3 | 3.9 → 3.7 |
+| Beat gap p90 (s) | 4.2 → 6.9 | 4.6 → 4.8 | 3.8 → 5.6 |
+| Rests ≥ 7 s | 1 → 2 | 2 → 3 | 2 → 2 |
+| Rail runs per minute | 9.1 → 6.6 | 5.5 → 5.7 | 6.9 → 5.8 |
+| Rail runs over 6 s | 0 → 1 | 1 → 0 | 0 → 0 |
+| Shortcuts per minute | 1.7 → 2.0 | 1.8 → 2.3 | 1.8 → 2.2 |
+| Turning (deg per 10 s) | 79 → 113 | 140 → 123 | 141 → 147 |
+| Big airs (% of run) | 96/86/78 → 97/41/94 | 95/91/2 → 95/91/50 | 93/96/20 → 94/39/29 |
+
+Pro times are now 91 / 105 / 134 s, because the rests add length.
+
+- **A, thin and rest:** cut about 25 features: pipes, logs, inflatables, and duplicate kickers and rails in forks and arenas. Open snow went in their place.
+- **B:** beat_findings rule 1 and rule 3, testing.md and the bots.js comment were updated.
+- **C, long rail:** First Tracks opens with one braided box line of three 700 u rails, about 7 s. It replaces three snowpipes and a box.
+- **D, mid-course air:**
+  - First Tracks: K2 → K3 at the end of the fork, followed by a rest.
+  - Glasswing: K1 → K3 after the fence/flume fork.
+  - Couloir: K3 → K4 in the three-way split.
+  - The finale is still the single biggest air, so "biggest air" stays at 93–97%. The second or third air now lands at 39–50%.
+- **E, side lines:** each course has a short island split (`i1100@±40:28`) inside a rest. The narrow lane carries a low box rail (`R650@±112^b`) as its reward. The pro bot takes it on all three courses.
+- **F:** First Tracks meander raised from `M8:1600` to `M12:1300`, plus two turns in the late rest.
+- **Bot fixes this needed (50_sim.js):**
+  - Island side choice counts a rail placed exactly at the island's start.
+  - While the bot is still beside an island, it won't plan a rail on the far side past the island's end.
+  - Prop gates (ridgefin, weir) are lined up from further out.

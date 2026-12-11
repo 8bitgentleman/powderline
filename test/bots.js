@@ -8,7 +8,7 @@ vm.createContext(sandbox);
 const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
-// Beat check vs docs/beat_findings.md: median gap 1.5-2.5 s, p90 <= 6 s, longest rest 8-12 s.
+// Beat check vs docs/beat_findings.md: median gap 2-3 s, p90 5-9 s, 2-3 rests of 7-12 s per course.
 function beatLine(b, T, splits) {
   b = b.slice().sort((x, y) => x - y); const t = [0, ...b.filter(x => x > 0), T], g = [];
   for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] > 0.25) g.push(t[i] - t[i - 1]);

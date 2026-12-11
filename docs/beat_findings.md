@@ -25,9 +25,9 @@ Source: the user's `SSX_Course_Beat_Strips/beat_strips.json` — 10 trick-snowbo
 Start bowl → funnel; finish arena with final jump/rail; halfpipe/quarterpipe trench; braided tube rails in bundles; ice/tube tunnels; ring/dome corridor with overhead girders; bridges/gantries over gaps; inflatables/bumpers/ring gates; highway slabs with crossing rails; rock chutes + cliff drops; tree glades; frozen river channel; serpentine berm chicanes; off-camber traverses; roller fields; wide split forks; boost chevrons before jumps; surface zones (ice, powder).
 
 ## Rules for Powderline
-1. Median beat gap 1.5–2.5 s, p90 ≤ 6 s; one 8–12 s rest per ~90 s, after a big air or rail field.
+1. Median beat gap 2–3 s, p90 5–9 s, about 3 beats per 10 s (expert up to ~3.7); two or three 7–12 s rests per course, after a big air or rail field. (Loosened 2026-12-11 after the full comparison in [beat_analysis.md](beat_analysis.md): the old p90 ≤ 6 s was denser than both games.)
 2. Big air every 15–25 s in pairs/trios; longest air as opener or at 75–95%.
-3. Rail clusters 3–6/min, 8–13 s apart, each 3–8 braided lines over 1–6 s; ≤1 long grind per course.
+3. Rail clusters 3–6/min, 8–13 s apart, each 3–8 braided lines over 1–6 s; one long rail line (6–10 s, pieces < 2 s apart) per course, Tricky-style.
 4. Berms 1.0–1.5 /10 s in chicanes of 3–6, ~20% off-camber.
 5. Shortcut per 50–60 s, 15–75% of run, at least one 2–3-way fork; some save nothing.
 6. Don't raise density at the end — taper ~20% in the last third, escalate airtime instead.
