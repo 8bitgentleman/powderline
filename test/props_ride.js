@@ -8,7 +8,7 @@ vm.createContext(sandbox);
 const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
-const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s500 Pgroomer@0 s700 Ptrestle@0 s300 Pstilts@0 s300 Ppower@0 s300 Pliftx@0 s300 Pstilts@40 s500 Premnant@-30 s300 Pramp@20 s400 Pskijump s100 Plane@0 s500 Pslalom@0 s600 Pxing@0 s700';
+const script = 'w130 g0.25 s400 Psign@-110 Ppad@-200 s300 Pcarpet@0 s400 Pdeck@0:280 s300 Pchev@-60:-1 s200 Pcave@0 s400 Pbridge@0:280 s300 Pcrane@-150 Ppump@170 s300 Proad@0:300 s300 Pstation@-190 Pcamp@200 s300 Pcarpet@40:2 s500 Pgroomer@0 s700 Ptrestle@0 s300 Pstilts@0 s300 Ppower@0 s300 Pliftx@0 s300 Pstilts@40 s500 Premnant@-30 s300 Pramp@20 s400 Pskijump s100 Plane@0 s500 Pslalom@0 s600 Pxing@0 s700 Pdock@0 s400 Ptop@0 s500';
 const C = buildCourse({ id: 'props', name: 'props', script, seed: 5, tod: 'day' });
 const W = buildWorld(C);
 let fail = 0;

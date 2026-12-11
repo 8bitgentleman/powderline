@@ -494,3 +494,105 @@ PROPS.levelcrossing = {
   },
   line(o) { return gradeSpec(o); },
 };
+
+// ===== Frozen lake with a dock and boathouse =====
+// a patch of lake ice laid on the run: blue-black clear ice with white cracks, a snowy rim. 80 x 60 x 1
+function vLakeIce() {
+  const v = new Vox(80, 60, 1);
+  v.box(0, 0, 0, 80, 60, 1, (x, y) => {
+    const dx = (x + 0.5 - 40) / 40, dy = (y + 0.5 - 30) / 30, r = dx * dx + dy * dy + 0.22 * Math.sin(Math.atan2(dy, dx) * 3 + 1) + (hashf(x >> 2, y >> 2, 4) - 0.5) * 0.12;
+    if (r > 1) return -1;
+    if (r > 0.86) return 0xd8e8f4;
+    // wandering pressure cracks: ridges of two warped waves
+    const crack = Math.abs(Math.sin(x * 0.19 + 2.2 * Math.sin(y * 0.11) + 1)) < 0.07 || Math.abs(Math.sin(y * 0.23 + 1.8 * Math.sin(x * 0.09 + 2))) < 0.06;
+    return crack ? 0xe8f4fc : hashf(x, y, 8) < 0.1 ? 0x5a9ac0 : r < 0.4 ? 0x2c5a80 : 0x3f78a0;
+  });
+  return v;
+}
+def('prop_lakeice', { N: 16, outline: false, shadow: false }, () => vLakeIce());
+// plank dock on posts, x along the run: grind its edge. 46 x 10 x 5
+function vDock() {
+  const v = new Vox(46, 10, 5);
+  for (let x = 1; x < 46; x += 9) for (const y of [0, 9]) v.box(x, y, 0, x + 1, y + 1, 4, PR_TIMBD);
+  v.box(0, 0, 3, 46, 10, 4, (x, y) => x % 4 === 3 ? PR_TIMBD : hashf(x, y, 2) < 0.15 ? PR_TIMB : PR_TIMB2);
+  v.box(0, 0, 4, 46, 10, 5, (x, y) => hashf(x, y, 6) < 0.45 ? 0xf2f6fb : -1);
+  return v;
+}
+def('prop_dock', { N: 32, outline: 'soft' }, () => vDock());
+// boathouse: timber shed on the shore, its big door toward +y (the lake), teal roof. 34 x 30 x 24
+function vBoathouse() {
+  const v = new Vox(34, 30, 24);
+  v.box(0, 0, 0, 34, 30, 2, PR_CONC2);
+  v.box(2, 2, 2, 32, 28, 14, (x, y, z) => (x === 2 || x === 31) && z > 5 && z < 10 && y % 8 < 3 ? 0xffd27a : (x + (z >> 1)) % 6 === 0 ? PR_TIMBD : z % 3 ? PR_TIMB2 : PR_TIMB);
+  v.box(8, 27, 2, 26, 28, 12, 0x1d2430); v.box(8, 27, 12, 26, 28, 13, PR_LEMON);   // the boat door, open
+  for (let z = 14; z < 24; z++) {
+    const w = Math.round(lerp(18, 1, (z - 14) / 9));
+    v.box(0, 15 - w, z, 34, 15 + w, z + 1, (x, y) => y === 15 - w || y === 14 + w ? 0x1e5a5e : 0x2f8a8a);
+  }
+  return prHazard(v.snow(0.45, 71), 2);
+}
+def('prop_boathouse', { N: 32, col: 14, outline: 'soft' }, () => vBoathouse());
+// an upturned rowboat on the ice, snow on its keel. 22 x 8 x 4
+def('prop_rowboat', { N: 32, outline: 'soft' }, () => {
+  const v = new Vox(22, 8, 4);
+  for (let x = 0; x < 22; x++) { const w = Math.round(3.6 * Math.sin(Math.PI * (x + 0.5) / 22)); v.box(x, 4 - w, 0, x + 1, 4 + w, 3, (x2, y, z) => z === 2 ? PR_PINK : PR_WHITE); }
+  v.box(2, 3, 3, 20, 5, 4, 0xf2f6fb);
+  return v;
+});
+PROPS.dock = {
+  name: 'Lake dock', what: 'a frozen lake patch on the run with a plank dock running down it (grind the dock), a boathouse on the shore and an upturned rowboat',
+  role: ['grindable', 'landmark'], size: [46, 10, 5], token: 'Pdock[@lat][:side]',
+  opts: { side: -1 },
+  pieces(o) {
+    const sd = (o && o.side) > 0 ? 1 : -1;
+    return [
+      { m: prM('prop_dock'), ds: 23, dl: sd * 22, rot: 0, col: 0, sort: 'low' },
+      { m: prM('prop_dock'), ds: 69, dl: sd * 22, rot: 0, col: 0, sort: 'low' },
+      { m: prM('prop_lakeice'), ds: 36, dl: sd * 26, rot: 0, col: 0, sort: 'low' },
+      { m: prM('prop_lakeice'), ds: 76, dl: sd * 12, rot: Math.PI, col: 0, sort: 'low' },
+      { m: prM('prop_boathouse'), ds: 40, dl: sd * (((o && o.hw) || 60) + 24), rot: sd > 0 ? Math.PI : 0, col: 14, sort: 'up' },
+      { m: prM('prop_rowboat'), ds: 96, dl: -sd * 6, rot: 0.4, col: 0, sort: 'low' },
+    ];
+  },
+  rails(o) { const sd = (o && o.side) > 0 ? 1 : -1; return [{ ds: 2, len: 88, lats: [sd * 22], hs: [5, 5], mat: 'wood', bar: false }]; },
+};
+
+// ===== Cable-car top station =====
+// a concrete terminal with a glass hall and a wide cyan roof; the haul ropes leave from the open
+// end (+x), a cabin parked in the hall. 48 x 40 x 34
+function vTopStation() {
+  const v = new Vox(48, 40, 34);
+  v.box(0, 0, 0, 48, 40, 10, (x, y, z) => z === 9 ? PR_CONC2 : (x + z) % 9 === 0 ? PR_CONC2 : PR_CONC);   // plinth
+  v.box(4, 6, 0, 10, 12, 4, 0x2a3a50);                                        // doors
+  v.box(2, 2, 10, 40, 38, 24, (x, y, z) => {
+    const edge = x === 2 || y === 2 || y === 37;
+    if (edge && z > 11 && z < 22) return x % 6 === 0 || y % 6 === 0 ? PR_STEEL : 0x7ac8e8;           // glazing
+    return PR_WHITE;
+  });
+  v.cut(36, 6, 11, 48, 34, 24);                                                  // open end where the ropes run
+  v.box(40, 4, 10, 48, 36, 11, PR_STEEL2);
+  for (let z = 24; z < 34; z++) {                                                // the roof, overhanging, rising to a ridge
+    const w = Math.round(lerp(22, 4, (z - 24) / 9));
+    v.box(0, 20 - w, z, 48, 20 + w, z + 1, (x, y) => (y === 20 - w || y === 19 + w) ? 0x1a6a8a : z === 33 ? PR_WHITE : 0x2aa8c8);
+  }
+  v.box(14, 0, 18, 30, 2, 23, (x, y, z) => z === 22 || z === 18 ? PR_INK : (x + z) % 4 < 2 ? PR_LEMON : PR_INK, 2); // sign board
+  return v.snow(0.4, 83);
+}
+def('prop_topstation', { N: 48, col: [24, 20], outline: 'soft' }, () => vTopStation());
+PROPS.topstation = {
+  name: 'Top station', what: 'a cable-car top station beside the run: glass hall under a wide cyan roof, a cabin parked inside, haul ropes heading off down the valley to a tower',
+  role: ['landmark'], size: [48, 40, 34], token: 'Ptop[@lat][:side]',
+  opts: { side: 1 },
+  pieces(o) {
+    const sd = (o && o.side) < 0 ? -1 : 1, d = ((o && o.hw) || 60) + 50, out = [];
+    out.push({ m: prM('prop_topstation'), ds: 0, dl: sd * d, rot: sd > 0 ? Math.PI / 2 : -Math.PI / 2, col: 20, sort: 'up' });
+    out.push({ m: prM('prop_gondolacab1'), ds: 0, dl: sd * (d + 14), rot: Math.PI / 2, col: 0, sort: 'up', hang: 11 });
+    out.push({ m: prM('prop_gondolatower'), ds: 0, dl: sd * (d + 260), rot: Math.PI / 2, col: 4, sort: 'up' });
+    const A = [{ ds: 0, z: 22 }, { ds: 236, z: 44 }];
+    for (const dsd of [-13.5, 13.5]) crossCables(out, dsd, 0, 236, u => liftZ(A, u));
+    // the ropes leave away from the run: shift each cable piece out from the station's open end
+    for (const pc of out) if (pc.m.name && pc.m.name.startsWith('cable')) { pc.dl = sd * (d + 24 + pc.dl); pc.rot = sd * Math.PI / 2; }
+    return out;
+  },
+  clear(o) { const sd = (o && o.side) < 0 ? -1 : 1, d = ((o && o.hw) || 60) + 50; return sd > 0 ? [-40, 40, d - 30, d + 300] : [-40, 40, -d - 300, -d + 30]; },
+};

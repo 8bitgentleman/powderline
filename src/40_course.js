@@ -66,7 +66,7 @@ const PROP_TOK = {
   groomer: ['groomer', 'len'], gondola: ['gondola', 'n'],
   trestle: ['trestle', 'half'], stilts: ['stilthouse'], power: ['powerline', 'half'], liftx: ['liftcross', 'half'],
   remnant: ['remnant', 'size'], ramp: ['trestleramp', 'len'], skijump: ['skijump', 'side'], lane: ['jumplane', 'len'], slalom: ['gateflags', 'n'],
-  xing: ['levelcrossing', 'half'],
+  xing: ['levelcrossing', 'half'], dock: ['dock', 'side'], top: ['topstation', 'side'],
 };
 
 function buildCourse(def) {
