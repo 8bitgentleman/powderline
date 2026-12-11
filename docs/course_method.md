@@ -100,11 +100,29 @@ A course is ready to show when every box is ticked.
 - [ ] Pacing still passes `node test/bots.js`, and `node tools/beat-ours.js` stays in the beat_findings ranges.
 - [ ] Someone who hasn't seen the doc can name the three moments after one run.
 
+## Engine needs (shared by all three courses)
+
+What the mock-ups fake in `tools/mockup/layer.js` and the rebuild has to make real:
+
+1. **Rooms in the course def**: a `rooms` list (or a `Z<name>` token) giving each stretch its ground
+   tint and pattern, off-piste tint, ambient light, night-light colour and spacing, edge type, kit and density.
+2. **Ground patterns** in `paintChunk`: corduroy, half-groomed, sastrugi, sheet ice with cracks, glass ice,
+   sawdust, plaza paving, race dye lines, and creeks that cross the line.
+3. **Edge generators** replacing the uniform forest: tree wall, rock teeth, serac wall, chalet row, log
+   stacks, flags and banks, open. Fill is clumped, by room density.
+4. **Vignettes**: authored clusters placed by name and lat (a token or a list in the course def).
+5. **Light**: coloured night pools per room instead of one white pool every 260 u; per-room ambient for dusk.
+6. **Models**: glass wing (small, giant), serac, lantern post and string, light gantry, flood mast, neon
+   sign, park flag, snowbank. Prototypes are in the mock-up layer.
+7. **Telegraphing**: landmark icons on the run strip; optional camera pull-back in bowls and on big airs;
+   announcer room calls (new voice lines).
+
 ## Tools
 
 - `node tools/course-frames.js` — the frame test above, per course and per checkpoint section.
 - `node tools/course-sketch.js [id]` — reads `docs/courses/<id>.plan.json` (rooms, moments, motif,
   palette), lays the rooms over the real course line, draws a strip map to `docs/courses/<id>.svg`, and
   lints the plan against the checklist items it can check.
+- `tools/mockup/` — the throwaway in-engine mock-up harness (before/after frames per room); see its README.
 - The design docs: [courses/first.md](courses/first.md), [courses/glass.md](courses/glass.md),
   [courses/couloir.md](courses/couloir.md).

@@ -1,0 +1,161 @@
+{
+  "id": "glass",
+  "story": "Race the sunset down a knife-edge ridge of wind-polished ice, from the crest to the valley lights, as the light goes from gold to violet.",
+  "motif": {
+    "name": "the glass wings: paired fins of clear ice that catch the sunset",
+    "rooms": [
+      1,
+      2,
+      5,
+      7
+    ],
+    "peak": "the giant wing pair either side of the K4 finale"
+  },
+  "palette": {
+    "ground": "#f6d2b8",
+    "shadow": "#7a5a8a",
+    "accent": "#7fd6e0",
+    "light": "#ffb060",
+    "trees": "#3a4a52",
+    "shift": "gold at the crest, rose in the middle, lilac and violet at the bottom; the sun sets during the finale"
+  },
+  "rooms": [
+    {
+      "name": "Crest & Cornice",
+      "s0": 0,
+      "ground": "sastrugi ripples",
+      "col": "#f3d0b6",
+      "edge": "rock wall left, cornice void right",
+      "width": "normal",
+      "density": 1,
+      "job": "payoff",
+      "kit": [
+        "first wing pair at the gate",
+        "summit cairn",
+        "rock teeth",
+        "cornice lip",
+        "wind flags"
+      ]
+    },
+    {
+      "name": "Fin Garden",
+      "s0": 4500,
+      "ground": "scoured crust",
+      "col": "#ecc8b8",
+      "edge": "ice fins",
+      "width": "bowl",
+      "density": 2,
+      "job": "build",
+      "kit": [
+        "ridgefin slabs",
+        "small fins as islands",
+        "wind-stripped bushes",
+        "fork poles"
+      ]
+    },
+    {
+      "name": "Pylon Icefall",
+      "s0": 7800,
+      "ground": "blue sheet ice with cracks",
+      "col": "#bfd8e0",
+      "edge": "seracs",
+      "width": "neck",
+      "density": 2,
+      "job": "payoff",
+      "kit": [
+        "power pylons marching down",
+        "seracs",
+        "crevasse poles",
+        "anchor posts",
+        "cable drum"
+      ]
+    },
+    {
+      "name": "Timber Shelf",
+      "s0": 14500,
+      "ground": "sheltered pack, amber light pools",
+      "col": "#e8c0b0",
+      "edge": "first trees",
+      "width": "normal",
+      "density": 3,
+      "job": "release",
+      "kit": [
+        "meltwater flume",
+        "fences",
+        "weather hut with lit windows",
+        "anemometer mast",
+        "woodpile"
+      ]
+    },
+    {
+      "name": "Spillway Wall",
+      "s0": 22400,
+      "ground": "pack, then rock bands",
+      "col": "#d8b0b8",
+      "edge": "cliff and void",
+      "width": "neck",
+      "density": 2,
+      "job": "payoff",
+      "kit": [
+        "water tank",
+        "dam wall with spillway gap",
+        "pump hut",
+        "pipes",
+        "railings",
+        "wing fins at the spillway"
+      ]
+    },
+    {
+      "name": "Glass Pipe",
+      "s0": 30200,
+      "ground": "glowing blue glass ice",
+      "col": "#a8c8e0",
+      "edge": "ice walls",
+      "width": "neck",
+      "density": 1,
+      "job": "payoff",
+      "kit": [
+        "lights frozen in the walls",
+        "icicles",
+        "lip flags"
+      ]
+    },
+    {
+      "name": "Wingspan",
+      "s0": 36500,
+      "ground": "violet dusk snow",
+      "col": "#b8a8d8",
+      "edge": "open sky",
+      "width": "bowl",
+      "density": 2,
+      "job": "payoff",
+      "kit": [
+        "giant wing pair",
+        "finish deck",
+        "crowd stand",
+        "lanterns",
+        "valley lights below"
+      ]
+    }
+  ],
+  "moments": [
+    {
+      "name": "Crest Leap",
+      "s": 602,
+      "what": "the run opens with a K3 straight off the crest between the first pair of glass wings, sun behind you",
+      "framing": "the wings stand either side of the start gate and glow; the lip is the horizon"
+    },
+    {
+      "name": "Spillway Drop",
+      "s": 25140,
+      "what": "through the dam's single iced spillway, a 30 u drop, then four hairpins down the cliff face",
+      "framing": "the dam wall fills the frame with one lit gap; chevrons and the roar of water"
+    },
+    {
+      "name": "Wingspan",
+      "s": 37268,
+      "what": "the K4 launches between two giant ice wings over the last crevasse as the sun drops below the horizon",
+      "framing": "the run widens into a bowl and the wings rise at its far side; red run-in arrows"
+    }
+  ]
+}

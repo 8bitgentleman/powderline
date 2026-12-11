@@ -1,0 +1,33 @@
+{
+  "id": "first",
+  "story": "First chair on opening morning: ride a small family resort from the summit hut to the base village while the crews are still setting up.",
+  "motif": { "name": "the chairlift", "rooms": [1, 2, 7, 8], "peak": "the base station and bullwheel beside the finish" },
+  "palette": { "ground": "#f4f8fc", "shadow": "#9fb8d8", "accent": "#a8342c", "light": "#ffd27a", "trees": "#2f5a46",
+    "shift": "low sunrise gold at the top, full clear daylight by the village" },
+  "rooms": [
+    { "name": "Summit Park", "s0": 0, "ground": "fresh corduroy", "col": "#eef4fb", "edge": "fence + flags", "width": "normal", "density": 2, "job": "payoff",
+      "kit": ["lift top station", "ticket hut", "park arch banner", "flag line", "braided box line under the cable"] },
+    { "name": "Groomer Alley", "s0": 3300, "ground": "half corduroy, half rough", "col": "#e6edf5", "edge": "pushed-up snowbanks", "width": "normal", "density": 1, "job": "release",
+      "kit": ["working groomer", "parked snowcat", "fuel drums", "berm stakes", "lift towers alongside"] },
+    { "name": "Snowmaking Woods", "s0": 8400, "ground": "frosted pack", "col": "#dfe9f2", "edge": "tree wall + snow pipe", "width": "neck", "density": 3, "job": "payoff",
+      "kit": ["water tank gate", "snowmaking pipe run", "snow guns blowing plumes", "pump hut", "fence lines", "tree-island fork"] },
+    { "name": "Sunny Meadow", "s0": 12700, "ground": "untracked sparkle", "col": "#fbfcff", "edge": "open", "width": "bowl", "density": 1, "job": "release",
+      "kit": ["lone pines", "picnic table", "trail sign", "box-rail side line"] },
+    { "name": "Logger's Cut", "s0": 15900, "ground": "deep powder", "col": "#f2f5fa", "edge": "dense tree wall", "width": "neck", "density": 3, "job": "build",
+      "kit": ["deadfall", "log stacks", "old cabin on the secret track", "sledge", "split-rail fence"] },
+    { "name": "Race Meadow", "s0": 18270, "ground": "race pack, blue dye lines", "col": "#e4ecf6", "edge": "race netting", "width": "normal", "density": 2, "job": "payoff",
+      "kit": ["slalom gates", "timing hut", "start clock", "small crowd", "netting"] },
+    { "name": "Chairlift Creek", "s0": 21130, "ground": "frozen creek crossings", "col": "#d8e8f2", "edge": "willow clumps", "width": "normal", "density": 2, "job": "payoff",
+      "kit": ["lift line overhead with chairs", "frozen creek", "plank bridge", "creek bank step", "lift hut"] },
+    { "name": "Base Village", "s0": 26300, "ground": "paths and plaza", "col": "#ece6e0", "edge": "chalets", "width": "neck", "density": 3, "job": "payoff",
+      "kit": ["chalets with smoking chimneys", "snowmen", "lodge", "crowd", "base station bullwheel", "finish arch"] }
+  ],
+  "moments": [
+    { "name": "First Chair Box Line", "s": 602, "what": "a 7 s braided box line straight down under the lift cable, chairs passing overhead",
+      "framing": "the park arch banner and the first tower frame the start; you see the box line from the gate" },
+    { "name": "The Cannon Line", "s": 12052, "what": "the K3 launches you through the mist of two snow guns blowing across the run",
+      "framing": "the plume drifts across the piste ahead and the guns roar a second before the lip" },
+    { "name": "Rooftop Gap", "s": 28969, "what": "out of the chute between chalets, the K3 sails level with the rooftops into the finish plaza",
+      "framing": "the chute walls are chalets; chimney smoke and the bullwheel show above the lip" }
+  ]
+}

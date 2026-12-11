@@ -1,0 +1,171 @@
+{
+  "id": "couloir",
+  "story": "A night race down the old logging couloir above a mining town, lit room by room by whatever the night shift left on.",
+  "motif": {
+    "name": "a line of lights leading down; every room has its own light",
+    "rooms": [
+      1,
+      3,
+      5,
+      6,
+      8
+    ],
+    "peak": "the whole town's neon spread out below the finale"
+  },
+  "palette": {
+    "ground": "#8a9ac0",
+    "shadow": "#1c2048",
+    "accent": "#ff3fa4",
+    "light": "#ffb347",
+    "trees": "#16243a",
+    "shift": "each room is defined by its light: lantern amber, floodlight white, teal mine glow, three-colour trident, sodium mill, dark ice, town neon"
+  },
+  "rooms": [
+    {
+      "name": "Lantern Switchbacks",
+      "s0": 0,
+      "ground": "pack, warm pools",
+      "col": "#8e8fb4",
+      "edge": "lantern-lit tree wall",
+      "width": "neck",
+      "density": 2,
+      "job": "release",
+      "kit": [
+        "neon start gantry and stands",
+        "lantern strings across the run",
+        "lit trees",
+        "fork island"
+      ]
+    },
+    {
+      "name": "Lift Line",
+      "s0": 6600,
+      "ground": "pack",
+      "col": "#7f8db6",
+      "edge": "open, lift towers",
+      "width": "normal",
+      "density": 1,
+      "job": "build",
+      "kit": [
+        "lift towers with amber lamps",
+        "chairs overhead",
+        "lift shack"
+      ]
+    },
+    {
+      "name": "Floodlit Pipe",
+      "s0": 12500,
+      "ground": "glazed pipe",
+      "col": "#c4cce6",
+      "edge": "pipe walls",
+      "width": "neck",
+      "density": 1,
+      "job": "payoff",
+      "kit": [
+        "floodlight masts",
+        "generator",
+        "cable runs",
+        "small crowd at the lip"
+      ]
+    },
+    {
+      "name": "Pylon Gully",
+      "s0": 18200,
+      "ground": "ice",
+      "col": "#7690b0",
+      "edge": "rock walls",
+      "width": "neck",
+      "density": 2,
+      "job": "build",
+      "kit": [
+        "pylons with beacon lamps",
+        "mine mouth lit teal on the secret track",
+        "ore carts",
+        "rock fins"
+      ]
+    },
+    {
+      "name": "The Trident",
+      "s0": 23600,
+      "ground": "three lit lanes",
+      "col": "#8a86b8",
+      "edge": "tree islands",
+      "width": "bowl",
+      "density": 2,
+      "job": "payoff",
+      "kit": [
+        "a light gantry over each lane",
+        "magenta, amber and violet pools",
+        "banners"
+      ]
+    },
+    {
+      "name": "Mill Row",
+      "s0": 29100,
+      "ground": "sawdust-stained pack",
+      "col": "#8c8098",
+      "edge": "log stacks and sheds",
+      "width": "neck",
+      "density": 3,
+      "job": "payoff",
+      "kit": [
+        "working sawmill",
+        "conveyor down-rail",
+        "flume",
+        "log piles",
+        "steam and sparks",
+        "sodium lamps"
+      ]
+    },
+    {
+      "name": "Icefall",
+      "s0": 39000,
+      "ground": "black ice and powder",
+      "col": "#5a6c96",
+      "edge": "glowing seracs",
+      "width": "normal",
+      "density": 1,
+      "job": "release",
+      "kit": [
+        "seracs lit from inside",
+        "crevasse beacons",
+        "rope lines"
+      ]
+    },
+    {
+      "name": "Couloir Mouth",
+      "s0": 47980,
+      "ground": "wide pack",
+      "col": "#a090c8",
+      "edge": "open, town below",
+      "width": "bowl",
+      "density": 2,
+      "job": "payoff",
+      "kit": [
+        "town neon below",
+        "finish stands",
+        "neon arch"
+      ]
+    }
+  ],
+  "moments": [
+    {
+      "name": "Floodlit Pipe",
+      "s": 12524,
+      "what": "a half-pipe under stadium floodlights, the only white light on the mountain",
+      "framing": "the light spills up the run before the pipe; the generator hum rises"
+    },
+    {
+      "name": "The Trident",
+      "s": 24069,
+      "what": "the run splits three ways, each lane lit its own colour; the mega kicker is in the middle",
+      "framing": "three light gantries side by side, visible together as the run widens"
+    },
+    {
+      "name": "Into the Lights",
+      "s": 48071,
+      "what": "the K4 over the last chasm with the whole town lit up below you",
+      "framing": "after the dark icefall the couloir mouth opens and the town's glow fills the bottom of the frame"
+    }
+  ]
+}

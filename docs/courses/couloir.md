@@ -1,0 +1,53 @@
+# Neon Couloir — design doc
+
+Plan: [couloir.plan.json](couloir.plan.json) · sketch: [couloir.svg](couloir.svg) · method:
+[../course_method.md](../course_method.md). Status: **draft for Matt's sign-off**, nothing rebuilt yet.
+
+## Identity
+
+- **Story:** a night race down the old logging couloir above a mining town, lit room by room by whatever the
+  night shift left on.
+- **Motif:** a line of lights leading down, and every room has its own light: lantern amber, lift lamps,
+  floodlight white, teal mine glow, the three-colour Trident, sodium mill lamps, the dark icefall, then the
+  whole town's neon below the finale.
+- **Palette:** indigo shadows and lilac-blue lit snow; magenta and violet neon for signs and gantries only
+  (never on rideables, so cyan and lemon still mean "ride this" and red still means air); sodium amber for
+  work lights.
+- **Sound:** generator hum at the pipe, saw whine and conveyor clank at the mill, silence on the icefall.
+
+## Rooms
+
+| # | Room | s (u) | time | Ground | Edge | Width | Job | Kit |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Lantern Switchbacks | 0–6600 | 0–18 s | pack, amber pools | lantern-lit tree wall | neck 220 | release | neon start gantry, stands, lantern strings over the berms, fork |
+| 2 | Lift Line | 6600–12500 | 18–33 s | pack | open, lift towers | 240 | build | towers with amber lamps, chairs overhead, lift shack |
+| 3 | Floodlit Pipe | 12500–18200 | 33–48 s | glazed pipe | pipe walls | neck 200 | payoff | floodlight masts, generator, cable runs, crowd at the lip |
+| 4 | Pylon Gully | 18200–23600 | 48–62 s | ice | rock walls | neck 200 | build | pylons with beacon lamps, teal-lit mine mouth on the secret track, ore carts |
+| 5 | The Trident | 23600–29100 | 62–76 s | three lit lanes | tree islands | bowl 380 | payoff | a light gantry over each lane: magenta, amber, violet |
+| 6 | Mill Row | 29100–39000 | 76–101 s | sawdust-stained pack | log stacks, sheds | neck 210 | payoff | working sawmill, conveyor down-rail, flume, log piles, steam, sparks, sodium lamps |
+| 7 | Icefall | 39000–47980 | 101–125 s | black ice and powder | glowing seracs | 240 | release | seracs lit from inside, crevasse beacons, rope lines |
+| 8 | Couloir Mouth | 47980–52468 | 125–134 s | wide pack | open, town below | bowl 380 | payoff | town neon below, finish stands, neon arch |
+
+## Signature moments
+
+| # | Name | Time | Landmark + feature | Framing |
+|---|---|---|---|---|
+| 1 | Floodlit Pipe | 33 s | a half-pipe under stadium floodlights, the only white light on the mountain | the light spills up the run before the pipe; the generator hum rises |
+| 2 | The Trident | 63 s | three lanes, each lit its own colour; the mega kicker is in the middle | three gantries side by side come into view as the run widens |
+| 3 | Into the Lights | 126 s | the K4 over the last chasm with the town lit up below | after the dark icefall the mouth opens and the town's glow fills the bottom of the frame |
+
+Mill Row is a strong fourth moment ("through the mill") if playtests say the back half needs one.
+
+## What the rebuild changes
+
+- Room 7 is dark on purpose, but 10 s of bare frames is too long: seracs with inner glow and beacon poles
+  every few seconds. The partial-width D40 cliff (terrain thread) is its threshold.
+- Mill Row narrows to 210 between log stacks; the finale opens to 380 (ratio 1.9 now, target ≥ 2).
+- Releases after the pipe and the Trident.
+- Night lights become per room and coloured. Today every night pool is the same white, every 260 u.
+- New models: lantern post and string, light gantry, flood mast, neon sign, serac. Mock-ups in `tools/mockup/layer.js`.
+
+## Lint now
+
+Fails: width ratio 1.9; no release after moments 1 and 2; frame test fails in seven of eight rooms (the
+Trident, the only full room, passes with 43 objects in view). Passes the rest.
