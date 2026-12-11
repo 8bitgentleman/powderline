@@ -12,19 +12,19 @@
     "peak": "the giant wing pair either side of the K4 finale"
   },
   "palette": {
-    "ground": "#f6d2b8",
+    "ground": "#f6eaf0",
     "shadow": "#7a5a8a",
     "accent": "#7fd6e0",
     "light": "#ffb060",
     "trees": "#3a4a52",
-    "shift": "gold at the crest, rose in the middle, lilac and violet at the bottom; the sun sets during the finale"
+    "shift": "snow stays white with a rose cast (never sandy yellow); the gold lives in the light at the crest, then rose, lilac and violet; the sun sets during the finale"
   },
   "rooms": [
     {
       "name": "Crest & Cornice",
       "s0": 0,
       "ground": "sastrugi ripples",
-      "col": "#f3d0b6",
+      "col": "#f6eaf0",
       "edge": "rock wall left, cornice void right",
       "width": "normal",
       "density": 1,
@@ -41,7 +41,7 @@
       "name": "Fin Garden",
       "s0": 4500,
       "ground": "scoured crust",
-      "col": "#ecc8b8",
+      "col": "#f0e0ea",
       "edge": "ice fins",
       "width": "bowl",
       "density": 2,

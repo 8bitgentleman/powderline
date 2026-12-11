@@ -10,7 +10,8 @@ Plan: [glass.plan.json](glass.plan.json) · sketch: [glass.svg](glass.svg) · me
 - **Motif:** the glass wings, paired fins of clear ice that catch the low sun. A small pair frames the
   opening jump, a garden of them makes the first fork, a pair flanks the spillway, and a giant pair
   stands either side of the K4 finale.
-- **Palette:** the light walks down the run. Gold at the crest, rose in the middle, lilac then violet at the
+- **Palette:** the light walks down the run, but the snow always reads as snow: white with a rose cast,
+  wind ripples in blue-violet shadow, never sandy yellow (Matt, 2026-12-11). Gold light at the crest, rose in the middle, lilac then violet at the
   bottom; the sun sets during the finale. Ice is glassy cyan with white glints; rock is dark plum.
   Warm amber windows in the timber room are the only warm light after the crest.
 - **Sound:** wind at the top, creaking ice in the icefall, rushing water at the dam.
