@@ -633,8 +633,8 @@ const COURSES = [
     script: `Zcrest w240 g0.3 Pstand@-225:-1 Pstand@225 s300 x s50 Pwings@0:224 s190 M8:1400 Pwings@0:156 K3 s900 Pgroomer@-40:500 s700 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
       Zfins w280 s200 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
       c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s300 K2@-10 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
-      c Ztimber w300 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Zspill Ptank@-200 Pstand@225 x s300 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s500 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
+      c Ztimber w300 Ptrestle@0 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
+      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s500 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 Zwing l20:900 s300 K3 s1000
       c w400 Pstand@250 r20:1000 s300 Q500l:45 Q500r:45 s240 Pwingsbig@0:380 s260 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
@@ -649,15 +649,15 @@ const COURSES = [
       pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
       gully: { col: '#b8d0ec', tint: 0.4, pat: 'ice', amb: '#4e5a94', lamps: [{ m: ['beacon_r'], step: 240, d: 21 }, { m: ['beacon_t'], step: 700, d: 30, off: 400 }] },
       trident: { col: '#d8ccf4', tint: 0.3, amb: '#5a5aa2', light: ['#ff50c8', '#ffb050', '#a070ff'], lightLats: [-0.7, 0, 0.7], lightByLane: true, lightStep: 390, lightA: 0.5,
-        lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }] },
+        lamps: [{ m: ['neon_m'], step: 520, d: 32, both: true, off: 260 }] },
       mill: { col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#5c5892', lamps: [{ m: ['lamppost_s'], step: 300, d: 22 }] },
       icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 26, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
         lamps: [{ m: ['beacon_r'], step: 420, d: 21 }] },
-      mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 24, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },
+      mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 30, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },
     },
     script: `Zlantern w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 M9:1300 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s350 Ppylon@-45:2 s450
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s950 w220 s300 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s800
-      Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s550 br30:600 s150 Pfence@45:3 s500 o9 s250 K2 s800
+      Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s300 Pliftx@0 s250 br30:600 s150 Pfence@45:3 s500 o9 s250 K2 s800
       c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@0 s400 t:pack s600 br30:700 s300
       c Ztrident w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 R240@140 s1200 R200@-140 o9 K2@140 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
