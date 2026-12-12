@@ -14,3 +14,6 @@ tools/voice/out/
 node_modules/
 *.log
 .claude/settings.local.json
+
+# Per-thread git worktrees
+.worktrees/
