@@ -215,6 +215,15 @@ function vBridgeDeck() {
   return v.snow(0.3, 83);
 }
 def('prop_bridgedeck', { N: 32, outline: 'soft' }, () => vBridgeDeck());
+// the footpath the bridge carries on into the trees: trodden snow, rope fence posts on both sides. 16 x 40 x 6
+function vFootpath() {
+  const v = new Vox(16, 40, 6);
+  for (let y = 0; y < 40; y++) for (let x = 2; x < 14; x++) v.set(x, y, 0, hashf(x >> 1, y >> 1, 7) < 0.25 ? 0xb4bfce : hashf(x, y, 9) < 0.4 ? 0xcdd6e2 : 0xdfe6ef);
+  for (const x of [0, 15]) for (let y = 4; y < 40; y += 12) { v.box(x, y, 0, x + 1, y + 1, 5, 0x7a5432); v.set(x, y, 5, PR_PINK); }
+  for (const x of [0, 15]) for (let y = 4; y < 40; y++) if ((y - 4) % 12) v.set(x, y, 3 + ((y % 12) > 3 && (y % 12) < 9 ? 0 : 1), 0xc02a5c);
+  return v;
+}
+def('prop_footpath', { N: 16, outline: false, shadow: false }, () => vFootpath());
 
 // ----- Bullwheel station: lift terminal with a lemon housing and the big wheel out front -----
 // 44 x 34 x 23, the wheel at the downhill end (+x)
@@ -415,8 +424,11 @@ Object.assign(PROPS, {
       const span = (o && o.span) || 240, n = Math.max(2, Math.round(span / 40)), half = n * 20, out = [];
       for (const sd of [-1, 1]) out.push({ m: prM('prop_bridgetower'), ds: 0, dl: sd * (half + 6), rot: sd > 0 ? 0 : Math.PI, col: 7, sort: 'up' });
       for (let k = 0; k < n; k++) out.push({ m: prM('prop_bridgedeck'), ds: 0, dl: -half + 20 + 40 * k, rot: 0, col: 8, sort: 'up', hang: 30 });
+      // the path goes on from the foot of each stair tower, 300 into the trees (its clearing comes with it)
+      for (const sd of [-1, 1]) for (let d = half + 32; d < half + 340; d += 40) out.push({ m: prM('prop_footpath'), ds: 0, dl: sd * d, rot: 0, col: 0, sort: 'low' });
       return out;
     },
+    clear(o) { const h = ((o && o.span) || 240) / 2 + 360; return [-30, 30, -h, h]; },
   },
   liftstation: {
     name: 'Bullwheel station', what: 'a lift terminal: lemon housing on legs, the big bullwheel out front, two parked chairs',

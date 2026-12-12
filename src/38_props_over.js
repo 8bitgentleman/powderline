@@ -111,7 +111,7 @@ def('prop_train0', { N: 32, outline: 'soft', shadow: false }, () => vLoco());
 for (let i = 1; i < 4; i++) def('prop_train' + i, { N: 32, outline: 'soft', shadow: false }, () => vWagon(i - 1));
 const TRESTLE_Z = 26;
 function trestleSpec(o) {
-  const half = crossHalf(o), P = half + 120;
+  const half = crossHalf(o), P = half + 320; // the line runs on well into the trees before its tunnels
   return { kind: 'train', half, P, car: 'prop_train', nCar: 4, hang: 0, z: TRESTLE_Z + 4, speed: 130, period: 13, gap: 30,
     anchors: [{ ds: -30, z: 0 }, { ds: 30, z: 0 }], span: [-30, 30], clear: [-30, 30, -P - 30, P + 30], carsAt: trainCars };
 }
@@ -225,21 +225,23 @@ PROPS.powerline = {
   role: ['landmark', 'overhead'], size: [26, 10, 46], token: 'Ppower[@lat][:half]',
   opts: {},
   pieces(o) {
-    const half = crossHalf(o), F = half + 170, out = [];
-    for (const d of [-F, -half, half, F]) out.push({ m: prM('prop_powerpylon'), ds: 0, dl: d, rot: 0, col: 5, sort: 'up' });
-    const A = [{ ds: -F, z: 38 }, { ds: -half, z: 38 }, { ds: half, z: 38 }, { ds: F, z: 38 }];
-    for (const ds of [-11, 0, 11]) crossCables(out, ds, -F, F, d => liftZ(A, d));
+    // pylons at the piste edges and twice more out along the cut line, cables running on past the last into the trees
+    const half = crossHalf(o), F = half + 170, G = half + 360, E = half + 440, out = [];
+    for (const d of [-G, -F, -half, half, F, G]) out.push({ m: prM('prop_powerpylon'), ds: 0, dl: d, rot: 0, col: 5, sort: 'up' });
+    const A = [{ ds: -E, z: 30 }, { ds: -G, z: 38 }, { ds: -F, z: 38 }, { ds: -half, z: 38 }, { ds: half, z: 38 }, { ds: F, z: 38 }, { ds: G, z: 38 }, { ds: E, z: 30 }];
+    for (const ds of [-11, 0, 11]) crossCables(out, ds, -E, E, d => liftZ(A, d));
     for (const dl of [-half * 0.45, half * 0.45]) out.push({ m: prM('prop_markerball'), ds: 0, dl, rot: 0, col: 0, sort: 'up', hang: Math.round(liftZ(A, dl)) - 2 });
     return out;
   },
-  clear(o) { const F = crossHalf(o) + 170; return [-24, 24, -F - 20, F + 20]; },
+  clear(o) { const F = crossHalf(o) + 440; return [-24, 24, -F - 20, F + 20]; },
 };
 
 // ===== Chairlift crossing over the run =====
 // towers either side of the piste, the haul rope going across, chairs riding over your head
 function liftXSpec(o) {
-  const half = crossHalf(o), F = half + 80;
-  return { kind: 'chair', cross: true, half, anchors: [{ ds: -F, z: 13 }, { ds: -half, z: 35 }, { ds: half, z: 35 }, { ds: F, z: 13 }],
+  // a tower at each piste edge, another out in the cut lift line, the stations deep in the trees
+  const half = crossHalf(o), T = half + 160, F = half + 280;
+  return { kind: 'chair', cross: true, half, T, anchors: [{ ds: -F, z: 13 }, { ds: -T, z: 33 }, { ds: -half, z: 35 }, { ds: half, z: 35 }, { ds: T, z: 33 }, { ds: F, z: 13 }],
     dl: 13.5, car: 'prop_chair', nCar: 3, hang: 9, spacing: 55, speed: 42,
     span: [-30, 30], clear: [-30, 30, -F - 40, F + 40], carsAt: crossCars };
 }
@@ -258,10 +260,11 @@ PROPS.liftcross = {
   opts: {},
   pieces(o) {
     const L = liftXSpec(o), A = L.anchors, out = [];
-    for (const d of [-L.half, L.half]) out.push({ m: prM('prop_lifttower_bare'), ds: 0, dl: d, rot: Math.PI / 2, col: 3, sort: 'up' });
+    for (const d of [-L.T, -L.half, L.half, L.T]) out.push({ m: prM('prop_lifttower_bare'), ds: 0, dl: d, rot: Math.PI / 2, col: 3, sort: 'up' });
+    const nA = A.length - 1;
     out.push({ m: prM('prop_liftstation'), ds: 0, dl: A[0].ds - 8, rot: Math.PI / 2, col: 17, sort: 'up' });
-    out.push({ m: prM('prop_liftstation'), ds: 0, dl: A[3].ds + 8, rot: -Math.PI / 2, col: 17, sort: 'up' });
-    for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) crossCables(out, sd * L.dl, A[i].ds, A[i + 1].ds, d => liftZ(A, d));
+    out.push({ m: prM('prop_liftstation'), ds: 0, dl: A[nA].ds + 8, rot: -Math.PI / 2, col: 17, sort: 'up' });
+    for (const sd of [-1, 1]) for (let i = 0; i < nA; i++) crossCables(out, sd * L.dl, A[i].ds, A[i + 1].ds, d => liftZ(A, d));
     return out;
   },
   line(o) { return liftXSpec(o); },
