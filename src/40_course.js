@@ -740,7 +740,8 @@ function scriptSeq(ev) {
 const GLASS_CAVE_ROOM = { col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0', light: '#40e0f0', lightLats: [-0.97, 0.97], lightStep: 260, lightA: 0.55, clear: true,
   lanes: [{ l0: -30, l1: 34, pat: 'glass', boost: 0.06, ds1: 1500 }],
   cave: { h: 64, ah: 52, wh: 120, ds1: 3560, sky: [[1460, 2150]], arches: [2280, 2530, 2780, 3030, 3280], window: 3500,
-    piers: [[-56, 52], [60, 52]], melt: [-30, 34], drips: [300, 520, 760, 980, 1240] },
+    piers: [[-56, 52], [60, 52]], melt: [-30, 34], drips: [300, 520, 760, 980, 1240],
+    lines: { at: [[-140, -84], [-24, 26], [86, 140]], end: 1420 } },
   edge: [{ m: ['serac', 'seracglow', 'serac'], d0: 10, rows: 2, gap: 20, skip: 0.2 }] };
 const GLASS_CAVE_SCRIPT = scriptSeq([
   [0, 'Zcave t:ice G3560l^64:ice G3560r^64:ice T52@-56^64:ice T52@60^64:ice'],

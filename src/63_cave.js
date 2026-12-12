@@ -4,12 +4,13 @@
 // with openings between ice piers, a skylight where the roof has fallen in, then the roof breaks into arches and
 // you leave through a window. Room option:
 //   cave: { h, ah, wh, ds1, sky: [[ds0, ds1]..], arches: [ds..], window: ds, piers: [[lat, r]..], melt: [l0, l1],
-//           drips: [ds..] }
+//           drips: [ds..], lines: { at: [[l0, l1]..], end: ds } }
 //   h   roof height over the hall (air above h - RIDER_H clips the roof: you drop, and lose speed)
 //   ah  arch height, wh the window's height. piers: the solid ice between the openings (write them as T tokens
 //   too: `T<r>@<lat>^<h>:ice`, so they are solid). melt: the meltwater lane's lats (a room `lanes` entry makes it
 //   fast). drips: where icicles hang over the lane: each glints and rings for DRIP.warn s, falls, and shatters;
-//   under it as it lands = ICICLE (bail); through the shards = a hard knock.
+//   under it as it lands = ICICLE (bail); through the shards = a hard knock. lines: the lanes between the columns,
+//   for the bots (they keep to the one they came in on until end).
 // Sim (deterministic, from run time): caveInit (buildCourse), caveAir (stepAir), caveRider (stepRider),
 // caveBotLat (botInput). Render: caveDrips after the sprites, caveLights into the light layer, caveDraw after
 // the light (the roof is lit by the sky, not by the cave). The rider sees into the cave through a hole in the roof
@@ -78,13 +79,19 @@ function caveRider(C, r, run) {
 }
 // bots: keep off a drip that will be falling or lying in shards when they get there
 function caveBotLat(C, r, lat, sp) {
+  // coming up to the snout: line up with the opening nearest where we are, well before the piers
+  const M = C.caves.find(q => r.s > q.s0 - 160 - sp * 0.9 && r.s < q.s0 + 40);
+  if (M) { const D = caveDoors(C, M); let best = D[0]; for (const d of D) if (Math.abs(d.c - r.lat) < Math.abs(best.c - r.lat)) best = d; lat = clamp(lat, best.c - best.w + 26, best.c + best.w - 26); }
   const K = caveAt(C, r.s); if (!K) return lat;
+  // through the colonnade: stay in the line we came in on (the columns stand between them)
+  const ds = r.s - K.s0, L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
+  if (L) lat = clamp(lat, L[0], L[1]);
   for (const q of K.dripAt) {
     const ds = q.s - r.s; if (ds < -10 || ds > 60 + sp * 0.9) continue;
     const eta = Math.max(0, ds) / Math.max(60, sp), [st] = dripState(q, SIM_T + eta);
     if (st >= 2 && Math.abs(lat - q.lat) < 26) lat = q.lat + (Math.sign(lat - q.lat) || 1) * 28;
   }
-  return lat;
+  return L ? clamp(lat, L[0] - 6, L[1] + 6) : lat;
 }
 
 // ---------- render ----------
