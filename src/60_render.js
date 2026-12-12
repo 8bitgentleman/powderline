@@ -216,6 +216,14 @@ function moundPaint(C, s, lat, mz, n1, out) {
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);
+// paint only, for a course marked wide: locateAny gives up about 300 from the line, and a desktop window shows twice that
+function locateWide(C, x, y) {
+  const q = locateAny(C, x, y); if (q.i >= 0 && Math.abs(q.lat) < 250) return q;
+  let best = 0, bd = Infinity;
+  const near = (a, b, st) => { for (let i = a; i < b; i += st) { const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } };
+  near(0, C.n, 8); near(Math.max(0, best - 8), Math.min(C.n, best + 9), 1);
+  return fillQ(C, best, x, y);
+}
 function paintChunk(G, cx, cy) {
   const C = G.C, seed = C.def.seed;
   const cv = makeCanvas(CS, CS), ctx = cv.getContext('2d');
@@ -225,7 +233,7 @@ function paintChunk(G, cx, cy) {
   const gs = new Float32Array(gn * gn), gl = new Float32Array(gn * gn);
   let anyNear = false;
   for (let gy = 0; gy < gn; gy++) for (let gx = 0; gx < gn; gx++) {
-    const q = locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
+    const q = C.def.wide ? locateWide(C, x0 + gx * GRID, y0 + gy * GRID) : locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
     if (q.i < 0) { gs[k] = -1e4; gl[k] = 1e4; } else { gs[k] = q.s; gl[k] = q.lat; anyNear = true; }
   }
   const isl = C.F.island, gates = C.F.gate, drops = C.F.drop, RM = roomsOf(C);
