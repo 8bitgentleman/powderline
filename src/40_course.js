@@ -196,6 +196,7 @@ function buildCourse(def) {
     k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
     k.z0 = terrainSL(C, k.s, k.lat);
   }
+  villagePlan(C); // a grown village's rooftop rails (47_rooms.js)
   // prop rails were added at their anchors' places: keep the list in course order (the bots plan by it)
   F.rail.sort((p, q) => p.s - q.s);
   F.rail.forEach((r, j) => { r.idx = j; bakeRail(C, r); });
@@ -587,7 +588,11 @@ const COURSES = [
       logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce2', 'snowspruce0'], d0: 10, rows: 2, gap: 22, skip: 0.35 }, { m: ['woodpile'], d0: 22, rows: 1, gap: 90, skip: 0.3, jit: 20 }] },
       race: { col: '#f6faff', tint: 0.2, pat: 'race', amb: '#fffcf4', threshold: 'parkflag2', rows: [{ m: ['parkflag2', 'parkflag'], step: 70, lats: ['L', 'R'], d: 14 }] },
       creek: { col: '#e4f0fc', tint: 0.35, amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowrock0', 'snowrock1'], d0: 6, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
-      village: { col: '#fffaf2', tint: 0.25, pat: 'cord', clear: true, threshold: 'cottage_blue', scatter: [{ m: ['snowdrift', 'snowman'], per: 4, w: 0.9 }],
+      // the grown village (47_rooms.js villageGrow, spec identity/village_readable.png): streets 40-48 wide, branches
+      // 24-32, pitched houses everywhere, one wobbly line of flat rideable roofs joined by plank bridges
+      village: { col: '#fffaf2', tint: 0.25, pat: 'cord', clear: true, threshold: 'cottage_blue', scatter: [{ m: ['snowdrift', 'snowman'], per: 4, w: 0.9, ds1: 1700 }],
+        village: { ds0: 1800, ds1: 4060, seed: 11, cores: [[220, -95], [900, 135], [1670, -40]], streets: [[-10, 48], [-175, 40], [165, 36]], roof: { ds0: 160, ds1: 1970, lat: 55 } },
+        rows: [{ m: ['cottage_snow', 'cottage_blue'], step: 48, lats: ['L', 'R'], d: 22, rot: Math.PI / 2, ds0: 1600, ds1: 4200 }, { m: ['parkflag'], step: 96, lats: ['L', 'R'], d: 4, ds0: 1620, ds1: 4200 }],
         edge: [{ m: ['cottage_blue', 'lodge', 'cottage_blue', 'woodpile'], d0: 44, rows: 1, gap: 70, skip: 0.15, jit: 24 }, { m: ['snowdrift', 'snowman'], d0: 6, rows: 1, gap: 50, skip: 0.5, jit: 16 }] },
     },
     script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s150 h s100 Ptop@-235:-1 M12:1300 Plift@-140:5 s100
@@ -597,7 +602,7 @@ const COURSES = [
       s900 Zlogger t:pow w220 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s300 Pslalom@0:5 s650 Zcreek g0.3 Plift@170:4 Pliftx@0 s100 K2@0 s780 Pchev@-50:1 Pchev@50:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200 Pdock@40:1 s300
-      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w560 s300 i650@0:90:v s300 Pstilts@-175 s500 i650@-150:55:v i650@150:55:v s40 R560@150^2,12,12,12,12,4 s760 i650@10:90:v s800 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
+      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w560 s300 s40 Pstilts@-175 s2400 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
   },
   {
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,

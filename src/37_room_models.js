@@ -131,3 +131,45 @@ function vRoofShed(L, W, wall, wall2) {
 def('roofshed', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(28, 20, 0x8a5e3e, 0x6a4a34));
 def('roofshed2', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(38, 18, 0x8a3a34, 0x6a2a26)); // a longer red barn
 def('roofshed3', { N: 48, col: 14, outline: 'soft' }, () => vRoofShed(44, 34, 0x7a5236, 0x5a3a26)); // a big mill shed (Mill Row roof line)
+
+// ---------- grown village (First Tracks, 47_rooms.js villageGrow) ----------
+// The rooftop line: flat-roofed chalets, the only flat roofs in the village, so a white top with a thick cyan
+// border and lemon arrows (pointing downhill, +x) always means "you can ride this". Hazard band at the base.
+// No chimney: the roof line's rail runs just above the roof (z 17), and nothing on the roof may stand taller.
+function vChaletTop(L, W, wall, wall2, seed, n) {
+  const v = new Vox(L, W, 16);
+  v.box(0, 0, 0, L, W, 14, (x, y, z) => z < 2 ? (((x + y) >> 2) % 2 ? PR_TANG : PR_INK) : (x === 0 || x === L - 1 || y === 0 || y === W - 1) && z % 4 === 1 ? 0xf4f8fc : z % 2 ? wall : wall2);
+  for (let x = 5; x < L - 4; x += 9) for (const y of [0, W - 1]) v.box(x, y, 6, x + 4, y + 1, 10, n ? 0xffe14d : 0x3a5a8a, n ? 2 : 1);
+  v.box(0, 0, 14, L, W, 15, (x, y) => x === 0 || x === L - 1 || y === 0 || y === W - 1 ? PR_CYAN : 0xf4f8fc);
+  for (let x = 0; x < L; x++) for (let y = 0; y < W; y++) {
+    const edge = x < 2 || x > L - 3 || y < 2 || y > W - 3, m = Math.abs(y - (W - 1) / 2);
+    const chev = !edge && ((x + m * 0.8 + 40) % 12) < 3 && m < W / 2 - 4;
+    if (edge) v.set(x, y, 15, PR_CYAN, 2); else if (chev) v.set(x, y, 15, PR_LEMON, 2); else v.set(x, y, 15, hashf(x, y, seed) < 0.6 ? 0xf7fbff : 0xf4f8fc);
+  }
+  return v;
+}
+def('vh_roof', { N: 48, col: [22, 15], outline: 'soft', night: true }, (n) => vChaletTop(44, 30, 0x8a5a3a, 0x9a6a44, 61, n));
+def('vh_roof2', { N: 48, col: [18, 14], outline: 'soft', night: true }, (n) => vChaletTop(36, 28, 0x5a6a7a, 0x6a7a8a, 62, n));
+// snow ramp up onto the first roof, red chevrons at the lip. 40 x 20 x 15
+def('vh_roofkick', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(40, 20, 15);
+  for (let x = 0; x < 40; x++) { const h = Math.round(1 + x * 13 / 39); v.box(x, 0, 0, x + 1, 20, h, (xx, y, z) => z === h - 1 && x > 28 && ((Math.abs(y - 9.5) * 0.5 + x) | 0) % 5 < 2 ? 0xff3048 : z === h - 1 ? 0xf7fbff : 0xe2eaf4, 1); }
+  return v;
+});
+// plank bridge roof to roof over a street, lemon stripe down the middle, cyan edges. 34 x 12 x 3, hung at roof height
+def('vh_plank', { N: 32, col: 0 }, () => {
+  const v = new Vox(34, 12, 3);
+  v.box(0, 1, 0, 34, 11, 2, (x, y) => (y === 5 || y === 6) ? PR_LEMON : x % 3 === 0 ? PR_WOODD : PR_WOOD2);
+  v.box(0, 0, 1, 34, 1, 3, PR_CYAN); v.box(0, 11, 1, 34, 12, 3, PR_CYAN);
+  return v;
+});
+// every other house is pitched: each era and each builder its own style
+const VH = (name, col, o) => def(name, { N: 96, col, night: true }, (n) => vHouse(Object.assign({ trim: 0xf2efe6, door: 0x5a3a26, snow: 0.92 }, o), n));
+VH('vh_stone', [14, 9], { w: 26, d: 16, wallH: 8, roof: 'gable', wall: 0x8a8a90, brick: 1, roofC: 0x4a3a38, tiles: 1, chimney: 1, seed: 41 });
+VH('vh_stone2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'gable', wall: 0x9a948c, brick: 1, roofC: 0x5a3a30, tiles: 1, seed: 42 });
+VH('vh_chapel', [18, 10], { w: 34, d: 18, wallH: 12, floors: 1, roof: 'gable', wall: 0xe8e2d4, band: 1, trim: 0x6a4a30, roofC: 0x3a3a48, tiles: 1, seed: 43 });
+VH('vh_chalet', [13, 10], { w: 24, d: 18, wallH: 11, roof: 'hip', wall: 0x8a5a34, timber: 0x4a2e1c, shutter: 0x2e6a4a, roofC: 0x3a3a42, band: 1, seed: 44 });
+VH('vh_chalet2', [15, 11], { w: 28, d: 20, wallH: 11, roof: 'gable', wall: 0x9a6a3c, timber: 0x4a2e1c, shutter: 0xa8342c, roofC: 0x2e2e36, band: 1, chimney: 1, seed: 45 });
+VH('vh_barn', [15, 11], { w: 28, d: 20, wallH: 8, floors: 1, roof: 'gable', wall: 0x8a2c24, timber: 0xf2efe6, roofC: 0x4a4a52, seed: 46 });
+VH('vh_modern', [12, 9], { w: 22, d: 16, wallH: 10, roof: 'hip', wall: 0xe8ecf0, glass: 0x4a6a8a, roofC: 0x3a3a48, band: 1, trim: 0x2a2a34, seed: 47 });
+VH('vh_modern2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'gable', wall: 0x5a6a7a, glass: 0x8ab8d8, roofC: 0x3a3a48, seed: 48 });

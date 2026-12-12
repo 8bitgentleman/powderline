@@ -724,6 +724,7 @@ function botInput(C, r, skill, mem) {
   // whatever line the other island of a three-way split would pick
   const outer = C.F.island.find(isl => r.s > isl.s0 && r.s < isl.s1 && isl.lat && Math.sign(r.lat - isl.lat) === Math.sign(isl.lat));
   if (outer) lat = (outer.lat + Math.sign(outer.lat) * (outer.hw + C.hw[j])) / 2;
+  { const vl = roomBotLat(C, r, look, mem); if (vl != null) lat = vl; } // a grown village: ride the main street (47_rooms.js)
   // pro: follow the line into the next rail it can still reach
   const rq = skill === 'pro' && !r.rail ? botRailPlan(C, r, mem) : null;
   let sl = r.s + look, gain = 2.6;

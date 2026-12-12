@@ -86,6 +86,13 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
     } else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
   }
+  // the grown village's streets: packed grey-brown snow with a dark kerb, a little shade along their edges
+  const V = C.vil;
+  if (V && s > V.S0 - 30 && s < V.S1 + 30) {
+    const dm = villageStreetD(V, s, lat);
+    if (dm < 0) { const c = hashf(Math.floor(s / 4), Math.floor((lat + 1000) / 4), 13); r = 196 + c * 22; g = 188 + c * 20; b = 182 + c * 18; f = 1; if (dm > -2.5) { r = 120; g = 112; b = 118; } }
+    else if (dm < 5) f *= 0.9;
+  }
   cs[0] = r * f; cs[1] = g * f; cs[2] = b * f;
 }
 
@@ -96,6 +103,7 @@ function roomDress(C, W, api) {
   const { add, mi, at, hwAt, onPiste, rnd } = api;
   const pick = (a) => a[(rnd() * a.length) | 0];
   const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
+  if (C.vil) villageDress(C, add, mi, at); // the grown village's houses, roofs and planks
   for (const r of R) {
     const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
     // edges thin out toward the room line and build back up after it (the first room has nothing before it)
@@ -350,3 +358,207 @@ Object.assign(PROPS, {
   },
 });
 Object.assign(PROP_TOK, { wings: ['wingpair', 'gap'], wingsbig: ['wingpairbig', 'gap'], wingwall: ['wingwall', 'side'] });
+
+// ---------- grown village ----------
+// room option village: { ds0, ds1, seed, cores: [[ds, lat]..], streets: [[lat, w]..], roof: { ds0, ds1, lat } }
+// A port of tools/mockup/villagegrow.py (the approved spec, identity/village_readable.png): a village built over
+// time by different people. 1. old cores. 2. streets grown by walkers (momentum and noise, pulled through the
+// cores, branching, merging on contact); the first street is the main street, kept gentle enough to ride at
+// speed (turns at most 0.28 rad off the fall line). 3. houses in eras: old stone round the cores, then builders who each take a stretch of frontage in their
+// own style, then back-lot infill. 4. the rooftop line: one builder's wobbly row of flat roofs, ridden as rails
+// at roof height, plank bridges where it crosses a street, broken once by a gap you jump.
+// Built in buildCourse (villagePlan: its rails join F.rail), dressed in roomDress, streets painted in roomPaint.
+const VIL_ROOF_Z = 17;
+function villagePlan(C) {
+  const R = roomsOf(C); if (!R) return;
+  for (const RM of R) if (RM.village) C.vil = villageGrow(C, RM);
+}
+function villageGrow(C, RM) {
+  const V = RM.village, S0 = RM.s0 + V.ds0, S1 = RM.s0 + V.ds1;
+  const hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
+  const HW = hwAt((S0 + S1) / 2) - 18;
+  const rnd = mulberry32(V.seed || 11);
+  const U = (a, b) => a + (b - a) * rnd(), gauss = (sd) => sd * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(TAU * rnd());
+  const pick = (a) => a[(rnd() * a.length) | 0], randint = (a, b) => a + ((rnd() * (b - a + 1)) | 0);
+  const cores = V.cores.map(([ds, l]) => [S0 + ds, l]);
+  const paths = [];
+  // distance from (s, lat) to the nearest street's edge: [d, path, heading]
+  const nearPath = (s, lat, skip) => {
+    let bd = 1e9, bp = -1, ba = 0;
+    for (let pi = 0; pi < paths.length; pi++) {
+      if (pi === skip) continue;
+      const P = paths[pi].pts, hw = paths[pi].w / 2;
+      for (let k = 0; k < P.length - 1; k++) {
+        const a0 = P[k][0], b0 = P[k][1], a1 = P[k + 1][0], b1 = P[k + 1][1];
+        if ((a0 < s - 40 && a1 < s - 40) || (a0 > s + 40 && a1 > s + 40)) continue;
+        const ds = a1 - a0, dl = b1 - b0, L2 = ds * ds + dl * dl || 1, t = clamp(((s - a0) * ds + (lat - b0) * dl) / L2, 0, 1);
+        const d = Math.hypot(s - (a0 + t * ds), lat - (b0 + t * dl)) - hw;
+        if (d < bd) { bd = d; bp = pi; ba = Math.atan2(dl, ds); }
+      }
+    }
+    return [bd, bp, ba];
+  };
+  // ---- streets ----
+  const walkers = V.streets.map(([l, w], k) => ({ s: S0, lat: l, a: U(-0.15, 0.15), w, main: k === 0 }));
+  while (walkers.length && paths.length < 14) {
+    const wk = walkers.shift(), me = paths.length, amax = wk.main ? 0.28 : 0.95;
+    paths.push({ pts: [[wk.s, wk.lat]], w: wk.w, main: wk.main });
+    let s = wk.s, lat = wk.lat, a = wk.a, n = 0;
+    while (s < S1) {
+      let cs = 0, cl = 0, best = 1e9;
+      for (const c of cores) if (c[0] > s) { const k = Math.abs(c[0] - s) + Math.abs(c[1] - lat) * 0.5; if (k < best) { best = k; cs = c[0]; cl = c[1]; } }
+      const pull = best < 1e9 && cs - s < 320 ? 0.25 * Math.atan2(cl - lat, cs - s) - 0.25 * a : 0;
+      a += gauss(wk.main ? 0.05 : 0.07) + pull * 0.3 - (Math.abs(lat) > HW - 70 ? 0.0009 * lat : 0);
+      if (wk.main) a -= 0.002 * (lat - (V.mainLat || 0)) * 0.1; // the main street wanders but comes back
+      a = clamp(a, -amax, amax);
+      s += 10 * Math.cos(a); lat = clamp(lat + 10 * Math.sin(a), -HW + 12 + wk.w / 2, HW - 12 - wk.w / 2); n++;
+      paths[me].pts.push([s, lat]);
+      if (n > 18 && !wk.main) { const [d, pi] = nearPath(s, lat, me); if (d < 2 && pi >= 0 && pi < me) { paths[me].into = pi; break; } } // merged into an older street
+      if (n > 8 && rnd() < 0.022 && walkers.length + paths.length < 14) walkers.push({ s, lat, a: a + pick([-1, 1]) * U(0.55, 0.9), w: pick([24, 28, 32]) });
+    }
+  }
+  // ---- buildings ----
+  const placed = [], objs = [];
+  // keep the setpieces standing in the span (the stilt house, kickers) clear of houses
+  for (const p of C.F.prop) if (p.s > S0 - 80 && p.s < S1 + 80) placed.push([p.s, p.lat, 46]);
+  for (const k of C.F.kick) if (k.s > S0 - 120 && k.s < S1 + 40) placed.push([k.s + 40, k.lat, 40]);
+  const free = (s, lat, r, gap) => {
+    if (Math.abs(lat) > HW - r - 4 || s < S0 + 40 || s > S1 - 30) return false;
+    for (const q of placed) if (Math.abs(q[0] - s) < q[2] + r + gap && Math.hypot(q[0] - s, q[1] - lat) < q[2] + r + gap) return false;
+    return true;
+  };
+  const put = (m, s, lat, r, rot, o) => { placed.push([s, lat, r]); objs.push(Object.assign({ m, s, lat, rot }, o)); };
+  const OLD = [['vh_stone', 14], ['vh_stone2', 11], ['vh_chapel', 18]];
+  const BUILDERS = [
+    { ms: [['vh_chalet', 13], ['vh_chalet2', 15]], set: 4, gap: [2, 6], turn: 0, jit: 0.05 },          // the chalet boom, tidy rows
+    { ms: [['cottage_snow', 12], ['cottage_blue', 10]], set: 7, gap: [4, 12], turn: 0.3, jit: 0.18 },   // cottages, gable ends turned
+    { ms: [['vh_barn', 15], ['woodpile', 7], ['icehut', 6]], set: 10, gap: [6, 18], turn: 0.5, jit: 0.3 }, // farm folk
+    { ms: [['vh_modern', 12], ['vh_modern2', 10]], set: 3, gap: [1, 4], turn: 0, jit: 0.02 },          // newer builds
+  ];
+  // the rooftop line first: one builder's row of flat roofs, a wobbly line of its own
+  const chain = [];
+  { let s = S0 + V.roof.ds0, lat = V.roof.lat, a = 0.1;
+    put('vh_roofkick', s - 40, lat, 12, a);
+    while (s < S0 + V.roof.ds1) {
+      const L = pick([44, 44, 36]);
+      a += gauss(0.1) - 0.004 * (lat - V.roof.lat); a = clamp(a, -0.5, 0.5);
+      const [dp] = nearPath(s, lat);
+      if (dp > 8 && free(s, lat, 16, 0)) { const rot = a + gauss(0.06); put(L === 44 ? 'vh_roof' : 'vh_roof2', s, lat, 16, rot); chain.push([s, lat, L, rot]); }
+      const d = L / 2 + pick([8, 14, 22, 30]) + 22;
+      s += d * Math.cos(a); lat += d * Math.sin(a);
+    }
+  }
+  // the finale: the last roof kicks up and throws you clear, so its landing (on along the line's heading) stays open
+  if (chain.length > 1) { const p = chain[chain.length - 1], q = chain[chain.length - 2], a = Math.atan2(p[1] - q[1], p[0] - q[0]);
+    for (let d = 50; d < 300; d += 25) placed.push([p[0] + d * Math.cos(a), p[1] + d * Math.sin(a), 22]); }
+  // era 1: old houses round the cores, packed, facing whatever street is nearest
+  for (const [cs, cl] of cores) {
+    put('parkflag', cs, cl, 3, 0);
+    for (let k = 0; k < 70; k++) {
+      const r_ = U(18, 120), th = U(0, TAU), s = cs + r_ * Math.cos(th), lat = cl + r_ * Math.sin(th) * 0.8;
+      const [m, rad] = pick(OLD), [d, , ang] = nearPath(s, lat);
+      if (d < rad * 0.7 || d > 45) continue;
+      if (free(s, lat, rad, 1)) put(m, s, lat, rad, ang + Math.PI / 2 + gauss(0.07));
+    }
+  }
+  // era 2: builders take stretches of street frontage
+  for (const p of paths) {
+    const P = p.pts; let k = 0;
+    while (k < P.length - 1) {
+      const B = pick(BUILDERS), run = randint(8, 22), side = pick([-1, 1, 0]);
+      for (let j = k; j < Math.min(P.length - 1, k + run); j++) {
+        const [s0, l0] = P[j], [s1, l1] = P[j + 1], ang = Math.atan2(l1 - l0, s1 - s0);
+        for (const sd of side === 0 ? [-1, 1] : [side]) {
+          if (rnd() < 0.2) continue;
+          const [m, rad] = pick(B.ms), off = p.w / 2 + B.set + rad + U(0, B.gap[1] * 0.3);
+          const s = s0 - sd * off * Math.sin(ang), lat = l0 + sd * off * Math.cos(ang);
+          if (nearPath(s, lat)[0] < rad * 0.75) continue;
+          const rot = ang + Math.PI / 2 + (rnd() < B.turn ? Math.PI / 2 : 0) + gauss(B.jit);
+          if (free(s, lat, rad, U(B.gap[0], B.gap[1]))) put(m, s, lat, rad, rot);
+        }
+      }
+      k += run;
+    }
+  }
+  // era 3: back-lot infill (sheds, huts, woodpiles, a few trees and snowmen in the yards)
+  for (let k = 0; k < 1600; k++) {
+    const s = U(S0, S1), lat = U(-HW, HW), [d, , ang] = nearPath(s, lat);
+    if (d < 12 || d > 95) continue;
+    const [m, rad] = pick([['icehut', 6], ['woodpile', 7], ['snowspruce1', 6], ['snowspruce2', 7], ['vh_modern2', 10], ['cottage_blue', 10], ['snowman', 3]]);
+    if (free(s, lat, rad, 2)) put(m, s, lat, rad, ang + Math.PI / 2 + gauss(0.5));
+  }
+  // trail signs where the branches start
+  for (const p of paths.slice(V.streets.length)) { const [s0, l0] = p.pts[0];
+    for (const [s, lat] of [[s0 + 8, l0 + p.w / 2 + 16], [s0 + 8, l0 - p.w / 2 - 16]]) if (nearPath(s, lat)[0] > 4 && free(s, lat, 2, 0)) { put('prop_trailsign', s, lat, 2, 0); break; } }
+  // ---- the rooftop line as rails: split where the gap to the next roof is wide (a jump), planks elsewhere ----
+  const runs = [[chain[0]]];
+  for (let k = 1; k < chain.length; k++) {
+    const p = chain[k - 1], q = chain[k], gap = Math.hypot(q[0] - p[0], q[1] - p[1]) - (p[2] + q[2]) / 2;
+    // a wide street crossing, roughly straight ahead, after a run of at least three roofs: a gap you jump
+    const ds = q[0] - p[0], dl = q[1] - p[1];
+    if (gap > (V.roof.jump || 60) && gap < 170 && Math.abs(dl) < ds * 0.3 && runs[runs.length - 1].length >= 3) { runs.push([q]); continue; }
+    // otherwise plank bridges, one every 30 across the gap
+    const np = Math.max(1, Math.round(gap / 30)), a = Math.atan2(dl, ds);
+    if (gap > 6) for (let k = 0; k < np; k++) { const t = (k + 0.5) / np, e0 = p[2] / 2 / Math.hypot(ds, dl), e1 = 1 - q[2] / 2 / Math.hypot(ds, dl), u = e0 + (e1 - e0) * t;
+      objs.push({ m: 'vh_plank', s: p[0] + ds * u, lat: p[1] + dl * u, rot: a, fl: OB_NOCOL, oz0: 14, col: 0 }); }
+    runs[runs.length - 1].push(q);
+  }
+  const rails = [];
+  runs.forEach((run, ri) => {
+    // the first run starts on the snow at the kicker; later ones start a little high (a lip to drop onto past the gap)
+    const s0 = ri === 0 ? run[0][0] - 60 : run[0][0] - run[0][2] / 2 + 2, s1 = run[run.length - 1][0] + run[run.length - 1][2] / 2 - 2;
+    const latAt = (s) => { if (s <= run[0][0]) return run[0][1]; for (let k = 1; k < run.length; k++) if (s <= run[k][0]) return lerp(run[k - 1][1], run[k][1], (s - run[k - 1][0]) / (run[k][0] - run[k - 1][0])); return run[run.length - 1][1]; };
+    const n = Math.max(2, Math.round((s1 - s0) / 40) + 1), lats = [], hs = [];
+    for (let k = 0; k < n; k++) { const s = s0 + (s1 - s0) * k / (n - 1); lats.push(Math.round(latAt(s))); hs.push(k === 0 ? (ri === 0 ? 2 : VIL_ROOF_Z + 4) : VIL_ROOF_Z); }
+    if (ri === runs.length - 1 && n > 3) { hs[n - 1] = VIL_ROOF_Z + 7; hs[n - 2] = VIL_ROOF_Z + 1; } // the finale's kink up
+    const r = { s: s0, len: Math.round(s1 - s0), lats, hs, lat: lats[0], mat: 'metal', roof: true };
+    C.F.rail.push(r); rails.push(r);
+  });
+  // street index for painting and the bots: segments bucketed by s
+  const bk = {};
+  for (const p of paths) for (let k = 0; k < p.pts.length - 1; k++) {
+    const a = p.pts[k], b = p.pts[k + 1], seg = [a[0], a[1], b[0], b[1], p.w / 2];
+    for (let q = Math.floor((Math.min(a[0], b[0]) - 30) / 64); q <= Math.floor((Math.max(a[0], b[0]) + 30) / 64); q++) (bk[q] = bk[q] || []).push(seg);
+  }
+  return { S0, S1, HW, paths, objs, bk, rails, main: paths[0] };
+}
+// distance from (s, lat) to the nearest street's edge (negative inside a street)
+function villageStreetD(vil, s, lat) {
+  let dm = 1e9;
+  for (const g of vil.bk[Math.floor(s / 64)] || []) {
+    const ds = g[2] - g[0], dl = g[3] - g[1], L2 = ds * ds + dl * dl || 1, t = clamp(((s - g[0]) * ds + (lat - g[1]) * dl) / L2, 0, 1);
+    dm = Math.min(dm, Math.hypot(s - g[0] - t * ds, lat - g[1] - t * dl) - g[4]);
+  }
+  return dm;
+}
+// the main street's lat at s (the bots' line through the village), or null outside it
+function villageMainLat(vil, s) {
+  const P = vil.main.pts; if (s < P[0][0] || s > P[P.length - 1][0]) return null;
+  let lo = 0, hi = P.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= s) lo = m; else hi = m; }
+  return lerp(P[lo][1], P[hi][1], (s - P[lo][0]) / ((P[hi][0] - P[lo][0]) || 1));
+}
+// the bots' hook (botInput): ride the main street, unless a rail line is being taken (that wins after this)
+// whichever street it is on (after a fall off the roofs, say), followed into the one it merges with
+function roomBotLat(C, r, look, mem) {
+  const v = C.vil; if (!v || r.s < v.S0 - 700 || r.s > v.S1) return null;
+  if (r.s < v.S0) { mem.vp = 0; return villageMainLat(v, v.S0 + 1); }
+  let p = mem.vp != null ? v.paths[mem.vp] : null;
+  const latOf = (P, s) => villageMainLat({ main: P }, s);
+  if (!p || latOf(p, r.s) == null || Math.abs(latOf(p, r.s) - r.lat) > p.w / 2 + 40) {
+    let bd = 1e9, bk = -1; for (let k = 0; k < v.paths.length; k++) { const l = latOf(v.paths[k], r.s); if (l != null && Math.abs(l - r.lat) - v.paths[k].w / 2 < bd) { bd = Math.abs(l - r.lat) - v.paths[k].w / 2; bk = k; } }
+    // not in any street (put back in a back lot after a crash): hold the line until one comes alongside
+    if (bk < 0 || bd > 30) { mem.vp = null; return r.lat; }
+    mem.vp = bk; p = v.paths[bk];
+  }
+  const sl = clamp(r.s + look, v.S0 + 1, v.S1 - 1);
+  let l = latOf(p, sl);
+  if (l == null) { const q = v.paths[p.into != null ? p.into : 0]; l = latOf(q, sl); if (r.s > p.pts[p.pts.length - 1][0] - 10) mem.vp = p.into != null ? p.into : 0; }
+  return l != null ? l : villageMainLat(v, sl);
+}
+function villageDress(C, add, mi, at) {
+  for (const o of C.vil.objs) {
+    const P = at(clamp(o.s, 0, C.len), o.lat);
+    add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.fl || 0, o.col, undefined, o.oz0 || 0);
+  }
+}
