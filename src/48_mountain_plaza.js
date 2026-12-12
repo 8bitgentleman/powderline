@@ -188,7 +188,11 @@ function plazaLong(def) {
   put(1, [['pl_tent_r', 1900, 24], ['pl_tent_o', 1935, 30], ['pl_chalet', 2040, 48, 'in'], ['snowman', 2110, 16], ['pl_board', 2180, 30, 'sign'], ['pl_tent_b', 2270, 24], ['pl_tent_r', 2305, 30], ['pl_tent_o', 2340, 24], ['floodmast', 2420, 26], ['prop_bleachers', 2500, 32, 'in'], ['prop_bleachers', 2580, 32, 'in']]);
   folk(-1, 2190, 6, 22); folk(-1, 2480, 8, 30); folk(-1, 2630, 5, 20); folk(1, 1920, 7, 30); folk(1, 2120, 6, 30); folk(1, 2300, 9, 45); folk(1, 2450, 5, 22);
   trees(1, 2200, 3, 55); trees(-1, 2290, 3, 60); trees(1, 2380, 3, 55);
-  for (let d = 1975; d < 2860; d += 30) rows.push(['pl_frame', d, -103, 0]);
+  // the coaster line sways in over the snow and back out, and runs straight where it crosses the chasm. Frames follow it
+  const CO = { s: 1950, len: 1110, c: [-104, -102, -82, -58, -70, -100, -104, -84, -98, -104, -104] };
+  const coLat = (d) => splineAt(CO.c, (d - CO.s) / CO.len);
+  for (let d = 1975; d < 2860; d += 30) rows.push(['pl_frame', d, coLat(d) - 0.5, Math.atan2(coLat(d + 8) - coLat(d - 8), 16)]);
+  const coRail = (o) => `R${CO.len}@${CO.c.map(l => l + o).join(',')}^4,12,15,10,15,12,15,10,4`;
   // kicker and chasm: everyone stands at the lip
   put(1, [['pl_roofstand', 2700, 34, 'in'], ['pl_lodge', 2810, 50, 'in']]);
   put(-1, [['pl_tent_o', 2780, 24], ['pl_tent_r', 2815, 28]]);
@@ -196,10 +200,11 @@ function plazaLong(def) {
   for (const l of [-6, 12, 30]) rows.push(['netfence', 2868, l, PL_X]);
   const ev = [
     [0, 'Zplaza w210'], [150, 'Pbridge@0:200'], [290, `w${HW * 2}`],
-    [420, 'K1@-35'], [560, 'R140@45^b'], [760, 'K2@30'], [960, 'R150@-40^b'],
-    [1190, 'Q620r:48'], [1330, 'R150@-70^b'], [1600, 'K1@-60'],
-    [1950, 'R1110@-110,-108,-112,-110,-108,-110^4,12,15,10,15,12,15,10,4 R1110@-97,-95,-99,-97,-95,-97^4,12,15,10,15,12,15,10,4'],
-    [2010, 'R150@40^b'], [2240, 'K1@70'], [2420, 'R140@0^b'], [2700, 'K3@6'],
+    // the small rails are all bends, in the gold of the other curved rails (Matt: curves over straight)
+    [420, 'K1@-35'], [530, 'R220@60,66,48,10,-20,-32^b:gold'], [780, 'K2@40'], [960, 'R220@-66,-62,-30,5,20,14^b:gold'],
+    [1190, 'Q620r:48'], [1330, 'R240@-80,-45,-20,-20,-45,-80^b:gold'], [1680, 'K1@-40'],
+    [CO.s, coRail(-7) + ' ' + coRail(6)],
+    [2010, 'R220@70,72,50,18,2,10^b:gold'], [2270, 'K1@70'], [2390, 'R190@44,26,-6,-16,-4,6^b:gold'], [2700, 'K3@6'],
     [2880, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
     [3100, 'i170@15:24'], [3300, 'c Zout w230'], [4200, ''],
   ];
