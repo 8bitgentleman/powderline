@@ -1,6 +1,6 @@
 // ==== 48_props_inspo.js ====
 // Fourth batch of setpiece props, mined from Matt's inspiration board (docs/props_inspo.md): a stair
-// set with handrails, an elevated steel coaster track, a dry-stone wall
+// set with handrails, a dry-stone wall
 // with one gate, a gold rail wrapped round a boulder, an ice-sculpture festival plaza and a grandstand
 // whose upper tier hangs over the run. Every one changes the line you ride; none is pure dressing.
 //
@@ -110,76 +110,7 @@ PROPS.stairset = {
 };
 
 // =============================================================================================
-// 2. Coaster track (the elevated curved steel jump track in the canyon mock-up): a violet lattice
-// track that rises from the snow, swings across the run on legs and ends in mid-air 24 up. The rail
-// along its spine is the line; underneath, the leg pairs are a slalom.
-// =============================================================================================
-const COAST_H = [3, 8, 14, 20, 24, 24];
-function coastSpec(o) {
-  const sd = o.side < 0 ? -1 : 1, hw = inHw(o), a = Math.min(70, hw - 30);
-  return { len: o.len, lats: [-sd * a, -sd * a, 0, sd * a, sd * a * 0.8], hs: COAST_H };
-}
-// a lattice leg pair of height h under a 14-wide track: posts, X-bracing, lemon bands. 4 x 16 x h
-function vCoastLeg(h) {
-  const v = new Vox(4, 16, h);
-  for (const y of [1, 13]) v.box(1, y, 0, 3, y + 2, h, (x, yy, z) => z < 2 ? PR_CONC : z % 6 === 0 ? PR_LEMON : PR_VIO);
-  for (let z = 2; z + 6 < h; z += 6) { v.line(1, 2, z, 1, 13, z + 5, PR_INK); v.line(2, 13, z, 2, 2, z + 5, PR_INK); }
-  v.box(0, 0, h - 1, 4, 16, h, PR_INK);
-  return prHazard(v, 2);
-}
-// a deck segment: two violet side chords, ink ties, the lemon spine on top. len x 16 x (rise + 3)
-const _coastDeck = {};
-function coastDeck(len, z0, z1) {
-  const k = len + ':' + z0 + ':' + z1;
-  if (_coastDeck[k]) return _coastDeck[k];
-  const v = new Vox(len, 16, Math.max(z0, z1) + 3);
-  for (let x = 0; x < len; x++) {
-    const z = Math.round(lerp(z0, z1, (x + 0.5) / len));
-    for (const y of [0, 15]) v.box(x, y, z, x + 1, y + 1, z + 2, (xx, yy, zz) => zz === z + 1 ? PR_PINK : PR_VIO);
-    if (x % 3 === 0) v.box(x, 1, z, x + 1, 15, z + 1, PR_INK);
-  }
-  const m = v.toModel({}); m.name = 'coastdeck' + k; m.Nang = 32; m.h = Math.max(z0, z1) + 3; m.vox = v;
-  return (_coastDeck[k] = m);
-}
-PROPS.coaster = {
-  name: 'Coaster track', what: 'a violet lattice track on legs: rises from the snow, swings across the run and ends in mid-air 24 up; grind its spine and launch off the end, or slalom the leg pairs underneath',
-  role: ['grindable', 'air', 'landmark', 'overhead'], size: [32, 16, 4], token: 'Pcoaster[@lat][:side]',
-  opts: { len: 420, side: 1 },
-  pieces(o) {
-    const S = coastSpec(o), out = [], n = Math.round(S.len / 30);
-    for (let k = 0; k < n; k++) {
-      const t0 = k / n, t1 = (k + 1) / n, s0 = S.len * t0, s1 = S.len * t1, l0 = splineAt(S.lats, t0), l1 = splineAt(S.lats, t1);
-      const z0 = splineAt(S.hs, t0) - 2, z1 = splineAt(S.hs, t1) - 2, lo = Math.max(0, Math.floor(Math.min(z0, z1)));
-      const seg = Math.round(Math.hypot(s1 - s0, l1 - l0)) + 2, rot = Math.atan2(l1 - l0, s1 - s0);
-      out.push({ m: coastDeck(seg, Math.round(z0 - lo), Math.round(z1 - lo)), ds: (s0 + s1) / 2, dl: (l0 + l1) / 2, rot, col: 0, sort: 'up', hang: lo });
-      const h = Math.round(z1 - 1);
-      if (h >= 8 && k < n - 1 && k % 2 === 1) { // a leg pair every 60 along the spine
-        const lg = 'prop_coastleg' + h;
-        if (!MODEL_DEFS[lg]) def(lg, { N: 16, col: 3, outline: 'soft' }, () => vCoastLeg(h));
-        // a leg pair either side of the spine: each post is a solid
-        for (const sd of [-1, 1]) out.push({ m: prM(lg), ds: s1 - Math.sin(rot) * sd * 6, dl: l1 + Math.cos(rot) * sd * 6, rot, col: 0, sort: 'up' });
-        for (const sd of [-1, 1]) out.push({ m: prM('prop_coastfoot'), ds: s1 - Math.sin(rot) * sd * 6, dl: l1 + Math.cos(rot) * sd * 6, rot, col: 3, sort: 'up' });
-      }
-    }
-    // the take-off: chevron board at the end
-    const tE = 1, lE = splineAt(S.lats, tE);
-    out.push({ m: prM('prop_coastend'), ds: S.len + 2, dl: lE, rot: 0, col: 0, sort: 'up', hang: 18 });
-    return out;
-  },
-  rails(o) { const S = coastSpec(o); return [{ ds: 0, len: S.len, lats: S.lats, hs: S.hs, mat: 'metal' }]; },
-};
-// the leg's footing: a short concrete pad that carries the collision. 4 x 4 x 2
-def('prop_coastfoot', { N: 8, col: 3, outline: 'soft' }, () => { const v = new Vox(4, 4, 3); v.box(0, 0, 0, 4, 4, 1, PR_CONC); v.box(0, 0, 1, 4, 4, 3, (x, y, z) => ((x + y + z) >> 1) & 1 ? PR_TANG : PR_INK); return v; });
-// end of the track: a lemon-on-pink chevron board facing down the run, hung under the lip. 2 x 18 x 6
-def('prop_coastend', { N: 32, outline: 'soft', shadow: false }, () => {
-  const v = new Vox(2, 18, 6);
-  v.box(0, 0, 0, 2, 18, 6, (x, y, z) => { const c = Math.abs(y + 0.5 - 9); return ((c + z * 1.2) % 8) < 3 ? PR_LEMON : PR_PINK; });
-  v.box(0, 0, 0, 2, 18, 1, PR_INK); v.box(0, 0, 5, 2, 18, 6, PR_INK);
-  return v;
-});
-
-// =============================================================================================
-// 3. Stone wall (the cabin's dry-stone wall): a snow-capped wall slanting right across the run and
+// 2. Stone wall (the cabin's dry-stone wall): a snow-capped wall slanting right across the run and
 // on into the trees, a cabin with a smoking chimney at its upper end. One open gate at the anchor.
 // Ollie it, grind its cap on the diagonal, or thread the gate.
 // =============================================================================================
@@ -257,7 +188,7 @@ PROPS.stonewall = {
 };
 
 // =============================================================================================
-// 4. Wrap rail (the painting's gold rail swooping round a rock): a big snowy boulder in the middle of
+// 3. Wrap rail (the painting's gold rail swooping round a rock): a big snowy boulder in the middle of
 // the run, spindrift blowing off its top, and a gold rail that starts in front of it at snow level,
 // sweeps round one flank at 10 high and ends kinked up past it. The boulder splits the run; the rail
 // side is the fast line, the other side open snow.
@@ -272,34 +203,68 @@ function vBoulder(sx, sy, sz, seed) {
   }
   return v.snow(0.75, 83 + seed);
 }
-def('prop_bigboulder', { N: 48, col: 20, outline: 'soft' }, () => vBoulder(46, 40, 26, 0));
+def('prop_bigboulder', { N: 48, col: 22, outline: 'soft' }, () => vBoulder(56, 48, 30, 0));
 def('prop_boulder2', { N: 32, col: 11, outline: 'soft' }, () => vBoulder(26, 22, 16, 5));
-function wrapSpec(o) { const sd = o.side < 0 ? -1 : 1; return { sd, lats: [sd * 6, sd * 20, sd * 31, sd * 31, sd * 20, sd * 10], hs: [3, 7, 10, 10, 10, 15], ds: -100, len: 220 }; }
+def('prop_boulder3', { N: 16, col: 6, outline: 'soft' }, () => vBoulder(14, 12, 9, 9));
+// the rail's line: in front of the big boulder at snow level, out round its flank at 10-11, back in behind it,
+// then up and over the second rock (a grind across its top) and off a kinked end at 20
+function wrapSpec(o) {
+  const sd = o.side < 0 ? -1 : 1;
+  return { sd, ds: -130, len: 320, lats: [4, 22, 36, 34, 22, 14, 12].map(l => sd * l), hs: [3, 7, 10, 11, 14, 18, 20] };
+}
+// a gold stanchion under the rail: a post and a foot. 4 x 4 x h
+function vGoldPost(h) {
+  const v = new Vox(4, 4, h);
+  v.box(1, 1, 0, 3, 3, h, (x, y, z) => z < 2 ? PI_IN.slate3 : z % 5 === 0 ? PI_IN.gold2 : PI_IN.goldD);
+  v.box(0, 0, 0, 4, 4, 1, PI_IN.slate);
+  return v;
+}
+// a frozen pool between the rocks: teal ice with white cracks and a snow rim. 44 x 30 x 1
+def('prop_tealpool', { N: 32, outline: false, shadow: false }, () => {
+  const v = new Vox(44, 30, 2);
+  for (let y = 0; y < 30; y++) for (let x = 0; x < 44; x++) {
+    const dx = (x + 0.5 - 22) / 21, dy = (y + 0.5 - 15) / 13.5, r = dx * dx + dy * dy + 0.12 * Math.sin(x * 0.5 + y * 0.3);
+    if (r > 1) continue;
+    const crack = Math.abs(Math.sin(x * 0.35 + y * 0.9) + Math.sin(x * 0.11 - y * 0.4)) < 0.08;
+    v.set(x, y, 0, r > 0.8 ? 0xe8f4fb : crack ? 0xd8fbff : r < 0.35 ? 0x2fc8c0 : hashf(x, y, 89) < 0.2 ? 0x5adcd0 : 0x40d0c8);
+  }
+  return v;
+});
 PROPS.wraprail = {
-  name: 'Wrap rail', what: 'a big snowy boulder in the run with spindrift off its top and a gold rail that starts in front of it at snow level, sweeps round one flank at 10 high and kicks up past it',
-  role: ['grindable', 'obstacle', 'landmark'], size: [46, 40, 26], token: 'Pwrap[@lat][:side]',
+  name: 'Wrap rail', what: 'a rock garden in the run: a big boulder with spindrift off its top, a second rock past it and frozen teal pools; a gold rail on gold posts starts in front at snow level, swings round the boulder\'s flank, back in behind it and over the top of the second rock to a kinked end at 20',
+  role: ['grindable', 'obstacle', 'landmark'], size: [56, 48, 30], token: 'Pwrap[@lat][:side]',
   opts: { side: 1 },
   pieces(o) {
-    const S = wrapSpec(o), out = [
-      { m: prM('prop_bigboulder'), ds: 6, dl: -S.sd * 3, rot: 0.2, col: 19, sort: 'up', fx: { kind: 'spindrift', dx: 0, dz: 24 } },
-      { m: prM('prop_boulder2'), ds: 40, dl: -S.sd * 12, rot: -0.5, col: 10, sort: 'up' },
-      { m: prM('prop_boulder2'), ds: -34, dl: -S.sd * 16, rot: 1.9, col: 10, sort: 'up' },
+    const S = wrapSpec(o), sd = S.sd, out = [
+      { m: prM('prop_bigboulder'), ds: 0, dl: -sd * 10, rot: 0.2, col: 22, sort: 'up', fx: { kind: 'spindrift', dx: 0, dz: 28 } },
+      { m: prM('prop_boulder2'), ds: 128, dl: sd * 14, rot: -0.5, col: 10, sort: 'up' },
+      { m: prM('prop_boulder2'), ds: -40, dl: -sd * 34, rot: 1.9, col: 10, sort: 'up' },
+      { m: prM('prop_boulder3'), ds: 60, dl: -sd * 30, rot: 0.7, col: 6, sort: 'up' },
+      { m: prM('prop_tealpool'), ds: 70, dl: -sd * 4, rot: 0.3, col: 0, sort: 'low' },
+      { m: prM('prop_tealpool'), ds: -70, dl: -sd * 46, rot: -0.4, col: 0, sort: 'low' },
     ];
     inRailPieces(out, S.ds, S.len, S.lats, S.hs, 'gold');
+    // stanchions every 32 along the rail where it stands clear of the snow
+    for (let u = 32; u < S.len - 8; u += 32) {
+      const t = u / S.len, h = Math.round(splineAt(S.hs, t)) - 1;
+      if (h < 6) continue;
+      const nm = 'prop_goldpost' + h; if (!MODEL_DEFS[nm]) def(nm, { N: 16, outline: 'soft' }, () => vGoldPost(h));
+      out.push({ m: prM(nm), ds: S.ds + u, dl: splineAt(S.lats, t), rot: 0, col: 0, sort: 'low' });
+    }
     return out;
   },
   rails(o) { const S = wrapSpec(o); return [{ ds: S.ds, len: S.len, lats: S.lats, hs: S.hs, mat: 'metal', bar: false }]; },
 };
 // spindrift: snow torn off a ridge top, streaming downwind and thinning out
 PROP_FX.spindrift = (e, dt) => {
-  if (Math.random() < 16 * dt) {
-    const a = e.a + 1.9 + (Math.random() - 0.5) * 0.5, v = 34 + Math.random() * 30;
-    spawnP(0, e.x + (Math.random() - 0.5) * 20, e.y + (Math.random() - 0.5) * 20, e.z, Math.cos(a) * v, Math.sin(a) * v, 8 + Math.random() * 10, 1.4 + Math.random(), 1 + Math.random(), 2.2, Math.random() < 0.55 ? '#b8c8dc' : '#e8f0f8', e.z - 20);
+  if (Math.random() < 28 * dt) {
+    const a = e.a + 1.9 + (Math.random() - 0.5) * 0.35, v = 40 + Math.random() * 40, big = Math.random() < 0.35;
+    spawnP(0, e.x + (Math.random() - 0.5) * 24, e.y + (Math.random() - 0.5) * 24, e.z, Math.cos(a) * v, Math.sin(a) * v, 6 + Math.random() * 10, 1.6 + Math.random() * 1.2, big ? 2.2 : 1.2, 2.6, big ? '#a8bcd4' : (Math.random() < 0.5 ? '#c4d4e6' : '#f4f8fc'), e.z - 24);
   }
 };
 
 // =============================================================================================
-// 5. Ice festival (the ice-sculpture celebration: gate, lantern strings, animal sculptures): an ice gate
+// 4. Ice festival (the ice-sculpture celebration: gate, lantern strings, animal sculptures): an ice gate
 // across the run, lantern strings hung over the plaza (a ceiling: big airs clip them) and ice
 // sculptures on plinths in a slalom, each with an ice ledge beside it to grind. Lanterns light the
 // snow at night; confetti drifts off the gate.
@@ -358,7 +323,53 @@ def('prop_iceledge', { N: 32, outline: 'soft' }, () => {
   v.box(0, 0, 4, 48, 8, 5, (x, y) => y === 0 || y === 7 ? PR_CYAN : 0xe8fbff, 2);
   return v;
 });
-function festSpec(o) { const hw = inHw(o), half = hw + 26, F = half + 70; return { hw, half, F, len: o.len, strings: Math.max(2, Math.round(o.len / 90)) }; }
+// bunting and streamers for the strings, in the festival's colours: a pennant hanging point down, and long
+// ribbon streamers of three lengths whose tails curl. All glow a little so they read at night
+const FEST_C = [PR_PINK, PR_LEMON, PR_CYAN, 0xb070ff, 0xff8a3a, 0x40e0a0];
+FEST_C.forEach((c, k) => {
+  def('prop_pennant' + k, { N: 8, outline: 'soft', shadow: false }, () => {
+    const v = new Vox(6, 2, 8);
+    for (let z = 0; z < 8; z++) { const w = Math.round(z * 0.4); v.box(3 - w - 1, 0, z, 3 + w + 1, 2, z + 1, z === 7 ? c : (z & 2 ? c : 0xffffff), z === 7 ? 2 : 1); }
+    v.set(0, 0, 7, PR_INK); v.set(5, 0, 7, PR_INK);
+    return v;
+  });
+  for (const L of [10, 15, 21]) def('prop_streamer' + k + '_' + L, { N: 8, outline: 'soft', shadow: false }, () => {
+    const v = new Vox(8, 4, L + 1);
+    for (let z = 0; z < L; z++) { const x = Math.round(2.5 + 1.8 * Math.sin(z * 0.5 + k + L)), w = z > L - 4 ? 4 : 3; v.box(x, 0, z, x + w, 4, z + 1, ((z >> 2) & 1) ? c : FEST_C[(k + 2) % FEST_C.length]); }
+    v.box(1, 0, L, 7, 4, L + 1, (x, y) => x === 1 || x === 6 ? PR_INK : c, 2);
+    return v;
+  });
+});
+// a festival mast: a banded pole with a flag on top that the strings hang from. 8 x 6 x 48
+FEST_C.forEach((c, k) => def('prop_festmast' + k, { N: 16, col: 2, outline: 'soft' }, () => {
+  const v = new Vox(8, 6, 48);
+  v.box(1, 2, 0, 3, 4, 46, (x, y, z) => z < 3 ? ((z + x) % 2 ? PR_TANG : PR_INK) : (z >> 3) & 1 ? c : 0xf4f8fc);
+  v.box(3, 2, 37, 8, 3, 46, (x, y, z) => (x + z) % 4 < 2 ? c : 0xffffff);
+  v.box(0, 1, 46, 4, 5, 48, PR_LEMON, 2);
+  return v;
+}));
+// festival twine: light, two voxels thick so it survives the squash, a darker knot every 9. len x 2 x (rise+1)
+const _festRope = {};
+function festRope(len, z0, z1) {
+  const k = len + ':' + z0 + ':' + z1;
+  if (_festRope[k]) return _festRope[k];
+  const v = new Vox(len, 2, Math.max(z0, z1) + 1);
+  for (let x = 0; x < len; x++) for (let y = 0; y < 2; y++) v.set(x, y, Math.round(lerp(z0, z1, (x + 0.5) / len)), x % 9 === 0 ? 0x5a4a6a : y ? 0x9a8aaa : 0xc8bcd8);
+  const m = v.toModel({}); m.name = 'festrope' + k; m.Nang = 32; m.h = Math.max(z0, z1) + 1;
+  return (_festRope[k] = m);
+}
+// a string from a to b ({ds, dl, z}) sagging 3.5% of its length, cut into pieces like crossCables but at any angle;
+// returns the height along it, so things can hang from it
+function strung(out, a, b) {
+  const L = Math.hypot(b.ds - a.ds, b.dl - a.dl), rot = Math.atan2(b.dl - a.dl, b.ds - a.ds), n = Math.ceil(L / 36);
+  const zf = t => lerp(a.z, b.z, t) - L * 0.035 * 4 * t * (1 - t);
+  for (let j = 0; j < n; j++) {
+    const t0 = j / n, t1 = (j + 1) / n, z0 = zf(t0 + 0.001), z1 = zf(t1 - 0.001), lo = Math.floor(Math.min(z0, z1));
+    out.push({ m: festRope(Math.round(L / n) + 1, Math.round(z0 - lo), Math.round(z1 - lo)), ds: lerp(a.ds, b.ds, (t0 + t1) / 2), dl: lerp(a.dl, b.dl, (t0 + t1) / 2), rot, col: 0, sort: 'up', hang: lo });
+  }
+  return zf;
+}
+function festSpec(o) { const hw = inHw(o), half = hw + 26, F = half + 70; return { hw, half, F, len: o.len, strings: Math.max(2, Math.round(o.len / 120)) }; }
 PROPS.festival = {
   name: 'Ice festival', what: 'an ice gate across the run, lantern strings over the plaza (a ceiling: big airs clip them), ice sculptures in a slalom each with a grindable ice ledge; lanterns light the snow at night',
   role: ['grindable', 'overhead', 'landmark'], size: [18, 18, 46], token: 'Pfest[@lat][:len]',
@@ -372,12 +383,36 @@ PROPS.festival = {
       out.push({ m: getModel('icewall' in MODEL_DEFS ? 'icewall' : 'snowrock1'), ds: 6, dl: sd * (S.half + 78), rot: 0, col: 10, sort: 'up' });
     }
     { const n = Math.ceil(2 * S.half / 40); for (let j = 0; j < n; j++) out.push({ m: prM('prop_icebeam'), ds: 0, dl: -S.half + 40 * j + 20, rot: Math.PI / 2, col: 6, sort: 'up', hang: 30 }); }
-    // lantern strings across the plaza, sagging to 22 in the middle: the ceiling
-    for (let j = 1; j <= S.strings; j++) {
-      const ds = S.len * j / (S.strings + 0.5), A = [{ ds: -S.half - 4, z: 48 }, { ds: S.half + 4, z: 48 }];
-      crossCables(out, ds, -S.half - 4, S.half + 4, d => liftZ(A, d));
-      for (let d = -S.half + 14, k = j; d < S.half - 8; d += 18, k++) out.push({ m: prM('prop_lantern' + (k % 4)), ds, dl: d, rot: 0, col: 4, sort: 'up', hang: Math.round(liftZ(A, d)) - 6 });
-      for (const sd of [-1, 1]) out.push({ m: getModel('lamppost'), ds, dl: sd * (S.half + 4), rot: 0, col: 1.2, sort: 'up' });
+    // strings over the plaza from mast to mast, never square across: each starts and ends at its own distance,
+    // some cross, with lanterns, pennants and streamers of every length hung unevenly. Nothing hangs lower than
+    // 22 over the snow (a rider standing up clears it); airs clip them: the ceiling
+    const R = (k) => hashf(k, S.len, 131), masts = [];
+    for (let j = 0; j <= S.strings; j++) for (const sd of [-1, 1]) {
+      const ds = S.len * (j + (sd > 0 ? 0.55 : 0.05) + 0.4 * R(j * 2 + (sd > 0 ? 1 : 0))) / (S.strings + 1), dl = sd * (S.half + 2 + 14 * R(j + 40 + sd));
+      const z = 38 + Math.round(8 * R(j * 3 + sd + 60));
+      masts.push({ ds, dl, z, sd, k: (j * 2 + (sd > 0 ? 1 : 0)) % FEST_C.length });
+      out.push({ m: prM('prop_festmast' + masts[masts.length - 1].k), ds, dl, rot: R(j + 90) * 6, col: 2, sort: 'up' });
+    }
+    const L = masts.filter(m => m.sd < 0), Rt = masts.filter(m => m.sd > 0), lines = [];
+    for (let j = 0; j < L.length; j++) {
+      lines.push([L[j], Rt[j]]);                                      // roughly across
+      if (j + 1 < Rt.length && R(j + 200) < 0.45) lines.push([L[j], Rt[j + 1]]);   // and some diagonals that cross them
+      if (j + 1 < L.length && R(j + 300) < 0.25) lines.push([Rt[j], L[j + 1]]);
+    }
+    let q = 0;
+    for (const [a, b] of lines) {
+      const zf = strung(out, a, b), Ln = Math.hypot(b.ds - a.ds, b.dl - a.dl);
+      for (let u = 10 + 14 * R(q + 7); u < Ln - 8; u += 14 + 22 * R(q++)) {
+        if (R(q + 500) < 0.12) continue;                                 // a gap in the bunting
+        const t = u / Ln, ds = lerp(a.ds, b.ds, t), dl = lerp(a.dl, b.dl, t), z = zf(t), pick = R(q + 900), k = (q * 7 + (R(q + 50) * 6 | 0)) % FEST_C.length;
+        let m, len;
+        if (pick < 0.25) { m = 'prop_lantern' + (k % 4); len = 6; }
+        else if (pick < 0.5) { m = 'prop_pennant' + k; len = 8; }
+        else { len = [10, 15, 21][(R(q + 700) * 3) | 0]; m = 'prop_streamer' + k + '_' + len; }
+        const hang = Math.round(z - len - 1);
+        if (hang < 22) { if (z - 9 < 22) continue; m = 'prop_pennant' + k; len = 8; }
+        out.push({ m: prM(m), ds, dl, rot: Math.atan2(b.dl - a.dl, b.ds - a.ds) + (R(q + 1100) - 0.5) * 0.6, col: 3, sort: 'up', hang: Math.round(z - len - 1) });
+      }
     }
     // sculptures in a slalom, each with its ledge on the inside line
     const xs = [[0.14, -1], [0.38, 1], [0.6, -1], [0.82, 1]];
@@ -404,50 +439,71 @@ for (let k = 0; k < 4; k++) LIGHT_SRC['prop_lantern' + k] = { c: ['#ff70b0', '#f
 LIGHT_SRC.prop_icetower = { c: '#80e8ff', dz: 24, sz: 1.2, a: 0.6, night: 1 };
 
 // =============================================================================================
-// 6. Overhang stand (the stadium mock-up's stand over the run): a grandstand off one side whose upper
-// tier cantilevers out over most of the run at 24. Under it you can't air (the roof's edge smacks
-// you); the open strip on the far side has a kicker. Pink mist cannons hang from the roof lip.
+// 5. Overhang stand (the stadium mock-up's stand over the run): a raked grandstand packed with fans, built in
+// three bands that climb away from the run, the front band cantilevered out over most of the piste at 24.
+// Under it you can't air (the front band's edge smacks you); the open strip on the far side has a kicker.
+// Pink mist cannons hang under the front lip; confetti goes up from the crowd.
 // =============================================================================================
-// a slice of the cantilevered tier, x along the run, y across (out over the run toward -y). 24 x 40 x 10
-function vOverTier() {
-  // from overhead the stand is its roof: a white membrane on violet ribs, a pink and cyan lip toward the run (-y)
-  const v = new Vox(24, 40, 6);
-  v.box(0, 0, 0, 24, 40, 2, (x, y, z) => z === 0 ? 0x3c2a6a : PR_STEEL);                                    // soffit and deck
-  for (let y = 0; y < 40; y += 10) v.box(0, y, 2, 24, y + 2, 4, PR_VIO);                                    // ribs across
-  v.box(0, 0, 3, 24, 40, 5, (x, y, z) => z === 4 ? (y % 10 < 2 ? 0xd8deea : hashf(x, y, 101) < 0.08 ? 0xe4eaf2 : 0xf6f8fc) : 0xc8d0de); // membrane
-  v.box(0, 0, 3, 24, 3, 6, (x, y, z) => z === 5 ? (x % 6 < 3 ? PR_PINK : PR_CYAN) : PR_INK);                // the lip
+// one band of the stand, 24 along the run, 48 deep: nine rows of seats stepping up 2 each away from the run (+y),
+// fans in most seats (a jacket and a head), an aisle of lemon-nosed steps. front: an LED fascia on the run side;
+// back: the back wall with a pink band. 24 x 48 x 24
+function vStandBand(seed, front, back) {
+  const v = new Vox(24, 48, back ? 24 : 22), FAN = [PR_PINK, PR_LEMON, PR_CYAN, 0xffffff, 0xff8a3a, 0x40e0a0, 0xb070ff, 0xff5050];
+  v.box(0, 0, 0, 24, 48, 1, 0x3c2a6a);                                                     // soffit
+  for (let r = 0; r < 9; r++) {
+    const y0 = 3 + r * 5, z = 1 + r * 2;
+    v.box(0, y0, 1, 24, y0 + 5, z + 1, (x, y, zz) => zz === z ? 0xd8dee8 : 0x9aa2b0);       // the step
+    v.box(0, y0, z, 24, y0 + 1, z + 1, 0x6a7280);                                          // its nose line
+    for (let x = 0; x < 24; x++) {
+      if (x >= 10 && x < 13) { v.set(x, y0, z, PR_LEMON); continue; }                       // the aisle
+      if ((x & 1) || hashf(x, r, 151 + seed) > 0.82) continue;
+      const c = FAN[(hashf(x, r * 7, 153 + seed) * FAN.length) | 0];
+      v.box(x, y0 + 2, z + 1, x + 2, y0 + 4, z + 3, c);                                     // a jacket
+      v.box(x, y0 + 2, z + 3, x + 2, y0 + 3, z + 4, hashf(x, r, 157 + seed) < 0.3 ? FAN[(hashf(r, x, 159) * 8) | 0] : 0x3a2a20); // a head, some in bobble hats
+      if (hashf(x, r, 161 + seed) < 0.06) v.box(x, y0 + 1, z + 4, x + 1, y0 + 2, z + 7, (xx, yy, zz) => zz === z + 6 ? FAN[(seed + r) % 8] : 0x3a2a20); // a waved flag
+    }
+  }
+  if (front) v.box(0, 0, 0, 24, 3, 5, (x, y, z) => y === 0 && z > 0 && z < 4 ? (((x >> 1) + z) % 3 ? PR_PINK : PR_CYAN) : z === 4 ? PR_LEMON : PR_INK, 2);
+  if (back) v.box(0, 45, 1, 24, 48, 24, (x, y, z) => z > 20 ? (z === 23 ? PR_LEMON : PR_PINK) : z % 6 === 0 ? PR_VIO : 0x4a3a7a);
   return v;
 }
-def('prop_overtier', { N: 32, outline: 'soft' }, () => vOverTier());
-// the stand's back: tall braced columns that hold the tier. 8 x 10 x 34
-def('prop_overcol', { N: 16, col: 5, outline: 'soft' }, () => { const v = new Vox(8, 10, 34); v.box(1, 1, 0, 7, 9, 34, (x, y, z) => z % 8 === 0 ? PR_LEMON : PR_STEEL); v.line(1, 1, 4, 1, 9, 30, PR_STEEL2); return prHazard(v, 3); });
+for (let k = 0; k < 3; k++) for (const [nm, f, b] of [['f', 1, 0], ['m', 0, 0], ['b', 0, 1]])
+  def('prop_standband' + nm + k, { N: 32, outline: 'soft' }, () => vStandBand(k * 11 + (nm === 'b' ? 5 : nm === 'm' ? 3 : 0), f, b));
+// the stand's back legs: tall raking steel columns with lemon bands, solid. 8 x 10 x 46
+def('prop_overcol', { N: 16, col: 5, outline: 'soft' }, () => { const v = new Vox(8, 10, 46); v.box(1, 1, 0, 7, 9, 46, (x, y, z) => z % 8 === 0 ? PR_LEMON : PR_STEEL); v.line(1, 1, 4, 1, 9, 40, PR_STEEL2); return prHazard(v, 3); });
 // mist cannon hung from the lip: a pink barrel. 6 x 6 x 6
 def('prop_mistgun', { N: 8, outline: 'soft' }, () => { const v = new Vox(6, 6, 6); v.cyl(3, 3, 0, 6, 2.6, (x, y, z) => z === 0 ? PR_INK : PR_PINK); v.box(2, 2, 5, 4, 4, 6, PR_CYAN, 2); return v; });
-const OVER_Z = 24;
+const OVER_Z = 24, OVER_RISE = 18;
 PROPS.overstand = {
-  name: 'Overhang stand', what: 'a grandstand off one side whose upper tier hangs out over most of the run at 24: no airs under it, a kicker in the open strip beyond, mist cannons on the lip',
-  role: ['overhead', 'landmark', 'air'], size: [24, 40, 6], token: 'Pover[@lat][:side]',
+  name: 'Overhang stand', what: 'a raked grandstand packed with fans in three bands climbing away from the run, the front band hanging over most of the run at 24: no airs under it, a kicker in the open strip, mist cannons under the lip',
+  role: ['overhead', 'landmark', 'air'], size: [24, 48, 24], token: 'Pover[@lat][:side]',
   opts: { side: 1, len: 192 },
   pieces(o) {
-    const sd = o.side < 0 ? -1 : 1, hw = inHw(o), out = [], reach = Math.round(hw * 0.62), back = hw + 40;
-    // tier slices from off-piste out over the run, each 40 across
-    for (let ds = 12; ds < o.len; ds += 24) for (let d = back; d > hw - 2 * reach + 20; d -= 40) {
-      out.push({ m: prM('prop_overtier'), ds, dl: sd * (d - 20), rot: sd > 0 ? 0 : Math.PI, col: 14, sort: 'up', hang: OVER_Z });
+    const sd = o.side < 0 ? -1 : 1, hw = inHw(o), out = [], lip = hw - Math.round(hw * 1.2);   // the front edge, 60% across
+    let k = 0;
+    for (let ds = 12; ds < o.len; ds += 24, k++) for (let b = 0; b < 3; b++) {
+      const nm = 'prop_standband' + ['f', 'm', 'b'][b] + ((k + b) % 3), d = lip + 24 + b * 48;  // band centre across
+      out.push({ m: prM(nm), ds, dl: sd * d, rot: sd > 0 ? 0 : Math.PI, col: b === 0 ? 14 : 0, sort: 'up', hang: OVER_Z + b * OVER_RISE,
+        fx: b === 1 && k % 3 === 1 ? { kind: 'cheer', dx: 0, dz: 22 } : null });
     }
-    for (let ds = 12; ds < o.len; ds += 48) out.push({ m: prM('prop_overcol'), ds, dl: sd * (back + 8), rot: 0, col: 5, sort: 'up' });
-    // the seats themselves stand on the ground behind the piste edge, under the roof's back half
-    for (let ds = 40; ds < o.len; ds += 64) out.push({ m: prM('prop_bleachers'), ds, dl: sd * (hw + 44), rot: sd > 0 ? 0 : Math.PI, col: 16, sort: 'up' });
-    const lip = sd * (hw - 2 * reach + 20);
-    for (let ds = 30; ds < o.len; ds += 60) out.push({ m: prM('prop_mistgun'), ds, dl: lip, rot: 0, col: 0, sort: 'up', hang: OVER_Z - 6, fx: { kind: 'mist', dx: 0, dz: 0 } });
+    for (let ds = 12; ds < o.len; ds += 48) for (const d of [lip + 140, lip + 96]) if (d > hw + 8) out.push({ m: prM('prop_overcol'), ds, dl: sd * d, rot: 0, col: 5, sort: 'up' });
+    for (let ds = 30; ds < o.len; ds += 60) out.push({ m: prM('prop_mistgun'), ds, dl: sd * (lip + 3), rot: 0, col: 0, sort: 'up', hang: OVER_Z - 6, fx: { kind: 'mist', dx: 0, dz: 0 } });
     return out;
   },
   kicks(o) { const sd = o.side < 0 ? -1 : 1, hw = o.hwc || 120; return [{ ds: 100, dl: -sd * (hw - 40), size: 2 }]; },
+  clear(o) { const sd = o.side < 0 ? -1 : 1, hw = inHw(o); return sd > 0 ? [-20, o.len + 20, hw - 40, hw + 200] : [-20, o.len + 20, -hw - 200, -hw + 40]; },
+};
+PROP_FX.cheer = (e, dt) => {
+  if (Math.random() < 5 * dt) {
+    const cols = ['#ff3d7f', '#ffd23f', '#4fd8ff', '#b070ff', '#ffffff'];
+    for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 30; spawnP(1, e.x + (Math.random() - 0.5) * 30, e.y + (Math.random() - 0.5) * 30, e.z, Math.cos(a) * v, Math.sin(a) * v, 60 + Math.random() * 40, 1.6, 1, 0, cols[(Math.random() * 5) | 0], e.z - 30); }
+  }
 };
 PROP_FX.mist = (e, dt) => {
   if (Math.random() < 14 * dt) spawnP(0, e.x, e.y, e.z, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, -30 - Math.random() * 20, 1.2 + Math.random() * 0.8, 1.5, 3, Math.random() < 0.6 ? '#ff8ac0' : '#ffd0e4', 0);
 };
 
 Object.assign(PROP_TOK, {
-  stairs: ['stairset', 'w'], coaster: ['coaster', 'side'], wall: ['stonewall', 'dir'],
+  stairs: ['stairset', 'w'], wall: ['stonewall', 'dir'],
   wrap: ['wraprail', 'side'], fest: ['festival', 'len'], over: ['overstand', 'side'],
 });

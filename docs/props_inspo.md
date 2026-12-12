@@ -21,17 +21,18 @@ Plank bridges over a chasm (the race screens) were first built here too, but the
 (`Y`, src/61_depth.js) already bring plank bridges with rope rails at their gaps, so they live there.
 Worth adding to those: a single balance log as a second, narrower crossing.
 
+The coaster track was retired: Matt found it odd outside a mine, and the Couloir Ore Line room (course thread) already brings mine-cart track. Screens of the feedback pass: `inspo/props_feedback_pass.png`.
+
 Screens: project files `inspo/props_inspo_vs_game.png` (each inspo crop beside the prop in game: day,
 phone view, night).
 
 | Token | Prop | Idea from | What it does to your line |
 |---|---|---|---|
 | `Pstairs[@lat][:w]` | stair set | the dungeon map's cut stairs, the canyon screen's stair ramp | Brings its own roll-over drop (h 22 over 72). Three lines down it: a handrail inside each banded cheek wall (ride straight on), a tall down-rail in the middle (ollie on), or air the whole set off the lip. Snow ramps run outside the cheeks |
-| `Pcoaster[@lat][:side]` | coaster track | the curved steel jump track on lattice legs | A violet lattice track that starts at snow level, swings across the run and ends in mid-air 24 up. Grind its spine and launch off the end. Underneath, a pair of legs every 60 makes a slalom |
 | `Pwall[@lat][:dir]` | stone wall | the cabin's dry-stone wall and smoking chimney | A snow-capped wall slants across the whole run and on into the trees, with a cabin (chimney smoke) at its top end. Ollie it, or grind its cap on the diagonal (a cyan-edged drift ramps you on just below the gate). Or thread the one gate |
-| `Pwrap[@lat][:side]` | wrap rail | the painting's gold rail swooping round a rock, and spindrift off the rock concepts | A boulder splits the run, with spindrift streaming off its top. A gold rail starts in front of it at snow level, wraps one flank at height 10 and kicks up past it: the fast line |
-| `Pfest[@lat][:len]` | ice festival | the resort masterplan's ice-sculpture celebration | An ice gate stands across the run. Lantern strings hang over the plaza as a ceiling that big airs clip. Four original ice sculptures (bear, owl, whale tail, hare) stand in a slalom, each with a grindable ice ledge. Lanterns light the snow at night, and confetti drifts off the gate |
-| `Pover[@lat][:side]` | overhang stand | the stadium stand that hangs over the run | A roof covers about 60% of the run at height 24, so there are no airs under it. A kicker sits in the open strip. Mist cannons hang off the roof lip, with seats and columns off-piste |
+| `Pwrap[@lat][:side]` | wrap rail | the painting's gold rail swooping round a rock, and spindrift off the rock concepts | A big boulder splits the run, spindrift streaming off its top, teal ice pools at its foot. A 320-long gold rail starts at snow level, climbs round one flank and over a second boulder, ending 20 up: the fast line, with gold stanchions under its high half (Matt: push it harder) |
+| `Pfest[@lat][:len]` | ice festival | the resort masterplan's ice-sculpture celebration | An ice gate stands across the run. Masts of uneven height stand at jittered spots on both sides, with sagging strings run straight and on the diagonal; each carries an irregular mix of lanterns, pennants and curling streamers (Matt: more irregular flags). The strings are a ceiling that big airs clip. Four original ice sculptures stand in a slalom, each with a grindable ice ledge. Lanterns light the snow at night |
+| `Pover[@lat][:side]` | overhang stand | the stadium stand that hangs over the run | A raked audience stand hangs over the run: three tiers of fans (jackets, hats, flags, lemon aisles, LED fascia) rising from 24 at the lip, so there are no airs under it. A kicker sits in the open strip. Mist cannons hang off the lip, columns stand off-piste, and the crowd throws confetti as you pass (Matt: the flat roof was not a stand) |
 
 Two engine hooks were added for these props:
 
