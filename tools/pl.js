@@ -260,7 +260,9 @@ async function compose(page, items, opt) {
   return page.evaluate(async ({ imgs, opt }) => {
     let els = await Promise.all(imgs.map(i => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('bad image ' + i.label)); im.src = i.url; })));
     // crop [x, y, w, h] in source pixels (pick one panel out of a mock sheet)
-    els = els.map((e, i) => { const k = imgs[i].crop; if (!k) return e; const c = document.createElement('canvas'); c.width = k[2]; c.height = k[3]; c.getContext('2d').drawImage(e, k[0], k[1], k[2], k[3], 0, 0, k[2], k[3]); return c; });
+    els = els.map((e, i) => { let k = imgs[i].crop; if (!k) return e;
+      k = [Math.max(0, k[0]), Math.max(0, k[1])]; k.push(Math.min(imgs[i].crop[2], e.width - k[0]), Math.min(imgs[i].crop[3], e.height - k[1]));
+      if (k[2] <= 0 || k[3] <= 0) throw new Error('crop is outside the ' + e.width + 'x' + e.height + ' image'); const c = document.createElement('canvas'); c.width = k[2]; c.height = k[3]; c.getContext('2d').drawImage(e, k[0], k[1], k[2], k[3], 0, 0, k[2], k[3]); return c; });
     const cols = opt.cols || els.length, rows = Math.ceil(els.length / cols), gap = 12, lh = imgs.some(i => i.label) ? 40 : 0;
     // same height for every cell (the tallest), widths keep their aspect
     const H = opt.height || Math.max(...els.map(e => e.height)), Ws = els.map(e => Math.round(e.width * H / e.height));
@@ -310,6 +312,7 @@ async function cmdMockcmp(a) {
       items = [{ url: m.url, label: 'MOCK (' + path.basename(a.mock) + ')' }, { url: g.url, label: 'GAME (now)' }];
     } else {
       const [g] = await shootMany(page, [o]);
+      { const b = fs.readFileSync(path.resolve(a.mock)); if (b.readUInt32BE(12) === 0x49484452) console.error('mock is ' + b.readUInt32BE(16) + 'x' + b.readUInt32BE(20) + ' px (crop is in these pixels)'); }
       items = [{ file: path.resolve(a.mock), crop: a['mock-crop'] ? String(a['mock-crop']).split(',').map(Number) : null, label: 'MOCK (' + path.basename(a.mock) + ')' }, { url: g.url, label: 'GAME (now)' }];
     }
     writePng(file, await compose(page, items, { title: a.title || 'Mock vs game: same frame, same intensity?' }));
