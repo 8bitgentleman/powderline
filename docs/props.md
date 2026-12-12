@@ -89,6 +89,23 @@ Fourth batch, from Matt's inspiration board (`48_props_inspo.js`; analysis, pick
 | `Pfest` | `festival` | ice gate, irregular masts with sagging criss-cross strings of lanterns, pennants and streamers (a ceiling big airs clip), ice sculptures with grind ledges | G L | len |
 | `Pover` | `overstand` | raked audience stand cantilevered over the run on teal truss arms and edge legs: three tiers of fans rising from 24, kicker in the open strip, mist cannons, cheering confetti | A L | side |
 
+Fifth batch, the inspiration board's backlog (`48_props_inspo2.js`; ride them at `index.html#lab=props2`):
+
+| Token | PROPS key | What | Roles | `:opt` |
+|---|---|---|---|---|
+| `Ptram` | `tram` | aerial tram over the run: towers just off-piste, stations in the trees, one big red cabin shuttling across with its floor 16 up mid-run (tuck under it or time it), kicker in front | L A T | half |
+| `Pyuki` | `yukitsuri` | pine in a rope cone on a mound (stake ring solid, bots go round), two guy ropes up from the snow to its crown: grind up to 24 and fly off; stone lanterns | G O L | |
+| `Phoops` | `hooptunnel` | winding tunnel of greenhouse hoops: solid feet, tops catch airs, torn film sifting snow, lemon box rail through it | G L | n |
+| `Pfoot` | `footbridge` | humped timber footbridge slanting across, path and lamps on into the trees: ride under the middle, or ollie onto a handrail at its foot and grind over the hump | G L | dir |
+| `Plean` | `leandeadfall` | snapped trunk leaning up onto a snag (log up-rail to 21), a trunk across one lane at 15 (tuck under), a log on the snow | G O L | side |
+| `Picicle` | `icicles` | rock overhang over one side at 30, ice ledge beside it; icicles shake, drip, drop and shatter on a rhythm | G L T | side |
+| `Pwires` | `wires` | crooked village poles off-piste, wires criss-crossing at 24 to 40 (a ceiling: put it over a roller or drop), birds lifting off | L | side |
+| `Pburied` | `buriedhouses` | houses snowed in to the eaves: each roof is a kicker with its eaves and lit downhill wall showing, a smoking chimney on one edge (solid) | A O L | side |
+
+Moving crossing lines (the tram, the icicles) live in `W.lifts` with `carsAt` as a pure function of sim
+time, plus `L.collide(L, W, r, sp, air)` and `L.botBrake(L, r, sp)` hooks that `50_sim.js` calls. A
+PROPS entry with `botAvoid: true` is treated as solid by the bots even though it is grindable.
+
 Props may also define `feats(o, s, lat, F)` (push their own drop) and particle kinds in `PROP_FX`.
 
 Built but unplaced: the Dustline crash pad (`pad` in `30_models.js`).
