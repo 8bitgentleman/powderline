@@ -439,6 +439,8 @@ PROPS.festival = {
     return xs.map(([t, sd]) => ({ ds: S.len * t + 10 - 24, len: 48, lats: [sd * S.hw * 0.42 - sd * 32], hs: [5, 5], mat: 'metal', bar: false }));
   },
   clear(o) { const S = festSpec(o); return [-40, S.len + 40, -S.F - 30, S.F + 30]; },
+  // the sculptures are solid: the bots steer round each like a tor (50_sim botLat)
+  botSolids(o) { const S = festSpec(o); return [[0.14, -1], [0.38, 1], [0.6, -1], [0.82, 1]].map(([t, sd]) => ({ ds: S.len * t, dl: sd * S.hw * 0.42, r: 34 })); },
 };
 PROP_FX.confetti = (e, dt) => {
   if (Math.random() < 10 * dt) {

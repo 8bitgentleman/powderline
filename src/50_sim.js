@@ -583,7 +583,7 @@ function respawnClear(C, W, s, lat, slack) {
     if (W) {
       for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0) + d * 0.15) return false;
       // the lane widens ahead: you will steer a little as you get going
-      const P = trackPoint(C, ss, lat), band = 20 + d * 0.15;
+      const P = trackPoint(C, ss, lat), band = 20 + d * 0.15 + (slack || 0); // slack: the spot is picked with a margin, so a re-check from where you end up passes
       let hit = false;
       forNear(W, P.x, P.y, 48 + band, (o) => {
         const fl = W.ofl[o];
@@ -782,6 +782,14 @@ function botInput(C, r, skill, mem) {
   }
   // a tor on the line close ahead: round it on the side we are already, or toward the middle
   // (twice over, so a line pushed off one tor is checked against its neighbours in a rock band)
+  // solid pieces a prop lists (festival sculptures) count as tors here
+  if (!C.F.botSolid) { C.F.botSolid = []; for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); } }
+  for (const t of C.F.botSolid) {
+    if (t.s < r.s - 10 || t.s > r.s + 160 + sp * 0.7) continue;
+    // drifting toward the line, the way to it can cross the piece: keep to the side the rider is on
+    const band = t.r * 0.6 + 34, ref = Math.abs(r.lat - t.lat) < band ? r.lat : lat;
+    if (Math.abs(ref - t.lat) < band || Math.sign(r.lat - t.lat) !== Math.sign(lat - t.lat)) lat = t.lat + (Math.sign(r.lat - t.lat) || 1) * (band + 6);
+  }
   for (let pass = 0; pass < 2; pass++) for (const t of C.F.tor) {
     if (t.s + t.r < r.s - 20 || t.s - t.r > r.s + 160 + sp * 0.7) continue;
     if (Math.abs(lat - t.lat) < t.r * 0.6 + 34) lat = t.lat + (Math.sign(lat - t.lat) || Math.sign(r.lat - t.lat) || -Math.sign(t.lat) || 1) * (t.r * 0.6 + 40);
