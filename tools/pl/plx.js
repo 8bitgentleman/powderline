@@ -17,7 +17,10 @@ var PLX = (() => {
       return k;
     }
     const lo = String(id).toLowerCase();
-    let k = COURSES.findIndex(c => c.id === lo);
+    // lab courses (49_lab.js) by key or id: 'ice', 'lab_ice' or 'lab:ice'
+    const lk = lo.replace(/^lab[:_]/, '');
+    if (typeof LAB !== 'undefined' && LAB[lk] && /^lab[:_]/.test(lo) && !COURSES.includes(LAB[lk])) COURSES.push(LAB[lk]);
+    let k = COURSES.findIndex(c => c.id === lo || (/^lab:/.test(lo) && c.id === 'lab_' + lk));
     if (k < 0) k = COURSES.findIndex(c => c.name.toLowerCase().startsWith(lo) || c.id.startsWith(lo));
     if (k < 0) throw new Error('no course ' + id + ' (have ' + COURSES.map(c => c.id).join(', ') + ')');
     return k;
