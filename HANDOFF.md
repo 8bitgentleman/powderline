@@ -90,6 +90,21 @@ First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all t
 - Shared-tree rules: commit only your own files/hunks, never stash; 40_course.js and 50_sim.js are edited by
   several threads.
 
+## Inspo terrain and props placed on the courses (2026-12-12, unpublished)
+
+All 18 inspo/backlog props and the Y/E/T/G/J terrain are now on the three courses (`pl audit`: 0 unplaced).
+First Tracks: stairs (summit), stone wall + pit + mesas + hoop tunnel + farm (meadow), rope-cone tree (woods),
+overhang stand at the race edge (lip on the blue dash, Matt), wrap rail (logger), footbridge (creek), ski jump +
+jump lane finale. Glasswing: crest ledge swapping sides with rock+ice outcrops, ice-tor slalom (icefall), remnant,
+leaning deadfall, trestle ramp (timber), tram (spill), wrap rail (pipe). Couloir: festival (moved past the tree
+island) + buried hamlet (lantern), wires over the roller + level crossing (lift), gorge wall + tors + wrap (gully),
+canyon pair with plank bridge + icicle overhang (icefall). Wind lips behind tors and by trees. Sheets in project
+files `place/`. Sim: respawn backs up before tors/movers/the stone wall and low hanging edges; `PROPS.botSolids`
+lets bots steer round a prop's solid pieces (festival sculptures).
+Known: `test/cave.js` pro bot clips a cave ice column (timing shift from upstream placements; clean bot fine);
+`test/props_bake.js` misses 63_cave.js (`caveInit`), already so on main. Couloir clean bot clips the mine headframe
+collar after a groomer launch (mine thread's room).
+
 ## Recent passes
 
 - **Glass Caves** (2026-12-12, branch glass-ice, unpublished): Matt's ice room for Glasswing, after the Spillway. Ride
