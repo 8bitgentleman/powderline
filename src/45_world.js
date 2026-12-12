@@ -219,6 +219,7 @@ function forNear(W, x, y, r, fn) {
 // low pieces are drawn as a solid box so ride-on ramps read as something you can step onto
 function vRailSeg(len, h0, h1, mat) {
   const snow = typeof mat === 'string' && mat.endsWith('+snow'); if (snow) mat = mat.slice(0, -5); // a snow cap (62_fx)
+  if (mat === 'belt') return vBeltSeg(len, h0, h1);
   const wood = mat === 'wood', v = new Vox(len, 3, Math.max(h0, h1) + 2);
   const bar = wood ? 0x9a6a3c : snow ? 0x5a6474 : 0xd2dbe6, hi = wood ? 0xb58450 : 0xf4f8fc, post = wood ? 0x6a4a2c : 0x3a4250;
   const box = Math.max(h0, h1) < 5;
@@ -231,6 +232,19 @@ function vRailSeg(len, h0, h1, mat) {
     const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len))), lump = hashf(x, len, h0) < 0.3;
     v.box(x, 0, h + 1, x + 1, 3, h + 2, (xx, y) => (y === 1 || lump) ? 0xf6faff : -1);
     if (lump || hashf(x, h1, 5) < 0.5) v.set(x, 1, h, 0xe6eef8);
+  }
+  return v;
+}
+// a conveyor belt (rail material 'belt', Mill Row's roof line): a dark rubber belt with lemon cleats between
+// steel side frames, idler rollers, A-frame legs down to the snow under the raised stretches. The bar top is the belt
+function vBeltSeg(len, h0, h1) {
+  const v = new Vox(len, 14, Math.max(h0, h1) + 3);
+  for (let x = 0; x < len; x++) {
+    const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len)));
+    v.box(x, 0, Math.max(0, h - 2), x + 1, 1, h + 2, x % 6 === 0 ? 0x5a6474 : 0x3a4250); v.box(x, 13, Math.max(0, h - 2), x + 1, 14, h + 2, x % 6 === 0 ? 0x5a6474 : 0x3a4250);
+    v.box(x, 1, h, x + 1, 13, h + 1, (xx, y) => (xx + 2 * Math.abs(y - 6.5)) % 8 < 2 ? 0xffd23f : 0x26262e);
+    if (h > 2) v.box(x, 1, h - 1, x + 1, 13, h, x % 4 === 0 ? 0x8e96a0 : -1);
+    if (x % 16 === 8 && h > 3) { v.line(x, 1, 0, x, 3, h - 1, 0x3a4250); v.line(x, 12, 0, x, 10, h - 1, 0x3a4250); v.box(x, 2, h - 2, x + 1, 12, h - 1, 0x5a6474); }
   }
   return v;
 }

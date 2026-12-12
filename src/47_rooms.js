@@ -240,10 +240,17 @@ function villageBlock(C, isl, api) {
   }
 }
 
+// a rail's lat at s (its lats spread evenly along it, joined straight: near enough to keep scenery off it), so a
+// rail that crosses the run (a log bridge) keeps its middle clear, not just its ends
+function railLatAt(q, s) {
+  const L = q.lats; if (L.length < 2) return L[0];
+  const f = clamp((s - q.s) / q.len, 0, 1) * (L.length - 1), j = Math.min(L.length - 2, Math.floor(f));
+  return lerp(L[j], L[j + 1], f - j);
+}
 // a log yard is meant to be cluttered: only keep pieces off kicker run-ins and landings, rail lines and islands
 function roomBusyLoose(C, s, lat) {
   for (const k of C.F.kick) if (s > k.s - 90 && s < k.s + 220 && Math.abs(k.lat - lat) < 34) return true;
-  for (const q of C.F.rail) if (s > q.s - 30 && s < q.s + q.len + 30 && q.lats.some(l => Math.abs(l - lat) < 22)) return true;
+  for (const q of C.F.rail) if (s > q.s - 30 && s < q.s + q.len + 30 && (q.lats.some(l => Math.abs(l - lat) < 22) || Math.abs(railLatAt(q, s) - lat) < 22)) return true;
   for (const p of C.F.prop) if (Math.abs(p.s - s) < 60 && Math.abs(p.lat - lat) < 40) return true;
   for (const I of C.F.island) if (s > I.s0 - 30 && s < I.s1 + 30 && Math.abs(lat - I.lat) < I.hw + 12) return true;
   return false;
@@ -251,7 +258,7 @@ function roomBusyLoose(C, s, lat) {
 // keep loose pieces off the lines people ride: near a kicker, rail or prop
 function roomBusy(C, s, lat) {
   for (const k of C.F.kick) if (Math.abs(k.s - s) < 160 && Math.abs(k.lat - lat) < 45) return true;
-  for (const q of C.F.rail) if (s > q.s - 60 && s < q.s + q.len + 60 && q.lats.some(l => Math.abs(l - lat) < 40)) return true;
+  for (const q of C.F.rail) if (s > q.s - 60 && s < q.s + q.len + 60 && (q.lats.some(l => Math.abs(l - lat) < 40) || Math.abs(railLatAt(q, s) - lat) < 40)) return true;
   for (const p of C.F.prop) if (Math.abs(p.s - s) < 140 && Math.abs(p.lat - lat) < 70) return true;
   for (const I of C.F.island) if (s > I.s0 - 30 && s < I.s1 + 30 && Math.abs(lat - I.lat) < I.hw + 12) return true;
   return false;
@@ -319,6 +326,9 @@ const LIGHT_SRC = {
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
+  prop_hgsheave: { c: '#ff6050', dz: 58, sz: 0.9, a: 0.55, night: 1 }, prop_hgcollar: { c: '#ffd070', dz: 6, sz: 1.1, a: 0.7, night: 1 },
+  prop_windhouse: { c: '#ffc060', dz: 10, sz: 1.2, a: 0.6, night: 1 }, prop_cartpier: { c: '#ffb040', dz: 16, sz: 0.6, a: 0.6, night: 1 },
+  prop_millshed: { c: '#ffc860', dz: 6, sz: 0.9, a: 0.5, night: 1 },
   mine_portal: { c: '#ffb030', dz: 12, sz: 0.9, a: 0.75, night: 1 }, headframe: { c: '#ffc060', dz: 30, sz: 1.4, a: 0.7, night: 1 }, orebin: { c: '#ffc060', dz: 24, sz: 1, a: 0.65, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses

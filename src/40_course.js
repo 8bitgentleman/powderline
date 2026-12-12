@@ -47,6 +47,8 @@
 //   S<len>@<lat>:<hw> secret lane: a groomed track that peels off the piste behind a screen of trees,
 //                     its middle lat right of centre, half-width hw, and rejoins len later. Features placed at
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
+//   U<r>[@lat][^h]    spoil mound: a round heap of mine spoil r across and h tall (default r/4) in the run. Ride over it
+//                     (it lifts you, and an ollie off its face or a fast crest throws you); painted as rock under snow
 //   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
 //                     (default 1400), eased in; M0 straightens it out again
 //   c                 checkpoint gate
@@ -79,11 +81,13 @@ const PROP_TOK = {
   trestle: ['trestle', 'half'], stilts: ['stilthouse'], power: ['powerline', 'half'], liftx: ['liftcross', 'half'],
   remnant: ['remnant', 'size'], ramp: ['trestleramp', 'len'], skijump: ['skijump', 'side'], lane: ['jumplane', 'len'], slalom: ['gateflags', 'n'],
   xing: ['levelcrossing', 'half'], dock: ['dock', 'side'], top: ['topstation', 'side'],
+  // 39_props_works.js
+  head: ['headgear', 'side'], carts: ['cartbridge', 'half'], shed: ['millshed', 'deg'], gantry: ['gantry', 'half'],
 };
 
 function buildCourse(def) {
   const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
-  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [], tor: [], gorge: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [], tor: [], gorge: [], mound: [] };
   let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
   const push = () => {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
@@ -147,6 +151,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
+    else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)) });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -201,6 +206,7 @@ function buildCourse(def) {
     }
   }
   bakeTerrain(C);
+  bakeMounds(C);
   // secret lanes start and end overlapping the piste edge, so they peel off it and merge back
   for (const q of F.secret) {
     const sg = Math.sign(q.lat) || 1;
@@ -652,7 +658,39 @@ function lipAt(C, i, side) {
 // terrain height (no rollers or kickers) at course position s, lat
 function terrainSL(C, s, lat) {
   const f = clamp(s / STEP, 0, C.n - 1.001), j = Math.floor(f);
-  return lerp(C.gz[j], C.gz[j + 1], f - j) + crossF(C, f, lat).z + (C.pd.length ? dropX(C, f, lat) : 0);
+  return lerp(C.gz[j], C.gz[j + 1], f - j) + crossF(C, f, lat).z + (C.pd.length ? dropX(C, f, lat) : 0) + (C.mb ? moundZ(C, s, lat) : 0);
+}
+// ----- U spoil mounds: round heaps in the run, part of the terrain (so they draw lifted and the rider rides
+// over them). Looked up through buckets of MB units along the run. The outline is lumpy (moundR) so a heap
+// reads as tipped rock, not a dome; the profile is a smooth cap, steeper on its uphill face.
+const MB = 256;
+function bakeMounds(C) {
+  C.mb = null;
+  if (!C.F.mound.length) return;
+  C.mb = [];
+  for (const q of C.F.mound) {
+    q.R = q.r / 2 + 6;
+    for (let b = Math.floor((q.s - q.R) / MB); b <= Math.floor((q.s + q.R) / MB); b++) (C.mb[b] || (C.mb[b] = [])).push(q);
+  }
+  C.mk = new Uint8Array(C.n);
+  for (const q of C.F.mound) for (let i = Math.max(0, Math.floor((q.s - q.R) / STEP)); i <= Math.min(C.n - 1, Math.ceil((q.s + q.R) / STEP)); i++) C.mk[i] = 1;
+}
+const moundR = (q, a) => q.r / 2 * (0.86 + 0.1 * Math.sin(a * 3 + q.s * 0.01) + 0.06 * Math.sin(a * 7 + q.lat * 0.1));
+// height of the mounds at s, lat (0 off them); moundZ.q is the tallest one there, moundZ.u how far out (0 top, 1 foot)
+function moundZ(C, s, lat) {
+  const L = C.mb[Math.floor(s / MB)];
+  moundZ.q = null;
+  if (!L) return 0;
+  let z = 0;
+  for (let k = 0; k < L.length; k++) {
+    const q = L[k], ds = s - q.s, dl = lat - q.lat;
+    if (ds > q.R || ds < -q.R || dl > q.R || dl < -q.R) continue;
+    const d = Math.hypot(ds, dl), rr = moundR(q, Math.atan2(dl, ds));
+    if (d >= rr) continue;
+    const u = d / rr, h = q.h * (1 - u * u) * (1 - u * u) * (ds < 0 ? 1 : 0.85 + 0.15 * (1 - u));
+    if (h > z) { z = h; moundZ.q = q; moundZ.u = u; }
+  }
+  return z;
 }
 function terrainAt(C, x, y) { const q = locateAny(C, x, y); return q.i < 0 ? 0 : terrainSL(C, q.s, q.lat); }
 
@@ -669,6 +707,10 @@ function groundAt(C, x, y, i, kicks) {
   const f = clamp(i + (dx * ca + dy * sa) / STEP, 0, C.n - 1.001), j = Math.floor(f);
   const lat = -dx * sa + dy * ca, X = crossF(C, f, lat);
   _g.tz = lerp(C.gz[j], C.gz[j + 1], f - j) + X.z + (C.pd.length ? dropX(C, f, lat) : 0); _g.sl = X.sl; _g.lat = lat; _g.j = Math.round(f);
+  if (C.mb) {
+    const ms = f * STEP, mz = moundZ(C, ms, lat);
+    if (mz) { _g.tz += mz; _g.slope += (moundZ(C, ms + 2, lat) - moundZ(C, ms - 2, lat)) / 4; _g.sl += (moundZ(C, ms, lat + 2) - moundZ(C, ms, lat - 2)) / 4; }
+  }
   _g.z += _g.tz;
   for (const k of kicks) {
     const dx = x - k.x, dy = y - k.y;
@@ -776,7 +818,7 @@ const COURSES = [
       mine: { col: '#b0acc8', tint: 0.3, pat: 'ore', amb: '#4a4a88', clear: true, threshold: 'spoilheap', oreTrack: true,
         lamps: [{ m: ['lamppost_s'], step: 340, d: 24, both: true, off: 120 }],
         edge: [{ m: ['spoilheap', 'spoilheap', 'snowrock1', 'woodpile', 'snowspruce1'], d0: 34, rows: 2, gap: 34, skip: 0.35, jit: 30 }],
-        objs: [{ m: 'headframe', ds: 1100, lat: -215 }, { m: 'orebin', ds: 1450, lat: 190, rot: Math.PI }, { m: 'orecart', ds: 1180, lat: 112 }, { m: 'orecart', ds: 1200, lat: 112 },
+        objs: [{ m: 'orebin', ds: 1450, lat: 190, rot: Math.PI }, { m: 'orecart', ds: 1180, lat: 112 }, { m: 'orecart', ds: 1200, lat: 112 },
           { m: 'orecart', ds: 1220, lat: 112 }, { m: 'orecart', ds: 2100, lat: -100 }, { m: 'orecart', ds: 2120, lat: -100 }, { m: 'spoilheap', ds: 900, lat: -185 }, { m: 'spoilheap', ds: 1650, lat: 175 }] },
       pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', threshold: 'floodmast', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
       gully: { col: '#b8d0ec', tint: 0.4, pat: 'ice', amb: '#4e5a94', lamps: [{ m: ['beacon_r'], step: 240, d: 21 }, { m: ['beacon_t'], step: 700, d: 30, off: 400 }] },
@@ -786,10 +828,10 @@ const COURSES = [
         lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }],
         // a neon gantry over each lane in its colour, three times down the split
         gantries: [300, 1300, 2300].flatMap(ds => [{ ds, l0: -184, l1: -114, c: 'm' }, { ds, l0: -36, l1: 36, c: 'a' }, { ds, l0: 114, l1: 184, c: 'v' }]) },
-      mill: { botLanes: [-125, 0, 125], col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
+      mill: { botLanes: [-110, 0, 110], col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
         // the log yard (identity/mill_row_crazy.png): roof line, floor line and flume line swap sides at log bridges every ~1300 u
-        scatter: [{ m: ['prop_deadfall'], per: 45, w: 0.95, ds1: 5600, loose: true }, { m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [[0, 36], [-125, 18], [125, 18]] }],
-        edge: [{ m: ['prop_sawmill', 'roofshed2', 'prop_logpile', 'roofshed'], d0: 34, rows: 1, gap: 110, skip: 0.1, jit: 14, ds1: 5600 },
+        scatter: [{ m: ['prop_deadfall'], per: 45, w: 0.95, ds1: 5600, loose: true }, { m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [[0, 36], [-118, 26], [118, 26], [-60, 12], [60, 12]] }],
+        edge: [{ m: ['prop_sawmill', 'prop_millshed', 'roofshed2', 'prop_logpile', 'prop_millshed', 'roofshed'], d0: 34, rows: 1, gap: 80, skip: 0.1, jit: 14, ds0: 240, ds1: 5600 },
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],
         lamps: [{ m: ['lamppost_s'], step: 320, d: 22, both: true }] },
       icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 16, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
@@ -800,10 +842,10 @@ const COURSES = [
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s950 w220 s300 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s800
       Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s300 Pliftx@0 s250 br30:600 s150 Pfence@45:3 s500 o9 s250 K2 s800
       c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950
-      c Zmine w300 g0.3 s200 R800@-125,-125,-80,-30^3,3,3,3 R800@125,125,80,30^3,3,3,3 s850 K1@0 s200 R400@0^3,8,15,15,15 s450 o9 s300 R700@-20,-60,-120,-125^3,3,3,3 R700@20,60,120,125^3,3,3,3 s300 K2@0 s400 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
+      c Zmine w300 g0.3 s100 Phead s100 R800@-125,-125,-80,-30^3,3,3,3 R800@125,125,80,30^3,3,3,3 s148 U64@-20^8 s152 U46@40^6 s100 U58@-45^8 U50@50^7 s148 U40@0^6 s152 U66@5^9 s148 K1@0 s200 R400@0^3,8,15,15,15 s100 U80@-62^10 s152 U56@68^8 s200 o9 s100 Pcarts s200 R700@-20,-60,-120,-125^3,3,3,3 R700@20,60,120,125^3,3,3,3 s148 U60@0^8 s152 K2@0 s148 U40@-20^5 s50 U60@-55^8 U60@55^8 s204 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 M0 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@-15 s400 M9:1300 t:pack s600 br30:700 s300
       c Ztrident w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 s1200 R200@-140 o9 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
-      c Zmill w340 g0.32 Pstand@220 s200 Pmill@-225:-1 s300 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4 Pflume@110:14 s120 K1@0 s240 Plog@-15 s220 K1@10 s200 R140@0:wood s200 R300@-100,100^4,8,8,4:wood s450 i780@110:48:v s40 R640@110^2,12,12,12,12,12,4 Pflume@-110:14 s120 K1@0 s240 Plog@15 s220 Pcrane@-150:1 K1@-10 s200 R140@0:wood s200 R300@100,-100^4,8,8,4:wood s450 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4 Pflume@110:14 s120 Plog@0 s250 Pstilts@0 s300 K2@0 s300 R160@0:wood s100 Pmill@225:1 s400 w260 s300 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
+      c Zmill w340 g0.32 Pstand@220 s200 Pmill@-225:-1 s300 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4:belt Pflume@110:14 s120 K1@0 s120 Pshed@55 s120 Plog@-15 s100 Pgantry@110 s120 K1@10 s200 R140@0:wood s200 R300@-100,100^4,8,8,4:wood s450 i780@110:48:v s40 R640@110^2,12,12,12,12,12,4:belt Pflume@-110:14 s120 K1@0 s120 Pshed@-55 s120 Plog@15 s100 Pgantry@-110 s120 Pcrane@-150:1 K1@-10 s200 R140@0:wood s200 R300@100,-100^4,8,8,4:wood s450 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4:belt Pflume@110:14 s120 Plog@0 s120 Pshed@55 s130 Pstilts@0 s148 Pgantry@110 s152 K2@0 s300 R160@0:wood s100 Pmill@225:1 s400 w260 s300 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
       c Zicefall w220 g0.34 D40@-200,15 t:ice s300 o8 s300 t:pow K2 s350 Pcrane@-72:1 s450 t:ice br30:560 s300 t:pack s180 Pchev@-50:1 Pchev@50:-1 s120 X60@-300,-30/0.3 X60@30,300/0.3 s200 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800
       c t:ice s300 Pfin@0 s350 l15:900 s300 t:pow s150 Pbridge@0:240 s350 D30 s300 t:pack br35:520 s80 b-14l25:520 s80 br35:520 s80 b-14l25:520 s80 bl35:520 s150 R200@-35,35^b s550
       c Zmouth g0.44 Pstand@-210:-1 K4 s250 X120 s500 Pcave@72:54 s500 K3@-30 s700 D80:240 s400 b-10r15:900 s100 K3 s1000 g0.22 Pstand@210 x s250 Ppad@-55:1 s550`,

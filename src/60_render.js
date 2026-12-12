@@ -198,6 +198,20 @@ function crackPaint(c, u, ed, lat, n1, out, L) {
   }
   out[0] += (1 - ends) * 40; out[1] += (1 - ends) * 40; out[2] += (1 - ends) * 30;
 }
+// a spoil mound's paint: snow on its foot, dark ore rock with rust streaks breaking through toward the top,
+// shaded by its slope (the uphill face toward the camera bright, the back and the right flank in shade)
+function moundPaint(C, s, lat, mz, n1, out) {
+  const q = moundZ.q, u = moundZ.u;
+  const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;
+  const h = hashf(Math.round(s / 2), Math.round(lat / 2), 92), ang = Math.atan2(lat - q.lat, s - q.s);
+  const streak = Math.sin(ang * 7 + q.s + n1 * 3) > 0.45, glint = h > 0.93;
+  const bare = clamp((1 - u) * 2.4 - 0.35 + (n1 - 0.5) * 0.6, 0, 1) * (h < 0.8 ? 1 : 0.5);
+  const rk = glint ? [255, 196, 96] : streak && u > 0.15 ? [196, 98, 46] : h < 0.35 ? [92, 82, 104] : [56, 50, 68];
+  for (let c = 0; c < 3; c++) out[c] += (rk[c] - out[c]) * bare;
+  const k = clamp(1 + 0.6 * ga - 0.35 * Math.max(0, gl) + 0.15 * Math.max(0, -gl), 0.5, 1.3);
+  out[0] *= k; out[1] *= k; out[2] *= Math.min(1.3, k + 0.04);
+  if (u > 0.82 && s > q.s) { const d = (u - 0.82) / 0.18; out[0] *= 0.7 + 0.3 * d; out[1] *= 0.7 + 0.3 * d; out[2] *= 0.8 + 0.2 * d; } // its shadow on the downhill foot
+}
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);
 function paintChunk(G, cx, cy) {
@@ -218,7 +232,7 @@ function paintChunk(G, cx, cy) {
   if (anyNear) for (let k = 0; k < gn * gn && !anyT; k++) {
     if (gs[k] < -1e3) continue;
     const i = clamp(Math.round(gs[k] / STEP), 0, C.n - 1);
-    for (let j = Math.max(0, i - 40); j <= Math.min(C.n - 1, i + 40); j += 4) if (C.gz[j] || C.xa[j] || C.dk[j * 2] || C.dk[j * 2 + 1]) { anyT = true; break; }
+    for (let j = Math.max(0, i - 40); j <= Math.min(C.n - 1, i + 40); j += 4) if (C.gz[j] || C.xa[j] || C.dk[j * 2] || C.dk[j * 2 + 1] || (C.mk && C.mk[j])) { anyT = true; break; }
   }
   for (let py = 0; py < CS; py++) {
     const fy = py / GRID, iy = Math.min(gn - 2, fy | 0), ty = fy - iy;
@@ -305,6 +319,8 @@ function paintChunk(G, cx, cy) {
       }
       // rooms: each stretch's own ground tint and pattern (47_rooms.js)
       if (RM && lat < 1e3) { const R = roomPaintAt(C, s, lat); if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs, i); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
+      // spoil mounds (U): crushed rock and rust under a skin of snow, the crest worn bare, lit from up the run
+      if (C.mb && lat < 1e3) { const mz = moundZ(C, s, lat); if (mz > 0.05) { _cs[0] = r; _cs[1] = g; _cs[2] = b; moundPaint(C, s, lat, mz, n1, _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
       // a crevasse: an icy lip, then blue going to black down the slot
       if (C.F.crack.length) {
         const ck = crackAt(C, s, lat);

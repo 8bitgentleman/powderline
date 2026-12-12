@@ -201,7 +201,9 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
   // keeps curving away faster than gravity for a few steps running
   const d2 = (gvz - prev) / DT;
   r.fallN = d2 < -PH.grav * 1.5 ? r.fallN + 1 : 0;
-  if ((gvz - prev < -40 || r.fallN >= 4) && (nearDrop(C, gnd.j * STEP) || (r.gvz0 >= 40 && lipAt(C, gnd.j, side) > 8 && Math.abs(Math.abs(lat) - hw) < 8))) {
+  // (a spoil mound's crest throws you too when you come over it fast)
+  if ((gvz - prev < -40 || r.fallN >= 4) && (nearDrop(C, gnd.j * STEP) || (r.gvz0 >= 40 && lipAt(C, gnd.j, side) > 8 && Math.abs(Math.abs(lat) - hw) < 8) ||
+    (r.gvz0 >= 45 && C.mb && moundZ(C, r.s, lat) > 1))) {
     // only real drops and wall tops launch: section blends and tilts just carry you over them
     const vz = Math.max(0, r.gvz0);
     launch(r, vz, vz >= 40 ? 'lip' : 'drop');
