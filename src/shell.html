@@ -37,6 +37,18 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-strip .done{left:5px;bottom:0;width:4px;border-radius:2px;background:var(--hot)}
 #h-strip .fk{left:-1px;width:2px;background:var(--ice);box-shadow:0 0 0 1px rgba(15,20,32,.6)}
 #h-strip .fin{left:0;top:-6px;width:14px;height:4px;border-radius:2px;background:var(--sun);box-shadow:0 0 0 1.5px rgba(15,20,32,.6)}
+#h-strip .rv{left:3px;width:8px;height:8px;border-radius:50%;transform:translateY(50%);box-shadow:0 0 0 1.5px rgba(15,20,32,.7)}
+#h-place{position:absolute;left:var(--sl);top:calc(var(--st) + var(--fxl) * 2.4)}
+#h-place .pl{font-size:var(--fxl);line-height:.95;color:var(--sun)}#h-place .pl small{font-size:var(--fm);color:var(--paper);margin-left:4px}
+#h-place .ld{display:flex;align-items:center;gap:5px;font-size:var(--fs);margin-top:3px;padding:2px 7px 2px 5px;border-radius:5px;background:rgba(12,18,32,.55);min-width:96px}
+#h-place .ld.you{background:rgba(255,61,127,.75)}
+#h-place .ld i,#h-tags .tag i,.stand i{display:inline-block;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(15,20,32,.7)}
+#h-place .ld em{margin-left:auto;font-style:normal}#h-place .ld em.up{color:#ff9a9a}#h-place .ld em.dn{color:#9affb0}
+#h-tags .tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;font-size:10px;padding:1px 6px 1px 4px;border-radius:4px;background:rgba(16,14,28,.78);color:#fff;white-space:nowrap;text-shadow:none}
+.modes{display:flex;gap:8px;justify-content:center;margin-top:8px}.modes .btn{margin:0}
+.stand{margin:10px auto;max-width:320px;text-align:left}
+.stand div{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:6px}.stand div.you{background:rgba(255,61,127,.35)}
+.stand b{width:38px;font-size:20px}.stand span.disp{flex:1;font-size:20px}
 #h-strip .gh,#h-strip .me{border-radius:50%;transform:translateY(50%)}
 #h-strip .gh{left:2px;width:10px;height:10px;background:#9ad8ff;box-shadow:0 0 0 1.5px rgba(15,20,32,.6)}
 #h-strip .me{left:0;width:14px;height:14px;background:var(--hot);border:2px solid #fff;box-shadow:0 0 0 1px rgba(15,20,32,.6)}
@@ -143,6 +155,8 @@ body.pad #menu .padbar{display:flex}
 <div id="hud" class="hide">
   <div id="h-time"><div id="h-t" class="disp">0:00.00</div><div id="h-split" class="disp"></div><div id="h-sv" class="disp"></div></div>
   <div id="h-strip"></div>
+  <div id="h-place" class="hide"></div>
+  <div id="h-tags"></div>
   <div id="h-call" class="disp"><div class="n"></div><div class="p"></div></div>
   <div id="h-count" class="disp"></div>
   <div id="h-bal" class="hide"><b class="l">&#9664;</b><i></i><b class="r">&#9654;</b></div>

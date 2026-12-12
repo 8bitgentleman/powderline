@@ -495,6 +495,16 @@ function renderFrame(G, dt) {
   _item[n] = -1; _dx[n] = rsx; _dy[n] = rsy; _key[n] = rsy + 3 + (G.rz - G.rgz > 0.5 ? 40 : 0) + (G.rz - G.rgz > 30 ? 41 : 0); _ord[n] = n; n++;
   const gh = G.ghostPos;
   if (gh) { _item[n] = -2; _dx[n] = scrX(gh.x, gh.y); _dy[n] = scrY(gh.x, gh.y); _key[n] = _dy[n] + 3 + (gh.z - gh.gz > 0.5 ? 40 : 0); _ord[n] = n; n++; }
+  // rivals (52_rivals.js): drawn like the player, in their own colours, between steps like the player
+  const rvs = G.rivals, rvD = G.rvDraw || (G.rvDraw = []);
+  if (rvs) for (let k = 0; k < rvs.length; k++) {
+    const q = rvs[k].run.rider, al = G.af == null ? 1 : G.af, x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), sx = scrX(x, y), sy = scrY(x, y);
+    rvD[k] = null;
+    if (sx < -60 || sx > W + 60 || sy < -90 || sy > H + 90) continue;
+    const z = lerp(q.pz, q.z, al), gz = q.air || q.rail ? groundAt(G.C, x, y, q.i, q.kicks).z : z;
+    rvD[k] = { x, y, z, gz, a: q.pa + angDiff(q.a, q.pa) * al, pose: riderPose(q), look: q.look, flip: q.flip, sx, sy };
+    _item[n] = -4000 - k; _dx[n] = sx; _dy[n] = sy; _key[n] = sy + 3 + (z - gz > 0.5 ? 40 : 0) + (z - gz > 30 ? 41 : 0); _ord[n] = n; n++;
+  }
   const kn = world.knocked;
   for (let i = 0; i < kn.length; i++) { const d = kn[i]; _item[n] = -3 - i; _dx[n] = scrX(d.x, d.y); _dy[n] = scrY(d.x, d.y); _key[n] = _dy[n]; _ord[n] = n; n++; }
   const mvs = world.movers, mvState = G.mvState || (G.mvState = []);
@@ -537,6 +547,7 @@ function renderFrame(G, dt) {
   const dsh = G.C.holes && G.C.holes.length ? depthShadowAt(G) : null;
   if (fallP < 0.3 && dsh) { if (dsh.show) drawStackShadowLive(sx2, riderModel('player', pose), dsh.x, dsh.y, G.ra + cam.phi, 0, dsh.k * 0.85); }
   else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
+  if (rvs) for (const d of rvD) if (d) drawStackShadowLive(sx2, riderModel(d.look, d.pose), d.sx, d.sy - zLift(d.gz), d.a + cam.phi, 0, 1 - Math.min(0.3, (d.z - d.gz) / 500));
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
   // --- sprites back to front ---
   const tAnim = G.time * 4;
@@ -565,6 +576,9 @@ function renderFrame(G, dt) {
       const k = -5000 - o, mv = mvs[k], m = mvState[k], md = models[mv.mF[Math.round(m.b * (mv.mF.length - 1))]];
       drawBakedShadow(ctx, md, _dx[i] + 2, _dy[i] + 1, m.a + cam.phi);
       drawBaked(ctx, md, _dx[i], _dy[i], m.a + cam.phi);
+    } else if (o <= -4000) {
+      const d = rvD[-4000 - o];
+      drawRider(ctx, d.look, d.x, d.y, d.z, d.a, d.flip, d.pose, 1, false, d.z - d.gz);
     } else {
       const d = kn[-3 - o];
       drawBaked(ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi);

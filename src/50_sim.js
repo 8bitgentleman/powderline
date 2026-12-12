@@ -711,9 +711,13 @@ function collideMovers(W, r, sp, air) {
 function makeRun(C, W, opts) {
   opts = opts || {};
   const run = { C, W, step: 0, t: -3.2, live: false, done: false, rider: makeRider(C, 'player'), splits: [], ghostRec: [], opts };
+  if (opts.grid) { const P = gridPoint(run); Object.assign(run.rider, { x: P.x, y: P.y, px: P.x, py: P.y }); } // a race: a staggered grid (52_rivals.js)
   refreshNear(C, run.rider);
   return run;
 }
+
+// where a rider waits through the countdown: the start line, or its slot on a race grid (opts.grid: { lat, back })
+function gridPoint(run) { const g = run.opts.grid; return trackPoint(run.C, run.C.startS - 30 - (g ? g.back : 0), g ? g.lat : 0); }
 
 function stepRun(run, inp) {
   const { C, W } = run, r = run.rider;
@@ -724,7 +728,7 @@ function stepRun(run, inp) {
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
   if (!run.live && !run.done) { inp = { steer: 0, up: false, down: false, jump: inp.jump, grab: false, boost: false }; }
   stepRider(C, W, r, inp, run);
-  if (!run.live) { if (!run.done) { const P = trackPoint(C, C.startS - 30, 0); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
+  if (!run.live) { if (!run.done) { const P = gridPoint(run); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
   // gates
   if (run.live) {
     const g = C.F.gate[r.nextGate];
