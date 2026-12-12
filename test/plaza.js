@@ -1,6 +1,6 @@
 // The plaza scale versions (src/48_mountain_plaza.js): in each one both bridges, the middle kicker and
 // the coaster rail must be rideable by a steered rider, without going down.
-// Headless: node test/plaza.js [plaza1..plaza4] (exits 1 on failure)
+// Headless: node test/plaza.js [plaza1..plaza5] (exits 1 on failure)
 const fs = require('fs'), vm = require('vm'), path = require('path').resolve(__dirname, '..');
 const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
@@ -11,7 +11,7 @@ let code = files.map(f => fs.readFileSync(path + '/' + f, 'utf8')).join('\n');
 code += `
 
 let bad = 0;
-for (const id of ['plaza1', 'plaza2', 'plaza3', 'plaza4']) {
+for (const id of ['plaza1', 'plaza2', 'plaza3', 'plaza4', 'plaza5']) {
 if (process.argv[2] && id !== process.argv[2]) continue;
 const C = buildCourse(LAB[id]), W = buildWorld(C), z0 = C.F.room.find(z => z.name === 'plaza').s;
 const at = (w) => z0 + w[0];

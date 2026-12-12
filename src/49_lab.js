@@ -47,5 +47,6 @@ const LAB = {
   plaza2: plazaCourse({ id: 'lab_plaza2', name: 'Plaza 2: slow, wide view', blurb: 'The size of the image on a gentle slope, camera pulled back.', view: 0.7 }, { kl: 1, kw: 1, g: 0.08, kick: 3, bw: 0, isl: 60 }),
   plaza3: plazaCourse({ id: 'lab_plaza3', name: 'Plaza 3: roomier', blurb: 'Twice as long and a third wider, with more in it, camera pulled back.', view: 0.7 }, { kl: 2, kw: 1.35, g: 0.15, kick: 3, bw: 4, chasm: 110, extra: true }),
   plaza4: plazaWinding({ id: 'lab_plaza4', name: 'Plaza 4: winding', blurb: 'The run zigzags through it, the ice bowl as the hairpin, camera pulled back.', view: 0.7 }),
+  plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
