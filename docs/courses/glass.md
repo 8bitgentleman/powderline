@@ -25,6 +25,7 @@ Plan: [glass.plan.json](glass.plan.json) · sketch: [glass.svg](glass.svg) · me
 | 3 | Pylon Icefall | 7800–14500 | 22–38 s | blue sheet ice, cracks | serac walls | neck 200 | payoff | pylons marching down, seracs, crevasse poles, cable drum |
 | 4 | Timber Shelf | 14500–22400 | 38–60 s | sheltered pack, amber pools | first trees | 260 | release | flume, fences, weather hut with lit windows, anemometer mast |
 | 5 | Spillway Wall | 22400–30200 | 60–81 s | pack, then rock bands | cliff and void | neck 200 | payoff | tank, dam with one spillway gap, pump hut, pipes, wings at the gap |
+| 5b | Glass Caves | 35100–38700 | ~+12 s | glass ice, glowing meltwater | glacier walls and roof | 320 | payoff | snout with three openings, ice columns, icicles, skylight, arches, window ([glass_caves.md](glass_caves.md)) |
 | 6 | Glass Pipe | 30200–36500 | 81–98 s | glowing glass ice | ice walls | neck 200 | payoff | lights frozen in the walls, icicles, lip flags |
 | 7 | Wingspan | 36500–40336 | 98–105 s | violet dusk snow | open sky | bowl 340 | payoff | giant wing pair, finish deck, crowd stand, valley lights |
 
@@ -39,6 +40,7 @@ The look of each room explains its rule. Strip the art and the room should still
 | 3 | Pylon Icefall | surface | Sheet ice: low grip, so you can't carve hard and must turn early. The pylon cables give a grind line above the ice; crevasses to jump. |
 | 4 | Timber Shelf | jib | A sheltered rest with the long flume grind and a fork; the mid-course K3. |
 | 5 | Spillway Wall | commit | One iced spillway gap through the dam, the drop, then the spiral that passes under its own deck. |
+| 5b | Glass Caves | lines + roof | Three openings, three lines (colonnade rails, fast meltwater under falling icicles, grotto kickers). The roof caps your air and hides what's ahead; the skylight is the one big air; hop between the arches and leave through the window on the K3. |
 | 6 | Glass Pipe | pipe | Glass half-pipe: transfers and spins off glowing walls. |
 | 7 | Wingspan | architecture | The giant wings either side of the K4 are wallride ramps: take the K4 down the middle, or ride a wing and launch off it over the crevasse's narrow end (riskier, more points). |
 

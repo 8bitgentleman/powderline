@@ -92,6 +92,11 @@ First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all t
 
 ## Recent passes
 
+- **Glass Caves** (2026-12-12, branch glass-ice, unpublished): Matt's ice room for Glasswing, after the Spillway. Ride
+  into the glacier through one of three torn openings; roof caps air, icicles drop on the fast meltwater lane, skylight
+  big air, arch run, out through the window. `src/63_cave.js`, `node test/cave.js`, lab `#lab=ice`, design
+  docs/courses/glass_caves.md, screens identity/glass_caves_mock_vs_game.png. Glasswing pro ~128-135 s now.
+
 - **Terrain from Matt's inspo images** (2026-12-12, 5f3c21a + f61536c, unpublished): canyons and pits with real
   depth and plank bridges (`Y`), ledges (`E`), rock and ice tors (`T`), gorge walls (`G`), spindrift plumes. Only on
   the hidden lab course `#lab=terrain` (`src/49_lab.js`, `node test/lab.js`); placements proposed to the course
