@@ -1,6 +1,6 @@
 // ==== 60_render.js ====
 // Camera, painted snow, sprites, particles and the rider. Draws into a low-res canvas that CSS scales up.
-const V = { cv: null, ctx: null, W: 320, H: 480, k: 2, ay: 0, sh: null, shx: null, lt: null, ltx: null, frame: 0, scale: 1 };
+const V = { cv: null, ctx: null, W: 320, H: 480, k: 2, ay: 0, sh: null, shx: null, lt: null, ltx: null, frame: 0, scale: 1, view: 1 };
 const cam = { x: 0, y: 0, ang: -Math.PI / 2, lead: 0, side: 0, shake: 0, sx: 0, sy: 0, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, cs: 1, sn: 0, phi: 0 };
 const TOD = {
   day: { amb: null, sky: 0xeaf3fb, shadow: 0.3, snow: 0 },
@@ -10,7 +10,7 @@ const TOD = {
 
 function resizeView(cssW, cssH, dpr) {
   const portrait = cssH >= cssW;
-  const targetH = portrait ? 520 : (cssH < 520 ? 320 : 440);
+  const targetH = (portrait ? 520 : (cssH < 520 ? 320 : 440)) / V.view; // V.view: a course's own camera (def.view < 1 sees more)
   let k = Math.max(1, Math.round(cssH / targetH * dpr));
   let W = Math.ceil(cssW * dpr / k) + 2, H = Math.ceil(cssH * dpr / k) + 2;
   while (W * H > 700000) { k++; W = Math.ceil(cssW * dpr / k) + 2; H = Math.ceil(cssH * dpr / k) + 2; }
