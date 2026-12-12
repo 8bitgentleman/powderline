@@ -37,6 +37,11 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Recent passes
 
+- **Terrain from Matt's inspo images** (2026-12-12, 5f3c21a + f61536c, unpublished): canyons and pits with real
+  depth and plank bridges (`Y`), ledges (`E`), rock and ice tors (`T`), gorge walls (`G`), spindrift plumes. Only on
+  the hidden lab course `#lab=terrain` (`src/49_lab.js`, `node test/lab.js`); placements proposed to the course
+  thread. See [docs/inspo_terrain.md](docs/inspo_terrain.md), screens in project files inspo/terrain_in_game.png.
+
 - **Controllers** (2026-12-11, published in v0.9.0): any Gamepad API pad just works (Xbox,
   PlayStation, Switch, generic; USB or Bluetooth; desktop, tablet, phone). Full move parity, right stick
   as a trick stick, menus on the d-pad, Start pause, View rewind, pause on unplug, rumble, per-pad

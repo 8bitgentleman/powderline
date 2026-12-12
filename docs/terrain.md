@@ -68,6 +68,16 @@ The later (lower) stretch is untouched and passes underneath.
   at the near edge (Matt's pick).
 - Two `X` with a gap between them leave a snow bridge.
 
+## Canyons, ledges, tors and gorge walls (`Y`, `E`, `T`, `G`)
+
+`src/61_depth.js`. Ground chunks paint holes transparent; `drawDepth` draws under them a floor that sits lower **and**
+closer to the vanishing point (`DEPTH.drop`, `camH`), so it slides with parallax; walls facing the camera get strata,
+snow ledges and a snow-capped lip. Bridges (`bridgeRails` in 40_course) get trestles and rope rails. Reliefs (`T`, `G`)
+are footprints extruded by `zLift`, back-face culled, sorted with sprites (ids <= -20000), with cast shadows and
+spindrift plumes (`reliefPlume`; white over a blue-grey veil). Collisions: `holeAt`, `ledgeAt`, `torAt`, `gorgeAt`
+in 40_course; `ledgeBail` and `reliefHit` in 50_sim. Try them on `index.html#lab=terrain`; check with
+`node test/lab.js`. Analysis of the inspiration images: [inspo_terrain.md](inspo_terrain.md).
+
 ## Secret lanes (`S`)
 
 `secretAt(C, s, lat)`. A groomed side track behind a tree screen; it starts and ends overlapping

@@ -62,6 +62,10 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `D<h>[:<len>][@<lat0>,<lat1>]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. With `@lat0,lat1` it is a **partial cliff**: only that span drops as written; the rest of the width rolls down a gentle ride-around ramp (`max(300, 10h)` long), blended over 20 units at the span's edges. Use a span past the piste edge (e.g. `@-200,15`) to cliff one whole side |
 | `o<h>` | roller across the whole piste, h tall |
 | `X<w>[@<lat0>,<lat1>][/<skew>]` | crevasse: a jagged slot w long across the run (default the whole width). Jump it or bail. Leave a gap between two `X` for a snow bridge. skew tilts it (its edge sits skew × lat further down) |
+| `Y<w>:<depth>[@<lat0>,<lat1>][/<skew>]` | canyon (or pit, with a span inside the piste): a hole w long and depth deep drawn with real depth (`61_depth.js`). Fall in = bail. Several `Y` at the same s with gaps of 36+ between them get plank bridges with rope rails |
+| `E<len><l\|r>[:<depth>][:<width>]` | ledge: for len the piste runs along a shelf with a sheer drop on that side. Go past the edge and you bail OVER THE EDGE |
+| `T<r>[@<lat>][^<h>][:ice]` | tor: a rock (or ice) mass r across and h tall (default 1.3r). Solid unless you are in the air above it. Wide+low = mesa, narrow+tall = needle; a row with gaps is a rock band |
+| `G<len><l\|r>[^<h>][:ice]` | gorge wall: a cliff h tall (default 110) rising from that piste edge for len; shoves you back in, casts its shadow across the run |
 
 ### Features
 
