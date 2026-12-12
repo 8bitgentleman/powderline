@@ -151,7 +151,7 @@ const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // colours, by time of day (the scene's ambient multiply darkens dusk and night on top of these)
 const DEPTH_COL = {
-  rock: [140, 120, 114], rockLo: [98, 86, 92], rockHi: [170, 152, 140], snow: [238, 243, 252],
+  rock: [134, 114, 124], rockLo: [92, 78, 98], rockHi: [178, 158, 162], snow: [238, 243, 252],
   lit: [214, 224, 242], shade: [124, 140, 182], haze: [178, 196, 228], creek: [58, 92, 128], ice: [150, 198, 226], wood: [92, 64, 46],
 };
 
@@ -284,7 +284,7 @@ function drawHole(G, ctx, h, tod) {
     for (let j = 1; j < N - 1; j++) {
       const u = j / N, col = rgbS(mixC(DC.snow, DC.haze, u * hazeT * 0.9), 1);
       for (let k = k0; k <= k1; k++) {
-        if (hsh((k >> 2) + j * 57, 9) < (h.kind === 'ledge' ? 0.84 : 0.72)) continue;
+        if (hsh((k >> 2) + j * 57, 9) < (h.kind === 'ledge' ? 0.86 : 0.8)) continue;
         let ke = k; while (ke < k1 && (ke - k) < 6 && hsh(((ke + 1) >> 2) + j * 57, 9) >= 0.72) ke++;
         ctx.beginPath(); ctx.moveTo(PX[j][k], PY[j][k]);
         for (let q = k + 1; q <= ke + 1; q++) ctx.lineTo(PX[j][q % m], PY[j][q % m]);
@@ -299,6 +299,7 @@ function drawHole(G, ctx, h, tod) {
     const capAt = (kk) => holeProj(h, kk, 2.5 + 3.5 * hsh(kk, 13));
     for (let k = k1 + 1; k >= k0; k--) { const p = capAt(k % m); ctx.lineTo(p.x, p.y); }
     ctx.closePath(); ctx.fillStyle = rgbS(DC.snow, 1); ctx.fill();
+    { const cx = [], cy = []; for (let k = k0; k <= k1 + 1; k++) { const p = capAt(k % m); cx.push(p.x); cy.push(p.y); } pillowCap(ctx, cx, cy, 1.7, (h.s0 | 0) + 7); }
     ctx.strokeStyle = 'rgba(120,150,200,0.7)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let k = k0; k <= k1 + 1; k++) { const p = capAt(k % m); k === k0 ? ctx.moveTo(p.x, p.y + 0.5) : ctx.lineTo(p.x, p.y + 0.5); }
     ctx.stroke();
@@ -378,9 +379,9 @@ function reliefInit(C) {
   for (const q of C.F.tor) {
     const n = Math.max(16, Math.round(q.r * 0.7)), pts = [], hs = [], ph = q.s * 0.013 + q.lat * 0.02;
     for (let k = 0; k < n; k++) {
-      const a = k / n * TAU, rr = torR(q, a);
+      const a = k / n * TAU, rr = torR(q, a) * (0.97 + 0.07 * hsh(k + (q.s | 0), 71));
       pts.push([q.s + Math.cos(a) * rr, q.lat + Math.sin(a) * rr]);
-      hs.push(q.h * (0.84 + 0.12 * Math.sin(2 * a + ph) + 0.06 * Math.sin(5 * a + ph * 3)));
+      hs.push(q.h * (0.8 + 0.12 * Math.sin(2 * a + ph) + 0.06 * Math.sin(5 * a + ph * 3) + 0.3 * (hsh((k >> 1) + (q.s | 0), 73) - 0.5)));
     }
     R.push(reliefMake(C, { kind: 'tor', q, ice: q.ice, pts, hs, open: null, z0: terrainSL(C, q.s, q.lat) }));
   }
@@ -388,7 +389,7 @@ function reliefInit(C) {
     const PIECE = 120, E = Math.min(260, (q.s1 - q.s0) / 4);
     for (let sa = q.s0; sa < q.s1 - 1; sa += PIECE) {
       const sb = Math.min(q.s1, sa + PIECE), pts = [], hs = [], open = [];
-      const thick = (s) => 120 + 18 * Math.sin(s * 0.011 + 1) + 8 * Math.sin(s * 0.05);
+      const thick = (s) => 210 + 30 * Math.sin(s * 0.011 + 1) + 12 * Math.sin(s * 0.05);
       const hAt = (s, out) => { const u = Math.min(s - q.s0, q.s1 - s); return q.h * (out ? 1.12 : 1) * (0.86 + 0.1 * Math.sin(s * 0.019 + (out ? 2 : 0)) + 0.05 * Math.sin(s * 0.08)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1))); };
       const ns = Math.max(2, Math.round((sb - sa) / 10));
       for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * gorgeLine(C, q, s)]); hs.push(hAt(s, false)); }
@@ -414,7 +415,7 @@ function reliefMake(C, r) {
 // screen point of world (x, y) hh above ground at z0: lifted, and pushed a little away from the vanishing point
 function reliefProj(x, y, z0, hh) {
   let sx = scrX(x, y), sy = scrY(x, y) - zLift(z0 + hh);
-  if (hh > 0) { const k = DEPTH.camH / Math.max(160, DEPTH.camH - hh * 0.7), vx = V.W / 2, vy = V.ay; sx = vx + (sx - vx) * k; sy = vy + (sy - vy) * k; }
+  if (hh > 0) { const k = DEPTH.camH / Math.max(160, DEPTH.camH - hh * 1.35), vx = V.W / 2, vy = V.ay; sx = vx + (sx - vx) * k; sy = vy + (sy - vy) * k; }
   _dp.x = sx; _dp.y = sy; return _dp;
 }
 // project a relief's foot and top for this frame; false when it is off screen
@@ -449,7 +450,7 @@ function reliefShadows(G, sx) {
   }
 }
 const RELIEF_COL = {
-  rock: [[176, 158, 146], [140, 122, 116], [104, 92, 98]], ice: [[200, 236, 250], [124, 196, 232], [70, 130, 196]],
+  rock: [[184, 166, 170], [138, 118, 128], [96, 82, 102]], ice: [[200, 236, 250], [124, 196, 232], [70, 130, 196]],
 };
 function drawRelief(G, ctx, r) {
   if (!r.on) return;
@@ -484,13 +485,24 @@ function drawRelief(G, ctx, r) {
       for (let k = k1 + 1; k >= k0; k--) { const p = lv(idx(k), ub); ctx.lineTo(p[0], p[1] - 0.5); }
       ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
     };
-    let L = 0; for (let k = k0; k <= k1; k++) L += lit[idx(k)]; L /= (k1 - k0 + 1);
-    for (let j = 0; j < N; j++) {
-      const u = j / N, hh = hsh(j + seed, 3);
-      let c = r.ice ? mixC(PAL[2], PAL[1], u) : hh < 0.3 ? PAL[2] : hh > 0.72 ? PAL[0] : PAL[1];
-      if (!r.ice) c = mixC(c, PAL[2], (1 - u) * 0.35);
-      strip(u, (j + 1) / N, rgbS(c, L * (j % 2 ? 0.95 : 1)));
+    // facets: a few edges each, lit by which way they face (sunny side bright, shade side dark), so it reads craggy
+    for (let k = k0; k <= k1;) {
+      const g = 2 + ((hsh(k + seed, 75) * 3) | 0), ke = Math.min(k1, k + g - 1);
+      let L = 0; for (let q = k; q <= ke; q++) L += lit[idx(q)]; L = L / (ke - k + 1) * (0.92 + 0.16 * hsh(k + seed, 77));
+      ctx.beginPath();
+      for (let q = k; q <= ke + 1; q++) ctx.lineTo(BX[idx(q)], BY[idx(q)]);
+      for (let q = ke + 1; q >= k; q--) ctx.lineTo(TX[idx(q)], TY[idx(q)]);
+      ctx.closePath();
+      const c = r.ice ? PAL[1] : PAL[1];
+      const g2 = ctx.createLinearGradient(0, Math.min(TY[idx(k)], TY[idx(ke + 1)]), 0, Math.max(BY[idx(k)], BY[idx(ke + 1)]));
+      g2.addColorStop(0, rgbS(r.ice ? PAL[0] : mixC(PAL[0], PAL[1], 0.5), L)); g2.addColorStop(1, rgbS(PAL[2], L * 0.9));
+      ctx.fillStyle = g2; ctx.fill(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke();
+      // a dark seam where two facets meet
+      ctx.strokeStyle = r.ice ? 'rgba(40,90,150,0.35)' : 'rgba(46,34,52,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(BX[idx(ke + 1)], BY[idx(ke + 1)]); ctx.lineTo(TX[idx(ke + 1)], TY[idx(ke + 1)]); ctx.stroke();
+      k = ke + 1;
     }
+    // strata over the facets (rock): thin dark and light bands
+    if (!r.ice) for (let j = 1; j < N; j++) { const hh = hsh(j + seed, 3); if (hh < 0.35) strip(j / N, (j + 0.22) / N, 'rgba(60,46,66,0.28)'); else if (hh > 0.75) strip(j / N, (j + 0.18) / N, 'rgba(236,220,222,0.22)'); }
     // cracks down the face (rock) or bright streaks (ice), each with a lit edge
     for (let k = k0; k <= k1; k++) {
       const kk = idx(k);
@@ -502,7 +514,7 @@ function drawRelief(G, ctx, r) {
     }
     // snow caught on ledges, and drifted against the foot
     for (let j = 2; j < N; j++) for (let k = k0; k <= k1; k++) {
-      if (hsh((idx(k) >> 1) + j * 41 + seed, 9) < 0.8) continue;
+      if (hsh((idx(k) >> 1) + j * 41 + seed, 9) < 0.9) continue;
       const a = lv(idx(k), j / N), b = lv(idx(k + 1), j / N), c = lv(idx(k + 1), (j - 0.45) / N), d = lv(idx(k), (j - 0.3) / N);
       ctx.fillStyle = 'rgb(240,244,252)'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
     }
@@ -514,8 +526,19 @@ function drawRelief(G, ctx, r) {
   }
   // the top: snow, a bluer rim where it rolls over, rock showing through here and there, an ink outline
   ctx.beginPath(); ctx.moveTo(TX[0], TY[0]); for (let k = 1; k < m; k++) ctx.lineTo(TX[k], TY[k]); ctx.closePath();
+  const tcx0 = TX.reduce((a, b) => a + b, 0) / m, tcy0 = TY.reduce((a, b) => a + b, 0) / m;
+  if (r.kind === 'tor' && !r.ice) {
+    // the crag's top is rock; the snow sits on an inset patch, so a dark rim of rock shows round it
+    ctx.fillStyle = rgbS(RELIEF_COL.rock[1], 1.05); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.beginPath();
+    for (let k = 0; k < m; k++) { const f = 0.72 + 0.2 * hsh((k >> 1) + seed, 79); const x = lerp(tcx0, TX[k], f), y = lerp(tcy0, TY[k], f) - 1; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.fillStyle = 'rgb(244,247,253)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(150,170,212,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+  } else {
   ctx.fillStyle = r.ice ? 'rgb(232,246,255)' : 'rgb(244,247,253)'; ctx.fill();
   ctx.save(); ctx.clip();
+  }
   ctx.strokeStyle = 'rgba(150,172,214,0.55)'; ctx.lineWidth = 4; ctx.beginPath();
   for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; if (!vis[k] && !(r.open && r.open[k])) { ctx.moveTo(TX[k], TY[k]); ctx.lineTo(TX[k2], TY[k2]); } }
   ctx.stroke();
@@ -526,22 +549,57 @@ function drawRelief(G, ctx, r) {
     ctx.fillStyle = r.ice ? 'rgba(130,200,238,0.55)' : 'rgba(150,134,132,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, rr * 2.2, rr * 0.5, -0.3, 0, TAU); ctx.fill();
   }
   ctx.restore();
-  // the ink outline round the top (not along a gorge piece's cut ends)
+  // puffy snow rolling over the front edges of the top
+  if (r.kind !== 'tor' || r.ice) for (const [k0, k1] of runs) { const X = [], Y = []; for (let k = k0; k <= k1 + 1; k++) { X.push(TX[k % m]); Y.push(TY[k % m]); } pillowCap(ctx, X, Y, r.kind === 'gorge' ? 1.15 : 0.85, seed); }
   reliefPlume(G, ctx, r, seed);
   // a gorge's top is the mountainside above: a few trees up there, big because they are near
   if (r.kind === 'gorge' && G.W) {
     const ns = m / 2 - 1;
-    for (let j = 0; j < 3; j++) {
-      const k = (hsh(j + seed, 41) * ns) | 0, f = 0.25 + 0.6 * hsh(j + seed, 43), kk = m - 1 - k;
-      const x = lerp(TX[k], TX[kk], f), y = lerp(TY[k], TY[kk], f), mI = G.W.mIdx[hsh(j + seed, 45) < 0.5 ? 'snowspruce1' : 'snowspruce0'];
+    const its = [];
+    for (let j = 0; j < 9; j++) {
+      const k = (hsh(j + seed, 41) * ns) | 0, f = 0.18 + 0.75 * hsh(j + seed, 43), kk = m - 1 - k;
+      its.push([lerp(TY[k], TY[kk], f), lerp(TX[k], TX[kk], f), hsh(j + seed, 45)]);
+    }
+    its.sort((a, b) => a[0] - b[0]);
+    for (const [y, x, v] of its) {
+      if (v < 0.3) { // a boulder with a snow cap
+        const rr = 4 + 5 * hsh(x | 0, 47);
+        ctx.fillStyle = 'rgba(70,80,120,0.3)'; ctx.beginPath(); ctx.ellipse(x + rr * 0.6, y + rr * 0.3, rr * 1.1, rr * 0.55, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = rgbS(RELIEF_COL.rock[1], 0.9); ctx.beginPath(); ctx.ellipse(x, y - rr * 0.3, rr, rr * 0.75, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgb(244,247,253)'; ctx.beginPath(); ctx.ellipse(x - rr * 0.15, y - rr * 0.7, rr * 0.8, rr * 0.45, 0, 0, TAU); ctx.fill();
+        continue;
+      }
+      const mI = G.W.mIdx[v < 0.65 ? 'snowspruce1' : 'snowspruce0'];
       if (mI == null) continue;
-      const b = G.W.models[mI].bake, sc = 1.1;
+      const b = G.W.models[mI].bake, sc = 1.05 + 0.25 * v;
       ctx.drawImage(b.atlas, 0, 0, b.cw, b.ch, Math.round(x - b.ax * sc), Math.round(y - b.ay * sc), Math.round(b.cw * sc), Math.round(b.ch * sc));
     }
   }
   ctx.strokeStyle = 'rgba(28,24,44,0.85)'; ctx.lineWidth = 1; ctx.beginPath();
   for (let k = 0; k < m; k++) { if (r.open && r.open[k]) continue; const k2 = (k + 1) % m; ctx.moveTo(TX[k], TY[k]); ctx.lineTo(TX[k2], TY[k2]); }
   ctx.stroke();
+}
+
+// Puffy snow hanging over an edge (a canyon's far lip, a rock top): overlapping pillows along a screen polyline,
+// each with a blue-grey belly and a bright crown, and an icicle now and then. sc scales them (near things bigger).
+function pillowCap(ctx, X, Y, sc, seed) {
+  const n = X.length; if (n < 2) return;
+  const P = [];
+  for (let k = 0; k + 1 < n; k++) {
+    const L = Math.hypot(X[k + 1] - X[k], Y[k + 1] - Y[k]), st = Math.max(1, Math.round(L / (4.5 * sc)));
+    for (let q = 0; q < st; q++) {
+      const f = q / st, i = P.length, r = sc * (2.6 + 2.6 * hsh(i + seed, 61));
+      P.push([lerp(X[k], X[k + 1], f), lerp(Y[k], Y[k + 1], f) + r * 0.45, r, hsh(i + seed, 63)]);
+    }
+  }
+  ctx.fillStyle = 'rgba(96,112,160,0.55)';
+  for (const p of P) { ctx.beginPath(); ctx.ellipse(p[0] + 0.8, p[1] + p[2] * 0.42, p[2] * 1.05, p[2] * 0.7, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = 'rgb(206,218,240)';
+  for (const p of P) { ctx.beginPath(); ctx.ellipse(p[0], p[1] + p[2] * 0.18, p[2], p[2] * 0.66, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = 'rgb(246,249,255)';
+  for (const p of P) { ctx.beginPath(); ctx.ellipse(p[0] - p[2] * 0.15, p[1] - p[2] * 0.05, p[2] * 0.82, p[2] * 0.5, 0, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(225,242,255,0.95)'; ctx.lineWidth = 1;
+  for (const p of P) if (p[3] > 0.82) { const L = sc * (3 + 6 * hsh(p[0] | 0, 65)); ctx.beginPath(); ctx.moveTo(p[0] + 0.5, p[1] + p[2] * 0.6); ctx.lineTo(p[0] + 0.5, p[1] + p[2] * 0.6 + L); ctx.stroke(); }
 }
 
 // ----- spindrift: snow streaming off tops and lips in the wind -----
