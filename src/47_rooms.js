@@ -238,6 +238,7 @@ const LIGHT_SRC = {
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
+  prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses
 function roomLightAdd(W, md, x, y, z) {

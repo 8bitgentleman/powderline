@@ -661,7 +661,7 @@ const COURSES = [
       c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@0 s400 t:pack s600 br30:700 s300
       c Ztrident w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 R240@140 s1200 R200@-140 o9 K2@140 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
-      c Zmill w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s700 K1@20 s550 Pflume@0:4 s950 K2@-20 s800 R180@-30,30:wood s800 K1@-20 s900 Pmill@45 s700 Pfence@0:3 s900 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
+      c Zmill w260 g0.32 Pstand@200 s200 Pfence@-50:3 s550 Pmill@-55:-1 s600 Plog@-30 s350 Pstilts@-30 s350 K1@20 s550 Pflume@0:4 s950 K2@-20 s800 R180@-30,30:wood s800 K1@-20 s900 Pmill@45 s700 Pfence@0:3 s900 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
       c Zicefall w220 g0.34 D40@-200,15 t:ice s300 o8 s300 t:pow K2 s350 Pcrane@-72:1 s450 t:ice br30:560 s300 t:pack s180 Pchev@-50:1 Pchev@50:-1 s120 X60@-300,-30/0.3 X60@30,300/0.3 s200 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800
       c t:ice s300 Pfin@0 s350 l15:900 s300 t:pow s150 Pbridge@0:240 s350 D30 s300 t:pack br35:520 s80 b-14l25:520 s80 br35:520 s80 b-14l25:520 s80 bl35:520 s150 R200@-35,35^b s550
       c Zmouth g0.44 Pstand@-210:-1 K4 s250 X120 s500 Pcave@72:54 s500 K3@-30 s700 D80:240 s400 b-10r15:900 s100 K3 s1000 g0.22 Pstand@210 x s250 Ppad@-55:1 s550`,

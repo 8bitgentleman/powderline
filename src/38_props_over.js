@@ -151,40 +151,51 @@ PROPS.trestle = {
 
 // ===== House on stilts =====
 // a cabin on a platform: log walls, warm windows, a violet gable roof along x, a chimney. 36 x 40 x 22
+// a cabin on a wide platform: log walls, warm windows, a violet gable roof along x, a chimney. The
+// platform runs 60 across so the stilts stand at the far edges and the lane under it is ~48 wide.
+// 36 x 60 x 22
 function vStiltHouse() {
-  const v = new Vox(36, 40, 22);
-  v.box(0, 0, 0, 36, 40, 2, (x, y, z) => z === 1 && x % 3 === 0 ? PR_TIMBD : PR_TIMB);   // platform
-  for (const [x0, y0, x1, y1] of [[0, 0, 36, 1], [0, 39, 36, 40], [0, 0, 1, 40], [35, 0, 36, 40]]) v.box(x0, y0, 2, x1, y1, 4, PR_TIMB2); // rail
-  v.box(4, 6, 2, 32, 34, 12, (x, y, z) => {
-    const edge = x === 4 || x === 31 || y === 6 || y === 33;
+  const v = new Vox(36, 60, 22);
+  v.box(0, 0, 0, 36, 60, 2, (x, y, z) => z === 1 && x % 3 === 0 ? PR_TIMBD : PR_TIMB);   // platform
+  for (const [x0, y0, x1, y1] of [[0, 0, 36, 1], [0, 59, 36, 60], [0, 0, 1, 60], [35, 0, 36, 60]]) v.box(x0, y0, 2, x1, y1, 4, PR_TIMB2); // rail
+  v.box(4, 14, 2, 32, 46, 12, (x, y, z) => {
+    const edge = x === 4 || x === 31 || y === 14 || y === 45;
     if (edge && z >= 5 && z <= 8 && ((x + y) % 7 < 3)) return 0xffd27a;                 // windows
     return z % 2 ? PR_TIMB2 : PR_TIMB;
   });
-  v.box(15, 6, 2, 21, 7, 9, PR_TIMBD);                                              // door
+  v.box(15, 14, 2, 21, 15, 9, PR_TIMBD);                                            // door
   for (let z = 12; z < 21; z++) {
-    const w = Math.round(lerp(18, 1, (z - 12) / 8));
-    v.box(2, 20 - w, z, 34, 20 + w, z + 1, (x, y) => (y === 20 - w || y === 19 + w) ? 0x3a2a6a : 0x5a40a8);
+    const w = Math.round(lerp(19, 1, (z - 12) / 8));
+    v.box(2, 30 - w, z, 34, 30 + w, z + 1, (x, y) => (y === 30 - w || y === 29 + w) ? 0x3a2a6a : 0x5a40a8);
   }
-  v.box(24, 10, 12, 28, 14, 21, (x, y, z) => z > 18 ? PR_INK : 0x8a5a4a);            // chimney
+  v.box(24, 20, 12, 28, 24, 21, (x, y, z) => z > 18 ? PR_INK : 0x8a5a4a);            // chimney
   return v.snow(0.3, 47);
 }
 def('prop_stilthouse', { N: 48, outline: 'soft' }, () => vStiltHouse());
-// a stilt: a log post with a knee brace and a hazard band. 6 x 6 x 26
+// a stilt: a thick log post banded tangerine and ink all the way up, so it reads as solid. 8 x 8 x 26
 function vStilt() {
-  const v = new Vox(6, 6, 26);
-  v.cyl(3, 3, 0, 26, t => lerp(2.4, 1.8, t), (x, y, z) => hashf(x, y, z) < 0.2 ? PR_TIMBD : PR_TIMB);
-  v.box(1, 1, 0, 5, 5, 2, PR_CONC);
-  return prHazard(v, 2);
+  const v = new Vox(8, 8, 26);
+  v.cyl(4, 4, 0, 26, t => lerp(3.2, 2.6, t), (x, y, z) => z > 22 ? PR_TIMB : (z >> 2) % 2 ? PR_TANG : PR_INK);
+  v.box(1, 1, 0, 7, 7, 2, PR_CONC);
+  return v;
 }
-def('prop_stilt', { N: 16, col: 2.5, outline: 'soft' }, () => vStilt());
+def('prop_stilt', { N: 16, col: 3.2, outline: 'soft' }, () => vStilt());
+// the chevron board under the uphill eave: lemon arrows on violet pointing down the lane. 2 x 44 x 6
+def('prop_stiltboard', { N: 32, outline: 'soft', shadow: false }, () => {
+  const v = new Vox(2, 44, 6);
+  v.box(0, 0, 0, 2, 44, 6, (x, y, z) => { const c = Math.abs(y + 0.5 - 22); return ((c + z * 1.2) % 10) < 4 ? PR_LEMON : PR_VIO; });
+  v.box(0, 0, 0, 2, 44, 1, PR_INK); v.box(0, 0, 5, 2, 44, 6, PR_INK);
+  return v;
+});
 const STILT_Z = 24;
 PROPS.stilthouse = {
-  name: 'Stilt house', what: 'a cabin up on log stilts over the snow: ride the 28-wide lane between the stilts, under the floor',
-  role: ['overhead', 'shortcut-gate'], size: [36, 40, 22], token: 'Pstilts[@lat]',
+  name: 'Stilt house', what: 'a cabin up on a wide platform on banded log stilts: ride the 48-wide lane under the floor, marked by a chevron board',
+  role: ['overhead', 'shortcut-gate'], size: [36, 60, 22], token: 'Pstilts[@lat]',
   opts: {},
   pieces() {
     const out = [{ m: prM('prop_stilthouse'), ds: 0, dl: 0, rot: 0, col: 0, sort: 'up', hang: STILT_Z, fx: { kind: 'smoke', dx: 8, dz: 22 } }];
-    for (const ds of [-15, 15]) for (const dl of [-17, 17]) out.push({ m: prM('prop_stilt'), ds, dl, rot: 0, col: 2.5, sort: 'up' });
+    for (const ds of [-15, 15]) for (const dl of [-27, 27]) out.push({ m: prM('prop_stilt'), ds, dl, rot: 0, col: 3.2, sort: 'up' });
+    out.push({ m: prM('prop_stiltboard'), ds: -18, dl: 0, rot: 0, col: 0, sort: 'up', hang: STILT_Z - 6 });
     return out;
   },
 };
