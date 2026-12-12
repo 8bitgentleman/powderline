@@ -106,8 +106,10 @@ pl mockcmp first --room village --at 0.3 --zoom 0.6 --mock /mnt/project-files/id
 pl mockcmp couloir --room mill --mock tools/mockup/layer.js --mockdata shots/mill_layer.json   # an in-engine mock layer
 ```
 
-`--mock-crop` picks one panel out of a mock sheet, in the source image's pixels (not the size it is shown at).
-Frame the game shot like the mock (room, `--at`, `--zoom`, `--tod`) before judging. Post the composite and say
+`--mock-crop` picks one panel out of a mock sheet, in the source image's pixels (not the size it is shown at;
+`mockcmp` prints the mock's size). Frame the game shot like the mock before judging: same room and `--at`,
+`--frame landscape` for a landscape mock panel, a `--zoom` that shows the same amount of ground, same `--tod`.
+A portrait phone frame next to a wide mock panel makes the game look emptier than it is. Post the composite and say
 plainly what the game still lacks against the mock; don't call it done if it is watered down.
 
 ## Audit
