@@ -140,6 +140,35 @@ pro clears it. Clean-bot or test-rider crashes are never a reason to cut or soft
 near-impossible is bad, boring is worse than hard. If the pro bails, first check the bot (it may just not know a
 new line yet: see `roomBotLat` in `47_rooms.js`), then the placement.
 
+## In-game dev lab (src/89_dev.js)
+
+For Matt (and anyone driving the game by hand): a hidden dev mode inside the game itself.
+
+- **Turn it on:** `?dev` or `#dev` in the URL, any `#lab=...` link, or a 1 s long press on the title logo (it
+  sticks, in localStorage `powderline.dev`; the panel's "dev mode off" clears it). Players never see it.
+- **Title:** a **Dev lab** button opens the lab menu: the hidden `LAB` courses from `49_lab.js` (pushed onto
+  `COURSES` only when picked) and every real course.
+- **In a run:** the **DEV** chip on the left (or the `` ` `` key) opens the panel:
+  course picker and restart; jump to any room, prop, kicker, rail, crevasse, drop or gate, or a typed `s`/`lat`, ±500;
+  time 1× / 0.5× / 0.25× / 0.1×, pause (`\`) and frame step (`.`); free camera (`F`, drag to pan, wheel or `-`/`=`
+  to zoom 0.25–4×); overlays matching `pl shoot --overlay` (solids, bot lines with bails, labels, room starts, s
+  ticks, edges); a time-of-day slider blending day, dusk and night; no-bail (landing, rail and hit bails are skipped,
+  crevasses and off-course still reset); the pro bot as a ghost; a readout (fps, frame ms, chunks, objects,
+  particles, view size, s, lat, speed, room); **copy spot**, which gives the matching `pl shoot` command and a deep link.
+- **Deep links:** `#dev&course=<id>&s=<n>[&lat=<n>][&zoom=<z>]`, plus `&lab=terrain` for a lab course.
+- **Tweak mode** (light, not an editor): pauses and frees the camera, then shows handles. Yellow squares are
+  point features (props, kickers, rails, inflatables, banners, crevasses, islands, terrain tokens): drag along to
+  move them in `s` (the script's `s` or arc token is split around the new spot) and across to change `@lat`. Cyan
+  dots are turns: drag sideways to bend more or less (degrees). White bars are `w` widths: drag out or in. Each
+  release rebuilds the course live (bot lines, solids, medal times) and keeps the camera where it was. **Export**
+  copies the change list, the full new script and a `pl shoot --script` command; it is also kept in localStorage
+  `powderline.tweak.<course id>`. **Revert** restores the original. Nothing is written into source: a thread applies
+  the exported script to `40_course.js` or `49_lab.js` and commits it.
+- **How it hooks in:** it wraps globals instead of editing other files: `frame` (a virtual clock for slow-mo and
+  pause), `updateCam` (free camera), `bail` (no-bail), `MENU.title` (button, long press) and, after boot,
+  `GAME.start` (ghost, time of day, zoom). `GAME` is declared after this file, so only code that runs later may
+  touch it. Headless tests skip the file's body (`typeof window`).
+
 ## How it works (for changing the tool)
 
 - `tools/pl.js` is the CLI: argument parsing, the node `vm` loader, Playwright, file output, image composition

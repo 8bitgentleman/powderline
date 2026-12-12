@@ -52,6 +52,8 @@ node tools/pl.js line                             # per room: does the pro bot f
 `list`, `audit` and `line` run anywhere with node. `shoot`, `shots`, `mockcmp`, `compare` and `sheet` need Chrome
 and Playwright: from a cloud thread run `node tools/pl.js pack` on the device, stage `build/sync.tgz`, untar it in
 the container and run them there. Don't write a new screenshot harness; extend `pl` if it lacks something.
+In the game itself, `index.html?dev` (or a long press on the title logo) opens the **dev lab**: lab courses, jump,
+slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread can commit ([docs/tools.md](docs/tools.md#in-game-dev-lab-src89_devjs)).
 
 `index.html` and `build/` are generated and git-ignored. Edit `src/`, never `index.html`.
 
