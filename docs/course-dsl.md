@@ -65,7 +65,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `Y<w>:<depth>[@<lat0>,<lat1>][/<skew>]` | canyon (or pit, with a span inside the piste): a hole w long and depth deep drawn with real depth (`61_depth.js`). Fall in = bail. Several `Y` at the same s with gaps of 36+ between them get plank bridges with rope rails |
 | `E<len><l\|r>[:<depth>][:<width>]` | ledge: for len the piste runs along a shelf with a sheer drop on that side. Go past the edge and you bail OVER THE EDGE |
 | `T<r>[@<lat>][^<h>][:ice]` | tor: a rock (or ice) mass r across and h tall (default 1.3r). Solid unless you are in the air above it. Wide+low = mesa, narrow+tall = needle; a row with gaps is a rock band |
-| `G<len><l\|r>[^<h>][:ice]` | gorge wall: a cliff h tall (default 110) rising from that piste edge for len; shoves you back in, casts its shadow across the run |
+| `G<len><l\|r>[^<h>][:ice][~<amp>]` | gorge wall: a cliff h tall (default 110) rising from that piste edge for len; shoves you back in, casts its shadow across the run. `~amp` makes it staggered rock benches that step in by up to amp, left and right out of step (a slalom between benches; this is the form that reads on a phone, a straight wall only shows a sliver) |
 
 ### Features
 
