@@ -185,6 +185,7 @@ PROPS.stonewall = {
     return out;
   },
   clear(o) { const W = wallSpec(o); return [-W.slope * (W.F + 70), W.slope * (W.F + 40), -W.F - 70, W.F + 40]; },
+  respawnBack(o) { const W = wallSpec(o); return [-W.slope * (W.F + 70), W.slope * (W.F + 40)]; }, // 50_sim respawnSpot
 };
 
 // =============================================================================================

@@ -579,9 +579,9 @@ function respawnClear(C, W, s, lat, slack) {
     if (Math.abs(lat) > C.hw[i] - 24) return false;
     for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
     if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
-    if (C.F.tor.length && torAt(C, ss, lat, 26)) return false;
+    if (C.F.tor.length && torAt(C, ss, lat, 30 + d * 0.3 + (slack || 0))) return false; // tors stand in slaloms: the lane widens ahead, as for props
     if (W) {
-      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0)) return false;
+      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0) + d * 0.15) return false;
       // the lane widens ahead: you will steer a little as you get going
       const P = trackPoint(C, ss, lat), band = 20 + d * 0.15;
       let hit = false;
@@ -603,6 +603,11 @@ function respawnSpot(C, W, s0, lat0, ck) {
     const e = crackEdge(ck, clamp(lat0, ck.l0, ck.l1));
     const k = C.F.kick.filter(k => k.s < e && k.s > e - 700).pop();
     if (k) { s0 = Math.min(s0, k.s - 320); lat0 = k.lat; }
+  }
+  // props that span the run (a slanting wall): going down on or just before one puts you back above it
+  for (const p of C.F.prop) {
+    const P = typeof PROPS !== 'undefined' && PROPS[p.kind], rb = P && P.respawnBack && P.respawnBack(p.o || {});
+    if (rb && s0 > p.s + rb[0] - RESPAWN_RUN && s0 < p.s + rb[1]) s0 = Math.min(s0, p.s + rb[0] - RESPAWN_RUN - 40);
   }
   for (let back = 0; back <= 2000; back += 40) {
     const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1);
