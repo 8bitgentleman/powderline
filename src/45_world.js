@@ -224,7 +224,8 @@ function vRailSeg(len, h0, h1, mat) {
   const snow = typeof mat === 'string' && mat.endsWith('+snow'); if (snow) mat = mat.slice(0, -5); // a snow cap (62_fx)
   if (mat === 'belt') return vBeltSeg(len, h0, h1);
   const wood = mat === 'wood', v = new Vox(len, 3, Math.max(h0, h1) + 2);
-  const bar = wood ? 0x9a6a3c : snow ? 0x5a6474 : 0xd2dbe6, hi = wood ? 0xb58450 : 0xf4f8fc, post = wood ? 0x6a4a2c : 0x3a4250;
+  const gold = mat === 'gold'; // the wrap rail's gold: curved feature rails (Matt: curves over straight)
+  const bar = gold ? 0xf2b630 : wood ? 0x9a6a3c : snow ? 0x5a6474 : 0xd2dbe6, hi = gold ? 0xffd86a : wood ? 0xb58450 : 0xf4f8fc, post = gold ? 0xb07818 : wood ? 0x6a4a2c : 0x3a4250;
   const box = Math.max(h0, h1) < 5;
   for (let x = 0; x < len; x++) {
     const h = Math.max(1, Math.round(lerp(h0, h1, (x + 0.5) / len)));
