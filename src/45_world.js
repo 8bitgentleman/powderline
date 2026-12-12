@@ -14,16 +14,17 @@ function buildWorld(C) {
     W.models.push(m); return (W.mIdx[name] = W.models.length - 1);
   };
   const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
-  // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there)
+  // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there). A rail may cross one:
+  // span = true keeps it, with its phase off the seeded stream so the scatter after it stays where it was
   const holes = C.F.ledge.length || C.F.tor.length || C.F.gorge.length || C.F.crack.some(c => c.deep);
   const inHole = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && !!holeAt(C, q.s, q.lat); };
-  const add = (m, x, y, rot, fl, col, oz, oz0) => {
-    if (holes && inHole(x, y)) return;
+  const add = (m, x, y, rot, fl, col, oz, oz0, span) => {
+    if (!span && holes && inHole(x, y)) return;
     const md = W.models[m];
     W.oz.push(oz != null ? oz : terrainAt(C, x, y)); W.oz0.push(oz0 || 0);
     W.ox.push(x); W.oy.push(y); W.orot.push(rot); W.om.push(m); W.ofl.push(fl || (md.knock ? OB_KNOCK : 0));
     W.ocol.push(col != null ? col : (typeof md.col === 'number' ? md.col : md.col ? Math.max(md.col[0], md.col[1]) * 0.7 : 0));
-    W.oh.push(md.h); W.oph.push((rnd() * 64) | 0);
+    W.oh.push(md.h); W.oph.push(span ? 0 : (rnd() * 64) | 0);
     roomLightAdd(W, md, x, y, W.oz[W.oz.length - 1] + (oz0 || 0)); // lamps, floods, neon (47_rooms.js)
   };
   const at = (s, lat) => trackPoint(C, s, lat);
@@ -115,11 +116,13 @@ function buildWorld(C) {
     if (r.bar === false) continue; // a prop rail whose model draws its own bar
     for (let k = 0; k < r.n - 1; k += 4) {
       const e = Math.min(k + 4, r.n - 1), dx = r.px[e] - r.px[k], dy = r.py[e] - r.py[k];
-      const mx = (r.px[k] + r.px[e]) / 2, my = (r.py[k] + r.py[e]) / 2, oz = terrainAt(C, mx, my);
+      const mx = (r.px[k] + r.px[e]) / 2, my = (r.py[k] + r.py[e]) / 2, span = !!holes && inHole(mx, my);
+      // over a hole there is no snow to stand posts on: a bare bar, hung at its own height
+      const oz = span ? Math.min(r.pz[k], r.pz[e]) - 2 : terrainAt(C, mx, my);
       const md = railSegModel(Math.round(Math.hypot(dx, dy)) + 2, Math.max(1, r.pz[k] - oz), Math.max(1, r.pz[e] - oz), fxRailMat(C, r));
       if (!segIdx.has(md)) segIdx.set(md, mAdd(md));
       const m = segIdx.get(md);
-      add(m, mx, my, Math.atan2(dy, dx), OB_NOCOL, 0, oz);
+      add(m, mx, my, Math.atan2(dy, dx), OB_NOCOL, 0, oz, 0, span);
     }
   }
   // setpiece props: pieces from PROPS at their anchor. Low pieces (troughs, fences, logs) are ridden

@@ -275,6 +275,8 @@ function paintChunk(G, cx, cy) {
           if (!L && e0 > -6 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -2.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1) * clamp((pw - 0.5) * 3, 0, 1); }
           // (the first liftS(h) past the lip is hidden under the overhanging top, so the shadow runs past it)
           else if (!L && e >= 0 && e < liftS(d.h) + d.h * 1.8) dropShade = Math.max(dropShade, (e < liftS(d.h) + d.h * 0.6 ? 1.8 : 1.8 * (1 - (e - liftS(d.h) - d.h * 0.6) / (d.h * 1.2))) * clamp((pw - 0.3) * 2, 0, 1));
+          // a ride-around ramp is long and gentle: a soft swell of shade, not a slab with a hard top edge
+          else if (L && d.part) { if (e > 0 && e < L) dropShade = Math.max(dropShade, 0.45 * Math.sin(Math.PI * e / L)); }
           else if (e >= 0 && e < L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - L) / (d.h * 1.4));
           if (L && e > -L * 0.15 && e < L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / L, 0, 1));
         }
