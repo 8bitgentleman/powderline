@@ -234,3 +234,71 @@ def('gantrypost', { N: 16, col: 2.5 }, () => {
   v.box(0, 0, 38, 5, 5, 40, PR_CYAN, 2);
   return v;
 });
+
+// ---------- Couloir: the Ore Line (a mine room, original design) ----------
+// a mine portal in a rock face: dark adit under a timber frame (posts, cap, lemon-and-ink striped lintel),
+// a hazard lamp each side. Opening faces +x (turned toward the run). 30 x 44 x 26
+def('mine_portal', { N: 48, col: [12, 20], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(30, 44, 26);
+  v.ell(10, 22, 0, 14, 22, 24, (x, y, z) => hashf(x, y * 3 + z, 81) < 0.3 ? 0x4a4e5e : hashf(x, z, 82) < 0.5 ? 0x5a5e70 : 0x3e4252);
+  v.cut(14, 14, 0, 30, 30, 15);                                                            // the adit
+  v.box(14, 15, 0, 20, 29, 14, 0x0a0a10);                                                  // dark inside
+  for (const y of [13, 29]) v.box(20, y, 0, 23, y + 2, 16, 0x5a3a24);                      // posts
+  v.box(20, 12, 15, 23, 32, 18, (x, y) => ((y >> 1) % 2 ? PR_LEMON : PR_INK));             // striped cap
+  for (const y of [9, 34]) { v.box(21, y, 0, 22, y + 1, 12, PR_STEEL); v.box(20, y - 1, 12, 23, y + 2, 14, n ? 0xffb030 : 0xd08a30, 2); }
+  return v.snow(0.5, 83);
+});
+// the headframe over the shaft: two raking timber legs and a tall braced tower, a sheave wheel on top, a lamp. 36 x 26 x 48
+def('headframe', { N: 64, col: [12, 12], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(36, 26, 48);
+  v.box(0, 0, 0, 22, 26, 3, (x, y) => ((x + y) >> 2) % 2 ? PR_TANG : PR_INK);             // collar, banded
+  for (const [x, y] of [[3, 3], [3, 22], [18, 3], [18, 22]]) v.box(x, y, 3, x + 2, y + 2, 44, 0x5a3a24);
+  for (let z = 6; z < 44; z += 7) { v.box(3, 3, z, 20, 5, z + 1, 0x6a4a2c); v.box(3, 21, z, 20, 23, z + 1, 0x6a4a2c); v.box(3, 3, z, 5, 23, z + 1, 0x6a4a2c); v.box(18, 3, z, 20, 23, z + 1, 0x6a4a2c); }
+  for (let k = 0; k < 40; k++) { const t = k / 39; v.box(Math.round(34 - t * 15), 6, Math.round(t * 42), Math.round(36 - t * 15), 8, Math.round(t * 42) + 2, 0x4a2e1c); v.box(Math.round(34 - t * 15), 18, Math.round(t * 42), Math.round(36 - t * 15), 20, Math.round(t * 42) + 2, 0x4a2e1c); }
+  v.box(2, 2, 44, 22, 24, 45, PR_STEEL);
+  for (let a = 0; a < 40; a++) { const t = a / 40 * TAU; v.set(11 + Math.round(Math.cos(t) * 5), 12, 45 + Math.round(1.5 + Math.sin(t) * 1.4), PR_STEEL2); }
+  v.box(9, 11, 45, 13, 14, 48, PR_LEMON);
+  v.box(10, 0, 30, 13, 3, 33, n ? 0xffc060 : 0xd0a050, 2);
+  return v;
+});
+// an ore cart: a riveted steel tub heaped with ore, on four wheels, a lemon buffer. 16 x 10 x 10
+def('orecart', { N: 32, col: [8, 6], outline: 'soft' }, () => {
+  const v = new Vox(16, 10, 10);
+  for (const x of [3, 12]) for (const y of [0, 9]) v.box(x - 1, y, 0, x + 2, y + 1, 3, PR_INK);
+  v.box(1, 1, 2, 15, 9, 3, PR_STEEL);
+  v.box(1, 1, 3, 15, 9, 8, (x, y, z) => z === 7 && (x === 1 || x === 14 || y === 1 || y === 8) ? 0x8a3a2a : (x + z) % 4 === 0 ? 0x6a2a24 : 0x9a4a30);
+  v.ell(8, 5, 7, 6, 3.5, 3, (x, y, z) => hashf(x, y * 3 + z, 84) < 0.25 ? 0xc87a3a : 0x3a3440);
+  v.box(0, 3, 3, 1, 7, 5, PR_LEMON); v.box(15, 3, 3, 16, 7, 5, PR_LEMON);
+  return v.snow(0.25, 85);
+});
+// a 12-long piece of ore track: sleepers every 6 under two continuous steel rails. 12 x 24 x 3 (x along the track)
+def('oretrack', { N: 32, col: 0, shadow: false, outline: false }, () => {
+  const v = new Vox(12, 24, 3);
+  for (const x of [1, 7]) v.box(x, 1, 0, x + 3, 23, 1, (xx, y) => hashf(xx, y, 86) < 0.3 ? 0x3a2a1e : 0x4a3424);
+  for (const y of [5, 17]) { v.box(0, y, 1, 12, y + 2, 2, PR_STEEL); v.box(0, y, 2, 12, y + 2, 3, 0xb8c4d4); }
+  return v;
+});
+// a timber trestle bent under a raised stretch of ore track: two legs and a cross brace. 4 x 26 x 14
+def('oretrestle', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(4, 26, 14);
+  for (const y of [3, 21]) v.box(1, y, 0, 3, y + 2, 14, 0x5a3a24);
+  v.line(1, 3, 1, 2, 22, 12, 0x4a2e1c); v.line(1, 22, 1, 2, 3, 12, 0x4a2e1c);
+  v.box(0, 1, 12, 4, 25, 14, 0x6a4a2c);
+  return v;
+});
+// the ore bin (tipple): a timber hopper on legs with a chute, lit; stands beside the run. 30 x 26 x 34
+def('orebin', { N: 48, col: [12, 12], outline: 'soft', night: true }, (n) => {
+  const v = new Vox(30, 26, 34);
+  for (const [x, y] of [[2, 2], [2, 22], [24, 2], [24, 22]]) v.box(x, y, 0, x + 2, y + 2, 18, (xx, yy, z) => z < 3 ? ((z + xx) % 2 ? PR_TANG : PR_INK) : 0x5a3a24);
+  for (let z = 18; z < 32; z++) { const i = Math.round((32 - z) * 0.35); v.box(i, i, z, 30 - i, 26 - i, z + 1, (x, y) => x === i || y === i || x === 29 - i || y === 25 - i ? (z % 3 ? 0x7a5236 : 0x5a3a24) : -1); }
+  v.box(4, 4, 30, 26, 22, 32, (x, y) => hashf(x, y, 87) < 0.3 ? 0xc87a3a : 0x3a3440);
+  v.line(28, 13, 18, 30, 13, 10, PR_STEEL2); v.line(28, 12, 18, 30, 12, 10, PR_STEEL2);
+  v.box(12, 0, 24, 18, 1, 28, n ? 0xffc060 : 0x5a5a60, n ? 2 : 1);
+  return v.snow(0.4, 88);
+});
+// a spoil heap: dark crushed rock with rusty streaks under a skin of snow, scatter beside the tracks. 22 x 16 x 7
+def('spoilheap', { N: 24, col: 0, outline: 'soft', shadow: false }, () => {
+  const v = new Vox(22, 16, 7);
+  v.ell(11, 8, 0, 10.5, 7.5, 6.5, (x, y, z) => z > 4 && hashf(x, y, 89) < 0.6 ? 0xeef2fa : hashf(x, y * 2 + z, 90) < 0.2 ? 0xa85a2a : 0x3a3646);
+  return v;
+});

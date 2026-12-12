@@ -768,6 +768,14 @@ const COURSES = [
         edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowpine'], d0: 2, rows: 3, gap: 10, skip: 0.15, ds0: 300, ds1: 6700 }],
         strings: { step: 450, off: 600, ds1: 6700 } },
       lift: { col: '#d0d8f4', tint: 0.25, pat: 'cord', amb: '#56629e', lamps: [{ m: ['lamppost', 'lamppost_w'], step: 380, d: 22 }] },
+      // the Ore Line (original): two mine tracks come out of portals at the edges and run in to the middle, the
+      // tipple track climbs to 15 and ends in the air over a spoil heap, then two tracks run back out into the rock.
+      // Ride the tracks (they grind), weave the carts on the siding, or take the kickers between the lines
+      mine: { col: '#b0acc8', tint: 0.3, pat: 'ore', amb: '#4a4a88', clear: true, threshold: 'spoilheap', oreTrack: true,
+        lamps: [{ m: ['lamppost_s'], step: 340, d: 24, both: true, off: 120 }],
+        edge: [{ m: ['spoilheap', 'spoilheap', 'snowrock1', 'woodpile', 'snowspruce1'], d0: 34, rows: 2, gap: 34, skip: 0.35, jit: 30 }],
+        objs: [{ m: 'headframe', ds: 1100, lat: -215 }, { m: 'orebin', ds: 1450, lat: 190, rot: Math.PI }, { m: 'orecart', ds: 1180, lat: 112 }, { m: 'orecart', ds: 1200, lat: 112 },
+          { m: 'orecart', ds: 1220, lat: 112 }, { m: 'orecart', ds: 2100, lat: -100 }, { m: 'orecart', ds: 2120, lat: -100 }, { m: 'spoilheap', ds: 900, lat: -185 }, { m: 'spoilheap', ds: 1650, lat: 175 }] },
       pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', threshold: 'floodmast', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
       gully: { col: '#b8d0ec', tint: 0.4, pat: 'ice', amb: '#4e5a94', lamps: [{ m: ['beacon_r'], step: 240, d: 21 }, { m: ['beacon_t'], step: 700, d: 30, off: 400 }] },
       trident: { col: '#d8ccf4', tint: 0.3, amb: '#5a5aa2', light: ['#ff50c8', '#ffb050', '#a070ff'], lightLats: [-0.7, 0, 0.7], lightByLane: true, lightStep: 390, lightA: 0.5,
@@ -789,8 +797,9 @@ const COURSES = [
     script: `Zlantern w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 M9:1300 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s350 Ppylon@-45:2 s450
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s950 w220 s300 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s800
       Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s300 Pliftx@0 s250 br30:600 s150 Pfence@45:3 s500 o9 s250 K2 s800
-      c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
-      c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@0 s400 t:pack s600 br30:700 s300
+      c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950
+      c Zmine w300 g0.3 s200 R800@-125,-125,-80,-30^3,3,3,3 R800@125,125,80,30^3,3,3,3 s850 K1@0 s200 R400@0^3,8,15,15,15 s450 o9 s300 R700@-20,-60,-120,-125^3,3,3,3 R700@20,60,120,125^3,3,3,3 s300 K2@0 s400 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
+      c Zgully g0.32 s600 Ppylon@-50:3 s900 Psign@124 M0 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@-15 s400 M9:1300 t:pack s600 br30:700 s300
       c Ztrident w380 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 s1200 R200@-140 o9 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
       c Zmill w340 g0.32 Pstand@220 s200 Pmill@-225:-1 s300 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4 Pflume@110:14 s120 K1@0 s240 Plog@-15 s220 K1@10 s200 R140@0:wood s200 R300@-100,100^4,8,8,4:wood s450 i780@110:48:v s40 R640@110^2,12,12,12,12,12,4 Pflume@-110:14 s120 K1@0 s240 Plog@15 s220 Pcrane@-150:1 K1@-10 s200 R140@0:wood s200 R300@100,-100^4,8,8,4:wood s450 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4 Pflume@110:14 s120 Plog@0 s250 Pstilts@0 s300 K2@0 s300 R160@0:wood s100 Pmill@225:1 s400 w260 s300 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
       c Zicefall w220 g0.34 D40@-200,15 t:ice s300 o8 s300 t:pow K2 s350 Pcrane@-72:1 s450 t:ice br30:560 s300 t:pack s180 Pchev@-50:1 Pchev@50:-1 s120 X60@-300,-30/0.3 X60@30,300/0.3 s200 t:ice o9 s150 h s150 t:pow s350 t:pack bl35:560 s250 K2 s800

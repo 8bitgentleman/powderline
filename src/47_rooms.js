@@ -84,6 +84,10 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
       if (Math.abs(Math.sin(s * 0.013 + lat * 0.031 + 2 * Math.sin(lat * 0.011)) * Math.sin(s * 0.0071 - lat * 0.047 + 1.5 * Math.sin(s * 0.004))) < 0.006) f = 0.78;
       if (pat === 'glass' && h < 0.01) { r = 255; g = 255; b = 255; }
     } else if (pat === 'powder') { f = 0.97 + 0.06 * Math.sin(s * 0.03 + lat * 0.05) * Math.sin(lat * 0.02); if (h < 0.006) f = 1.15; }
+    else if (pat === 'ore') { // ore dust: the snow greyed and trodden, coal-dark and rust specks
+      const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 17); r *= 0.9; g *= 0.9; b *= 0.94;
+      if (h < 0.02) { r = r * 0.6 + 20; g = g * 0.6 + 18; b = b * 0.6 + 26; } else if (h2 < 0.05 && h < 0.08) { r = r * 0.8 + 40; g = g * 0.8 + 16; b *= 0.8; }
+    }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
   }
   // the grown village's streets: packed grey-brown snow with a dark kerb, a little shade along their edges
@@ -107,7 +111,7 @@ function roomDress(C, W, api) {
   const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
   if (C.vil) villageDress(C, add, mi, at); // the grown village's houses, roofs and planks
   for (const r of R) {
-    rnd = mulberry32((C.def.seed || 1) * 7919 + Math.round(r.s0) + 13);
+    rnd = mulberry32((C.def.seed || 1) * 7919 + [...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) + 13); // by name: moving a room keeps its dressing
     const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
     // edges thin out toward the room line and build back up after it (the first room has nothing before it)
     const fade = (s) => Math.min(1, r.s0 > 0 ? (s - r.s0) / ROOM_FADE + 0.15 : 1, (r.s1 - s) / ROOM_FADE + 0.15);
@@ -177,6 +181,26 @@ function roomDress(C, W, api) {
       for (const l of [g.l0 - 2, g.l1 + 2]) { const P = at(s, l); add(mi('gantrypost'), P.x, P.y, P.a); }
       const P = at(s, (g.l0 + g.l1) / 2); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: col, dz: 0, sz: (g.l1 - g.l0) / 90, a: 0.8, buzz: 1 }, ph: s * 0.01 });
     }
+    // the Ore Line: track pieces along each ore rail at its height, timber bents under the raised stretches, a mine
+    // portal in the rock where a track starts or ends out at the edge (the track runs on into it)
+    if (r.oreTrack) for (const q of C.F.rail) {
+      if (!q.ore || q.s < r.s0 || q.s >= r.s1) continue;
+      let lastBent = -99;
+      for (let k = 0; k < q.n - 1; k++) {
+        const d0 = k * q.ds;
+        if (Math.floor(d0 / 12) === Math.floor((d0 + q.ds) / 12) && k) continue;
+        const dx = q.px[k + 1] - q.px[k], dy = q.py[k + 1] - q.py[k], oz = terrainAt(C, q.px[k], q.py[k]), h = q.pz[k] - oz;
+        add(mi('oretrack'), q.px[k], q.py[k], Math.atan2(dy, dx), OB_NOCOL, 0, oz, Math.max(0, h - 3));
+        if (h > 7 && d0 - lastBent >= 24) { add(mi('oretrestle'), q.px[k], q.py[k], Math.atan2(dy, dx), OB_NOCOL, 0, oz); lastBent = d0; }
+      }
+      for (const [s, lat] of [[q.s, q.la[0]], [q.s + q.len, q.la[q.n - 1]]]) {
+        const hw = hwAt(s), sg = Math.sign(lat); if (Math.abs(lat) < hw - 45) continue;
+        for (let l = lat + sg * 12; Math.abs(l) < hw + 22; l += sg * 12) { const P = at(s, l); add(mi('oretrack'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, 0); }
+        const P = at(s, sg * (hw + 30)); add(mi('mine_portal'), P.x, P.y, P.a - sg * Math.PI / 2);
+      }
+    }
+    // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding)
+    for (const o of r.objs || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0)); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
@@ -295,6 +319,7 @@ const LIGHT_SRC = {
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
+  mine_portal: { c: '#ffb030', dz: 12, sz: 0.9, a: 0.75, night: 1 }, headframe: { c: '#ffc060', dz: 30, sz: 1.4, a: 0.7, night: 1 }, orebin: { c: '#ffc060', dz: 24, sz: 1, a: 0.65, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses
 function roomLightAdd(W, md, x, y, z) {
@@ -391,6 +416,8 @@ function roomPlan(C) {
   const R = roomsOf(C); if (!R) return;
   for (const RM of R) if (RM.village) C.vil = villageGrow(C, RM);
   roomWings(C, R);
+  // ore track: the room's rails are drawn as mine track (sleepers and two steel rails), not as a bar
+  for (const RM of R) if (RM.oreTrack) for (const q of C.F.rail) if (q.s >= RM.s0 && q.s < RM.s1) { q.bar = false; q.ore = true; }
 }
 
 // ---------- glass wing ramps ----------

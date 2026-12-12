@@ -601,7 +601,10 @@ function respawnSpot(C, W, s0, lat0, ck) {
     if (k) { s0 = Math.min(s0, k.s - 320); lat0 = k.lat; }
   }
   for (let back = 0; back <= 2000; back += 40) {
-    const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i] - 30;
+    const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1);
+    let hw = C.hw[i]; // the narrowest the piste gets over the run-up, so a narrowing edge doesn't leave you on the lip
+    for (let j = i; j <= Math.min(C.n - 1, i + Math.ceil(RESPAWN_RUN / STEP)); j++) hw = Math.min(hw, C.hw[j]);
+    hw -= 30;
     const pref = clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref]; // toward the middle: more room to steer
     for (let l = -hw; l <= hw; l += 20) lats.push(l);
     lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
