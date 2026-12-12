@@ -711,7 +711,7 @@ const COURSES = [
       c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s1000 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s300 i900@40:28 R650@112^b s900 o6 s300 w250 s300
       s900 Zlogger t:pow w220 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
-      c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s300 Pslalom@0:5 s650 Zcreek g0.3 Plift@170:4 Pliftx@0 s100 K2@0 s780 Pchev@-50:1 Pchev@50:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200 Pdock@40:1 s300
+      c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s300 Pslalom@0:5 s650 Zcreek g0.3 Plift@170:4 Pliftx@0 s100 K2@0 s780 Pchev@-95:1 Pchev@95:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200 Pdock@40:1 s300
       Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w560 s300 s40 Pstilts@-175 s2400 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
   },
   {

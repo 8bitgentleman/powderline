@@ -35,6 +35,50 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
+## Hand-crafted courses: split into three threads (2026-12-12)
+
+The "make courses feel hand-crafted" thread finished Matt's v0.10.0 follow-ups up to here and split the rest
+three ways. All unpublished (last publish v0.10.0, `3e9e813`). Method: docs/course_method.md; tools:
+docs/tools.md (`node tools/pl.js audit|shoot|shots|mockcmp`). Matt's rules apply: never cut content because
+bots crash; a mocked feature is done only with mock and game side by side.
+
+**Done (unpublished):** village grown to `identity/village_readable.png` (936b7c1); Glasswing wing slalom +
+final wing launch (fab591f); Couloir lantern tree walls + string lights, Trident gantries, per-room scatter
+RNG seeded by room name, mill `botLanes` (eec6c20); road and creek run 400/250 into the trees with clearings
+(9aec908); Couloir **Ore Line** mine room `Zmine` (f17d702, screens `identity/ore_line.png`); trestle, lift
+crossing, power line and truss bridge run off into the trees with clearings (063a0d3, `identity/crossings_all.png`);
+First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all three courses, respawn 0 failures.
+
+**1. Couloir finish (mine + Mill Row).**
+- Ore Line: grindable `oreTrack` rails (room flag sets `q.ore`, dressing in `roomDress`: track pieces every 12,
+  trestle bents where >7 high, portals at rail ends), headframe/orebin/carts/spoil via room `objs`. Weak spot:
+  at phone zoom the middle reads as rails on plain snow and the headframe only shows wide. Push identity onto
+  the piste (cart bridge to ride under, spoil mounds in the run, carts that move?). Matt retired the coaster
+  prop in favour of this; the props thread knows.
+- Mill Row extras still to do: conveyor belt, gantry crane, more buildings standing in the run (Matt: "crazy limit",
+  mock `identity/mill_row_crazy.png`). A woodpile sits on the natural line at mill s33728 (audit "room scenery").
+- Gotchas: inserting the mine (+2704) shifted the M9 meander phase and the forest RNG downstream. The gully jump
+  now sits under `M0 ... M9:1300` and `Pfin@-15` so it isn't on a bend. Any length change upstream moves
+  bends under later jumps: rerun `WORLD=1 node test/bots.js` and `node test/respawn.js`. respawnSpot now uses the
+  narrowest hw over the run-up (50_sim.js).
+
+**2. Crossings + audit fixes.**
+- Every crossing prop now reaches 300+ past the piste (`pl audit` "Crossing props"); weir stays a forced gate.
+  Check the night look of the footbridge path (`prop_footpath`, 36_props_more.js), which is faint.
+- Still unplaced (audit): `Premnant`, `Pramp`, `Pskijump`, `Plane`, `Pxing`. Ideas not yet built: Pskijump +
+  Plane as First Tracks' finale event (opening-day jump show); `Pramp` in Couloir's mill (timber); `Pxing`
+  snow train at grade in the mine room (mining-town railway); `Premnant` on Glasswing. The radio mast is no longer
+  flagged on the Couloir line.
+
+**3. New terrain + inspo props.**
+- Props thread proposals `Pstairs`, `Pwall`, `Pwrap`, `Pfest`, `Pover`: place once Matt signs off on looks
+  (wrap OK; festival flags more irregular, overhang stand must read as a stadium stand: props thread fixing).
+- Terrain thread proposals (optional): Couloir Y canyon pair instead of the X60 pair in the icefall, T tors in the
+  gully; Glasswing E ledge and :ice tors as a slalom; First Tracks Y pit and T mesas; G gorge walls for corridors.
+  Check with `node test/lab.js`; screens `inspo/terrain_in_game.png`; docs/terrain.md.
+- Shared-tree rules: commit only your own files/hunks, never stash; 40_course.js and 50_sim.js are edited by
+  several threads.
+
 ## Recent passes
 
 - **Terrain from Matt's inspo images** (2026-12-12, 5f3c21a + f61536c, unpublished): canyons and pits with real
