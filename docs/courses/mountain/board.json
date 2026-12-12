@@ -99,7 +99,7 @@
  "items": [
   {
    "id": "l1",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "lane",
    "name": "Main line",
@@ -166,8 +166,8 @@
      1272
     ],
     [
-     428,
-     1652
+     424,
+     1655
     ],
     [
      416,
@@ -301,7 +301,7 @@
   },
   {
    "id": "l2",
-   "status": "guess",
+   "status": "checked",
    "note": "Seems to stop at the cliff under the left ice wall. Drawn as a drop to the shelf below.",
    "type": "lane",
    "name": "Start, left lane",
@@ -339,23 +339,23 @@
   },
   {
    "id": "l3",
-   "status": "guess",
-   "note": "",
+   "status": "checked",
+   "note": "I adjusted it slightly but it looks right",
    "type": "lane",
    "name": "Start, right lane",
    "color": "#2ec4b6",
    "pts": [
     [
-     505,
-     255
+     481,
+     261
     ],
     [
-     560,
-     350
+     530,
+     370
     ],
     [
-     650,
-     440
+     613,
+     462
     ],
     [
      725,
@@ -389,7 +389,7 @@
   },
   {
    "id": "l4",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "lane",
    "name": "Ice bowl loop",
@@ -427,8 +427,8 @@
   },
   {
    "id": "l5",
-   "status": "guess",
-   "note": "",
+   "status": "checked",
+   "note": "i adjusted slightly to make it more curved and fun to ride but otherwise good",
    "type": "lane",
    "name": "Coaster rail line",
    "color": "#c77dff",
@@ -442,20 +442,20 @@
      1632
     ],
     [
-     206,
-     1752
+     186,
+     1824
     ],
     [
      208,
      1932
     ],
     [
-     208,
-     2112
+     227,
+     2095
     ],
     [
-     208,
-     2262
+     201,
+     2263
     ],
     [
      296,
@@ -465,7 +465,7 @@
   },
   {
    "id": "l6",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "lane",
    "name": "Right bridge",
@@ -503,7 +503,7 @@
   },
   {
    "id": "l7",
-   "status": "guess",
+   "status": "checked",
    "note": "A U-turn over the pit. Read as a side route off the main line.",
    "type": "lane",
    "name": "Purple trestle loop",
@@ -549,8 +549,8 @@
   },
   {
    "id": "l8",
-   "status": "guess",
-   "note": "Where riders would get on is unclear.",
+   "status": "checked",
+   "note": "scenery only right now",
    "type": "lane",
    "name": "Village trestle",
    "color": "#ff9f1c",
@@ -579,7 +579,7 @@
   },
   {
    "id": "a9",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Summit plateau",
@@ -642,7 +642,7 @@
   },
   {
    "id": "a10",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Left shelf",
@@ -697,7 +697,7 @@
   },
   {
    "id": "a11",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Spectator island",
@@ -732,7 +732,7 @@
   },
   {
    "id": "a12",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Right shelf",
@@ -775,8 +775,8 @@
   },
   {
    "id": "a13",
-   "status": "guess",
-   "note": "",
+   "status": "checked",
+   "note": "I adjusted the area a bit",
    "type": "area",
    "name": "Lower left shelf",
    "kind": "ground",
@@ -811,12 +811,12 @@
      900
     ],
     [
-     430,
-     930
+     298,
+     917
     ],
     [
-     440,
-     960
+     228,
+     932
     ],
     [
      200,
@@ -834,7 +834,7 @@
   },
   {
    "id": "a14",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Gorge",
@@ -874,8 +874,8 @@
      700
     ],
     [
-     620,
-     900
+     612,
+     904
     ],
     [
      560,
@@ -909,7 +909,7 @@
   },
   {
    "id": "a15",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Waterfall and river",
@@ -945,8 +945,8 @@
      850
     ],
     [
-     410,
-     790
+     294,
+     712
     ],
     [
      500,
@@ -960,7 +960,7 @@
   },
   {
    "id": "a16",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Bottom of the start",
@@ -991,7 +991,7 @@
   },
   {
    "id": "a17",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Plaza",
@@ -1030,7 +1030,7 @@
   },
   {
    "id": "a18",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Chasm",
@@ -1085,7 +1085,7 @@
   },
   {
    "id": "a19",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Far side of the chasm",
@@ -1120,7 +1120,7 @@
   },
   {
    "id": "a20",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Upper canyon run",
@@ -1179,7 +1179,7 @@
   },
   {
    "id": "a21",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Pit under the trestle",
@@ -1218,7 +1218,7 @@
   },
   {
    "id": "a22",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Village shelf",
@@ -1249,7 +1249,7 @@
   },
   {
    "id": "a23",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Left gorge",
@@ -1300,7 +1300,7 @@
   },
   {
    "id": "a24",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Jump field",
@@ -1343,7 +1343,7 @@
   },
   {
    "id": "a25",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Village slope",
@@ -1386,7 +1386,7 @@
   },
   {
    "id": "a26",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "area",
    "name": "Finish arena",
@@ -1413,14 +1413,14 @@
   },
   {
    "id": "o27",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Start arch",
    "model": "start arch",
    "box": [
     316,
-    65,
+    122,
     530,
     258
    ],
@@ -1430,7 +1430,7 @@
   },
   {
    "id": "o28",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Start lights",
@@ -1447,7 +1447,7 @@
   },
   {
    "id": "o29",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Start gates",
@@ -1464,7 +1464,7 @@
   },
   {
    "id": "o30",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left chute wall",
@@ -1481,7 +1481,7 @@
   },
   {
    "id": "o31",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Right chute wall",
@@ -1498,7 +1498,7 @@
   },
   {
    "id": "o32",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chute rock divider, left",
@@ -1515,7 +1515,7 @@
   },
   {
    "id": "o33",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chute rock divider, right",
@@ -1532,7 +1532,7 @@
   },
   {
    "id": "o34",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "DJ booth",
@@ -1549,7 +1549,7 @@
   },
   {
    "id": "o35",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Speaker stack, left",
@@ -1566,7 +1566,7 @@
   },
   {
    "id": "o36",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Speaker stack, right",
@@ -1583,7 +1583,7 @@
   },
   {
    "id": "o37",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gondola station",
@@ -1600,7 +1600,7 @@
   },
   {
    "id": "o38",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Helipad",
@@ -1617,7 +1617,7 @@
   },
   {
    "id": "o39",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gondola line, left",
@@ -1634,7 +1634,7 @@
   },
   {
    "id": "o40",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gondola line, right",
@@ -1651,7 +1651,7 @@
   },
   {
    "id": "o41",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Front lift tower",
@@ -1668,7 +1668,7 @@
   },
   {
    "id": "o42",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Summit lodge",
@@ -1685,7 +1685,7 @@
   },
   {
    "id": "o43",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pop-up tent, teal",
@@ -1702,7 +1702,7 @@
   },
   {
    "id": "o44",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pop-up tent, orange",
@@ -1719,7 +1719,7 @@
   },
   {
    "id": "o45",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Rope beanies",
@@ -1736,7 +1736,7 @@
   },
   {
    "id": "o46",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Small stand, left",
@@ -1753,7 +1753,7 @@
   },
   {
    "id": "o47",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Small stand, lower right",
@@ -1770,7 +1770,7 @@
   },
   {
    "id": "o48",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Timing tower",
@@ -1787,7 +1787,7 @@
   },
   {
    "id": "o49",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Cable across the start",
@@ -1804,7 +1804,7 @@
   },
   {
    "id": "o50",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "String lights",
@@ -1821,7 +1821,7 @@
   },
   {
    "id": "o51",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left ice wall",
@@ -1838,7 +1838,7 @@
   },
   {
    "id": "o52",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Big ice bowl",
@@ -1855,7 +1855,7 @@
   },
   {
    "id": "o53",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Inner ice wall",
@@ -1872,7 +1872,7 @@
   },
   {
    "id": "o54",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gold S rail",
@@ -1889,7 +1889,7 @@
   },
   {
    "id": "o55",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Big screen",
@@ -1906,7 +1906,7 @@
   },
   {
    "id": "o56",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net fence, timing tower",
@@ -1923,7 +1923,7 @@
   },
   {
    "id": "o57",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net fence, centre lane",
@@ -1940,7 +1940,7 @@
   },
   {
    "id": "o58",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net fence, right shelf",
@@ -1957,7 +1957,7 @@
   },
   {
    "id": "o59",
-   "status": "guess",
+   "status": "checked",
    "note": "Drawn facing uphill. Turn it to launch downhill.",
    "type": "object",
    "name": "Big Air ramp",
@@ -1974,7 +1974,7 @@
   },
   {
    "id": "o60",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Broken trestle",
@@ -1991,7 +1991,7 @@
   },
   {
    "id": "o61",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Rideable trestle",
@@ -2008,7 +2008,7 @@
   },
   {
    "id": "o62",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Waterfall, big",
@@ -2025,7 +2025,7 @@
   },
   {
    "id": "o63",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Waterfall, small",
@@ -2042,7 +2042,7 @@
   },
   {
    "id": "o64",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gold C rail",
@@ -2059,7 +2059,7 @@
   },
   {
    "id": "o65",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Edge-rail quarter pipe",
@@ -2076,7 +2076,7 @@
   },
   {
    "id": "o66",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, left bend",
@@ -2093,7 +2093,7 @@
   },
   {
    "id": "o67",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, lower",
@@ -2110,7 +2110,7 @@
   },
   {
    "id": "o68",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, left shelf",
@@ -2127,7 +2127,7 @@
   },
   {
    "id": "o69",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Feather flags, start",
@@ -2136,7 +2136,7 @@
     316,
     65,
     530,
-    225
+    121
    ],
    "does": "scenery",
    "engine": "adapt",
@@ -2144,7 +2144,7 @@
   },
   {
    "id": "o70",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Feather flags, lanes",
@@ -2161,7 +2161,7 @@
   },
   {
    "id": "o71",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net fence, merge",
@@ -2178,7 +2178,7 @@
   },
   {
    "id": "o72",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Wall ride wedge",
@@ -2195,7 +2195,7 @@
   },
   {
    "id": "o73",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Low box",
@@ -2212,7 +2212,7 @@
   },
   {
    "id": "o74",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, summit",
@@ -2229,7 +2229,7 @@
   },
   {
    "id": "o75",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, island",
@@ -2246,7 +2246,7 @@
   },
   {
    "id": "o76",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, right shelf",
@@ -2263,7 +2263,7 @@
   },
   {
    "id": "o77",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, left bend",
@@ -2280,7 +2280,7 @@
   },
   {
    "id": "o78",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Cliffs, right",
@@ -2297,7 +2297,7 @@
   },
   {
    "id": "o79",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, lower left",
@@ -2314,7 +2314,7 @@
   },
   {
    "id": "o80",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, lower right",
@@ -2331,7 +2331,7 @@
   },
   {
    "id": "o81",
-   "status": "guess",
+   "status": "checked",
    "note": "Ride under it. Towers sit at the piste edge.",
    "type": "object",
    "name": "Steel footbridge",
@@ -2348,7 +2348,7 @@
   },
   {
    "id": "o82",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left lodge and deck",
@@ -2365,7 +2365,7 @@
   },
   {
    "id": "o83",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Right lodge and deck",
@@ -2382,7 +2382,7 @@
   },
   {
    "id": "o84",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Gondola line",
@@ -2399,7 +2399,7 @@
   },
   {
    "id": "o85",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Tube box, top",
@@ -2416,7 +2416,7 @@
   },
   {
    "id": "o86",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Tube box, right",
@@ -2433,7 +2433,7 @@
   },
   {
    "id": "o87",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Low box, top",
@@ -2450,7 +2450,7 @@
   },
   {
    "id": "o88",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Low box, left",
@@ -2467,7 +2467,7 @@
   },
   {
    "id": "o89",
-   "status": "guess",
+   "status": "checked",
    "note": "Needs our own made-up sponsor.",
    "type": "object",
    "name": "Big billboard",
@@ -2484,7 +2484,7 @@
   },
   {
    "id": "o90",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pop-up tent, pink",
@@ -2501,7 +2501,7 @@
   },
   {
    "id": "o91",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pop-up tent, orange",
@@ -2518,7 +2518,7 @@
   },
   {
    "id": "o92",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pop-up tent, teal",
@@ -2535,7 +2535,7 @@
   },
   {
    "id": "o93",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "String lights, left",
@@ -2552,7 +2552,7 @@
   },
   {
    "id": "o94",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "String lights, right",
@@ -2569,7 +2569,7 @@
   },
   {
    "id": "o95",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net gate",
@@ -2586,7 +2586,7 @@
   },
   {
    "id": "o96",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Open stand",
@@ -2603,7 +2603,7 @@
   },
   {
    "id": "o97",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Roofed stand",
@@ -2620,7 +2620,7 @@
   },
   {
    "id": "o98",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Painted pole rail, left",
@@ -2637,7 +2637,7 @@
   },
   {
    "id": "o99",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Painted pole rail, right",
@@ -2654,7 +2654,7 @@
   },
   {
    "id": "o100",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Short gold rails",
@@ -2671,7 +2671,7 @@
   },
   {
    "id": "o101",
-   "status": "guess",
+   "status": "checked",
    "note": "Two steel rails that carry on over the chasm.",
    "type": "object",
    "name": "Coaster rail",
@@ -2688,7 +2688,7 @@
   },
   {
    "id": "o102",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice bowl",
@@ -2705,7 +2705,7 @@
   },
   {
    "id": "o103",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Big screen",
@@ -2722,7 +2722,7 @@
   },
   {
    "id": "o104",
-   "status": "guess",
+   "status": "checked",
    "note": "Drawn facing uphill. Turn it to launch downhill.",
    "type": "object",
    "name": "Big kicker",
@@ -2739,7 +2739,7 @@
   },
   {
    "id": "o105",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Net at the fork",
@@ -2756,7 +2756,7 @@
   },
   {
    "id": "o106",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left plank bridge",
@@ -2773,7 +2773,7 @@
   },
   {
    "id": "o107",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Right plank bridge",
@@ -2790,7 +2790,7 @@
   },
   {
    "id": "o108",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Lower lodge",
@@ -2807,7 +2807,7 @@
   },
   {
    "id": "o109",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Dark rock pile",
@@ -2824,7 +2824,7 @@
   },
   {
    "id": "o110",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, right",
@@ -2841,7 +2841,7 @@
   },
   {
    "id": "o111",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd, left",
@@ -2858,7 +2858,7 @@
   },
   {
    "id": "o112",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Feather flags",
@@ -2875,7 +2875,7 @@
   },
   {
    "id": "o113",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Rock between lanes",
@@ -2892,7 +2892,7 @@
   },
   {
    "id": "o114",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, left",
@@ -2909,7 +2909,7 @@
   },
   {
    "id": "o115",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, middle",
@@ -2926,7 +2926,7 @@
   },
   {
    "id": "o116",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, right",
@@ -2943,7 +2943,7 @@
   },
   {
    "id": "o117",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chairlift line",
@@ -2960,7 +2960,7 @@
   },
   {
    "id": "o118",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Snow fence panel",
@@ -2977,7 +2977,7 @@
   },
   {
    "id": "o119",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Thin red rail",
@@ -2994,7 +2994,7 @@
   },
   {
    "id": "o120",
-   "status": "guess",
+   "status": "checked",
    "note": "Graffiti needs to be our own.",
    "type": "object",
    "name": "Painted quarter pipe, left",
@@ -3011,7 +3011,7 @@
   },
   {
    "id": "o121",
-   "status": "guess",
+   "status": "checked",
    "note": "Graffiti needs to be our own.",
    "type": "object",
    "name": "Painted quarter pipe, right",
@@ -3028,7 +3028,7 @@
   },
   {
    "id": "o122",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, left wall",
@@ -3045,7 +3045,7 @@
   },
   {
    "id": "o123",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, left edge",
@@ -3062,7 +3062,7 @@
   },
   {
    "id": "o124",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards, right wall",
@@ -3079,7 +3079,7 @@
   },
   {
    "id": "o125",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Purple steel trestle",
@@ -3096,7 +3096,7 @@
   },
   {
    "id": "o126",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chequered flag boards",
@@ -3113,7 +3113,7 @@
   },
   {
    "id": "o127",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Red S rail",
@@ -3130,7 +3130,7 @@
   },
   {
    "id": "o128",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice patch, top",
@@ -3147,7 +3147,7 @@
   },
   {
    "id": "o129",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Snow crater",
@@ -3164,7 +3164,7 @@
   },
   {
    "id": "o130",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Right lodge and deck",
@@ -3181,7 +3181,7 @@
   },
   {
    "id": "o131",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Satellite dish and mast",
@@ -3198,7 +3198,7 @@
   },
   {
    "id": "o132",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left village houses",
@@ -3215,7 +3215,7 @@
   },
   {
    "id": "o133",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Flags on poles",
@@ -3232,7 +3232,7 @@
   },
   {
    "id": "o134",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Rock stairs",
@@ -3249,7 +3249,7 @@
   },
   {
    "id": "o135",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Upper gold trestle",
@@ -3266,7 +3266,7 @@
   },
   {
    "id": "o136",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Lower gold trestle",
@@ -3283,7 +3283,7 @@
   },
   {
    "id": "o137",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Rail on a hip, left",
@@ -3300,7 +3300,7 @@
   },
   {
    "id": "o138",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Purple up rail",
@@ -3317,7 +3317,7 @@
   },
   {
    "id": "o139",
-   "status": "guess",
+   "status": "checked",
    "note": "Drawn facing uphill. Turn it to launch downhill.",
    "type": "object",
    "name": "Small kicker",
@@ -3334,7 +3334,7 @@
   },
   {
    "id": "o140",
-   "status": "guess",
+   "status": "checked",
    "note": "Drawn facing uphill. Turn it to launch downhill.",
    "type": "object",
    "name": "Huge kicker",
@@ -3351,7 +3351,7 @@
   },
   {
    "id": "o141",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice bank, right",
@@ -3368,7 +3368,7 @@
   },
   {
    "id": "o142",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice bank, left",
@@ -3385,7 +3385,7 @@
   },
   {
    "id": "o143",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice sheet",
@@ -3402,7 +3402,7 @@
   },
   {
    "id": "o144",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Banner stack by the ice bank",
@@ -3419,7 +3419,7 @@
   },
   {
    "id": "o145",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Wedge with rail",
@@ -3436,7 +3436,7 @@
   },
   {
    "id": "o146",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Orange net, left",
@@ -3453,7 +3453,7 @@
   },
   {
    "id": "o147",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Orange net, right",
@@ -3470,7 +3470,7 @@
   },
   {
    "id": "o148",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Ice block stacks",
@@ -3487,7 +3487,7 @@
   },
   {
    "id": "o149",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, upper left",
@@ -3504,7 +3504,7 @@
   },
   {
    "id": "o150",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, upper right",
@@ -3521,7 +3521,7 @@
   },
   {
    "id": "o151",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, right",
@@ -3538,7 +3538,7 @@
   },
   {
    "id": "o152",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, lower right",
@@ -3555,7 +3555,7 @@
   },
   {
    "id": "o153",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, lower left",
@@ -3572,7 +3572,7 @@
   },
   {
    "id": "o154",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Course nets, top left",
@@ -3589,7 +3589,7 @@
   },
   {
    "id": "o155",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Course nets, top right",
@@ -3606,7 +3606,7 @@
   },
   {
    "id": "o156",
-   "status": "guess",
+   "status": "checked",
    "note": "Five blue and five red, roughly alternating.",
    "type": "object",
    "name": "Slalom gates",
@@ -3623,7 +3623,7 @@
   },
   {
    "id": "o157",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Log bench rail, top",
@@ -3640,7 +3640,7 @@
   },
   {
    "id": "o158",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Log bench rail, middle",
@@ -3657,7 +3657,7 @@
   },
   {
    "id": "o159",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Log bench rail, lower",
@@ -3674,7 +3674,7 @@
   },
   {
    "id": "o160",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Log cabin",
@@ -3691,7 +3691,7 @@
   },
   {
    "id": "o161",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chalets, left",
@@ -3708,7 +3708,7 @@
   },
   {
    "id": "o162",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Chalets, right",
@@ -3725,7 +3725,7 @@
   },
   {
    "id": "o163",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Snowy wooden kicker",
@@ -3742,7 +3742,7 @@
   },
   {
    "id": "o164",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Wooden kicker, right",
@@ -3759,7 +3759,7 @@
   },
   {
    "id": "o165",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Wooden kicker, left",
@@ -3776,7 +3776,7 @@
   },
   {
    "id": "o166",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Left ice wall",
@@ -3793,7 +3793,7 @@
   },
   {
    "id": "o167",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Right ice wall",
@@ -3810,7 +3810,7 @@
   },
   {
    "id": "o168",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Split-rail fences",
@@ -3827,7 +3827,7 @@
   },
   {
    "id": "o169",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Snow kicker",
@@ -3844,7 +3844,7 @@
   },
   {
    "id": "o170",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Red inflatable arch",
@@ -3861,7 +3861,7 @@
   },
   {
    "id": "o171",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Blue inflatable arch",
@@ -3878,7 +3878,7 @@
   },
   {
    "id": "o172",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Sponsor boards",
@@ -3895,7 +3895,7 @@
   },
   {
    "id": "o173",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Finish arch",
@@ -3912,7 +3912,7 @@
   },
   {
    "id": "o174",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Finish line",
@@ -3929,7 +3929,7 @@
   },
   {
    "id": "o175",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Camera tower, left",
@@ -3946,7 +3946,7 @@
   },
   {
    "id": "o176",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Camera tower, right",
@@ -3963,7 +3963,7 @@
   },
   {
    "id": "o177",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Fireworks",
@@ -3980,7 +3980,7 @@
   },
   {
    "id": "o178",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Flame machines",
@@ -3997,7 +3997,7 @@
   },
   {
    "id": "o179",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Confetti",
@@ -4014,7 +4014,7 @@
   },
   {
    "id": "o180",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Huge stand, left",
@@ -4031,7 +4031,7 @@
   },
   {
    "id": "o181",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Huge stand, right",
@@ -4048,7 +4048,7 @@
   },
   {
    "id": "o182",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd and photographers, left",
@@ -4065,7 +4065,7 @@
   },
   {
    "id": "o183",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Crowd and photographers, right",
@@ -4082,7 +4082,7 @@
   },
   {
    "id": "o184",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Runout boards",
@@ -4099,7 +4099,7 @@
   },
   {
    "id": "o185",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, left",
@@ -4116,7 +4116,7 @@
   },
   {
    "id": "o186",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Pines, right",
@@ -4133,7 +4133,7 @@
   },
   {
    "id": "o187",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Cliffs, left",
@@ -4150,7 +4150,7 @@
   },
   {
    "id": "o188",
-   "status": "guess",
+   "status": "checked",
    "note": "",
    "type": "object",
    "name": "Cliffs, right",
@@ -4176,7 +4176,7 @@
     "Up the screen with a turning camera, like today",
     "Down the screen with a fixed camera"
    ],
-   "answer": "",
+   "answer": "Up the screen with a turning camera, like today",
    "at": [
     424,
     300
@@ -4185,7 +4185,7 @@
   {
    "id": "q190",
    "status": "guess",
-   "note": "",
+   "note": "Let's start with one short run to get it all working but eventually we would iterate to extend these ideas in new configurations to make new maps",
    "type": "question",
    "name": "How does a small mountain last?",
    "why": "All of this is roughly 20 seconds of riding at today's speed and scale.",
@@ -4195,7 +4195,7 @@
     "Slow the riding down",
     "One short run is fine"
    ],
-   "answer": "",
+   "answer": "Something else",
    "at": [
     424,
     60
@@ -4204,7 +4204,7 @@
   {
    "id": "q191",
    "status": "guess",
-   "note": "",
+   "note": "drops off the cliff to the middle route below",
    "type": "question",
    "name": "Where does the left start lane go?",
    "why": "It runs out at the cliff under the ice wall.",
@@ -4213,7 +4213,7 @@
     "Curls back to the centre lane",
     "Dead end, cut it"
    ],
-   "answer": "",
+   "answer": "Drops off the cliff to the shelf below",
    "at": [
     150,
     590
@@ -4222,7 +4222,7 @@
   {
    "id": "q192",
    "status": "guess",
-   "note": "",
+   "note": "we can take that big air jump and put it on the other side of the tressle so you jump over the break",
    "type": "question",
    "name": "Is the broken trestle a jump?",
    "why": "The centre lane runs straight onto it and the deck is broken.",
@@ -4231,7 +4231,7 @@
     "Mend it and ride across",
     "Scenery only"
    ],
-   "answer": "",
+   "answer": "Yes, jump the gap to the lower shelf",
    "at": [
     440,
     625
@@ -4240,7 +4240,7 @@
   {
    "id": "q193",
    "status": "guess",
-   "note": "",
+   "note": "move it to the other side of the gorge edge, facing downhill",
    "type": "question",
    "name": "What is the Big Air ramp for?",
    "why": "It stands where the centre lane would land, pointing back uphill. We can turn it any way we like.",
@@ -4249,7 +4249,7 @@
     "Keep it as a side hit",
     "Cut it"
    ],
-   "answer": "",
+   "answer": "Something else",
    "at": [
     310,
     650
@@ -4267,7 +4267,7 @@
     "Grind it, but it stops at the chasm",
     "Scenery only"
    ],
-   "answer": "",
+   "answer": "Yes, a risky third way across",
    "at": [
     208,
     2012
@@ -4285,7 +4285,7 @@
     "They merge in the trees",
     "Keep both lanes separate for longer"
    ],
-   "answer": "",
+   "answer": "They merge in the trees",
    "at": [
     436,
     2520
@@ -4294,7 +4294,7 @@
   {
    "id": "q196",
    "status": "guess",
-   "note": "",
+   "note": "grind only, there needs to be something special there like a collectable that adds a ton of boost to your bar or something",
    "type": "question",
    "name": "Can you ride the purple trestle?",
    "why": "It makes a U-turn over the pit and points back at the run.",
@@ -4303,7 +4303,7 @@
     "Grind its handrail only",
     "Scenery only"
    ],
-   "answer": "",
+   "answer": "Something else",
    "at": [
     586,
     2970
@@ -4321,7 +4321,7 @@
     "Ride out and back from the main run",
     "Scenery only"
    ],
-   "answer": "",
+   "answer": "Scenery only",
    "at": [
     126,
     3330
@@ -4339,7 +4339,7 @@
     "A hole to dodge",
     "Nothing, leave it out"
    ],
-   "answer": "",
+   "answer": "Nothing, leave it out",
    "at": [
     543,
     3180
@@ -4357,7 +4357,7 @@
     "One big drop",
     "Draw it wide the whole way"
    ],
-   "answer": "",
+   "answer": "A narrow gully that opens onto the slalom",
    "at": [
     480,
     4008
@@ -4366,7 +4366,7 @@
   {
    "id": "q200",
    "status": "guess",
-   "note": "",
+   "note": "they will be real rivals eventually. powderline is working on a COM system right now. we can hold off and use it in a later phase",
    "type": "question",
    "name": "Who are the other riders?",
    "why": "Powderline has ghosts and no rivals. Image 4 shows a race of eight.",
@@ -4375,7 +4375,7 @@
     "Other riders as moving scenery",
     "Real rivals"
    ],
-   "answer": "",
+   "answer": "Something else",
    "at": [
     430,
     4658
@@ -4393,7 +4393,7 @@
     "All daylight",
     "All pink dusk"
    ],
-   "answer": "",
+   "answer": "Day at the top, dusk by the finish",
    "at": [
     436,
     1182
@@ -4410,7 +4410,7 @@
     "Made-up Powderline sponsors",
     "Plain colours and shapes"
    ],
-   "answer": "",
+   "answer": "Made-up Powderline sponsors",
    "at": [
     66,
     1492
