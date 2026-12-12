@@ -9,6 +9,7 @@
 //   g<grade>          steepness 0.05..0.6, eased in over the next 300 units
 //   t:<surf>          surface from here: pack, pow, ice
 //   K<size>[@lat]     kicker (1 small, 2 medium, 3 big air), lat = offset right of centre
+//   J<1|2>[@lat]      wind lip: a natural kicker (size 1 or 2) drifted in the lee of a rock or tree; rides like K, looks like a drift
 //   o<h>              roller across the whole piste, h units tall
 //   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood]
 //                     rail starting here. Several lats (and heights) are spread evenly along it and
@@ -152,6 +153,7 @@ function buildCourse(def) {
     else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
     else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
     else if ((m = tok.match(/^K(\d)(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0) });
+    else if ((m = tok.match(/^J([12])(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0), lip: true });
     else if ((m = tok.match(/^o(\d+)$/))) F.roll.push({ s, h: +m[1], L: 90 + +m[1] * 6 });
     else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?$/))) {
       const lats = (m[2] || '0').split(',').map(Number);

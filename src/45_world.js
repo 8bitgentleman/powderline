@@ -105,6 +105,7 @@ function buildWorld(C) {
   }
   // park features: drawn as objects, ridden through groundAt / rails
   for (const k of C.F.kick) {
+    if (k.lip) continue; // J: a wind lip is drawn as a drift with the rock and ice (61_depth.js), not as a kicker model
     const m = mAdd(kickerModel(k.size));
     add(m, k.x + k.cs * (k.k.L / 2 + 1), k.y + k.sn * (k.k.L / 2 + 1), k.a, OB_NOCOL, 0, k.z0);
   }

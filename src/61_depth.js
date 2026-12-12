@@ -399,6 +399,7 @@ function reliefInit(C) {
       R.push(reliefMake(C, { kind: 'gorge', q, ice: q.ice, pts, hs, open, z0: terrainSL(C, (sa + sb) / 2, q.side * gorgeLine(C, q, (sa + sb) / 2)) }));
     }
   }
+  lipReliefs(C, R);
   return R;
 }
 function reliefMake(C, r) {
@@ -454,6 +455,7 @@ const RELIEF_COL = {
 };
 function drawRelief(G, ctx, r) {
   if (!r.on) return;
+  if (r.kind === 'lip') { ctx.setTransform(1, 0, 0, 1, 0, 0); drawLip(G, ctx, r); return; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const m = r.wx.length, N = 8, BX = r.bx, BY = r.by, TX = r.tx, TY = r.ty;
   let area = 0;
@@ -675,4 +677,62 @@ function snowSpriteB() {
   g.addColorStop(0, 'rgba(150,170,210,0.9)'); g.addColorStop(0.5, 'rgba(160,180,220,0.4)'); g.addColorStop(1, 'rgba(160,180,220,0)');
   x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   return _snowSprB;
+}
+
+// ----- wind lips (J): a natural kicker drifted in the lee of a rock or tree -----
+// Rides exactly like K1/K2 (same KICK size, groundAt); drawn here as a drift: a crescent rising to a crisp white
+// cornice, a blue wind scoop under it and ripples upwind. Sorted with the rocks (a relief of kind 'lip').
+function lipReliefs(C, R) {
+  for (const k of C.F.kick) {
+    if (!k.lip) continue;
+    const K = KICK[k.size], cs = k.s + K.L * 0.55, pts = [], hs = [];
+    for (let j = 0; j < 12; j++) { const a = j / 12 * TAU; pts.push([cs + Math.cos(a) * K.L * 0.45, k.lat + Math.sin(a) * K.W * 0.45]); hs.push(K.H * 0.5 * (1 + Math.cos(a)) * 0.6); }
+    R.push(reliefMake(C, { kind: 'lip', q: { s: k.s, lat: k.lat }, k, pts, hs, open: null, z0: terrainSL(C, k.s, k.lat) }));
+  }
+}
+function drawLip(G, ctx, r) {
+  const C = G.C, k = r.k, K = KICK[k.size];
+  const P0 = trackPoint(C, k.s + K.L * 0.5, k.lat), x = scrX(P0.x, P0.y), y = scrY(P0.x, P0.y) - zLift(r.z0);
+  const R = K.W * 0.55, lift = zLift(r.z0 + K.H) - zLift(r.z0);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-(cam.ang - P0.a) || 0);
+  ctx.fillStyle = 'rgba(120,146,206,0.7)'; ctx.beginPath(); ctx.ellipse(R * 0.05, -lift * 0.7, R * 0.95, R * 0.34, 0, 0, TAU); ctx.fill(); // the scoop
+  ctx.fillStyle = 'rgba(80,100,150,0.22)'; ctx.beginPath(); ctx.ellipse(R * 0.35, R * 0.35, R * 1.05, R * 0.4, 0, 0, TAU); ctx.fill(); // its shadow on the snow
+  ctx.fillStyle = 'rgb(190,206,238)'; ctx.beginPath(); // the drift body, its shaded flanks
+  ctx.moveTo(-R, R * 0.3); ctx.quadraticCurveTo(0, -R * 0.35 - lift * 1.6, R, R * 0.3); ctx.quadraticCurveTo(0, R * 0.95, -R, R * 0.3); ctx.fill();
+  ctx.fillStyle = 'rgb(246,249,255)'; ctx.beginPath(); // the sunlit ramp
+  ctx.moveTo(-R * 0.9, R * 0.26); ctx.quadraticCurveTo(0, -R * 0.3 - lift * 1.6, R * 0.9, R * 0.26); ctx.quadraticCurveTo(R * 0.1, R * 0.6, -R * 0.9, R * 0.26); ctx.fill();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(70,92,156,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-R, R * 0.32); ctx.quadraticCurveTo(0, -R * 0.33 - lift * 1.6, R, R * 0.32); ctx.stroke(); // the cornice's shadow line
+  ctx.strokeStyle = 'rgb(255,255,255)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-R, R * 0.27); ctx.quadraticCurveTo(0, -R * 0.38 - lift * 1.6, R, R * 0.27); ctx.stroke(); // the crisp lip
+  ctx.strokeStyle = 'rgba(160,180,222,0.65)'; ctx.lineWidth = 1; // wind ripples on the run-in
+  for (let j = 0; j < 3; j++) { const yy = R * 0.75 + j * 6; ctx.beginPath(); ctx.moveTo(-R * 0.6, yy + 3); ctx.quadraticCurveTo(0, yy - 4, R * 0.6, yy + 3); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ----- chimney smoke: puffs rising off lit houses, leaning downwind (the same wind as the spindrift) -----
+function drawSmoke(G, ctx, tod) {
+  const W = G.W;
+  if (!W._chim) {
+    W._chim = [];
+    for (let i = 0; i < W.ox.length; i++) {
+      const nm = W.models[W.om[i]].name || '';
+      if (/^(vh_|cottage|chalet|cabin|lodge|hut|house)/.test(nm) && !/roof|kick|rail|flag|wall|fence|shed|barn/.test(nm) && hsh(i, 1) >= 0.45) W._chim.push(i);
+    }
+  }
+  if (!W._chim.length) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const t = (G.time || 0) + 3, white = snowSprite(), veil = snowSpriteB(), [wx, wy] = windScreen(G);
+  // drawn over the light pass: dim it with the ambient so night smoke is a grey ghost, not a white flare
+  const A = tod && tod.amb ? clamp((tod.amb[0] + tod.amb[1] + tod.amb[2]) / 765 * 1.25, 0.3, 1) : 1;
+  for (const i of W._chim) {
+    const x0 = scrX(W.ox[i], W.oy[i]) + (hsh(i, 2) - 0.5) * 6, y0 = scrY(W.ox[i], W.oy[i]) - zLift(W.oz[i] + (W.oh[i] || 20) * 0.95);
+    if (x0 < -60 || x0 > V.W + 60 || y0 < -70 || y0 > V.H + 30) continue;
+    for (let j = 0; j < 9; j++) {
+      const f = ((j / 9) + t * 0.12 + hsh(i, 3)) % 1, rr = 3.5 + 12 * f;
+      const x = x0 + wx * f * f * 34 + Math.sin(f * 7 + i) * 2, y = y0 - f * 44 + wy * f * f * 12;
+      ctx.globalAlpha = A * 0.9 * (1 - f); ctx.drawImage(veil, x - rr, y - rr * 0.8, rr * 2, rr * 1.6);
+      ctx.globalAlpha = A * 0.95 * (1 - f * 0.8); ctx.drawImage(white, x - rr * 0.85, y - rr * 0.95, rr * 1.7, rr * 1.4);
+    }
+  }
+  ctx.globalAlpha = 1;
 }

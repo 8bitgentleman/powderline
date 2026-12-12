@@ -9,6 +9,7 @@ const LAB = {
     blurb: 'Test course: canyons, bridges, pits, ledges, rock and ice tors, gorge walls.',
     script: `w260 g0.3 s500 K1 s600 Pchev@-34:-1 Pchev@34:1 s150 Y160:160@-600,-28 Y160:160@28,600 s900
       w300 s300 Y150:150@-60,60 s700 T60@-110 T80@5^70 T44@110 s500 T22@-60^90 T50@60^60:ice T30@-20:ice s600
+      w260 s300 T44@-100^40 s40 J2@-40 s260 T36@50^36 s40 J1@100 s260 T50@-70^50 s40 J2@20 s700
       w220 G2200l^120~60 G2200r^150~60 s300 K1 s1900 w260 s400
       w220 s200 E1500r:200 s400 K1@-20 s1100 w260 s400
       g0.34 K4 s260 Y130:240 s1100 w280 Y100:160@-600,-96 Y100:160@-48,48 Y100:160@96,600 s900
