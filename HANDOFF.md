@@ -6,14 +6,15 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-12)
 
-- **Live artifact:** **v0.11.0**, artifact version `1797055344-f59f` (2026-12-12, built from commit `2ea0325`,
-  committed files only): Couloir finished (Ore Line, Mill Row), Glass Caves in Glasswing, every inspo/backlog prop
-  and the Y/E/T/G/J terrain placed on the courses, wind lips, chimney smoke, dev lab. Known: pro bot clips a
+- **Live artifact:** **v0.12.0**, artifact version `1797114808-1cda` (2026-12-12, built from commit `8b040bb`): the small
+  mountain top to bottom (dev lab only: hold the title logo for a second, then **Dev lab**), curved gold rails on the three
+  courses, rails drawn over holes, exits that don't throw you off the run. Known: pro bot clips a
   Glasswing serac (s 11602), a timber stump (s 21250) and a Mill Row shed (s 35881) with the world on; kept
   (never cut content for bot crashes). Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.12.0 | `1797114808-1cda` | `8b040bb` | small mountain whole run (dev lab), curved gold rails at pitfalls, rails drawn over holes, safer rail and kicker exits |
   | v0.11.0 | `1797055344-f59f` | `2ea0325` | Couloir Ore Line + Mill Row, Glass Caves, inspo/backlog props + terrain placed, wind lips, chimney smoke, dev lab |
   | v0.10.0 | `1797039224-6e9a` | `3e9e813` | all courses rebuilt as play rooms: First Tracks village maze + rooftop line, Couloir play rooms, stilt house |
   | v0.9.1 | `1797027202-dc66` | `1496e43` | Couloir lights, First Tracks rooms + resort props, ride-under props, lifts, playtest-3 fixes |
@@ -31,7 +32,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797055344-f59f` (v0.11.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797114808-1cda` (v0.12.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
@@ -39,7 +40,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Small mountain: the whole run at the plaza's pace, waiting on Matt (2026-12-12)
 
-Built in five phases ([plan and section table](docs/courses/mountain/README.md)), lab only, unpublished. Phases 1 to 3 settled the
+Built in five phases ([plan and section table](docs/courses/mountain/README.md)), lab only, published in v0.12.0. Phases 1 to 3 settled the
 plaza (`index.html#lab=plaza5`). Phase 4 laid out the other six sections again at its pace and stitched them round it:
 `index.html#lab=mountain`, `src/48_mountain_run.js`. Checked by bots, `node test/mountain.js` and screenshots at phone and desktop
 size; nobody has ridden it by hand.
