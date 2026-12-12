@@ -114,3 +114,17 @@ def('seracglow', { N: 24, col: 7, outline: 'soft' }, () => {
   }
   return v;
 });
+
+// a shed with a flat, rideable roof (First Tracks' village rooftop line). Matt's readability rule: only
+// rideable roofs are flat, with a cyan border and lemon arrows pointing downhill; every other house is pitched
+def('roofshed', { N: 32, col: 9, outline: 'soft' }, () => {
+  const v = new Vox(28, 20, 10);
+  v.box(1, 1, 0, 27, 19, 8, (x, y, z) => (z === 0 ? 0x5a4030 : (x % 6 === 0 ? 0x6a4a34 : 0x8a5e3e)));
+  v.box(6, 0, 1, 10, 1, 6, 0x3a2a22); // a door
+  v.box(0, 0, 8, 28, 20, 10, (x, y, z) => {
+    if (x === 0 || x === 27 || y === 0 || y === 19) return 0x4fd8ff;
+    if (z === 9) { const cx = x % 9, cy = Math.abs(y - 10); if (cx >= 2 && cx <= 6 && Math.abs(cx - 2 - cy * 0.5) < 1) return 0xffe14d; return 0xf6f8fc; }
+    return 0xdfe6ee;
+  }, 3);
+  return v;
+});

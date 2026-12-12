@@ -143,7 +143,7 @@ function buildCourse(def) {
       const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
       F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal' });
     }
-    else if ((m = tok.match(/^i(\d+)@(-?\d+):(\d+)$/))) F.island.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
+    else if ((m = tok.match(/^i(\d+)@(-?\d+):(\d+)(:v)?$/))) F.island.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3], v: !!m[4] });
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
       const pt = PROP_TOK[m[1]];
       if (!pt || typeof PROPS === 'undefined' || !PROPS[pt[0]]) throw new Error('bad prop ' + tok);
@@ -581,7 +581,7 @@ const COURSES = [
       summit: { col: '#fbf8f4', tint: 0.2, pat: 'cord', amb: '#fff0e2', scatter: [{ m: ['snowdrift'], per: 3, w: 0.9 }], rows: [{ m: ['parkflag', 'parkflag2'], step: 80, lats: ['L', 'R'], d: 16, ds1: 2700 }] },
       alley: { col: '#f4f8ff', tint: 0.2, pat: 'half', amb: '#fff6ec', threshold: 'snowspruce2', scatter: [{ m: ['snowdrift', 'snowdrift', 'parkflag2'], per: 5, w: 0.9 }],
         edge: [{ m: ['snowdrift', 'snowdrift', 'woodpile'], d0: 12, rows: 1, gap: 34, skip: 0.5, jit: 24 }] },
-      woods: { col: '#e4eeff', tint: 0.3, amb: '#e8eefc', threshold: 'snowspruce1', scatter: [{ m: ['snowdrift'], per: 4, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine'], d0: 6, rows: 2, gap: 18, skip: 0.3 }] },
+      woods: { col: '#e4eeff', tint: 0.3, amb: '#e8eefc', threshold: 'snowspruce1', scatter: [{ m: ['snowdrift'], per: 4, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine'], d0: 16, rows: 2, gap: 18, skip: 0.3 }] },
       meadow: { col: '#fffaf0', tint: 0.25, pat: 'powder', amb: '#fff8ea', clear: true, threshold: 'snowpine',
         scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowdrift'], d0: 30, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
       logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['woodpile'], d0: 34, rows: 1, gap: 90, skip: 0.3, jit: 20, ds1: 2400 }] },
@@ -593,11 +593,11 @@ const COURSES = [
     script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s150 h s100 Ptop@-235:-1 M12:1300 Plift@-140:5 s100
       g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s400 Pcarpet@70:3 s750 K1 s500 Zalley Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
       bl40:650 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
-      c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s1000 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s100 i1100@40:28 R650@112^b s1100 o6 s300 w250 s300
+      c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s1000 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s300 i900@40:28 R650@112^b s900 o6 s300 w250 s300
       s900 Zlogger t:pow w240 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s300 Pslalom@0:5 s650 Zcreek g0.3 Plift@170:4 Pliftx@0 s100 K2@-20 s780 Pchev@-50:1 Pchev@50:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200 Pdock@40:1 s300
-      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s800 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
+      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w520 s300 i650@0:70:v s800 i650@-140:45:v i650@140:45:v s40 R560@140^2,12,12,12,12,4 s760 i650@0:70:v s800 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
   },
   {
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,

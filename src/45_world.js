@@ -88,6 +88,7 @@ function buildWorld(C) {
   }
   // tree islands that split the run
   for (const isl of C.F.island) {
+    if (isl.v) { villageBlock(C, isl, { add, mi, at, rnd }); continue; } // a block of chalets (47_rooms.js)
     for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
       const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
       const w = isl.hw * k;

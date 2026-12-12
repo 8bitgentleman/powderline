@@ -69,7 +69,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 |---|---|
 | `K<size>[@lat]` | kicker: 1 small, 2 medium, 3 big air, 4 mega air (`KICK` in `30_models.js`). K3+ get red run-in arrows |
 | `R<len>[@lat[,lat..]][^h[,h..]\|^b\|^m\|^t\|^k\|^d][:wood]` | spline rail. Several lats and heights are spread evenly along it and joined with Catmull-Rom. Height presets: `^b` box (2,3,3,2), `^m` medium ride-on (1,9,9, default), `^t` tall (2,14,16), `^k` kink (1,8,8,13), `^d` down-rail (12,6,2). Lat is clamped to hw−10, minimum radius 60. Rails starting at z ≤ 5 can be ridden straight onto. `:wood` changes material (splinters, wood grind sound) |
-| `i<len>@<lat>:<hw>` | tree island over len: splits the run into two lines |
+| `i<len>@<lat>:<hw>[:v]` | tree island over len: splits the run into two lines. `:v` fills it with chalets instead (a village block, 47_rooms.js) |
 | `S<len>@<lat>:<hw>` | secret lane: a groomed track peeling off behind a screen of trees, rejoining len later. Features placed at its lat sit in it. Counts as on the run, scores when found, not on the minimap |
 | `h[<w>][@lat][^z]` | hanging banner, bottom z above the snow (default 30). Only hits you in the air. w 0 or omitted spans the piste |
 | `B[<r>][@lat]` | inflatable: bounces you into the air (r default 13) |

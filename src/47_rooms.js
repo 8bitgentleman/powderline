@@ -142,6 +142,34 @@ function roomDress(C, W, api) {
   }
 }
 
+// ---------- village blocks ----------
+// `i<len>@<lat>:<hw>:v`: an island filled with chalets instead of trees, so the run braids between
+// blocks of houses (First Tracks' base village). Built over time: a core of two or three houses close
+// together, then later ones set at their own angles, a woodpile or a snowman in the yards; the nose and
+// tail of the block are snowbanks so the lanes read where they split and rejoin.
+function villageBlock(C, isl, api) {
+  const { add, mi, at, rnd } = api, len = isl.s1 - isl.s0;
+  const H = ['cottage_blue', 'cottage_snow', 'cottage_blue', 'lodge'];
+  // a rail laid along the block is its rooftop line: flat-roofed sheds under it, houses only beside it
+  const rr = C.F.rail.find(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lats.every(l => Math.abs(l - isl.lat) < isl.hw));
+  const roofLat = rr ? rr.lats[0] : null;
+  if (rr) for (let s = rr.s + 120; s < rr.s + rr.len - 60; s += 54) { const P = at(s, roofLat); add(mi('roofshed'), P.x, P.y, P.a); }
+  for (const s of [isl.s0 + 30, isl.s1 - 20]) { const P = at(s, isl.lat + (rnd() - 0.5) * 10); add(mi('snowdrift'), P.x, P.y, rnd() * TAU); }
+  let s = isl.s0 + 70;
+  while (s < isl.s1 - 60) {
+    const k = 1 - Math.pow(Math.abs((s - isl.s0) / len * 2 - 1), 3), w = isl.hw * 0.55 * k;
+    const n = w > 22 && rnd() < 0.6 ? 2 : 1; // a pair side by side where the block is wide
+    for (let j = 0; j < n; j++) {
+      const lat = isl.lat + (n === 2 ? (j ? 1 : -1) * w * 0.6 : (rnd() - 0.5) * w * 0.6);
+      if (roofLat != null && Math.abs(lat - roofLat) < 30) continue;
+      const P = at(s + (rnd() - 0.5) * 14, lat), name = H[(rnd() * H.length) | 0];
+      add(mi(name), P.x, P.y, P.a + (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.5);
+    }
+    if (rnd() < 0.5 && roofLat == null) { const P = at(s + 26, isl.lat + (rnd() - 0.5) * w); add(mi(rnd() < 0.5 ? 'woodpile' : 'snowman'), P.x, P.y, rnd() * TAU); }
+    s += 46 + rnd() * 24;
+  }
+}
+
 // keep loose pieces off the lines people ride: near a kicker, rail or prop
 function roomBusy(C, s, lat) {
   for (const k of C.F.kick) if (Math.abs(k.s - s) < 160 && Math.abs(k.lat - lat) < 45) return true;
@@ -209,6 +237,7 @@ const LIGHT_SRC = {
   prop_sawmill: { c: '#ffb040', dz: 8, sz: 1.5, a: 0.55, night: 1 },
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
+  prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses
 function roomLightAdd(W, md, x, y, z) {
