@@ -108,7 +108,7 @@ function roomDress(C, W, api) {
       const [a, b] = span(e), n = Math.round((b - a) / 1000 * (e.per || 6));
       for (let k = 0; k < n; k++) {
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
-        if (rnd() > fade(s) || roomBusy(C, s, lat)) continue;
+        if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }
@@ -189,11 +189,20 @@ function villageBlock(C, isl, api) {
   }
 }
 
+// a log yard is meant to be cluttered: only keep pieces off kicker run-ins and landings, rail lines and islands
+function roomBusyLoose(C, s, lat) {
+  for (const k of C.F.kick) if (s > k.s - 90 && s < k.s + 220 && Math.abs(k.lat - lat) < 34) return true;
+  for (const q of C.F.rail) if (s > q.s - 30 && s < q.s + q.len + 30 && q.lats.some(l => Math.abs(l - lat) < 22)) return true;
+  for (const p of C.F.prop) if (Math.abs(p.s - s) < 60 && Math.abs(p.lat - lat) < 40) return true;
+  for (const I of C.F.island) if (s > I.s0 - 30 && s < I.s1 + 30 && Math.abs(lat - I.lat) < I.hw + 12) return true;
+  return false;
+}
 // keep loose pieces off the lines people ride: near a kicker, rail or prop
 function roomBusy(C, s, lat) {
   for (const k of C.F.kick) if (Math.abs(k.s - s) < 160 && Math.abs(k.lat - lat) < 45) return true;
   for (const q of C.F.rail) if (s > q.s - 60 && s < q.s + q.len + 60 && q.lats.some(l => Math.abs(l - lat) < 40)) return true;
   for (const p of C.F.prop) if (Math.abs(p.s - s) < 140 && Math.abs(p.lat - lat) < 70) return true;
+  for (const I of C.F.island) if (s > I.s0 - 30 && s < I.s1 + 30 && Math.abs(lat - I.lat) < I.hw + 12) return true;
   return false;
 }
 
