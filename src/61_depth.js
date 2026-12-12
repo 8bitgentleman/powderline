@@ -374,6 +374,25 @@ function depthShadowAt(G) {
 // from the vanishing point than the foot, so the faces toward the camera show, banded like the canyon walls,
 // and the top carries its snow. They sort with the sprites by their front foot, so a rider behind one is hidden.
 // A gorge wall is cut into pieces along the run, each sorted on its own; the cuts draw no face.
+// Boulders framing a canyon where it runs out past the piste: a couple of snow-capped rocks on each lip, just off the
+// run on both sides, so the chasm reads at the edges of the view. Real tors (solid), added once when the course is built.
+function canyonRims(C) {
+  const F = C.F;
+  if (F.rimDone) return; F.rimDone = true;
+  for (const c of F.crack) {
+    if (!c.deep) continue;
+    for (const side of [-1, 1]) {
+      const i = clamp(Math.round(c.s / STEP), 0, C.n - 1), hw = C.hw[i];
+      for (let j = 0; j < 2; j++) {
+        const sd = hsh((c.s | 0) + side * 7, 81 + j), r = 26 + 22 * sd, lat = side * (hw + 14 + r * 0.5 + j * 46 + 10 * hsh(c.s | 0, 85 + j));
+        if (lat < c.l0 + r * 0.5 || lat > c.l1 - r * 0.5) continue;
+        const e = crackEdge(c, lat);
+        F.tor.push({ s: e - 14 - r * 0.5 - 14 * hsh(c.s | 0, 87 + j + side), r, lat, h: Math.round(r * (0.6 + 0.5 * sd)), ice: false, rim: true });
+        if (j === 0 || hsh(c.s | 0, 89 + side) < 0.6) F.tor.push({ s: e + c.w + 14 + r * 0.5 + 10 * hsh(c.s | 0, 91 + j), r: r * 0.9, lat: lat + side * 8, h: Math.round(r * (0.7 + 0.4 * sd)), ice: false, rim: true });
+      }
+    }
+  }
+}
 function reliefInit(C) {
   const R = C.reliefs = [];
   for (const q of C.F.tor) {
