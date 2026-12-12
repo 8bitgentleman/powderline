@@ -14,7 +14,11 @@ function buildWorld(C) {
     W.models.push(m); return (W.mIdx[name] = W.models.length - 1);
   };
   const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
+  // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there)
+  const holes = C.F.ledge.length || C.F.crack.some(c => c.deep);
+  const inHole = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && !!holeAt(C, q.s, q.lat); };
   const add = (m, x, y, rot, fl, col, oz, oz0) => {
+    if (holes && inHole(x, y)) return;
     const md = W.models[m];
     W.oz.push(oz != null ? oz : terrainAt(C, x, y)); W.oz0.push(oz0 || 0);
     W.ox.push(x); W.oy.push(y); W.orot.push(rot); W.om.push(m); W.ofl.push(fl || (md.knock ? OB_KNOCK : 0));

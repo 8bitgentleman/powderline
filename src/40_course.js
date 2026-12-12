@@ -32,6 +32,11 @@
 //   X<w>[@<lat0>,<lat1>][/<skew>]  crevasse: a jagged slot w long across the run (from lat0 to lat1, default
 //                     the whole width and beyond). Jump it or bail; leave a gap between two X for a snow bridge.
 //                     skew tilts it: its edge sits skew*lat further down the run
+//   Y<w>:<depth>[@<lat0>,<lat1>][/<skew>]  canyon: a crevasse w long and depth deep, drawn with real depth (61_depth.js):
+//                     strata walls, a floor below with haze and mist. Two Y at the same spot with a gap between them leave a
+//                     plank bridge on trestles; a narrow span (@lat0,lat1 inside the piste) is a pit to ride round
+//   E<len><l|r>[:<depth>][:<width>]  ledge: for len units the run is a shelf, the off-piste on that side falls away
+//                     into a canyon depth deep and width wide just past the piste edge. Go over the edge and you fall
 //   S<len>@<lat>:<hw> secret lane: a groomed track that peels off the piste behind a screen of trees,
 //                     its middle lat right of centre, half-width hw, and rejoins len later. Features placed at
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
@@ -71,7 +76,7 @@ const PROP_TOK = {
 
 function buildCourse(def) {
   const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
-  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [] };
   let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
   const push = () => {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
@@ -131,6 +136,8 @@ function buildCourse(def) {
     else if ((m = tok.match(/^h(\d+)?(?:@(-?\d+))?(?:\^(\d+))?$/))) F.hang.push({ s, w: +(m[1] || 0), lat: +(m[2] || 0), z: +(m[3] || 30) });
     else if ((m = tok.match(/^B(\d+)?(?:@(-?\d+))?$/))) F.bounce.push({ s, r: +(m[1] || 13), lat: +(m[2] || 0) });
     else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) });
+    else if ((m = tok.match(/^Y(\d+):(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], deep: +m[2], l0: m[3] != null ? +m[3] : -1e4, l1: m[4] != null ? +m[4] : 1e4, sk: +(m[5] || 0) });
+    else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -196,6 +203,7 @@ function buildCourse(def) {
     k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
     k.z0 = terrainSL(C, k.s, k.lat);
   }
+  bridgeRails(C); // plank bridges over canyons carry a rope rail along each edge (Y gaps)
   roomPlan(C); // rooms' own features: a grown village's rooftop rails, glass wing ramps (47_rooms.js)
   // prop rails were added at their anchors' places: keep the list in course order (the bots plan by it)
   F.rail.sort((p, q) => p.s - q.s);
@@ -420,6 +428,46 @@ function secretAt(C, s, lat) {
   const L = C.F.secret;
   for (let j = 0; j < L.length; j++) { const q = L[j]; if (s > q.s0 && s < q.s1 && Math.abs(lat - secretLat(q, s)) < q.hw) return q; }
   return null;
+}
+// ----- ledges (E): the run along a shelf with a sheer drop off one side -----
+// The drop's near edge, measured out from the centre line on the ledge's side: just past the piste edge,
+// wandering a little, and swinging out to the far edge over the ends so the hole closes round. The far edge
+// sits wd further out. Between the two is the canyon (ledgeAt); you fall if you go in.
+function ledgeNear(C, q, s) {
+  const hw = C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)], E = Math.min(200, (q.s1 - q.s0) / 4), u = Math.min(s - q.s0, q.s1 - s);
+  return hw + q.inset + 4 + 4 * Math.sin(s * 0.031 + q.s0) + 2.5 * Math.sin(s * 0.11 + 1.3) + (u < E ? (1 - smooth(Math.max(0, u) / E)) * q.wd : 0);
+}
+function ledgeFar(C, q, s) {
+  const hw = C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
+  return hw + q.inset + 4 + q.wd + 10 * Math.sin(s * 0.017 + 2) + 4 * Math.sin(s * 0.07);
+}
+function ledgeAt(C, s, lat) {
+  const L = C.F.ledge;
+  for (let j = 0; j < L.length; j++) {
+    const q = L[j];
+    if (s <= q.s0 || s >= q.s1) continue;
+    const d = lat * q.side;
+    if (d > ledgeNear(C, q, s) && d < ledgeFar(C, q, s)) return q;
+  }
+  return null;
+}
+// a deep hole (canyon, pit or ledge) under (s, lat), or null: nothing stands or is painted in one
+function holeAt(C, s, lat) {
+  const c = C.F.crack.length ? crackAt(C, s, lat) : null;
+  if (c && c.deep) return c;
+  return C.F.ledge.length ? ledgeAt(C, s, lat) : null;
+}
+
+// A plank bridge (the gap between two Y at the same spot) has a rope rail along each edge, low enough to ride
+// straight onto: grind it across, or ride the planks between them
+function bridgeRails(C) {
+  const deep = C.F.crack.filter(c => c.deep);
+  for (const a of deep) for (const b of deep) {
+    if (a === b || Math.abs(a.s - b.s) > 1 || b.l0 <= a.l1 || b.l0 - a.l1 < 36) continue;
+    if (deep.some(c => c !== a && c !== b && Math.abs(c.s - a.s) < 1 && c.l0 > a.l1 && c.l0 < b.l0)) continue;
+    const e = crackEdge(a, (a.l1 + b.l0) / 2);
+    for (const l of [a.l1 + 3, b.l0 - 3]) C.F.rail.push({ s: e - 14, len: a.w + 28, lats: [l], hs: [3, 5, 5, 3], lat: l, mat: 'wood', bar: true });
+  }
 }
 
 // ----- terrain: height across and along the run (on top of the base slope) -----

@@ -135,6 +135,12 @@ function stepRider(C, W, r, inp, run) {
     const fails = ck && r.crackFails ? r.crackFails.get(ck) || 0 : 0;
     if (ck && r.crackT > PH.crackGrace + 0.05 * Math.min(3, fails)) { r.crackT = 0; (r.crackFails || (r.crackFails = new Map())).set(ck, fails + 1); crackBail(C, r, ck); return; }
   }
+  // a ledge (E): carve out over the edge and you go down
+  if (C.F.ledge.length && !gnd.kick) {
+    const lq = ledgeAt(C, r.s, r.lat);
+    r.ledgeT = lq ? (r.ledgeT || 0) + DT : 0;
+    if (lq && r.ledgeT > PH.crackGrace) { r.ledgeT = 0; ledgeBail(C, r, lq); return; }
+  }
   const wasKick = r.onKick, wasU = r.kickU || 0;
   r.onKick = gnd.kick; r.kickU = gnd.u;
   // jump: hold to load, release to pop
@@ -230,6 +236,13 @@ function crackBail(C, r, ck, why) {
   r.bailS = Math.min(r.bailS, r.gi * STEP); r.bailCrack = ck;
 }
 
+// went over a ledge's edge (E): back on the shelf a little way up the run, toward the middle
+function ledgeBail(C, r, q, why) {
+  r.gi = clamp(r.i - 20, 0, C.n - 1); r.glat = clamp(r.lat, -C.hw[r.gi] * 0.4, C.hw[r.gi] * 0.4);
+  bail(r, 'OVER THE EDGE', true, why || 'ledge');
+  r.bailS = Math.min(r.bailS, r.gi * STEP); r.bailCrack = q;
+}
+
 function launch(r, vz, tag) {
   r.air = true; r.vz = vz; r.airT = 0; r.spin = 0; r.flip = 0; r.spinRate = 0; r.flipRate = 0;
   r.grab = -1; r.grabT = 0; r.grabbed = -1; r.grabWas = true; r.popTag = tag; r.onKick = null;
@@ -289,7 +302,8 @@ function stepAir(C, W, r, inp, run) {
   const q2 = locate(C, r.x, r.y, r.i);
   const ck = C.F.crack.length ? crackAt(C, q2.s, q2.lat) : null;
   const gnd = groundAt(C, r.x, r.y, q2.i, r.kicks);
-  if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck, 'crevasse-landed-in'); else land(C, r, gnd); }
+  const lq = C.F.ledge.length && !ck ? ledgeAt(C, q2.s, q2.lat) : null;
+  if (r.z <= gnd.z && r.vz < 0) { if (ck && !gnd.kick) crackBail(C, r, ck, 'crevasse-landed-in'); else if (lq && !gnd.kick) ledgeBail(C, r, lq, 'ledge-landed-in'); else land(C, r, gnd); }
   r.speed = speedOf(r);
   stepCombo(r, true);
 }

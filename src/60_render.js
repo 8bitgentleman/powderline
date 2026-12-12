@@ -318,11 +318,14 @@ function paintChunk(G, cx, cy) {
           }
         }
       }
+      // canyons, pits and ledges (61_depth.js): see-through down to the depth layer, snow caps on the lips, plank bridges
+      let al = 255;
+      if ((C.holes || depthInit(C)).length && lat < 1e3) { const k = depthPaint(C, s, lat, n1, _col); if (k >= 0) { r = _col[0]; g = _col[1]; b = _col[2]; al = k; } }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }
       if (lipLine === 1) { r += (80 - r) * lipA; g += (200 - g) * lipA; b += (255 - b) * lipA; } else if (lipLine === 2) { r += (40 - r) * lipA; g += (52 - g) * lipA; b += (84 - b) * lipA; }
       const p = (py * CS + px) * 4;
-      d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;
+      d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = al;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -425,6 +428,9 @@ function renderFrame(G, dt) {
   camMatrix();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#eef4fb'; ctx.fillRect(0, 0, W, H);
+  // --- what lies below the ground: canyon floors and walls, seen through holes in the ground (61_depth.js) ---
+  if (G.C.holes === undefined) depthInit(G.C);
+  if (G.C.holes.length && DEPTH.on) drawDepth(G, ctx, tod);
   // --- ground ---
   const cyS = (H / 2 - V.ay) / SQ;
   const wcx = cam.x + cam.sn * cyS, wcy = cam.y + cam.cs * cyS;
@@ -505,7 +511,10 @@ function renderFrame(G, dt) {
   const spinA = r.bail > 0 ? G.ra + (1.25 - r.bail) * (fallP >= 0 ? 2.5 : 9) : G.ra;
   const fallZ = fallP >= 0 ? G.rz - 34 * fallP * fallP : G.rz, fallK = fallP >= 0 ? 1 - 0.8 * fallP : 1, fallA = fallP >= 0 ? 1 - fallP * fallP : 1;
   // the rider's shadow stays on the ground (or on the kicker) under them: that is what sells the height
-  if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
+  // (over a canyon it falls on the floor far below, or out of sight under a lip: 61_depth.js)
+  const dsh = G.C.holes && G.C.holes.length ? depthShadowAt(G) : null;
+  if (fallP < 0.3 && dsh) { if (dsh.show) drawStackShadowLive(sx2, riderModel('player', pose), dsh.x, dsh.y, G.ra + cam.phi, 0, dsh.k * 0.85); }
+  else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
   // --- sprites back to front ---
   const tAnim = G.time * 4;
