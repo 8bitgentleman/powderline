@@ -79,7 +79,7 @@ function caveRider(C, r, run) {
   }
   if (r.shardHit && Math.abs(r.shardHit.s - r.s) > 30) r.shardHit = null;
 }
-// bots: keep off a drip that will be falling or lying in shards when they get there
+// bots: keep out from under an icicle that will land as they pass
 function caveBotLat(C, r, lat, sp) {
   // coming up to the snout: line up with the opening nearest where we are, well before the piers
   const M = C.caves.find(q => r.s > q.s0 - 160 - sp * 0.9 && r.s < q.s0 + 40);
@@ -87,13 +87,34 @@ function caveBotLat(C, r, lat, sp) {
   const K = caveAt(C, r.s); if (!K) return lat;
   // through the colonnade: stay in the line we came in on (the columns stand between them)
   const ds = r.s - K.s0, L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
-  if (L) lat = clamp(lat, L[0], L[1]);
+  // keep to the middle of the line (low grip on the ice: a line aimed at its edge drifts into the columns)
+  if (L) { const c = (L[0] + L[1]) / 2, h = (L[1] - L[0]) / 4; lat = clamp(lat, c - h, c + h); }
   for (const q of K.dripAt) {
-    const ds = q.s - r.s; if (ds < -10 || ds > 60 + sp * 0.9) continue;
-    const eta = Math.max(0, ds) / Math.max(60, sp), [st] = dripState(q, SIM_T + eta);
-    if (st >= 2 && Math.abs(lat - q.lat) < 26) lat = q.lat + (Math.sign(lat - q.lat) || 1) * 28;
+    const dq = q.s - r.s; if (dq < -10 || dq > 100 + sp * 1.2) continue; // dripAt is in course order
+    // will it land while we could be under it? (shards only knock you: ride through them)
+    const eta = Math.max(0, dq) / Math.max(60, sp);
+    let hot = false; for (let e = -0.18; e <= 0.181; e += 0.06) { const [st, k] = dripState(q, SIM_T + eta + e); if (st === 2 && k > 0.6 || st === 3 && k < 0.05) hot = true; }
+    if (hot && Math.abs(lat - q.lat) < 26) {
+      // step aside to whichever side leaves more room, inside our line
+      const fit = (v) => L ? clamp(v, L[0], L[1]) : v, a = fit(q.lat - 28), b = fit(q.lat + 28);
+      lat = Math.abs(a - q.lat) > Math.abs(b - q.lat) + 4 ? a : Math.abs(b - q.lat) > Math.abs(a - q.lat) + 4 ? b : (Math.abs(a - r.lat) < Math.abs(b - r.lat) ? a : b);
+      break; // the nearest one that matters; the next gets its turn once this is passed
+    }
   }
-  return L ? clamp(lat, L[0] - 6, L[1] + 6) : lat;
+  return L ? clamp(lat, L[0], L[1]) : lat;
+}
+
+// the line (lane between the columns) nearest lat, while s is before the end of the colonnade
+function caveLine(C, s, lat) {
+  const K = C.caves && C.caves.find(q => q.lines && s > q.s0 - 600 && s < q.s0 + q.lines.end);
+  if (!K) return null;
+  return K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - lat) < Math.abs((b[0] + b[1]) / 2 - lat) ? q : b);
+}
+// bots: a rail in the colonnade is worth chasing only from its own line (crossing over means riding through a column)
+function caveRailOk(C, r, c) {
+  const K = C.caves.find(q => q.lines && c.s > q.s0 - 40 && c.s < q.s0 + q.lines.end);
+  if (!K) return true;
+  return caveLine(C, r.s, r.lat) === caveLine(C, c.s, c.lat0);
 }
 
 // ---------- render ----------

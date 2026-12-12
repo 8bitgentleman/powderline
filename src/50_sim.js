@@ -894,6 +894,7 @@ function botRailPlan(C, r, mem) {
     if (c.s < r.s + 40 || c.s > r.s + 1100) continue;
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
+    if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)
     // a tree island in the way: only rails on our side of it
     // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
     if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;

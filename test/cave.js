@@ -25,6 +25,15 @@ for (const def of defs) {
       console.log('  ', skill, run.done ? run.t.toFixed(1) + ' s' : 'DNF', 'cave bails', bails.length, bails.join(' '), 'roof clips', r.roofHits || 0);
       if (skill === 'pro' && bails.length) fail++;
     }
+    // robust to entry timing: shift every icicle's phase (as if the rider got here earlier or later)
+    { const base = K.dripAt.map(q => q.ph), bad = [];
+      for (const off of [0.3, 0.65, 1.0, 1.3, 1.6, 1.95, 2.3]) {
+        K.dripAt.forEach((q, j) => { q.ph = base[j] + off; });
+        const run = makeRun(C, buildWorld(C)), r = run.rider, mem = {}; let n = 0; // a fresh world: knocked props stay knocked
+        while (!run.done && run.t < 400 && r.s < s1) { stepRun(run, botInput(C, r, 'pro', mem)); for (const e of r.events) if (e.k === 'bail' && r.s > K.s0 - 50) { n++; bad.push(off + ':' + e.msg + '@' + ((r.s - K.s0) | 0) + '/' + (r.lat | 0)); } r.events.length = 0; }
+      }
+      K.dripAt.forEach((q, j) => { q.ph = base[j]; });
+      console.log('   pro with icicles shifted 7 ways:', bad.length ? bad.join(' ') : '0 cave bails'); if (bad.length) fail++; }
     // an icicle hits a rider parked under it
     { const q = K.dripAt[0], run = makeRun(C, W), r = run.rider, P = trackPoint(C, q.s, q.lat); r.i = Math.round(q.s / STEP);
       let hit = false;

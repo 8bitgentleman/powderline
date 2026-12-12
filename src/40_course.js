@@ -744,10 +744,10 @@ const GLASS_CAVE_ROOM = { col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0'
     lines: { at: [[-140, -84], [-24, 26], [86, 140]], end: 1420 } },
   edge: [{ m: ['serac', 'seracglow', 'serac'], d0: 10, rows: 2, gap: 20, skip: 0.2 }] };
 const GLASS_CAVE_SCRIPT = scriptSeq([
-  [0, 'Zcave t:ice T52@-56^64:ice T52@60^64:ice'], [30, 'G3530l^64:ice G3530r^64:ice'], // walls start behind the snout's face
+  [0, 'Zcave t:pack T52@-56^64:ice T52@60^64:ice'], [30, 'G3530l^64:ice G3530r^64:ice'], // walls start behind the snout's face
   ...[150, 320, 490, 660, 830, 1000, 1170, 1340].map(d => [d, 'T15@-56^64:ice T15@58^64:ice']),
   [250, 'R260@-110:wood'], [800, 'R260@-110:wood'], [330, 'K1@110'], [720, 'K1@110'], [1100, 'K1@110'],
-  [1520, 'K2@0'], [2400, 'K1@-40'], [2650, 'T20@90^50:ice'], [2660, 'T20@-95^44:ice'], [2900, 'K1@40'], [3150, 'R240@0'], [3440, 'K3@0'], [3560, ''],
+  [1420, 't:ice'], [1520, 'K2@0'], [2400, 'K1@-40'], [2650, 'T20@90^50:ice'], [2660, 'T20@-95^44:ice'], [2900, 'K1@40'], [3150, 'R240@0'], [3440, 'K3@0'], [3560, ''],
 ]);
 const COURSES = [
   {
