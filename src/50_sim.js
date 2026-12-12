@@ -587,7 +587,8 @@ function respawnClear(C, W, s, lat, slack) {
       let hit = false;
       forNear(W, P.x, P.y, 48 + band, (o) => {
         const fl = W.ofl[o];
-        if (hit || fl & (OB_GONE | OB_NOCOL | OB_HANG | OB_KNOCK)) return;
+        if (hit || fl & (OB_GONE | OB_NOCOL | OB_KNOCK)) return;
+        if (fl & OB_HANG && W.oz[o] + W.oz0[o] - terrainAt(C, W.ox[o], W.oy[o]) > RIDER_TALL + 2) return; // only a low hanging edge (a footbridge's end) is in the way
         const rad = W.ocol[o];
         if (rad && Math.hypot(P.x - W.ox[o], P.y - W.oy[o]) < rad + band) hit = true;
       });
