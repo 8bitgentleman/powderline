@@ -6,8 +6,8 @@
 //               and hoist ropes out to a winding house at the side
 //   Pcarts      an ore-cart bridge over the run: a timber trestle on a pier in the middle of the run and bents
 //               at the edges, carts shuttling across from a portal to the ore bin overhead
-//   Pshed       a red mill shed standing in the run (lit windows, pitched tin roof); barrels at its corners
-//               carry its collision out to its ends
+//   Pshed       a red mill shed standing in the run, its long side across the line by default (:deg turns it);
+//               barrels at its ends carry its collision out
 //   Pgantry     a log gantry over a line: two A-frame legs (one in the run), a striped girder overhead and a
 //               trolley swinging a log bundle back and forth along it
 // The conveyor belt of Mill Row's roof line is a rail material (`R...:belt`, vRailSeg in 45_world.js).
@@ -162,7 +162,7 @@ def('prop_millshed', { N: 48, col: 12, outline: 'soft', night: true }, (n) => {
   // a low tin roof, a lemon dashed trim round its eaves and a skylight strip, so from above it reads as a red block
   for (let z = 11; z < 15; z++) { const i = (z - 11) * 3; v.box(0, i, z, 36, 22 - i, z + 1, (x, y) => z === 11 && (y === 0 || y === 21) ? (x % 4 < 2 ? PR_LEMON : PR_INK) : x % 3 === 0 ? PW_REDD : PW_TIN); }
   for (let x = 4; x < 32; x += 6) v.box(x, 10, 15, x + 3, 12, 16, n ? PW_WIN : 0x3a3a48, n ? 2 : 1);
-  return prHazard(v.snow(0.45, 100), 2);
+  return prHazard(v.snow(0.12, 100), 2);
 });
 // a rain barrel at a corner: small, but it carries the shed's collision out to its ends. 5 x 5 x 7
 def('prop_shedbarrel', { N: 16, col: 3, outline: 'soft' }, () => {
@@ -171,11 +171,11 @@ def('prop_shedbarrel', { N: 16, col: 3, outline: 'soft' }, () => {
   return v.snow(0.6, 101);
 });
 PROPS.millshed = {
-  name: 'Mill shed', what: 'a red board shed with lit windows standing in the run, its long side along the line',
+  name: 'Mill shed', what: 'a red board shed with lit windows standing in the run, its long side across the line',
   role: ['landmark', 'obstacle'], size: [36, 22, 17], token: 'Pshed[@lat][:deg]',
-  opts: { deg: 0 },
+  opts: { deg: 90 },
   pieces(o) {
-    const r = ((o && o.deg) || 0) * Math.PI / 180, out = [{ m: prM('prop_millshed', o && o.night), ds: 0, dl: 0, rot: r, col: 12, sort: 'up' }];
+    const r = ((o && o.deg) != null ? o.deg : 90) * Math.PI / 180, out = [{ m: prM('prop_millshed', o && o.night), ds: 0, dl: 0, rot: r, col: 12, sort: 'up' }];
     for (const sd of [-1, 1]) out.push({ m: prM('prop_shedbarrel'), ds: sd * 16 * Math.cos(r), dl: sd * 16 * Math.sin(r), rot: 0, col: 9, sort: 'up' });
     return out;
   },

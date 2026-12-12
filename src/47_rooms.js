@@ -328,7 +328,7 @@ const LIGHT_SRC = {
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
   prop_hgsheave: { c: '#ff6050', dz: 58, sz: 0.9, a: 0.55, night: 1 }, prop_hgcollar: { c: '#ffd070', dz: 6, sz: 1.1, a: 0.7, night: 1 },
   prop_windhouse: { c: '#ffc060', dz: 10, sz: 1.2, a: 0.6, night: 1 }, prop_cartpier: { c: '#ffb040', dz: 16, sz: 0.6, a: 0.6, night: 1 },
-  prop_millshed: { c: '#ffc860', dz: 6, sz: 0.9, a: 0.5, night: 1 },
+  prop_millshed: { c: '#ffb050', dz: 6, sz: 0.8, a: 0.3, night: 1 },
   mine_portal: { c: '#ffb030', dz: 12, sz: 0.9, a: 0.75, night: 1 }, headframe: { c: '#ffc060', dz: 30, sz: 1.4, a: 0.7, night: 1 }, orebin: { c: '#ffc060', dz: 24, sz: 1, a: 0.65, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses
