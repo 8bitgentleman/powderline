@@ -49,7 +49,18 @@ RNG seeded by room name, mill `botLanes` (eec6c20); road and creek run 400/250 i
 crossing, power line and truss bridge run off into the trees with clearings (063a0d3, `identity/crossings_all.png`);
 First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all three courses, respawn 0 failures.
 
-**1. Couloir finish (mine + Mill Row).**
+**1. Couloir finish (mine + Mill Row): done 2026-12-12 (unpublished), branch couloir-finish fast-forwarded.**
+- Ore Line now has identity on the piste: `Phead` shaft headgear straddling the run at the room's start (legs, crown,
+  sheaves overhead, shaft collar in the middle), a field of `U` spoil mounds between the tracks (new terrain token,
+  rideable, throws you off fast crests), `Pcarts` ore-cart bridge with a pier mid-run and carts shuttling across.
+  Screens: project files `couloir/ore_line_before_after.png`.
+- Mill Row: roof line rails are `:belt` conveyors, a `Pgantry` over each flume (one leg in the run, trolley swinging
+  logs), `Pshed` red sheds in the run (±55) and beside each flume (±156), denser deadfall. Mock vs game:
+  `couloir/mill_mock_vs_game_entry.png`, `couloir/mill_mock_vs_game_lines.png`. Still thinner than the mock: no crib
+  log decks or three-high stacks yet, edge sheds read orange rather than dark red, lights warmer than the mock.
+- Bots: pro clears every room; the clean bot hits the cart-bridge pier (by design, Matt's rule). Mill scatter keeps
+  off lanes ±118 and ±60, and `roomBusy*` now keeps scenery off a crossing rail's middle (`railLatAt`).
+- Old notes:
 - Ore Line: grindable `oreTrack` rails (room flag sets `q.ore`, dressing in `roomDress`: track pieces every 12,
   trestle bents where >7 high, portals at rail ends), headframe/orebin/carts/spoil via room `objs`. Weak spot:
   at phone zoom the middle reads as rails on plain snow and the headframe only shows wide. Push identity onto

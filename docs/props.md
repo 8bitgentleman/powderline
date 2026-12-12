@@ -102,6 +102,19 @@ Fifth batch, the inspiration board's backlog (`48_props_inspo2.js`; ride them at
 | `Pwires` | `wires` | crooked village poles off-piste, wires criss-crossing at 24 to 40 (a ceiling: put it over a roller or drop), birds lifting off | L | side |
 | `Pburied` | `buriedhouses` | houses snowed in to the eaves: each roof is a kicker with its eaves and lit downhill wall showing, a smoking chimney on one edge (solid) | A O L | side |
 
+Works props for Couloir's Ore Line and Mill Row (`39_props_works.js`): they stand in the run or span over it, so the
+room reads at phone zoom.
+
+| Token | Key | What | Roles | Option |
+|---|---|---|---|---|
+| `Phead` | `headgear` | the shaft headgear straddling the run: four legs in the snow at ±80, crown and sheave wheels overhead at 40, the shaft collar a low solid in the middle (ride either side or ollie it), back-stays and hoist ropes to a winding house | L V O | side (of the winding house, default -1) |
+| `Pcarts` | `cartbridge` | ore-cart trestle across the run at 22: a pier in the middle of the run, bents at the edges, three carts shuttling from a portal to the ore bin | L V O | half |
+| `Pshed` | `millshed` | red mill shed standing in the run (lit windows, low tin roof, lemon eave trim), long side across the line; barrels carry its collision to its ends | L O | deg (90) |
+| `Pgantry` | `gantry` | lemon log gantry: one A-frame leg in the run at the anchor -/+ half, the other past the piste edge, a striped girder at 30 and a trolley swinging a log bundle along it | L V O | half (50) |
+
+Rail material `:belt` (`R...:belt`, `vBeltSeg` in 45_world.js) draws a rail as a conveyor belt: dark belt with lemon
+cleats between steel frames, legs under raised stretches. Mill Row's roof line uses it.
+
 Moving crossing lines (the tram, the icicles) live in `W.lifts` with `carsAt` as a pure function of sim
 time, plus `L.collide(L, W, r, sp, air)` and `L.botBrake(L, r, sp)` hooks that `50_sim.js` calls. A
 PROPS entry with `botAvoid: true` is treated as solid by the bots even though it is grindable.
