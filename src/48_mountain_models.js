@@ -1,7 +1,7 @@
 // ==== 48_mountain_models.js ====
 // The small mountain's real models (docs/courses/mountain/, phases 2 and 3). The first two set the style for the rest:
 //   mt_lodge            big: timber lodge on a raised deck, people on it. 80 x 64 x 47
-//   mt_crag<0..2>      rock: a length of cliff for the edge of the run, chained end to end. 80 x 64 x 46
+//   mt_crag<0..2>      rock: a length of cliff for the edge of the run, chained end to end. 66 x 60 x 46
 //   mt_tent_<r|o|b|y>   small: market stall with a striped canopy, goods and a keeper. 24 x 22 x 29
 // How they are built, so the next ones match:
 //   - The front faces -y (the run). The camera looks down the run, so the side you see most is an x end: both x ends
@@ -81,7 +81,7 @@ function vMtLodge() {
     v.box(x, y, z, x + 1, y + 1, z + 2, end === 0 || eave === 0 ? MT.beam : MT.logD);
     const lump = hashf((x / 7) | 0, (y / 6) | 0, 12) > 0.72 ? 1 : 0, th = end === 0 || eave === 0 ? 2 : 3 + (end > 2 && eave > 2 ? lump : 0);
     const ridge = Math.abs(y + 0.5 - cy) < 1;
-    for (let k = 0; k < th; k++) v.set(x, y, z + 2 + k, k < th - 1 ? (eave === 0 || end === 0 ? MT.snowD : MT.snowB) : end < 2 || eave < 2 ? MT.snowB : ridge ? 0xffffff : lump ? 0xffffff : MT.snow, 3);
+    for (let k = 0; k < th; k++) v.set(x, y, z + 2 + k, k < th - 1 ? (eave === 0 || end === 0 ? MT.snowD : MT.snowB) : end < 2 || eave < 2 ? MT.snowB : ridge || lump ? 0xffffff : MT.snow, 2); // flag 2: the bake's contact shadow would streak every step of the slope
     if (eave === 0) { const n = hashf(x, y, 6); if (n > 0.5) v.box(x, y, z - (n > 0.82 ? 3 : 1), x + 1, y + 1, z, 0xd6ecff); }
   }
   // dormer on the run side of the roof
@@ -146,26 +146,29 @@ def('mt_tent_b', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.cyan, MT.c
 def('mt_tent_y', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.violet, MT.lemon, [0xf4f0e8, 0x9ad0d8, 0xffc0d0], 6)); // wax and tune-ups
 
 // cliff along the edge of the run. A face that drops straight towards the run can't be seen from this camera, so the
-// rock climbs away from it in big blocks: each block one tone, snow on its ledges, deep snow on the shoulder behind.
-// Set them 'in' every 64 or so: the ends are lower and ragged, so a row overlaps into one wall
+// rock climbs away from it in big blocks: each block one tone, snow on its ledges, one smooth cap of snow behind.
+// Every length starts and ends on the same outline, so set 'in' every 64 they join into one wall
+const MT_CRAG = 64;
 function vMtCrag(seed) {
-  const W = 80, D = 64, v = new Vox(W, D, 46), R = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284];
+  const W = MT_CRAG + 2, D = 60, v = new Vox(W, D, 46), R = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284];
   const pts = []; // block centres, jittered off a grid
-  for (let i = -1; i < 9; i++) for (let j = -1; j < 8; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * 10, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * 9, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
+  for (let i = -1; i < 7; i++) for (let j = -1; j < 7; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * 13, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * 11, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
+  const w1 = 3 + hashf(seed, 1) * 3, w2 = 2 + hashf(seed, 2) * 2, w3 = hashf(seed, 3) < 0.5 ? 2 : 3;
   for (let x = 0; x < W; x++) {
-    const end = clamp(Math.min(x, W - 1 - x) / 20, 0, 1), foot = 5 + 5 * Math.sin(x / 11 + seed * 2) + (1 - end) * 16;
+    const u = x / MT_CRAG * Math.PI, foot = 7 + w1 * Math.sin(u * 2) + 2 * Math.sin(u * 6), cap = 25 + w2 * Math.sin(u * 2 * w3) + 1.5 * Math.sin(u * 10), rear = 5 + (1 + hashf(seed, 4) * 3) * Math.sin(u * 2) * (hashf(seed, 5) < 0.5 ? -1 : 1);
     for (let y = 0; y < D; y++) {
       let a = 1e9, b = 1e9, P = null;
       for (const q of pts) { const d = Math.hypot(x - q[0], (y - q[1]) * 1.15); if (d < a) { b = a; a = d; P = q; } else if (d < b) b = d; }
-      const back = P[1] - foot; if (y < foot - 1 || back < -5) continue;
-      const crack = b - a < 0.9, top = 34 * (0.55 + 0.45 * end);
-      const h = Math.round(clamp(5 + back * 1.35 + (P[2] - 0.5) * 11, 3, top + P[2] * 9 - (1 - end) * 4)) - (crack ? 2 : 0);
-      const tone = R[(P[3] * 4) | 0], snowy = back > 25 || (P[2] > 0.66 && !crack);
+      const back = P[1] - foot, far = D - 1 - y - rear; if (y < foot - 1 || back < -5 || far < 0) continue;
+      const deep = y - foot > cap, crack = !deep && b - a < 0.9, tone = R[(P[3] * 4) | 0];
+      const h = deep ? Math.round(Math.min(40, 14 + far * 4.5)) : Math.round(clamp(5 + back * 1.3 + (P[2] - 0.5) * 12, 3, 37)) - (crack ? 2 : 0);
+      const ledge = !deep && !crack && P[2] > 0.74, lip = y - foot < cap + 3;
       v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
-      v.set(x, y, h - 1, snowy ? (back > 25 ? (crack ? MT.snowD : MT.snow) : crack ? MT.snowD : MT.snowB) : crack ? 0x342e40 : shadeCol(tone, 1.12), snowy ? 3 : 1);
-      if (snowy && h > 3) v.set(x, y, h - 2, MT.snowD, 3);
+      if (deep) { v.box(x, y, Math.max(0, h - 5), x + 1, y + 1, h - 1, lip ? MT.snowD : MT.snowB, 3); v.set(x, y, h - 1, lip ? MT.snowB : MT.snow, 3); }
+      else if (ledge) { v.set(x, y, h - 2, MT.snowD, 3); v.set(x, y, h - 1, MT.snowB, 3); }
+      else v.set(x, y, h - 1, crack ? 0x342e40 : shadeCol(tone, 1.12));
     }
   }
   return v;
 }
-for (let k = 0; k < 3; k++) def('mt_crag' + k, { N: 48, col: [40, 30], outline: 'soft' }, () => vMtCrag(11 + k * 7));
+for (let k = 0; k < 3; k++) def('mt_crag' + k, { N: 48, col: [33, 28], outline: 'soft' }, () => vMtCrag(11 + k * 7));

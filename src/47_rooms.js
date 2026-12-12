@@ -200,8 +200,8 @@ function roomDress(C, W, api) {
         const P = at(s, sg * (hw + 30)); add(mi('mine_portal'), P.x, P.y, P.a - sg * Math.PI / 2);
       }
     }
-    // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding)
-    for (const o of r.objs || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0)); }
+    // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
+    for (const o of r.objs || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : 0); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);

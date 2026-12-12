@@ -29,9 +29,10 @@ for new files; pick the slot by what the file needs at load time.
 | 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers` |
 | 48 | `src/48_mountain.js` | `MOUNTAIN`: the small mountain's course def (terrain blockout), listed in `LAB` as `mountain` |
 | 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`, `plazaLong`: its plaza in five scale versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza5`) |
+| 48 | `src/48_mountain_models.js`, `src/48_mountain_models2_*.js` | the small mountain's real `mt_*` models: lodge, tents, cliffs, stands, chalets, signs, lift and coaster frames |
 | 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, runs, ghosts, bots |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
-| 60 | `src/60_render.js` | camera, chunked ground painting, crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
+| 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |

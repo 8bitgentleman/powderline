@@ -14,9 +14,9 @@ Matt's images have a dozen. It is replaced section by section. Each phase ends w
 
 | Phase | What | Who | Matt checks |
 |---|---|---|---|
-| **1. Scale** (now) | The plaza again in plain shapes at the image's density, in four versions | one thread | rides them, picks the scale |
-| 2. Style | Two real models at that scale, one big and one small, in the plaza | one thread | do they look right? |
-| 3. Finish the plaza | The rest of its models, placed and dressed | 3-4 subagents on models, one thread placing | game next to image: dense enough? |
+| 1. Scale (done: `plaza5`) | The plaza again in plain shapes at the image's density, in four versions | one thread | rides them, picks the scale |
+| 2. Style (built, not judged yet) | Two real models at that scale, one big and one small, in the plaza | one thread | do they look right? |
+| **3. Finish the plaza** (built, waiting on Matt) | The rest of its models, placed and dressed | 3-4 subagents on models, one thread placing | game next to image: dense enough? |
 | 4. Rest of the terrain | The other sections laid out again at the plaza's scale | one thread | rides the whole run |
 | 5. Rest of the mountain | Models section by section, then the trestle's boost pickup and medal times | 3-4 subagents a section, one thread placing | each section next to its image |
 
@@ -46,6 +46,12 @@ seconds), and only the scenery keeps the image's density.
 - The pulled-back camera is a course setting, `view: 0.7` (1 is normal, smaller shows more). Courses without it are unchanged.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
+- `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
+  Not placed yet: `mt_pylon`, `mt_gondola_a/b`. The cabins hang at 39 and need a cable across the run, which is a new
+  `PROPS` entry modelled on `liftcross`.
+- **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
+  `plaza5` fills the rest with forest, chalets and a second ridge, and `wide: true` paints the ground and the chasm that far.
+- The cliffs are `mt_crag0..2` chained every 64. The near end of a chain is a bare cut face, so `cragEnd` stands trees in front.
 - `node test/plaza.js` rides both bridges, the middle kicker and the coaster rail in all five. Whichever versions Matt
   doesn't pick get deleted.
 
