@@ -173,3 +173,36 @@ VH('vh_chalet2', [15, 11], { w: 28, d: 20, wallH: 11, roof: 'gable', wall: 0x9a6
 VH('vh_barn', [15, 11], { w: 28, d: 20, wallH: 8, floors: 1, roof: 'gable', wall: 0x8a2c24, timber: 0xf2efe6, roofC: 0x4a4a52, seed: 46 });
 VH('vh_modern', [12, 9], { w: 22, d: 16, wallH: 10, roof: 'hip', wall: 0xe8ecf0, glass: 0x4a6a8a, roofC: 0x3a3a48, band: 1, trim: 0x2a2a34, seed: 47 });
 VH('vh_modern2', [10, 8], { w: 18, d: 14, wallH: 7, roof: 'gable', wall: 0x5a6a7a, glass: 0x8ab8d8, roofC: 0x3a3a48, seed: 48 });
+
+// ---------- glass wing ramps (Glasswing, 47_rooms.js roomWings) ----------
+// A kicker you ride up at an angle: a glass quarter-pipe face (its shape is the kicker profile, so the
+// picture is the ground you ride), cyan chevrons up the face, a white lip, and a glass wing blade standing at
+// its outer end (fins -1: at y 0, 1: at y W-1, 2: both, the giant final launch). Lemon foot on the blades.
+function vWingRamp(k, fins, FH) {
+  // the blades lean far out (like the wings at the crest) so their glass face reads from above: M voxels of room
+  // each side keeps the ramp centred in the model
+  const L = k.L, M = Math.round(FH * 0.8) + 3, W = k.W, cy = (W - 1) / 2, X = Math.round((L + 2) * 1.6), D = (X - L - 2) >> 1, v = new Vox(X, W + 2 * M, Math.max(k.H + 4, FH));
+  for (let x = 0; x < L; x++) {
+    const h = Math.max(1, Math.round(kickProfile(x + 1, k)));
+    for (let y = 0; y < W; y++) v.box(x + D, y + M, 0, x + D + 1, y + M + 1, h, (xx, yy, z) => {
+      if (y < 2 || y > W - 3) return 0xe8fbff;
+      if (z === h - 1 && x >= L - 2) return 0xffffff;
+      if (z === h - 1 && ((x + Math.abs(y - cy) * 0.7) % 14) < 3 && x > 4) return PR_CYAN;
+      if (z === h - 1 && hashf(x, y, 77) < 0.05) return 0xffffff;
+      return z < h * 0.5 ? 0x9adcf0 : 0xc8f0ff;
+    });
+  }
+  // (the blades are 1.6 times the ramp's length, so the ramp sits D in from the model's ends)
+  // the blades: a wing's outline (wide in the middle, swept to a point at the top), standing on the ramp's outer
+  // edge and leaning out over the snow: lemon foot, cyan chevrons up the face, white edges
+  for (const side of fins === 2 ? [-1, 1] : [fins]) for (let z = 0; z < FH; z++) {
+    const Lz = Math.round((X - 4) * Math.sin(Math.min(1, (z + 3) / (FH + 4)) * Math.PI) * (1 - z / (FH * 1.6))), x0 = Math.round(2 + z * 0.3);
+    const yb = side < 0 ? M - Math.round(z * 0.8) : M + W - 3 + Math.round(z * 0.8);
+    for (let x = x0; x < Math.min(X, x0 + Lz); x++) for (let y = Math.max(0, yb); y < Math.min(W + 2 * M, yb + 3); y++) {
+      const edge = x === x0 || x === x0 + Lz - 1 || z === FH - 1, chev = ((x + z * 0.9) % 12) < 2.5 && z > 2;
+      const c = z < 2 ? PR_LEMON : edge ? 0xf4ffff : chev ? PR_CYAN : hashf(x, z, 71) < 0.1 ? 0xffffff : z < FH * 0.5 ? 0xa8e4f2 : 0xd0f4ff;
+      v.set(x, y, z, c, (edge || chev || z < 2) ? 2 : 1);
+    }
+  }
+  return v;
+}

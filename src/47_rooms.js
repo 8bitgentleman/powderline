@@ -369,9 +369,40 @@ Object.assign(PROP_TOK, { wings: ['wingpair', 'gap'], wingsbig: ['wingpairbig', 
 // at roof height, plank bridges where it crosses a street, broken once by a gap you jump.
 // Built in buildCourse (villagePlan: its rails join F.rail), dressed in roomDress, streets painted in roomPaint.
 const VIL_ROOF_Z = 17;
-function villagePlan(C) {
+function roomPlan(C) {
   const R = roomsOf(C); if (!R) return;
   for (const RM of R) if (RM.village) C.vil = villageGrow(C, RM);
+  roomWings(C, R);
+}
+
+// ---------- glass wing ramps ----------
+// room options: wingRamps: [{ ds, lat }] free-standing glass wings in the run, kickers set at an angle so you ride
+// up the face on a diagonal and launch off it toward the middle (a slalom, left, right, left); wingLaunch: true
+// turns the room's mega air (K4) into the giant pair of wings, the course's final launch.
+KICK[5] = { L: 40, W: 72, H: 22, pop: 0.32, name: 'glass wing' };      // blade on its left end (a wing on the left of the run)
+KICK[6] = KICK[5];                                                     // blade on its right end
+KICK[7] = { L: 92, W: 96, H: 32, pop: 0.72, name: 'wing launch' };    // the giant pair
+const WING_YAW = 0.45;
+function roomWings(C, R) {
+  let any = false;
+  for (const RM of R) {
+    for (const w of RM.wingRamps || []) {
+      const s = RM.s0 + w.ds, size = w.lat < 0 ? 5 : 6, i = clamp(Math.round(s / STEP), 0, C.n - 1), P = trackPoint(C, s, w.lat);
+      const k = { s, size, lat: w.lat, wing: true };
+      k.a = C.a[i] - Math.sign(w.lat) * WING_YAW; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[size];
+      // centre the ramp on its anchor: it starts half its width back along the run
+      k.x -= k.cs * k.k.L * 0.4; k.y -= k.sn * k.k.L * 0.4;
+      k.z0 = terrainSL(C, s, w.lat);
+      C.F.kick.push(k); any = true;
+    }
+    if (RM.wingLaunch) for (const k of C.F.kick) if (k.size === 4 && k.s >= RM.s0 && k.s < RM.s1) { k.size = 7; k.k = KICK[7]; k.wing = true; any = true; }
+  }
+  if (!any) return;
+  C.F.kick.sort((p, q) => p.s - q.s);
+  for (const z of [5, 6, 7]) if (!_kickers[z]) {
+    const m = vWingRamp(KICK[z], z === 5 ? -1 : z === 6 ? 1 : 2, z === 7 ? 46 : 40).toModel({ grain: 0.03 });
+    m.name = 'kick' + z; m.Nang = 64; m.outline = 'soft'; _kickers[z] = m;
+  }
 }
 function villageGrow(C, RM) {
   const V = RM.village, S0 = RM.s0 + V.ds0, S1 = RM.s0 + V.ds1;
