@@ -64,7 +64,9 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   if (R.rgb) { r = r * (1 - t) + r * R.rgb[0] / 255 * t; g = g * (1 - t) + g * R.rgb[1] / 255 * t; b = b * (1 - t) + b * R.rgb[2] / 255 * t; }
   // a room can dress its walls (quarter-pipes, berms) in their own surface: Glasswing's wing walls are glass
   const wall = on && R.wallPat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
-  const pat = wall ? R.wallPat : on ? R.pat : R.offPat;
+  // a lane of its own surface (the Trident's bare-ice lane): painted here, run fast in roomRider
+  const ln = on && R.lanes && R.lanes.find(q => lat >= q.l0 && lat <= q.l1);
+  const pat = wall ? R.wallPat : ln && ln.pat ? ln.pat : on ? R.pat : R.offPat;
   // the cornice lip: brighter wind-slab, a hairline crack along its inner edge
   if (R.cornice && on) { const K = R.cornice, d = K.side * lat - (hw - K.w); if (d > 0) { r = r * 0.7 + 255 * 0.3; g = g * 0.7 + 255 * 0.3; b = b * 0.7 + 255 * 0.3; if (d < 1.6 && (Math.floor(s / 3) % 5)) { r *= 0.62; g *= 0.68; b *= 0.82; } } }
   let f = 1;
@@ -134,6 +136,20 @@ function roomDress(C, W, api) {
         if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, P.a + (sd > 0 ? Math.PI : 0));
       }
     }
+    // lamps at the apex of every berm, on its high side: the line is read from the light pools (Lantern Switchbacks)
+    if (r.bermLamps) {
+      let i0 = -1;
+      for (let i = Math.max(0, Math.round(r.s0 / STEP)); i <= Math.min(C.n - 1, Math.round(r.s1 / STEP)); i++) {
+        const on = Math.abs(C.xa[i] || 0) > 0.12;
+        if (on && i0 < 0) i0 = i;
+        if (!on && i0 >= 0) { const im = (i0 + i) >> 1, sd = Math.sign(C.xa[im]), P = at(im * STEP, sd * (C.hw[im] + 24)); if (!onPiste(P.x, P.y)) add(mi(r.bermLamps), P.x, P.y, P.a + (sd > 0 ? Math.PI : 0)); i0 = -1; }
+      }
+    }
+    // a beacon each side of every snow bridge between two crevasses: the safe path is marked in light (Icefall)
+    if (r.crackLights) for (const c of C.F.crack) {
+      if (c.s < r.s0 || c.s > r.s1) continue;
+      for (const d of C.F.crack) if (d !== c && Math.abs(d.s - c.s) < 5 && d.l0 > c.l1) for (const l of [c.l1 + 6, d.l0 - 6]) { const P = at(c.s - 24, l); add(mi(r.crackLights), P.x, P.y, P.a); }
+    }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
@@ -149,7 +165,7 @@ function roomDress(C, W, api) {
 // tail of the block are snowbanks so the lanes read where they split and rejoin.
 function villageBlock(C, isl, api) {
   const { add, mi, at, rnd } = api, len = isl.s1 - isl.s0;
-  const H = ['cottage_blue', 'cottage_snow', 'cottage_blue', 'lodge'];
+  const RB = roomAt(C, isl.s0), H = (RB && RB.blockHouses) || ['cottage_blue', 'cottage_snow', 'cottage_blue', 'lodge'];
   // a rail laid along the block is its rooftop line: flat-roofed sheds under it, houses only beside it
   const rr = C.F.rail.find(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lats.every(l => Math.abs(l - isl.lat) < isl.hw));
   const roofLat = rr ? rr.lats[0] : null;
@@ -186,6 +202,8 @@ function roomBusy(C, s, lat) {
 // gone at its hold time. Off it, the load bleeds away twice as fast.
 function roomRider(C, r, hw) {
   const R = roomAt(C, r.s), K = R && R.cornice;
+  // lanes: bare ice runs fast (boost per second while you hold it)
+  if (R && R.lanes && !r.air) { const q = R.lanes.find(q => r.lat >= q.l0 && r.lat <= q.l1 && r.s > R.s0 + (q.ds0 || 0) && r.s < R.s0 + (q.ds1 || 1e9)); if (q) { const f = 1 + q.boost * DT; r.vx *= f; r.vy *= f; } }
   const on = K && !r.air && K.side * r.lat > hw - K.w && K.side * r.lat < hw + 6;
   if (!on) { if (r.cornT) r.cornT = Math.max(0, r.cornT - DT * 2); return; }
   r.cornT = (r.cornT || 0) + DT;
