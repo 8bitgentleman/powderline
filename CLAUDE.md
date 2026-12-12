@@ -22,7 +22,7 @@ committed but unpublished, what nobody has checked by eye, and what is next.
   uncommitted edits). Read `git log --oneline -15` before you start and before you edit a shared
   file. To commit only your hunks of a shared file, see [docs/testing.md](docs/testing.md#git-in-a-shared-tree).
 - **Decisions already made, don't relitigate:** top-down voxel Canvas 2D look; race mode with
-  trick boost; ghosts and medal times instead of live AI rivals; no cars, garage or co-driver from
+  trick boost; CPU rivals in Race mode (Matt, 2026-12-12) with ghosts and medal times kept for Time trial; no cars, garage or co-driver from
   the Dustline engine this came from. Pacing follows [docs/beat_findings.md](docs/beat_findings.md).
 - No git remote. Don't push or add one unless Matt asks.
 
@@ -36,6 +36,7 @@ node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)
 node test/props_ride.js    # every second-batch prop ridden by both bots
 node test/touch.js         # touch gesture grammar
 node test/pad.js           # controller mapping and glyphs
+node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
@@ -66,6 +67,7 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Terrain shapes, surfaces, crevasses, out of bounds, painted cues, FX | [docs/terrain.md](docs/terrain.md) |
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
 | Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
+| CPU rivals and Race mode: route map, brain, skill, catch-up, HUD | [docs/rivals.md](docs/rivals.md) |
 | Announcer voice pipeline (Gemini TTS, Fenrir) | [docs/voice.md](docs/voice.md) |
 | **Dev tools: `pl` shoot / mock-vs-game / audit / clean-line report / contact sheets** | [docs/tools.md](docs/tools.md) |
 | Tests, bots, screenshots, browser-driving gotchas, git in a shared tree | [docs/testing.md](docs/testing.md) |

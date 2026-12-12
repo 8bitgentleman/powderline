@@ -27,6 +27,15 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Not yet played by hand** since the first playtest: nearly everything after it. Matt's next
   playtest is the main open item.
 
+## CPU rivals and Race mode (2026-12-12, branch `cpu-rivals`, unpublished)
+
+Matt asked for excellent CPU rivals with many branching paths (design approved). Five rivals (Pip, Bram,
+Sela, Moz, Dot) race you from a grid; each decides every fork (rails, kickers, rooftop line, island sides,
+secret lanes, side streets, room lanes) once per race from its tastes and a seeded roll, so lines change
+every race. Race is the default mode; Time trial keeps the ghost. Settings: rival level (Chill/Pro/Legend)
+and light catch-up. How it works: [docs/rivals.md](docs/rivals.md). Screens: project files `rivals/`.
+Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer lines for passes (new clips).
+
 ## Where things are
 
 | What | Where |

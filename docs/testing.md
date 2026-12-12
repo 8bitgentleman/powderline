@@ -21,6 +21,7 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
 | `node test/pad.js` | the controller mapping, pad detection and glyphs (asserts) |
+| `node test/rivals.js [seeds] [course]` | the five CPU rivals raced over seeded races: time, place, bails per run, grinds, tricks, distinct lines, DNFs, bail hotspots by 200 u. `LEVEL=chill\|pro\|legend`, `WORLD=0`, `HOT=n` |
 | `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |
 
 **Bail causes.** Every `bail` event carries `why`: `land-spin-held` / `-free` (still steering at

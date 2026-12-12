@@ -14,7 +14,7 @@ function sim(G) {
     for (const v of L) {
       if (v.run.done) continue;
       const r = v.run.rider;
-      stepRun(v.run, botInput(C, r, 'pro', v.mem)); r.events.length = 0;
+      SIM_W = W; stepRun(v.run, rivalInput(v)); r.events.length = 0;
       if ((v.run.step & 3) === 0) v.trail.push([r.x, r.y, r.z, r.air ? 1 : r.rail ? 2 : r.bail > 0 ? 3 : 0, r.s]);
       if (!snap[v.P.id] && r.s >= stopAt[v.P.id]) snap[v.P.id] = { x: r.x, y: r.y, z: r.z, a: r.a, flip: r.flip, pose: riderPose(r), gz: r.air || r.rail ? groundAt(C, r.x, r.y, r.i, r.kicks).z : r.z, s: r.s, t: v.run.t };
     }
