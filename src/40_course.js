@@ -646,16 +646,16 @@ const COURSES = [
     rooms: {
       lantern: { col: '#d8d0f4', tint: 0.25, amb: '#4e5292', bermLamps: 'lamppost', lamps: [{ m: ['lamppost'], step: 700, d: 22 }] }, // the line is read from the lamps at the berm apexes
       lift: { col: '#d0d8f4', tint: 0.25, pat: 'cord', amb: '#56629e', lamps: [{ m: ['lamppost', 'lamppost_w'], step: 380, d: 22 }] },
-      pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
+      pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', threshold: 'floodmast', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
       gully: { col: '#b8d0ec', tint: 0.4, pat: 'ice', amb: '#4e5a94', lamps: [{ m: ['beacon_r'], step: 240, d: 21 }, { m: ['beacon_t'], step: 700, d: 30, off: 400 }] },
       trident: { col: '#d8ccf4', tint: 0.3, amb: '#5a5aa2', light: ['#ff50c8', '#ffb050', '#a070ff'], lightLats: [-0.7, 0, 0.7], lightByLane: true, lightStep: 390, lightA: 0.5,
         // three lanes, three disciplines: magenta rails (left), amber big air (middle), violet bare ice, fastest (right)
         lanes: [{ l0: 108, l1: 400, pat: 'ice', boost: 0.07, ds1: 3000 }],
-        lamps: [{ m: ['neon_m'], step: 520, d: 32, both: true, off: 260 }] },
+        lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }] },
       mill: { col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#5c5892', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], lamps: [{ m: ['lamppost_s'], step: 300, d: 22 }] },
-      icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 26, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
+      icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 16, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
         lamps: [{ m: ['beacon_r'], step: 420, d: 21 }] },
-      mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 30, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },
+      mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', threshold: 'neon_m', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 24, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },
     },
     script: `Zlantern w220 g0.34 Pstand@-210:-1 Pstand@210 s380 x s200 M9:1300 bl35:520 K1 s300 br40:520 s200 K1@30 bl40:500 s300 br35:500 K2 s350 Ppylon@-45:2 s450
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s950 w220 s300 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s800
