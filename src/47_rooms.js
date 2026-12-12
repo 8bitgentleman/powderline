@@ -129,8 +129,8 @@ function roomDress(C, W, api) {
       for (let s = a; s < b; s += e.gap || 9) for (const sd of e.sides || [-1, 1]) for (let row = 0; row < (e.rows || 2); row++) {
         if (rnd() < (e.skip != null ? e.skip : 0.1) || rnd() > fade(s)) continue;
         const d = hwAt(s) + (e.d0 != null ? e.d0 : 4) + row * (e.rowGap || 14) + rnd() * (e.jit || 10);
-        const P = at(clamp(s + rnd() * 6, 0, C.len), sd * d);
-        if (!onPiste(P.x, P.y)) add(mi(pick(e.m)), P.x, P.y, rnd() * TAU);
+        const P = at(clamp(s + rnd() * 6, 0, C.len), sd * d), m = pick(e.m), rot = rnd() * TAU;
+        if (!onPiste(P.x, P.y) && !(api.clear && api.clear(s, sd * d))) add(mi(m), P.x, P.y, rot); // a crossing's clearing (road, creek, lift line) stays open
       }
     }
     for (const e of r.rows || []) {

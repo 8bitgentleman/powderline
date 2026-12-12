@@ -182,7 +182,7 @@ function buildWorld(C) {
   { const P = at(C.finishS + 220, hwAt(C.finishS) + 150); add(mi('cottage_snow'), P.x, P.y, P.a + Math.PI / 2); }
 
   // rooms: edges, rows and clumps of their own (47_rooms.js)
-  roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd });
+  roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd, clear: liftClear });
 
   // grid
   const n = W.ox.length;

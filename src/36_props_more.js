@@ -359,12 +359,14 @@ Object.assign(PROPS, {
     role: ['grindable', 'landmark', 'air'], size: [32, 40, 6], token: 'Pdeck[@lat][:span]',
     opts: { span: 240 },
     // span: how far the creek reaches across, centred on the run (lat 0) like the weir
+    // the creek doesn't stop at the piste edge: it runs on 250 into the trees each side (their clearing comes with it)
     pieces(o) {
-      const span = (o && o.span) || 240, gl = (o && o.lat) || 0, out = [{ m: prM('prop_creekdeck'), ds: 0, dl: 0, rot: 0, col: 0, sort: 'low' }];
+      const span = Math.max((o && o.span) || 240, 2 * ((o && o.hw) || 0) + 500), gl = (o && o.lat) || 0, out = [{ m: prM('prop_creekdeck'), ds: 0, dl: 0, rot: 0, col: 0, sort: 'low' }];
       for (let l = -span / 2 + 40; l < span / 2; l += 80) out.push({ m: prM('prop_creek'), ds: 1, dl: l - gl, rot: 0, col: 0, sort: 'low' });
       return out;
     },
     rails() { return [-17.5, 17.5].map(l => ({ ds: -16, len: 32, lats: [l], hs: [5, 5], mat: 'wood', bar: false })); },
+    clear(o) { const h = Math.max((o && o.span) || 240, 2 * ((o && o.hw) || 0) + 500) / 2; return [-50, 30, -h, h]; },
   },
   crane: {
     name: 'Boomyard crane', what: 'a lemon tower crane with its jib along the run overhead, a scaffold and a bundle of pipes beside it',
@@ -425,16 +427,18 @@ Object.assign(PROPS, {
     name: 'Road crossing', what: 'a ploughed road across the run with a crosswalk, snowbanks along both kerbs and a parked bus off to the side',
     role: ['landmark', 'obstacle'], size: [40, 40, 1], token: 'Proad[@lat][:span]',
     opts: { span: 280 },
+    // the road runs on 400 into the trees each side of the piste (its clearing comes with it), the bus parked by the verge
     pieces(o) {
-      const span = (o && o.span) || 280, gl = (o && o.lat) || 0, out = [];
+      const span = Math.max((o && o.span) || 280, 2 * ((o && o.hw) || 0) + 800), gl = (o && o.lat) || 0, out = [];
       for (let l = -span / 2 + 20; l < span / 2; l += 40) {
         const zebra = Math.abs(l) < 20;
         out.push({ m: prM(zebra ? 'prop_roadx' : 'prop_road'), ds: 0, dl: l - gl, rot: 0, col: 0, sort: 'low' });
         for (const sd of [-1, 1]) out.push({ m: prM('prop_kerb'), ds: sd * 23, dl: l - gl, rot: 0, col: 0, sort: 'low' });
       }
-      out.push({ m: prM('prop_bus'), ds: -2, dl: span / 2 + 36 - gl, rot: 0, col: 14, sort: 'up' });
+      out.push({ m: prM('prop_bus'), ds: -2, dl: ((o && o.hw) || 110) + 90 - gl, rot: 0, col: 14, sort: 'up' });
       return out;
     },
+    clear(o) { const h = Math.max((o && o.span) || 280, 2 * ((o && o.hw) || 0) + 800) / 2; return [-70, 40, -h, h]; },
   },
   carpet: {
     name: 'Carpet tunnel', what: 'a snow ramp onto a low violet conveyor cover; ride through it or grind its flat roof as a long box',
