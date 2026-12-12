@@ -155,7 +155,9 @@ function stepRider(C, W, r, inp, run) {
   if (wasKick && !gnd.kick && wasU > wasKick.k.L * 0.7) {
     const k = wasKick.k, along = r.vx * wasKick.cs + r.vy * wasKick.sn;
     const timing = (inp.jump && r.load > 0.25) || r.jumpRelT < 0.22 ? 1.22 : 1;
-    launch(r, Math.max(60, along * k.pop * timing), timing > 1 ? 'pop' : '');
+    const vz = Math.max(60, along * k.pop * timing);
+    r.z = wasKick.z0 + k.H; throwAssist(C, r, vz); // a kicker must not throw you off the run either
+    launch(r, vz, timing > 1 ? 'pop' : '');
     r.z = wasKick.z0 + k.H; r.jumpWas = inp.jump; r.load = 0;
     return;
   }
@@ -499,7 +501,50 @@ function stepGrind(C, r, inp, run) {
     // leave along the rail, keeping whichever end was leading
     r.a = r.airA = ta + r.grindFlip;
     if (!jumpOff && R.z < 4) return; // off the end of a box: back on the snow
-    launch(r, Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40)), '');
+    const vz = Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40));
+    throwAssist(C, r, vz);
+    launch(r, vz, '');
+  }
+}
+
+// Matt: a rail (or a kicker) must never throw you off the course when you leave it. If the exit heading would
+// carry you past the piste edge before you land and settle, bend it toward the fall line (same speed).
+// Secret lanes are left alone: riding out to them is the point.
+function throwAssist(C, r, vz) {
+  const q0 = locate(C, r.x, r.y, r.i), i = q0.i;
+  if (C.F.secret.length && secretAt(C, q0.s, q0.lat)) return;
+  const a = C.a[i], ca = Math.cos(a), sa = Math.sin(a);
+  const sp = Math.hypot(r.vx, r.vy); if (sp < 1) return;
+  const va = r.vx * ca + r.vy * sa, vl = -r.vx * sa + r.vy * ca;
+  const g = PH.grav, z = Math.max(0, r.z);
+  const T = clamp((vz + Math.sqrt(vz * vz + 2 * g * z)) / g, 0.4, 2.6) + 0.6; // air time off this height, plus a moment to settle
+  // where a heading with lateral speed nl ends up, in the run's own frame there (the run bends under you)
+  const land = nl => {
+    const na = Math.sqrt(Math.max(0, sp * sp - nl * nl)) * (va < 0 ? -1 : 1);
+    let worst = -1e9;
+    for (const f of [0.3, 0.55, 0.8, 1]) {
+      const q = locate(C, r.x + (na * ca - nl * sa) * T * f, r.y + (na * sa + nl * ca) * T * f, clamp(i + Math.round(na * T * f / STEP), 0, C.n - 1));
+      worst = Math.max(worst, Math.abs(q.lat) - C.hw[q.i] + 40);
+    }
+    return worst;
+  };
+  if (land(vl) <= 0) return;
+  // bend toward the fall line, and a little back in, only as far as it takes
+  const side = Math.sign(locate(C, r.x + r.vx * T, r.y + r.vy * T, clamp(i + Math.round(va * T / STEP), 0, C.n - 1)).lat) || 1, nIn = -side * sp * 0.35;
+  // first heading from the rail's own toward that which stays on the run; none: the one that strays least
+  let best = nIn, bw = Infinity;
+  for (let k = 1; k <= 24; k++) {
+    const nl = vl + (nIn - vl) * k / 24, w = land(nl);
+    if (w <= 0) { best = nl; break; }
+    if (w < bw) { bw = w; best = nl; }
+  }
+  setV(best);
+  function setV(nl) {
+    const na = Math.sqrt(Math.max(0, sp * sp - nl * nl)) * (va < 0 ? -1 : 1);
+    const d = angDiff(Math.atan2(na * sa + nl * ca, na * ca - nl * sa), Math.atan2(r.vy, r.vx));
+    r.vx = na * ca - nl * sa; r.vy = na * sa + nl * ca;
+    r.a += d; r.airA = r.a; // the board turns with you
+    r.railAssist = (r.railAssist || 0) + 1;
   }
 }
 
