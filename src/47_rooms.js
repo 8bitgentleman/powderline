@@ -100,11 +100,14 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
 // api: { add(m, x, y, rot), mi(name), at(s, lat), hwAt(s), onPiste(x, y), rnd() } from buildWorld
 function roomDress(C, W, api) {
   const R = roomsOf(C); if (!R) return;
-  const { add, mi, at, hwAt, onPiste, rnd } = api;
+  const { add, mi, at, hwAt, onPiste } = api;
+  // each room draws from its own random stream, so dressing one room never reshuffles the rooms after it
+  let rnd = api.rnd;
   const pick = (a) => a[(rnd() * a.length) | 0];
   const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
   if (C.vil) villageDress(C, add, mi, at); // the grown village's houses, roofs and planks
   for (const r of R) {
+    rnd = mulberry32((C.def.seed || 1) * 7919 + Math.round(r.s0) + 13);
     const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
     // edges thin out toward the room line and build back up after it (the first room has nothing before it)
     const fade = (s) => Math.min(1, r.s0 > 0 ? (s - r.s0) / ROOM_FADE + 0.15 : 1, (r.s1 - s) / ROOM_FADE + 0.15);
@@ -117,7 +120,7 @@ function roomDress(C, W, api) {
       for (let k = 0; k < n; k++) {
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
         if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
-        if (e.keep && Math.abs(lat - e.keep[0]) < e.keep[1]) continue; // a lane kept clear: the clean line
+        if (e.keep && (Array.isArray(e.keep[0]) ? e.keep : [e.keep]).some(q => Math.abs(lat - q[0]) < q[1])) continue; // lanes kept clear: the clean lines
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }
@@ -158,6 +161,21 @@ function roomDress(C, W, api) {
     if (r.crackLights) for (const c of C.F.crack) {
       if (c.s < r.s0 || c.s > r.s1) continue;
       for (const d of C.F.crack) if (d !== c && Math.abs(d.s - c.s) < 5 && d.l0 > c.l1) for (const l of [c.l1 + 6, d.l0 - 6]) { const P = at(c.s - 24, l); add(mi(r.crackLights), P.x, P.y, P.a); }
+    }
+    // string lights across the run on lantern posts, a warm pool under each (Lantern Switchbacks)
+    if (r.strings) { const e = r.strings, [a, b] = span(e);
+      for (let s = a + (e.off || 200); s < b; s += e.step) {
+        const hw = hwAt(s), z = e.z || 28;
+        for (let l = -hw - 8; l <= hw + 8; l += 12) { const P = at(s + Math.sin(l * 0.02) * 6, l); add(mi('lstring'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+        for (const sd of [-1, 1]) { const P = at(s, sd * (hw + 12)); add(mi('lanternpost'), P.x, P.y, P.a); }
+        const P = at(s, 0); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: '#ff9a50', dz: 0, sz: hw / 125, a: 0.45 }, ph: 0 });
+      } }
+    // neon gantries over lanes: beam pieces at z 34 on two steel legs, a pool of the lane's colour under each
+    for (const g of r.gantries || []) {
+      const s = r.s0 + g.ds, z = g.z || 34, m = 'gantry_' + g.c, col = { m: '#ff50c8', a: '#ffb050', v: '#a070ff' }[g.c];
+      const np = Math.ceil((g.l1 - g.l0) / 38); for (let k = 0; k < np; k++) { const P = at(s, g.l0 + (k + 0.5) * (g.l1 - g.l0) / np); add(mi(m), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+      for (const l of [g.l0 - 2, g.l1 + 2]) { const P = at(s, l); add(mi('gantrypost'), P.x, P.y, P.a); }
+      const P = at(s, (g.l0 + g.l1) / 2); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: col, dz: 0, sz: (g.l1 - g.l0) / 90, a: 0.8, buzz: 1 }, ph: s * 0.01 });
     }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
@@ -266,7 +284,7 @@ function roomGlow(c) {
 // bloom sits), the pool's size and strength. world add() registers one per placed piece in W.lights.
 const LIGHT_SRC = {
   lamppost: { c: '#ffc070', dz: 20, sz: 1, a: 0.85 }, lamppost_w: { c: '#e8f0ff', dz: 20, sz: 1, a: 0.85 },
-  lamppost_s: { c: '#ffa040', dz: 20, sz: 1.1, a: 0.9 },
+  lamppost_s: { c: '#ffa040', dz: 20, sz: 1.1, a: 0.9 }, lanternpost: { c: '#ffa83a', dz: 22, sz: 0.7, a: 0.8 },
   floodmast: { c: '#f4f8ff', dz: 42, sz: 1.9, a: 1 },
   neon_m: { c: '#ff50c8', dz: 16, sz: 0.9, a: 0.8, buzz: 1 }, neon_c: { c: '#50e0ff', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
   neon_v: { c: '#a070ff', dz: 16, sz: 0.9, a: 0.85, buzz: 1 }, neon_a: { c: '#ffb050', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
@@ -572,6 +590,9 @@ function villageMainLat(vil, s) {
 // the bots' hook (botInput): ride the main street, unless a rail line is being taken (that wins after this)
 // whichever street it is on (after a fall off the roofs, say), followed into the one it merges with
 function roomBotLat(C, r, look, mem) {
+  // a cluttered room with kept-clear lanes (botLanes): off the middle one, hold the nearest lane, never cut across
+  const RM = roomAt(C, r.s);
+  if (RM && RM.botLanes) { let b = 0; for (const l of RM.botLanes) if (Math.abs(l - r.lat) < Math.abs(b - r.lat)) b = l; return b === 0 ? null : b; }
   const v = C.vil; if (!v || r.s < v.S0 - 700 || r.s > v.S1) return null;
   if (r.s < v.S0) { mem.vp = 0; return villageMainLat(v, v.S0 + 1); }
   let p = mem.vp != null ? v.paths[mem.vp] : null;

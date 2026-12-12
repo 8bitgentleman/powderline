@@ -206,3 +206,31 @@ function vWingRamp(k, fins, FH) {
   }
   return v;
 }
+
+// ---------- Couloir: lantern strings (Lantern Switchbacks) and neon gantries (the Trident) ----------
+// a span of string lights, hung across the run (12 long, drawn along x). Visual only: the light is a pool
+def('lstring', { N: 32, col: 0, night: true }, () => {
+  const v = new Vox(12, 2, 3);
+  for (let x = 0; x < 12; x++) v.set(x, 0, 2, 0x2a2026);
+  for (const x of [2, 8]) v.box(x, 0, 0, x + 2, 2, 2, 0xffb347, 2);
+  return v;
+});
+// the post at each end of a string: dark timber, three warm lanterns
+def('lanternpost', { N: 16, col: 1.5, night: true }, (n) => {
+  const v = new Vox(5, 5, 30);
+  v.box(2, 2, 0, 3, 3, 28, 0x3a2a22);
+  for (const z of [27, 19, 11]) v.box(1, 1, z - 2, 4, 4, z, 0xffa83a, n ? 2 : 1);
+  return v;
+});
+// a neon gantry beam over a lane, in pieces 40 long: dark truss, bulbs of the lane's colour underneath
+const vGantry = (col) => { const v = new Vox(40, 4, 6); v.box(0, 0, 3, 40, 4, 6, (x) => (x % 4 === 0) ? 0x2a2a34 : 0x3a3a48); for (let x = 2; x < 40; x += 6) v.box(x, 1, 0, x + 3, 3, 3, col, 2); return v; };
+def('gantry_m', { N: 48, col: 0 }, () => vGantry(0xff3fa4));
+def('gantry_a', { N: 48, col: 0 }, () => vGantry(0xffb347));
+def('gantry_v', { N: 48, col: 0 }, () => vGantry(0xa070ff));
+// its legs: steel, a hazard band at the base (a built solid), cyan cap under the beam
+def('gantrypost', { N: 16, col: 2.5 }, () => {
+  const v = new Vox(5, 5, 40);
+  v.box(1, 1, 0, 4, 4, 38, (x, y, z) => z < 3 ? ((z + x) % 2 ? PR_TANG : PR_INK) : z % 6 === 0 ? PR_STEEL2 : PR_STEEL);
+  v.box(0, 0, 38, 5, 5, 40, PR_CYAN, 2);
+  return v;
+});

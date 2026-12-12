@@ -701,17 +701,22 @@ const COURSES = [
     // night shift above a mining town: every room has its own light, and every pool of light comes from a lamp,
     // a flood mast, a neon sign or a lit window you can see (47_rooms.js LIGHT_SRC). Room plan: docs/courses/couloir.md
     rooms: {
-      lantern: { col: '#d8d0f4', tint: 0.25, amb: '#4e5292', bermLamps: 'lamppost', lamps: [{ m: ['lamppost'], step: 700, d: 22 }] }, // the line is read from the lamps at the berm apexes
+      // the line is read from the lamps at the berm apexes; tight walls of trees and string lights across the run every 450
+      lantern: { col: '#d8d0f4', tint: 0.25, amb: '#4e5292', bermLamps: 'lamppost', lamps: [{ m: ['lamppost'], step: 700, d: 22 }], clear: true,
+        edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowpine'], d0: 2, rows: 3, gap: 10, skip: 0.15, ds0: 300, ds1: 6700 }],
+        strings: { step: 450, off: 600, ds1: 6700 } },
       lift: { col: '#d0d8f4', tint: 0.25, pat: 'cord', amb: '#56629e', lamps: [{ m: ['lamppost', 'lamppost_w'], step: 380, d: 22 }] },
       pipe: { col: '#d8e4ff', tint: 0.3, amb: '#5c6aa8', threshold: 'floodmast', lamps: [{ m: ['floodmast'], step: 600, d: 24, both: true, off: 200 }, { m: ['neon_c'], step: 900, d: 40, off: 500 }] },
       gully: { col: '#b8d0ec', tint: 0.4, pat: 'ice', amb: '#4e5a94', lamps: [{ m: ['beacon_r'], step: 240, d: 21 }, { m: ['beacon_t'], step: 700, d: 30, off: 400 }] },
       trident: { col: '#d8ccf4', tint: 0.3, amb: '#5a5aa2', light: ['#ff50c8', '#ffb050', '#a070ff'], lightLats: [-0.7, 0, 0.7], lightByLane: true, lightStep: 390, lightA: 0.5,
         // three lanes, three disciplines: magenta rails (left), amber big air (middle), violet bare ice, fastest (right)
         lanes: [{ l0: 108, l1: 400, pat: 'ice', boost: 0.07, ds1: 3000 }],
-        lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }] },
-      mill: { col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
+        lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }],
+        // a neon gantry over each lane in its colour, three times down the split
+        gantries: [300, 1300, 2300].flatMap(ds => [{ ds, l0: -184, l1: -114, c: 'm' }, { ds, l0: -36, l1: 36, c: 'a' }, { ds, l0: 114, l1: 184, c: 'v' }]) },
+      mill: { botLanes: [-125, 0, 125], col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
         // the log yard (identity/mill_row_crazy.png): roof line, floor line and flume line swap sides at log bridges every ~1300 u
-        scatter: [{ m: ['prop_deadfall'], per: 45, w: 0.95, ds1: 5600, loose: true }, { m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [0, 36] }],
+        scatter: [{ m: ['prop_deadfall'], per: 45, w: 0.95, ds1: 5600, loose: true }, { m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [[0, 36], [-125, 18], [125, 18]] }],
         edge: [{ m: ['prop_sawmill', 'roofshed2', 'prop_logpile', 'roofshed'], d0: 34, rows: 1, gap: 110, skip: 0.1, jit: 14, ds1: 5600 },
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],
         lamps: [{ m: ['lamppost_s'], step: 320, d: 22, both: true }] },
