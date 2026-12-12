@@ -96,11 +96,10 @@ function touchInit() {
   const up = (e) => { const s = find(e); if (s) TP[s] = null; };
   z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
   $('t-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); GAME.togglePause(); });
-  // rewind: back to the last spot you were cleanly on the run (the off-course respawn, on demand)
+  // rewind: back to the last spot you were cleanly on the run; the button shows only while you're stuck (stuckStep, 90_main.js)
   $('t-rew').addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
-    const G = GAME.G, r = G && G.run.rider;
-    if (GAME.state === 'race' && G.run.live && r.bail <= 0) bail(r, 'REWIND', true);
+    GAME.rewind();
   });
   $('t-fs').classList.toggle('hide', !FS.ok());
   $('t-fs').addEventListener('pointerdown', (e) => e.stopPropagation()); // keep it from becoming a thumb

@@ -67,6 +67,7 @@ const GAME = {
     this.stats = { bails: 0, biggest: '', biggestPts: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
+    stuckShow(false);
     if (!attract) { HUD.setCourse(G); HUD.targets(this.par(i)); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
     this.acc = 0;
   },
@@ -74,13 +75,20 @@ const GAME = {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
-    if (where === 'rewind') { this.state = 'race'; MENU.hide(); const G = this.G, r = G.run.rider; if (G.run.live && r.bail <= 0) bail(r, 'REWIND', true); return; }
+    if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
       if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
       if (where === 'courses') { MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading'); setTimeout(() => MENU.courses(), 30); return; }
       MENU[where]();
     }
+  },
+  // back to the last spot you were cleanly on the run (the off-course respawn, on demand):
+  // pause menu, Q / Backspace, the pad's View/Select, and the touch ↺ that shows when you're stuck
+  rewind() {
+    const G = this.G, r = G && G.run.rider;
+    if (this.state !== 'race' || !G || G.attract || !G.run.live || r.bail > 0) return false;
+    bail(r, 'REWIND', true); return true;
   },
   togglePause() {
     if (this.state === 'race') { this.state = 'paused'; touchReset(); MENU.pause(); }
@@ -196,6 +204,32 @@ function handleEvents(G) {
   ev.length = 0;
 }
 
+// ----- stuck: no headway down the run for a while (wedged between trees, nosed into a bank) -----
+// After STUCK_HINT s the callout says how to rewind (and the touch ↺ shows); after STUCK_AUTO s it rewinds for you.
+// Headway is the furthest point reached along the run: rocking back and forth in a tree pocket doesn't count.
+const STUCK_GAIN = 50, STUCK_HINT = 1.5, STUCK_AUTO = 4;
+function stuckHow() {
+  if (PAD.active) return { html: padGlyph('rewind') + ' back to last spot' };
+  if (TOUCH.used) return { text: 'tap \u21ba back to last spot' };
+  return { text: 'Q \u00b7 back to last spot' };
+}
+function stuckShow(on) { const b = $('t-rew'); if (b) b.classList.toggle('on', on); }
+function stuckStep(G) {
+  const r = G.run.rider, k = G.stuck || (G.stuck = { s: r.s, t: 0, hint: false });
+  const clear = () => { k.s = r.s; k.t = 0; if (k.hint) { k.hint = false; stuckShow(false); } };
+  if (!G.run.live || r.bail > 0 || r.rail) return clear();
+  if (r.s > k.s + STUCK_GAIN) return clear();
+  if (r.air) return; // airborne you're going somewhere; don't count it either way
+  k.t += DT;
+  if (k.t > STUCK_HINT && !k.hint) {
+    k.hint = true; stuckShow(true);
+    const h = stuckHow();
+    HUD.call('STUCK?', h.text || '', 0, false, STUCK_AUTO - STUCK_HINT);
+    if (h.html) HUD.callP.innerHTML = h.html;
+  }
+  if (k.t > STUCK_AUTO) { clear(); GAME.rewind(); }
+}
+
 let TOUCH_EL = null;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -212,6 +246,7 @@ function frame(now) {
       const wasBoost = G.run.rider.boosting;
       const inp = G.attract ? botInput(G.C, G.run.rider, 'pro', G.mem) : live ? readInput() : { steer: 0, up: false, down: true, jump: false, grab: false, boost: false };
       stepRun(G.run, inp);
+      if (live && !G.attract) stuckStep(G);
       if (live && !G.run.live && !G.run.done && Math.floor(G.run.t) !== prevCount && G.run.t < 0) { SFX.count(false); say([, 'one', 'two', 'three'][-Math.floor(G.run.t)], true); }
       if (live && !wasBoost && G.run.rider.boosting) { SFX.boost(); haptic('boost'); if (G.hypeFull) say('boost'); }
       // the hype bar fills (the HUD lights it at 0.98): say so once per fill
@@ -253,6 +288,7 @@ function boot() {
     KEYS[e.code] = true;
     if (e.code === 'Escape' || e.code === 'KeyP') GAME.togglePause();
     if (e.code === 'KeyM') { SAVE.set.mute = !SAVE.set.mute; saveNow(); applySettings(); if (GAME.state === 'race') HUD.msg(SAVE.set.mute ? 'SOUND OFF' : 'SOUND ON', 0.8); if (MENU.screen === 'settings') MENU.settings(); }
+    if ((e.code === 'KeyQ' || e.code === 'Backspace') && GAME.state === 'race') { e.preventDefault(); GAME.rewind(); }
     if (e.code === 'KeyR' && (GAME.state === 'race' || GAME.state === 'paused' || GAME.state === 'results')) GAME.go('race', GAME.ci);
   });
   addEventListener('keyup', (e) => { KEYS[e.code] = false; });
