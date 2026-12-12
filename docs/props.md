@@ -85,9 +85,9 @@ Fourth batch, from Matt's inspiration board (`48_props_inspo.js`; analysis, pick
 |---|---|---|---|---|
 | `Pstairs` | `stairset` | stair set down its own roll-over drop: handrails in the cheeks, a down-rail in the middle | G A L | w |
 | `Pwall` | `stonewall` | snow-capped stone wall slanting across the run, one gate, cabin with chimney smoke | G O S L | dir |
-| `Pwrap` | `wraprail` | big boulder splitting the run (spindrift), teal ice pools, a 320-long gold rail climbing round one flank and over a second boulder to 20 up | G O L | side |
+| `Pwrap` | `wraprail` | big boulder splitting the run (spindrift), teal ice pools, a 400-long gold rail swooping in a C right round it and over a second rock to 20 up | G O L | side |
 | `Pfest` | `festival` | ice gate, irregular masts with sagging criss-cross strings of lanterns, pennants and streamers (a ceiling big airs clip), ice sculptures with grind ledges | G L | len |
-| `Pover` | `overstand` | raked audience stand cantilevered over the run: three tiers of fans rising from 24, kicker in the open strip, mist cannons, cheering confetti | A L | side |
+| `Pover` | `overstand` | raked audience stand cantilevered over the run on teal truss arms and edge legs: three tiers of fans rising from 24, kicker in the open strip, mist cannons, cheering confetti | A L | side |
 
 Props may also define `feats(o, s, lat, F)` (push their own drop) and particle kinds in `PROP_FX`.
 

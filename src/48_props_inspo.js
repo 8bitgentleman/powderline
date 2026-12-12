@@ -209,9 +209,17 @@ def('prop_boulder3', { N: 16, col: 6, outline: 'soft' }, () => vBoulder(14, 12, 
 // the rail's line: in front of the big boulder at snow level, out round its flank at 10-11, back in behind it,
 // then up and over the second rock (a grind across its top) and off a kinked end at 20
 function wrapSpec(o) {
-  const sd = o.side < 0 ? -1 : 1;
-  return { sd, ds: -130, len: 320, lats: [4, 22, 36, 34, 22, 14, 12].map(l => sd * l), hs: [3, 7, 10, 11, 14, 18, 20] };
+  const sd = o.side < 0 ? -1 : 1, lats = [];
+  // a long C round the boulder (which sits on the token's lat and splits the run): from the far side, out round the boulder's flank, then back across behind it.
+  // Eased (not pointy) control points, so the curvature clamp in bakeRail keeps the whole swing
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10, s1 = t < 0.5 ? (1 - Math.cos(Math.PI * t / 0.5)) / 2 : 1, s2 = t < 0.5 ? 0 : (1 - Math.cos(Math.PI * (t - 0.5) / 0.5)) / 2;
+    lats.push(sd * Math.round(-82 + 124 * s1 - 104 * s2));
+  }
+  return { sd, ds: -150, len: 400, lats, hs: [3, 6, 9, 11, 13, 17, 20] };
 }
+// where the rail is at fraction t of its length: [ds, lat, h]
+function wrapAt(S, t) { return [S.ds + t * S.len, splineAt(S.lats, t), splineAt(S.hs, t)]; }
 // a gold stanchion under the rail: a post and a foot. 4 x 4 x h
 function vGoldPost(h) {
   const v = new Vox(4, 4, h);
@@ -232,16 +240,18 @@ def('prop_tealpool', { N: 32, outline: false, shadow: false }, () => {
 });
 PROPS.wraprail = {
   name: 'Wrap rail', what: 'a rock garden in the run: a big boulder with spindrift off its top, a second rock past it and frozen teal pools; a gold rail on gold posts starts in front at snow level, swings round the boulder\'s flank, back in behind it and over the top of the second rock to a kinked end at 20',
-  role: ['grindable', 'obstacle', 'landmark'], size: [56, 48, 30], token: 'Pwrap[@lat][:side]',
+  role: ['grindable', 'obstacle', 'landmark'], size: [56, 48, 30], token: 'Pwrap[@lat][:side]', botAvoid: true,
   opts: { side: 1 },
   pieces(o) {
     const S = wrapSpec(o), sd = S.sd, out = [
-      { m: prM('prop_bigboulder'), ds: 0, dl: -sd * 10, rot: 0.2, col: 22, sort: 'up', fx: { kind: 'spindrift', dx: 0, dz: 28 } },
-      { m: prM('prop_boulder2'), ds: 128, dl: sd * 14, rot: -0.5, col: 10, sort: 'up' },
-      { m: prM('prop_boulder2'), ds: -40, dl: -sd * 34, rot: 1.9, col: 10, sort: 'up' },
-      { m: prM('prop_boulder3'), ds: 60, dl: -sd * 30, rot: 0.7, col: 6, sort: 'up' },
-      { m: prM('prop_tealpool'), ds: 70, dl: -sd * 4, rot: 0.3, col: 0, sort: 'low' },
-      { m: prM('prop_tealpool'), ds: -70, dl: -sd * 46, rot: -0.4, col: 0, sort: 'low' },
+      // the big boulder sits inside the C, on the token's lat, its flank 14 inside the rail's widest point
+      ((p) => ({ m: prM('prop_bigboulder'), ds: p[0] - 6, dl: 0, rot: 0.2, col: 22, sort: 'up', fx: { kind: 'spindrift', dx: 0, dz: 28 } }))(wrapAt(S, 0.5)),
+      // the second rock under the high end of the rail (grind across its top)
+      ((p) => ({ m: prM('prop_boulder2'), ds: p[0], dl: p[1] - sd * 14, rot: -0.5, col: 10, sort: 'up' }))(wrapAt(S, 0.98)),
+      { m: prM('prop_boulder2'), ds: 40, dl: -sd * 96, rot: 1.9, col: 10, sort: 'up' },
+      { m: prM('prop_boulder3'), ds: 150, dl: -sd * 92, rot: 0.7, col: 6, sort: 'up' },
+      ((p) => ({ m: prM('prop_tealpool'), ds: p[0] - 50, dl: p[1] - sd * 30, rot: 0.3, col: 0, sort: 'low' }))(wrapAt(S, 0.5)),
+      ((p) => ({ m: prM('prop_tealpool'), ds: p[0] + 56, dl: p[1] - sd * 22, rot: -0.4, col: 0, sort: 'low' }))(wrapAt(S, 0.5)),
     ];
     inRailPieces(out, S.ds, S.len, S.lats, S.hs, 'gold');
     // stanchions every 32 along the rail where it stands clear of the snow
@@ -448,7 +458,9 @@ LIGHT_SRC.prop_icetower = { c: '#80e8ff', dz: 24, sz: 1.2, a: 0.6, night: 1 };
 // fans in most seats (a jacket and a head), an aisle of lemon-nosed steps. front: an LED fascia on the run side;
 // back: the back wall with a pink band. 24 x 48 x 24
 function vStandBand(seed, front, back) {
-  const v = new Vox(24, 48, back ? 24 : 22), FAN = [PR_PINK, PR_LEMON, PR_CYAN, 0xffffff, 0xff8a3a, 0x40e0a0, 0xb070ff, 0xff5050];
+  // a calm crowd: mostly violet team jackets, a few bright accents (as in the inspo, the crowd is one colour mass)
+  const v = new Vox(24, 48, back ? 24 : 22), BASE = [0x6a3ac8, 0x8a5ae0, 0x5a34b0, 0x7a4ad8], ACC = [PR_PINK, PR_LEMON, PR_CYAN, 0xffffff];
+  const FAN = { length: 8 }; for (let i = 0; i < 8; i++) FAN[i] = i < 6 ? BASE[i & 3] : ACC[(i + seed) & 3];
   v.box(0, 0, 0, 24, 48, 1, 0x3c2a6a);                                                     // soffit
   for (let r = 0; r < 9; r++) {
     const y0 = 3 + r * 5, z = 1 + r * 2;
@@ -457,10 +469,10 @@ function vStandBand(seed, front, back) {
     for (let x = 0; x < 24; x++) {
       if (x >= 10 && x < 13) { v.set(x, y0, z, PR_LEMON); continue; }                       // the aisle
       if ((x & 1) || hashf(x, r, 151 + seed) > 0.82) continue;
-      const c = FAN[(hashf(x, r * 7, 153 + seed) * FAN.length) | 0];
+      const c = hashf(x, r * 7, 153 + seed) < 0.86 ? BASE[(hashf(r, x, 155 + seed) * 4) | 0] : ACC[(hashf(x, r, 156 + seed) * 4) | 0];
       v.box(x, y0 + 2, z + 1, x + 2, y0 + 4, z + 3, c);                                     // a jacket
-      v.box(x, y0 + 2, z + 3, x + 2, y0 + 3, z + 4, hashf(x, r, 157 + seed) < 0.3 ? FAN[(hashf(r, x, 159) * 8) | 0] : 0x3a2a20); // a head, some in bobble hats
-      if (hashf(x, r, 161 + seed) < 0.06) v.box(x, y0 + 1, z + 4, x + 1, y0 + 2, z + 7, (xx, yy, zz) => zz === z + 6 ? FAN[(seed + r) % 8] : 0x3a2a20); // a waved flag
+      v.box(x, y0 + 2, z + 3, x + 2, y0 + 3, z + 4, hashf(x, r, 157 + seed) < 0.12 ? ACC[(hashf(r, x, 159) * 4) | 0] : 0x2e2236); // a head, a few in bright bobble hats
+      if (hashf(x, r, 161 + seed) < 0.03) v.box(x, y0 + 1, z + 4, x + 1, y0 + 2, z + 7, (xx, yy, zz) => zz === z + 6 ? FAN[(seed + r) % 8] : 0x3a2a20); // a waved flag
     }
   }
   if (front) v.box(0, 0, 0, 24, 3, 5, (x, y, z) => y === 0 && z > 0 && z < 4 ? (((x >> 1) + z) % 3 ? PR_PINK : PR_CYAN) : z === 4 ? PR_LEMON : PR_INK, 2);
@@ -471,6 +483,32 @@ for (let k = 0; k < 3; k++) for (const [nm, f, b] of [['f', 1, 0], ['m', 0, 0], 
   def('prop_standband' + nm + k, { N: 32, outline: 'soft' }, () => vStandBand(k * 11 + (nm === 'b' ? 5 : nm === 'm' ? 3 : 0), f, b));
 // the stand's back legs: tall raking steel columns with lemon bands, solid. 8 x 10 x 46
 def('prop_overcol', { N: 16, col: 5, outline: 'soft' }, () => { const v = new Vox(8, 10, 46); v.box(1, 1, 0, 7, 9, 46, (x, y, z) => z % 8 === 0 ? PR_LEMON : PR_STEEL); v.line(1, 1, 4, 1, 9, 40, PR_STEEL2); return prHazard(v, 3); });
+// the cantilever: a teal truss arm lying over one band, its top chord climbing with the rake (1 + 0.4 y under the
+// seats, 9 above them), posts every 8 and ink diagonals between. One per band every 48 along the run, so the
+// stand reads as bays held out over the run. 6 x 48 x 30
+function vOverArm() {
+  const v = new Vox(6, 48, 30), T = 0x34d4c4, TD = 0x1c8a84;
+  const top = y => Math.round(10 + 0.4 * y);
+  for (let y = 0; y < 48; y++) {
+    const zt = top(y);
+    v.box(1, y, zt - 2, 5, y + 1, zt, (x, yy, z) => z === zt - 1 ? T : TD);               // top chord
+    if (y % 8 === 0) v.box(2, y, Math.max(1, zt - 8), 4, y + 1, zt - 2, TD);               // a post down to the seats
+    if (y % 8 === 4) v.box(2, y, zt - 6, 4, y + 1, zt - 4, PR_INK);                        // the web between
+  }
+  v.box(0, 46, 0, 6, 48, top(47), (x, y, z) => z % 6 === 0 ? PR_LEMON : TD);               // the back post
+  return v;
+}
+def('prop_overarm', { N: 32, outline: 'soft' }, vOverArm);
+// the arm's nose, out past the front lip: a tapering teal beak with a lemon tip. 6 x 14 x 12
+def('prop_overnose', { N: 16, outline: 'soft' }, () => {
+  const v = new Vox(6, 14, 12);
+  for (let y = 0; y < 14; y++) { const h = 4 + Math.round(y * 0.55); v.box(1, y, 12 - h, 5, y + 1, 12, (x, yy, z) => y < 2 ? PR_LEMON : z === 11 ? 0x34d4c4 : 0x1c8a84); }
+  return v;
+});
+// the stand's back legs at the piste edge: a steel column with lemon bands and a bolted foot, and the
+// short top length that meets the back band (it hangs at 60). 8 x 8 x 46 and 8 x 8 x 14
+def('prop_overleg', { N: 16, col: 5, outline: 'soft' }, () => { const v = new Vox(8, 8, 46); v.box(0, 0, 0, 8, 8, 3, PR_INK); v.box(1, 1, 3, 7, 7, 46, (x, y, z) => z % 9 === 0 ? PR_LEMON : (x === 1 ? PR_STEEL2 : PR_STEEL)); return v; });
+def('prop_overlegtop', { N: 16, outline: 'soft' }, () => { const v = new Vox(8, 8, 14); v.box(1, 1, 0, 7, 7, 14, (x, y, z) => z > 11 ? 0x34d4c4 : (x === 1 ? PR_STEEL2 : PR_STEEL)); return v; });
 // mist cannon hung from the lip: a pink barrel. 6 x 6 x 6
 def('prop_mistgun', { N: 8, outline: 'soft' }, () => { const v = new Vox(6, 6, 6); v.cyl(3, 3, 0, 6, 2.6, (x, y, z) => z === 0 ? PR_INK : PR_PINK); v.box(2, 2, 5, 4, 4, 6, PR_CYAN, 2); return v; });
 const OVER_Z = 24, OVER_RISE = 18;
@@ -485,6 +523,14 @@ PROPS.overstand = {
       const nm = 'prop_standband' + ['f', 'm', 'b'][b] + ((k + b) % 3), d = lip + 24 + b * 48;  // band centre across
       out.push({ m: prM(nm), ds, dl: sd * d, rot: sd > 0 ? 0 : Math.PI, col: b === 0 ? 14 : 0, sort: 'up', hang: OVER_Z + b * OVER_RISE,
         fx: b === 1 && k % 3 === 1 ? { kind: 'cheer', dx: 0, dz: 22 } : null });
+    }
+    // the bays: an arm over each band every 48 along the run, a nose out past the lip, a leg under the back
+    for (let ds = 24; ds < o.len; ds += 48) {
+      for (let b = 0; b < 3; b++) out.push({ m: prM('prop_overarm'), ds, dl: sd * (lip + 24 + b * 48), rot: sd > 0 ? 0 : Math.PI, col: 0, sort: 'up', hang: OVER_Z + b * OVER_RISE });
+      out.push({ m: prM('prop_overnose'), ds, dl: sd * (lip - 6), rot: sd > 0 ? 0 : Math.PI, col: 0, sort: 'up', hang: OVER_Z + 6 });
+      const back = Math.min(lip + 162, hw - 4);
+      out.push({ m: prM('prop_overleg'), ds, dl: sd * back, rot: 0, col: 5, sort: 'up' });
+      out.push({ m: prM('prop_overlegtop'), ds, dl: sd * back, rot: 0, col: 0, sort: 'up', hang: 46 });
     }
     for (let ds = 12; ds < o.len; ds += 48) for (const d of [lip + 140, lip + 96]) if (d > hw + 8) out.push({ m: prM('prop_overcol'), ds, dl: sd * d, rot: 0, col: 5, sort: 'up' });
     for (let ds = 30; ds < o.len; ds += 60) out.push({ m: prM('prop_mistgun'), ds, dl: sd * (lip + 3), rot: 0, col: 0, sort: 'up', hang: OVER_Z - 6, fx: { kind: 'mist', dx: 0, dz: 0 } });

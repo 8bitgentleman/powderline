@@ -18,8 +18,8 @@ const LAB = {
   props: {
     id: 'lab_props', name: 'Props Lab', diff: 'Test', tod: 'day', seed: 43, cap: 8,
     blurb: 'Test course: stair set, stone wall, wrap rail, ice festival, overhang stand.',
-    script: `w260 g0.25 s500 Pstairs@0 s700 Pwall@0 s700 Pwrap@0 s600 Pfest@0 s700 Pover@0 s600
-      Pwrap@0:-1 s500 Pwall@0:-1 s700 Pover@0:-1 s900`,
+    script: `w260 g0.25 s500 Pstairs@0 s700 Pwall@0 s700 Pwrap@0 s700 Pfest@0 s700 Pover@0 s800
+      Pwall@0:-1 s700 Pwrap@0:-1 s700 Pover@0:-1 s900`,
   },
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }

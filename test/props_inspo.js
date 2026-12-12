@@ -8,7 +8,7 @@ vm.createContext(sandbox);
 const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
-const script = 'w260 g0.25 s500 Pstairs@0 s600 Pwall@0 s700 Pwrap@0 s600 Pfest@0 s700 Pover@0 s600 Pwrap@0:-1 s500 Pwall@0:-1 s600';
+const script = 'w260 g0.25 s500 Pstairs@0 s600 Pwall@0 s700 Pwrap@0 s700 Pfest@0 s700 Pover@0 s800 Pwall@0:-1 s700 Pwrap@0:-1 s700';
 const C = buildCourse({ id: 'props', name: 'props', script, seed: 5, tod: 'day' });
 const W = buildWorld(C);
 let fail = 0;

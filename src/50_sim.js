@@ -863,7 +863,7 @@ function botInput(C, r, skill, mem) {
 }
 
 // a prop the bots must steer round: an obstacle that is not itself ridden (logs and fins are), or the mill shed
-function solidProp(p) { const ro = PROPS[p.kind].role || []; return (ro.includes('obstacle') && !ro.includes('grindable')) || p.kind === 'sawmill'; }
+function solidProp(p) { const P = PROPS[p.kind], ro = P.role || []; return (ro.includes('obstacle') && !ro.includes('grindable')) || p.kind === 'sawmill' || !!P.botAvoid; } // botAvoid: a grindable prop with a solid core on its lat (wrap rail's boulder)
 
 function botRailPlan(C, r, mem) {
   let q = mem.rail;
