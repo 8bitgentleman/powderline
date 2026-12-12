@@ -207,7 +207,7 @@ function handleEvents(G) {
 // ----- stuck: no headway down the run for a while (wedged between trees, nosed into a bank) -----
 // After STUCK_HINT s the callout says how to rewind (and the touch ↺ shows); after STUCK_AUTO s it rewinds for you.
 // Headway is the furthest point reached along the run: rocking back and forth in a tree pocket doesn't count.
-const STUCK_GAIN = 50, STUCK_HINT = 1.5, STUCK_AUTO = 4;
+const STUCK_GAIN = 50, STUCK_HINT = 2, STUCK_AUTO = 5;
 function stuckHow() {
   if (PAD.active) return { html: padGlyph('rewind') + ' back to last spot' };
   if (TOUCH.used) return { text: 'tap \u21ba back to last spot' };
