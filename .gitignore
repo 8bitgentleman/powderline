@@ -17,3 +17,6 @@ node_modules/
 
 # Per-thread git worktrees
 .worktrees/
+
+# Mountain board reference images (they carry another game's branding; never commit)
+tools/mountain/ref/

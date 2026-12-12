@@ -37,6 +37,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
+## Small mountain: annotation board (2026-12-12)
+
+A new small, dense mountain is being planned from four inspiration images. The annotated map and how to open it:
+[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Waiting on Matt: answer the 14 questions and
+check the 188 guesses. No game code yet; models will be voxel sprite stacks like everything else.
+
 ## Hand-crafted courses: split into three threads (2026-12-12)
 
 The "make courses feel hand-crafted" thread finished Matt's v0.10.0 follow-ups up to here and split the rest

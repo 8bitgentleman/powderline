@@ -1,0 +1,4420 @@
+{
+ "version": 1,
+ "size": [
+  864,
+  5280
+ ],
+ "panels": [
+  {
+   "id": 3,
+   "name": "Start",
+   "x": 0,
+   "y": 0,
+   "w": 864,
+   "h": 1152
+  },
+  {
+   "id": 2,
+   "name": "Plaza",
+   "x": 16,
+   "y": 1152,
+   "w": 832,
+   "h": 1248
+  },
+  {
+   "id": 1,
+   "name": "Canyon run",
+   "x": 16,
+   "y": 2640,
+   "w": 832,
+   "h": 1248
+  },
+  {
+   "id": 4,
+   "name": "Finish",
+   "x": 0,
+   "y": 4128,
+   "w": 864,
+   "h": 1152
+  }
+ ],
+ "from": {
+  "big air ramp": "ski jump (skijump) or a kicker",
+  "big lodge": "lodge",
+  "broken trestle": "trestle (trestle) and its snapped end (prop_snapend)",
+  "camera tower": "scaffold (prop_scaffold)",
+  "chairlift line": "chairlift over the run (liftcross)",
+  "chalet": "cottages",
+  "chute wall": "netting or snowbank (snowbank)",
+  "coaster twin rail": "spline rails on trestle bents",
+  "confetti": "confetti from the overhanging stand",
+  "curved ice wall": "berm and quarter-pipe terrain",
+  "curved rail": "spline rails",
+  "curved trestle": "trestle (trestle), but it only goes straight today",
+  "feather flag": "park flag (parkflag)",
+  "finish arch": "log gantry girder (gantry) for the trusses",
+  "finish line": "finish line",
+  "gondola line": "gondola line (gondola)",
+  "gondola station": "top station (topstation)",
+  "helipad": "helipad",
+  "ice blocks": "serac",
+  "ice patch": "ice surface",
+  "ice quarter pipe": "quarter-pipe terrain",
+  "lift tower": "chairlift mast (lifttower)",
+  "net fence": "net fence (netfence)",
+  "overhead cable": "village wires (wires)",
+  "packed stand": "grandstand (bleachers)",
+  "painted curved wall": "berm terrain, plus painted graffiti",
+  "plank bridge": "plank bridge (creekdeck)",
+  "pole flag": "park flag (parkflag)",
+  "red and blue cottages": "cottages",
+  "rock cliff": "cliff terrain",
+  "rock divider": "rock slabs (ridgefin)",
+  "rock pile": "boulders (prop_boulder*)",
+  "roof antennas": "radio mast (prop_radiomast)",
+  "roofed stand": "grandstand (bleachers)",
+  "slalom gate": "gate flags (gateflags)",
+  "small cabin": "stone cabin (prop_stonecabin)",
+  "small quarter pipe": "quarter-pipe terrain",
+  "small stand": "grandstand (bleachers)",
+  "snow box": "boxes",
+  "snow fence panel": "net fence (netfence)",
+  "snow kicker": "kicker terrain",
+  "snowy pine": "pines",
+  "speaker": "speaker",
+  "sponsor boards": "chevron boards (chevron)",
+  "standing crowd": "the fans in the overhanging stand (overstand)",
+  "start arch": "log gantry girder (gantry) for the trusses",
+  "start gate": "start gate (gate_*)",
+  "steel footbridge": "truss bridge (trussbridge)",
+  "straight rail": "spline rails",
+  "straight trestle": "trestle (trestle)",
+  "string lights": "string lights (lstring)",
+  "timing tower": "judges tower (prop_judges)",
+  "tube box": "snow pipe (snowpipe)",
+  "waterfall": "creek water (prop_creek)",
+  "wood fence": "split-rail fence (fence)",
+  "wooden kicker": "timber ramp (trestleramp)"
+ },
+ "items": [
+  {
+   "id": "l1",
+   "status": "guess",
+   "note": "",
+   "type": "lane",
+   "name": "Main line",
+   "color": "#ff4d6d",
+   "pts": [
+    [
+     424,
+     255
+    ],
+    [
+     424,
+     380
+    ],
+    [
+     500,
+     440
+    ],
+    [
+     545,
+     510
+    ],
+    [
+     530,
+     580
+    ],
+    [
+     460,
+     625
+    ],
+    [
+     370,
+     690
+    ],
+    [
+     230,
+     715
+    ],
+    [
+     150,
+     770
+    ],
+    [
+     160,
+     850
+    ],
+    [
+     250,
+     920
+    ],
+    [
+     370,
+     990
+    ],
+    [
+     420,
+     1060
+    ],
+    [
+     425,
+     1152
+    ],
+    [
+     428,
+     1272
+    ],
+    [
+     428,
+     1652
+    ],
+    [
+     416,
+     1952
+    ],
+    [
+     326,
+     2052
+    ],
+    [
+     321,
+     2212
+    ],
+    [
+     326,
+     2400
+    ],
+    [
+     416,
+     2580
+    ],
+    [
+     456,
+     2700
+    ],
+    [
+     386,
+     2810
+    ],
+    [
+     286,
+     2890
+    ],
+    [
+     261,
+     2980
+    ],
+    [
+     316,
+     3060
+    ],
+    [
+     446,
+     3120
+    ],
+    [
+     566,
+     3200
+    ],
+    [
+     586,
+     3280
+    ],
+    [
+     496,
+     3360
+    ],
+    [
+     406,
+     3440
+    ],
+    [
+     376,
+     3540
+    ],
+    [
+     406,
+     3690
+    ],
+    [
+     416,
+     3888
+    ],
+    [
+     480,
+     4028
+    ],
+    [
+     470,
+     4128
+    ],
+    [
+     400,
+     4188
+    ],
+    [
+     340,
+     4248
+    ],
+    [
+     400,
+     4308
+    ],
+    [
+     500,
+     4358
+    ],
+    [
+     500,
+     4418
+    ],
+    [
+     400,
+     4478
+    ],
+    [
+     420,
+     4548
+    ],
+    [
+     560,
+     4608
+    ],
+    [
+     520,
+     4708
+    ],
+    [
+     460,
+     4828
+    ],
+    [
+     430,
+     5068
+    ],
+    [
+     430,
+     5268
+    ]
+   ]
+  },
+  {
+   "id": "l2",
+   "status": "guess",
+   "note": "Seems to stop at the cliff under the left ice wall. Drawn as a drop to the shelf below.",
+   "type": "lane",
+   "name": "Start, left lane",
+   "color": "#ff9f1c",
+   "pts": [
+    [
+     345,
+     255
+    ],
+    [
+     315,
+     340
+    ],
+    [
+     230,
+     430
+    ],
+    [
+     165,
+     490
+    ],
+    [
+     150,
+     560
+    ],
+    [
+     185,
+     585
+    ],
+    [
+     215,
+     690
+    ]
+   ]
+  },
+  {
+   "id": "l3",
+   "status": "guess",
+   "note": "",
+   "type": "lane",
+   "name": "Start, right lane",
+   "color": "#2ec4b6",
+   "pts": [
+    [
+     505,
+     255
+    ],
+    [
+     560,
+     350
+    ],
+    [
+     650,
+     440
+    ],
+    [
+     725,
+     540
+    ],
+    [
+     705,
+     630
+    ],
+    [
+     625,
+     710
+    ],
+    [
+     570,
+     800
+    ],
+    [
+     490,
+     860
+    ],
+    [
+     425,
+     930
+    ],
+    [
+     410,
+     1010
+    ]
+   ]
+  },
+  {
+   "id": "l4",
+   "status": "guess",
+   "note": "",
+   "type": "lane",
+   "name": "Ice bowl loop",
+   "color": "#ff9f1c",
+   "pts": [
+    [
+     446,
+     1482
+    ],
+    [
+     586,
+     1572
+    ],
+    [
+     686,
+     1652
+    ],
+    [
+     706,
+     1722
+    ],
+    [
+     656,
+     1812
+    ],
+    [
+     556,
+     1892
+    ],
+    [
+     456,
+     1962
+    ]
+   ]
+  },
+  {
+   "id": "l5",
+   "status": "guess",
+   "note": "",
+   "type": "lane",
+   "name": "Coaster rail line",
+   "color": "#c77dff",
+   "pts": [
+    [
+     346,
+     1552
+    ],
+    [
+     216,
+     1632
+    ],
+    [
+     206,
+     1752
+    ],
+    [
+     208,
+     1932
+    ],
+    [
+     208,
+     2112
+    ],
+    [
+     208,
+     2262
+    ],
+    [
+     296,
+     2352
+    ]
+   ]
+  },
+  {
+   "id": "l6",
+   "status": "guess",
+   "note": "",
+   "type": "lane",
+   "name": "Right bridge",
+   "color": "#2ec4b6",
+   "pts": [
+    [
+     426,
+     1942
+    ],
+    [
+     546,
+     2032
+    ],
+    [
+     576,
+     2162
+    ],
+    [
+     606,
+     2272
+    ],
+    [
+     576,
+     2400
+    ],
+    [
+     536,
+     2550
+    ],
+    [
+     506,
+     2700
+    ]
+   ]
+  },
+  {
+   "id": "l7",
+   "status": "guess",
+   "note": "A U-turn over the pit. Read as a side route off the main line.",
+   "type": "lane",
+   "name": "Purple trestle loop",
+   "color": "#c77dff",
+   "pts": [
+    [
+     456,
+     2750
+    ],
+    [
+     506,
+     2845
+    ],
+    [
+     576,
+     2885
+    ],
+    [
+     606,
+     2930
+    ],
+    [
+     566,
+     2975
+    ],
+    [
+     506,
+     2985
+    ],
+    [
+     446,
+     2960
+    ],
+    [
+     396,
+     2930
+    ],
+    [
+     316,
+     2970
+    ]
+   ]
+  },
+  {
+   "id": "l8",
+   "status": "guess",
+   "note": "Where riders would get on is unclear.",
+   "type": "lane",
+   "name": "Village trestle",
+   "color": "#ff9f1c",
+   "pts": [
+    [
+     126,
+     3240
+    ],
+    [
+     176,
+     3260
+    ],
+    [
+     396,
+     3260
+    ],
+    [
+     451,
+     3285
+    ],
+    [
+     516,
+     3330
+    ]
+   ]
+  },
+  {
+   "id": "a9",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Summit plateau",
+   "kind": "ground",
+   "level": 12,
+   "pts": [
+    [
+     170,
+     220
+    ],
+    [
+     320,
+     180
+    ],
+    [
+     330,
+     110
+    ],
+    [
+     480,
+     100
+    ],
+    [
+     600,
+     80
+    ],
+    [
+     690,
+     110
+    ],
+    [
+     640,
+     180
+    ],
+    [
+     640,
+     250
+    ],
+    [
+     560,
+     270
+    ],
+    [
+     520,
+     250
+    ],
+    [
+     330,
+     250
+    ],
+    [
+     250,
+     275
+    ],
+    [
+     165,
+     260
+    ]
+   ]
+  },
+  {
+   "id": "a10",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Left shelf",
+   "kind": "ground",
+   "level": 9,
+   "pts": [
+    [
+     0,
+     400
+    ],
+    [
+     250,
+     330
+    ],
+    [
+     340,
+     390
+    ],
+    [
+     300,
+     460
+    ],
+    [
+     210,
+     510
+    ],
+    [
+     230,
+     560
+    ],
+    [
+     270,
+     600
+    ],
+    [
+     180,
+     620
+    ],
+    [
+     100,
+     580
+    ],
+    [
+     60,
+     500
+    ],
+    [
+     0,
+     480
+    ]
+   ]
+  },
+  {
+   "id": "a11",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Spectator island",
+   "kind": "ground",
+   "level": 9,
+   "pts": [
+    [
+     330,
+     520
+    ],
+    [
+     400,
+     480
+    ],
+    [
+     460,
+     480
+    ],
+    [
+     480,
+     540
+    ],
+    [
+     440,
+     600
+    ],
+    [
+     350,
+     570
+    ]
+   ]
+  },
+  {
+   "id": "a12",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Right shelf",
+   "kind": "ground",
+   "level": 9,
+   "pts": [
+    [
+     600,
+     370
+    ],
+    [
+     790,
+     430
+    ],
+    [
+     800,
+     680
+    ],
+    [
+     780,
+     745
+    ],
+    [
+     600,
+     720
+    ],
+    [
+     560,
+     680
+    ],
+    [
+     600,
+     620
+    ],
+    [
+     600,
+     470
+    ]
+   ]
+  },
+  {
+   "id": "a13",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Lower left shelf",
+   "kind": "ground",
+   "level": 7,
+   "pts": [
+    [
+     60,
+     720
+    ],
+    [
+     210,
+     650
+    ],
+    [
+     340,
+     690
+    ],
+    [
+     350,
+     740
+    ],
+    [
+     250,
+     790
+    ],
+    [
+     250,
+     840
+    ],
+    [
+     330,
+     900
+    ],
+    [
+     430,
+     930
+    ],
+    [
+     440,
+     960
+    ],
+    [
+     200,
+     940
+    ],
+    [
+     50,
+     920
+    ],
+    [
+     50,
+     800
+    ]
+   ]
+  },
+  {
+   "id": "a14",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Gorge",
+   "kind": "gorge",
+   "level": 3,
+   "pts": [
+    [
+     240,
+     520
+    ],
+    [
+     370,
+     475
+    ],
+    [
+     330,
+     520
+    ],
+    [
+     350,
+     570
+    ],
+    [
+     430,
+     600
+    ],
+    [
+     480,
+     640
+    ],
+    [
+     560,
+     640
+    ],
+    [
+     600,
+     700
+    ],
+    [
+     620,
+     900
+    ],
+    [
+     560,
+     920
+    ],
+    [
+     440,
+     880
+    ],
+    [
+     300,
+     850
+    ],
+    [
+     250,
+     790
+    ],
+    [
+     370,
+     720
+    ],
+    [
+     380,
+     620
+    ],
+    [
+     280,
+     600
+    ]
+   ]
+  },
+  {
+   "id": "a15",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Waterfall and river",
+   "kind": "water",
+   "level": 3,
+   "pts": [
+    [
+     570,
+     590
+    ],
+    [
+     600,
+     600
+    ],
+    [
+     570,
+     660
+    ],
+    [
+     555,
+     830
+    ],
+    [
+     590,
+     900
+    ],
+    [
+     560,
+     930
+    ],
+    [
+     430,
+     850
+    ],
+    [
+     410,
+     790
+    ],
+    [
+     500,
+     820
+    ],
+    [
+     515,
+     680
+    ]
+   ]
+  },
+  {
+   "id": "a16",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Bottom of the start",
+   "kind": "ground",
+   "level": 6,
+   "pts": [
+    [
+     300,
+     940
+    ],
+    [
+     440,
+     940
+    ],
+    [
+     560,
+     1010
+    ],
+    [
+     598,
+     1152
+    ],
+    [
+     246,
+     1152
+    ]
+   ]
+  },
+  {
+   "id": "a17",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Plaza",
+   "kind": "ground",
+   "level": 5,
+   "pts": [
+    [
+     16,
+     1442
+    ],
+    [
+     606,
+     1442
+    ],
+    [
+     716,
+     1752
+    ],
+    [
+     696,
+     2032
+    ],
+    [
+     516,
+     2072
+    ],
+    [
+     316,
+     2082
+    ],
+    [
+     16,
+     2092
+    ]
+   ]
+  },
+  {
+   "id": "a18",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Chasm",
+   "kind": "gorge",
+   "level": 2,
+   "pts": [
+    [
+     16,
+     2102
+    ],
+    [
+     276,
+     2077
+    ],
+    [
+     466,
+     2072
+    ],
+    [
+     636,
+     2047
+    ],
+    [
+     848,
+     2042
+    ],
+    [
+     848,
+     2122
+    ],
+    [
+     636,
+     2162
+    ],
+    [
+     516,
+     2197
+    ],
+    [
+     366,
+     2212
+    ],
+    [
+     146,
+     2222
+    ],
+    [
+     16,
+     2237
+    ]
+   ]
+  },
+  {
+   "id": "a19",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Far side of the chasm",
+   "kind": "ground",
+   "level": 5,
+   "pts": [
+    [
+     16,
+     2242
+    ],
+    [
+     366,
+     2214
+    ],
+    [
+     626,
+     2177
+    ],
+    [
+     756,
+     2162
+    ],
+    [
+     706,
+     2400
+    ],
+    [
+     116,
+     2400
+    ]
+   ]
+  },
+  {
+   "id": "a20",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Upper canyon run",
+   "kind": "ground",
+   "level": 4,
+   "pts": [
+    [
+     306,
+     2640
+    ],
+    [
+     576,
+     2640
+    ],
+    [
+     576,
+     2770
+    ],
+    [
+     436,
+     2900
+    ],
+    [
+     356,
+     2980
+    ],
+    [
+     496,
+     3060
+    ],
+    [
+     656,
+     3200
+    ],
+    [
+     616,
+     3280
+    ],
+    [
+     416,
+     3160
+    ],
+    [
+     246,
+     3080
+    ],
+    [
+     196,
+     2960
+    ],
+    [
+     306,
+     2820
+    ]
+   ]
+  },
+  {
+   "id": "a21",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Pit under the trestle",
+   "kind": "gorge",
+   "level": 2,
+   "pts": [
+    [
+     391,
+     2970
+    ],
+    [
+     456,
+     2930
+    ],
+    [
+     576,
+     2900
+    ],
+    [
+     616,
+     2940
+    ],
+    [
+     626,
+     3040
+    ],
+    [
+     456,
+     3040
+    ],
+    [
+     401,
+     3010
+    ]
+   ]
+  },
+  {
+   "id": "a22",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Village shelf",
+   "kind": "ground",
+   "level": 4,
+   "pts": [
+    [
+     16,
+     3100
+    ],
+    [
+     166,
+     3110
+    ],
+    [
+     231,
+     3210
+    ],
+    [
+     196,
+     3250
+    ],
+    [
+     16,
+     3280
+    ]
+   ]
+  },
+  {
+   "id": "a23",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Left gorge",
+   "kind": "gorge",
+   "level": 1,
+   "pts": [
+    [
+     216,
+     3220
+    ],
+    [
+     246,
+     3140
+    ],
+    [
+     416,
+     3180
+    ],
+    [
+     481,
+     3220
+    ],
+    [
+     446,
+     3270
+    ],
+    [
+     216,
+     3380
+    ],
+    [
+     196,
+     3440
+    ],
+    [
+     16,
+     3455
+    ],
+    [
+     16,
+     3310
+    ],
+    [
+     176,
+     3280
+    ]
+   ]
+  },
+  {
+   "id": "a24",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Jump field",
+   "kind": "ground",
+   "level": 3,
+   "pts": [
+    [
+     316,
+     3320
+    ],
+    [
+     616,
+     3300
+    ],
+    [
+     536,
+     3440
+    ],
+    [
+     586,
+     3640
+    ],
+    [
+     606,
+     3888
+    ],
+    [
+     246,
+     3888
+    ],
+    [
+     176,
+     3590
+    ],
+    [
+     236,
+     3420
+    ]
+   ]
+  },
+  {
+   "id": "a25",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Village slope",
+   "kind": "ground",
+   "level": 2,
+   "pts": [
+    [
+     280,
+     4218
+    ],
+    [
+     560,
+     4188
+    ],
+    [
+     640,
+     4428
+    ],
+    [
+     740,
+     4558
+    ],
+    [
+     660,
+     4688
+    ],
+    [
+     590,
+     4828
+    ],
+    [
+     250,
+     4828
+    ],
+    [
+     240,
+     4528
+    ]
+   ]
+  },
+  {
+   "id": "a26",
+   "status": "guess",
+   "note": "",
+   "type": "area",
+   "name": "Finish arena",
+   "kind": "ground",
+   "level": 0,
+   "pts": [
+    [
+     180,
+     4868
+    ],
+    [
+     690,
+     4868
+    ],
+    [
+     700,
+     5280
+    ],
+    [
+     100,
+     5280
+    ]
+   ]
+  },
+  {
+   "id": "o27",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Start arch",
+   "model": "start arch",
+   "box": [
+    316,
+    65,
+    530,
+    258
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o28",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Start lights",
+   "model": "start lights",
+   "box": [
+    400,
+    160,
+    444,
+    190
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o29",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Start gates",
+   "model": "start gate",
+   "box": [
+    336,
+    232,
+    510,
+    265
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o30",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left chute wall",
+   "model": "chute wall",
+   "box": [
+    272,
+    250,
+    336,
+    365
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o31",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Right chute wall",
+   "model": "chute wall",
+   "box": [
+    508,
+    248,
+    574,
+    364
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o32",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chute rock divider, left",
+   "model": "rock divider",
+   "box": [
+    350,
+    250,
+    402,
+    390
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o33",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chute rock divider, right",
+   "model": "rock divider",
+   "box": [
+    445,
+    250,
+    492,
+    390
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o34",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "DJ booth",
+   "model": "dj booth",
+   "box": [
+    184,
+    195,
+    264,
+    268
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o35",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Speaker stack, left",
+   "model": "speaker",
+   "box": [
+    294,
+    220,
+    316,
+    258
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o36",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Speaker stack, right",
+   "model": "speaker",
+   "box": [
+    530,
+    220,
+    550,
+    258
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o37",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gondola station",
+   "model": "gondola station",
+   "box": [
+    590,
+    38,
+    695,
+    100
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o38",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Helipad",
+   "model": "helipad",
+   "box": [
+    575,
+    92,
+    653,
+    132
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o39",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gondola line, left",
+   "model": "gondola line",
+   "box": [
+    0,
+    130,
+    320,
+    300
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o40",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gondola line, right",
+   "model": "gondola line",
+   "box": [
+    660,
+    60,
+    864,
+    225
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o41",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Front lift tower",
+   "model": "lift tower",
+   "box": [
+    12,
+    245,
+    102,
+    435
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o42",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Summit lodge",
+   "model": "big lodge",
+   "box": [
+    580,
+    180,
+    785,
+    375
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o43",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pop-up tent, teal",
+   "model": "pop-up tent",
+   "box": [
+    265,
+    153,
+    310,
+    195
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o44",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pop-up tent, orange",
+   "model": "pop-up tent",
+   "box": [
+    575,
+    170,
+    620,
+    210
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o45",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Rope beanies",
+   "model": "striped cairn",
+   "box": [
+    378,
+    186,
+    398,
+    208
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o46",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Small stand, left",
+   "model": "small stand",
+   "box": [
+    84,
+    305,
+    214,
+    420
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o47",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Small stand, lower right",
+   "model": "small stand",
+   "box": [
+    540,
+    920,
+    660,
+    1035
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o48",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Timing tower",
+   "model": "timing tower",
+   "box": [
+    299,
+    412,
+    362,
+    490
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o49",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Cable across the start",
+   "model": "overhead cable",
+   "box": [
+    244,
+    325,
+    595,
+    402
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o50",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "String lights",
+   "model": "string lights",
+   "box": [
+    500,
+    390,
+    588,
+    475
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o51",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left ice wall",
+   "model": "curved ice wall",
+   "box": [
+    84,
+    440,
+    170,
+    600
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o52",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Big ice bowl",
+   "model": "curved ice wall",
+   "box": [
+    655,
+    438,
+    795,
+    665
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o53",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Inner ice wall",
+   "model": "curved ice wall",
+   "box": [
+    615,
+    518,
+    670,
+    645
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o54",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gold S rail",
+   "model": "curved rail",
+   "box": [
+    392,
+    410,
+    478,
+    540
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o55",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Big screen",
+   "model": "big screen",
+   "box": [
+    714,
+    370,
+    830,
+    630
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o56",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net fence, timing tower",
+   "model": "net fence",
+   "box": [
+    207,
+    450,
+    302,
+    518
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o57",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net fence, centre lane",
+   "model": "net fence",
+   "box": [
+    500,
+    430,
+    582,
+    640
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o58",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net fence, right shelf",
+   "model": "net fence",
+   "box": [
+    596,
+    378,
+    712,
+    438
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o59",
+   "status": "guess",
+   "note": "Drawn facing uphill. Turn it to launch downhill.",
+   "type": "object",
+   "name": "Big Air ramp",
+   "model": "big air ramp",
+   "box": [
+    235,
+    585,
+    385,
+    725
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o60",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Broken trestle",
+   "model": "broken trestle",
+   "box": [
+    355,
+    590,
+    490,
+    840
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o61",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Rideable trestle",
+   "model": "curved trestle",
+   "box": [
+    410,
+    702,
+    642,
+    945
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o62",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Waterfall, big",
+   "model": "waterfall",
+   "box": [
+    500,
+    580,
+    600,
+    830
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o63",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Waterfall, small",
+   "model": "waterfall",
+   "box": [
+    215,
+    600,
+    250,
+    675
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o64",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gold C rail",
+   "model": "curved rail",
+   "box": [
+    190,
+    744,
+    302,
+    910
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o65",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Edge-rail quarter pipe",
+   "model": "small quarter pipe",
+   "box": [
+    114,
+    758,
+    148,
+    855
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o66",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, left bend",
+   "model": "sponsor boards",
+   "box": [
+    92,
+    690,
+    195,
+    870
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o67",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, lower",
+   "model": "sponsor boards",
+   "box": [
+    122,
+    875,
+    204,
+    950
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o68",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, left shelf",
+   "model": "sponsor boards",
+   "box": [
+    84,
+    370,
+    245,
+    500
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o69",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Feather flags, start",
+   "model": "feather flag",
+   "box": [
+    316,
+    65,
+    530,
+    225
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o70",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Feather flags, lanes",
+   "model": "feather flag",
+   "box": [
+    350,
+    345,
+    502,
+    402
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o71",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net fence, merge",
+   "model": "net fence",
+   "box": [
+    452,
+    943,
+    602,
+    1152
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o72",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Wall ride wedge",
+   "model": "wedge with rail",
+   "box": [
+    310,
+    1040,
+    385,
+    1125
+   ],
+   "does": "grind",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o73",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Low box",
+   "model": "snow box",
+   "box": [
+    400,
+    1093,
+    470,
+    1135
+   ],
+   "does": "jump",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o74",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, summit",
+   "model": "standing crowd",
+   "box": [
+    235,
+    180,
+    300,
+    265
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o75",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, island",
+   "model": "standing crowd",
+   "box": [
+    385,
+    470,
+    455,
+    540
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o76",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, right shelf",
+   "model": "standing crowd",
+   "box": [
+    660,
+    680,
+    770,
+    745
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o77",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, left bend",
+   "model": "standing crowd",
+   "box": [
+    45,
+    705,
+    110,
+    905
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o78",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Cliffs, right",
+   "model": "rock cliff",
+   "box": [
+    600,
+    720,
+    864,
+    950
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o79",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, lower left",
+   "model": "snowy pine",
+   "box": [
+    115,
+    990,
+    250,
+    1152
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o80",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, lower right",
+   "model": "snowy pine",
+   "box": [
+    605,
+    880,
+    740,
+    1152
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o81",
+   "status": "guess",
+   "note": "Ride under it. Towers sit at the piste edge.",
+   "type": "object",
+   "name": "Steel footbridge",
+   "model": "steel footbridge",
+   "box": [
+    246,
+    1247,
+    601,
+    1412
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o82",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left lodge and deck",
+   "model": "big lodge",
+   "box": [
+    16,
+    1152,
+    248,
+    1497
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o83",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Right lodge and deck",
+   "model": "big lodge",
+   "box": [
+    600,
+    1167,
+    816,
+    1470
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o84",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Gondola line",
+   "model": "gondola line",
+   "box": [
+    231,
+    1160,
+    616,
+    1487
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o85",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Tube box, top",
+   "model": "tube box",
+   "box": [
+    322,
+    1152,
+    352,
+    1230
+   ],
+   "does": "grind",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o86",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Tube box, right",
+   "model": "tube box",
+   "box": [
+    476,
+    1469,
+    504,
+    1572
+   ],
+   "does": "grind",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o87",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Low box, top",
+   "model": "snow box",
+   "box": [
+    450,
+    1180,
+    526,
+    1204
+   ],
+   "does": "jump",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o88",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Low box, left",
+   "model": "snow box",
+   "box": [
+    314,
+    1493,
+    390,
+    1512
+   ],
+   "does": "jump",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o89",
+   "status": "guess",
+   "note": "Needs our own made-up sponsor.",
+   "type": "object",
+   "name": "Big billboard",
+   "model": "billboard",
+   "box": [
+    16,
+    1432,
+    112,
+    1557
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o90",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pop-up tent, pink",
+   "model": "pop-up tent",
+   "box": [
+    111,
+    1505,
+    168,
+    1567
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o91",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pop-up tent, orange",
+   "model": "pop-up tent",
+   "box": [
+    93,
+    1567,
+    140,
+    1622
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o92",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pop-up tent, teal",
+   "model": "pop-up tent",
+   "box": [
+    86,
+    1787,
+    133,
+    1842
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o93",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "String lights, left",
+   "model": "string lights",
+   "box": [
+    163,
+    1500,
+    271,
+    1590
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o94",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "String lights, right",
+   "model": "string lights",
+   "box": [
+    608,
+    1977,
+    700,
+    2040
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o95",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net gate",
+   "model": "snow fence panel",
+   "box": [
+    194,
+    1582,
+    251,
+    1630
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o96",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Open stand",
+   "model": "small stand",
+   "box": [
+    74,
+    1620,
+    134,
+    1782
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o97",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Roofed stand",
+   "model": "roofed stand",
+   "box": [
+    52,
+    1802,
+    134,
+    2007
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o98",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Painted pole rail, left",
+   "model": "straight rail",
+   "box": [
+    151,
+    1582,
+    162,
+    2057
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o99",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Painted pole rail, right",
+   "model": "straight rail",
+   "box": [
+    248,
+    1730,
+    268,
+    2067
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o100",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Short gold rails",
+   "model": "straight rail",
+   "box": [
+    170,
+    1642,
+    252,
+    1902
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o101",
+   "status": "guess",
+   "note": "Two steel rails that carry on over the chasm.",
+   "type": "object",
+   "name": "Coaster rail",
+   "model": "coaster twin rail",
+   "box": [
+    184,
+    1697,
+    234,
+    2272
+   ],
+   "does": "grind",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o102",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice bowl",
+   "model": "curved ice wall",
+   "box": [
+    586,
+    1544,
+    761,
+    1850
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o103",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Big screen",
+   "model": "big screen",
+   "box": [
+    664,
+    1445,
+    811,
+    1760
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o104",
+   "status": "guess",
+   "note": "Drawn facing uphill. Turn it to launch downhill.",
+   "type": "object",
+   "name": "Big kicker",
+   "model": "big air ramp",
+   "box": [
+    386,
+    1785,
+    491,
+    1887
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o105",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Net at the fork",
+   "model": "net fence",
+   "box": [
+    374,
+    2014,
+    502,
+    2062
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o106",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left plank bridge",
+   "model": "plank bridge",
+   "box": [
+    276,
+    2037,
+    366,
+    2222
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o107",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Right plank bridge",
+   "model": "plank bridge",
+   "box": [
+    508,
+    2012,
+    628,
+    2197
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o108",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Lower lodge",
+   "model": "big lodge",
+   "box": [
+    696,
+    1752,
+    848,
+    2014
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o109",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Dark rock pile",
+   "model": "rock pile",
+   "box": [
+    614,
+    1860,
+    698,
+    1910
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o110",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, right",
+   "model": "standing crowd",
+   "box": [
+    608,
+    1902,
+    684,
+    1987
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o111",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd, left",
+   "model": "standing crowd",
+   "box": [
+    181,
+    1492,
+    224,
+    1537
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o112",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Feather flags",
+   "model": "feather flag",
+   "box": [
+    251,
+    1182,
+    601,
+    1542
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o113",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Rock between lanes",
+   "model": "rock divider",
+   "box": [
+    414,
+    2170,
+    541,
+    2364
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o114",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, left",
+   "model": "snowy pine",
+   "box": [
+    56,
+    1972,
+    238,
+    2400
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o115",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, middle",
+   "model": "snowy pine",
+   "box": [
+    378,
+    2187,
+    476,
+    2400
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o116",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, right",
+   "model": "snowy pine",
+   "box": [
+    646,
+    2124,
+    728,
+    2400
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o117",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chairlift line",
+   "model": "chairlift line",
+   "box": [
+    16,
+    2640,
+    616,
+    2900
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o118",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Snow fence panel",
+   "model": "snow fence panel",
+   "box": [
+    326,
+    2675,
+    398,
+    2720
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o119",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Thin red rail",
+   "model": "straight rail",
+   "box": [
+    423,
+    2662,
+    446,
+    2755
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o120",
+   "status": "guess",
+   "note": "Graffiti needs to be our own.",
+   "type": "object",
+   "name": "Painted quarter pipe, left",
+   "model": "painted curved wall",
+   "box": [
+    186,
+    2822,
+    324,
+    3045
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o121",
+   "status": "guess",
+   "note": "Graffiti needs to be our own.",
+   "type": "object",
+   "name": "Painted quarter pipe, right",
+   "model": "painted curved wall",
+   "box": [
+    510,
+    3055,
+    668,
+    3260
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o122",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, left wall",
+   "model": "sponsor boards",
+   "box": [
+    194,
+    2798,
+    291,
+    2895
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o123",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, left edge",
+   "model": "sponsor boards",
+   "box": [
+    271,
+    3080,
+    421,
+    3168
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o124",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards, right wall",
+   "model": "sponsor boards",
+   "box": [
+    544,
+    3032,
+    654,
+    3128
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o125",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Purple steel trestle",
+   "model": "curved trestle",
+   "box": [
+    388,
+    2828,
+    621,
+    3062
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o126",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chequered flag boards",
+   "model": "chequered flag",
+   "box": [
+    246,
+    2845,
+    446,
+    3105
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o127",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Red S rail",
+   "model": "curved rail",
+   "box": [
+    324,
+    3040,
+    444,
+    3110
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o128",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice patch, top",
+   "model": "ice patch",
+   "box": [
+    386,
+    2840,
+    446,
+    2885
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o129",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Snow crater",
+   "model": "snow crater",
+   "box": [
+    512,
+    3163,
+    574,
+    3198
+   ],
+   "does": "ride",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o130",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Right lodge and deck",
+   "model": "big lodge",
+   "box": [
+    671,
+    3050,
+    848,
+    3350
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o131",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Satellite dish and mast",
+   "model": "roof antennas",
+   "box": [
+    721,
+    3015,
+    784,
+    3090
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o132",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left village houses",
+   "model": "red and blue cottages",
+   "box": [
+    16,
+    3105,
+    181,
+    3265
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o133",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Flags on poles",
+   "model": "pole flag",
+   "box": [
+    44,
+    3095,
+    166,
+    3170
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o134",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Rock stairs",
+   "model": "rock pile",
+   "box": [
+    258,
+    3130,
+    336,
+    3220
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o135",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Upper gold trestle",
+   "model": "straight trestle",
+   "box": [
+    168,
+    3240,
+    454,
+    3322
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o136",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Lower gold trestle",
+   "model": "curved trestle",
+   "box": [
+    86,
+    3280,
+    262,
+    3448
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o137",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Rail on a hip, left",
+   "model": "curved rail",
+   "box": [
+    301,
+    3328,
+    426,
+    3430
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o138",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Purple up rail",
+   "model": "curved rail",
+   "box": [
+    480,
+    3288,
+    568,
+    3385
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o139",
+   "status": "guess",
+   "note": "Drawn facing uphill. Turn it to launch downhill.",
+   "type": "object",
+   "name": "Small kicker",
+   "model": "snow kicker",
+   "box": [
+    224,
+    3478,
+    311,
+    3552
+   ],
+   "does": "jump",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o140",
+   "status": "guess",
+   "note": "Drawn facing uphill. Turn it to launch downhill.",
+   "type": "object",
+   "name": "Huge kicker",
+   "model": "big air ramp",
+   "box": [
+    336,
+    3465,
+    498,
+    3605
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o141",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice bank, right",
+   "model": "ice quarter pipe",
+   "box": [
+    501,
+    3495,
+    598,
+    3645
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o142",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice bank, left",
+   "model": "ice quarter pipe",
+   "box": [
+    188,
+    3590,
+    298,
+    3758
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o143",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice sheet",
+   "model": "ice patch",
+   "box": [
+    494,
+    3770,
+    601,
+    3852
+   ],
+   "does": "ride",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o144",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Banner stack by the ice bank",
+   "model": "sponsor boards",
+   "box": [
+    566,
+    3462,
+    636,
+    3648
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o145",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Wedge with rail",
+   "model": "wedge with rail",
+   "box": [
+    316,
+    3635,
+    376,
+    3758
+   ],
+   "does": "grind",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o146",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Orange net, left",
+   "model": "net fence",
+   "box": [
+    176,
+    3440,
+    256,
+    3845
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o147",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Orange net, right",
+   "model": "net fence",
+   "box": [
+    546,
+    3305,
+    638,
+    3460
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o148",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Ice block stacks",
+   "model": "ice blocks",
+   "box": [
+    621,
+    3425,
+    731,
+    3670
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o149",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, upper left",
+   "model": "snowy pine",
+   "box": [
+    94,
+    2640,
+    311,
+    3080
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o150",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, upper right",
+   "model": "snowy pine",
+   "box": [
+    561,
+    2640,
+    696,
+    2835
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o151",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, right",
+   "model": "snowy pine",
+   "box": [
+    616,
+    2990,
+    721,
+    3105
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o152",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, lower right",
+   "model": "snowy pine",
+   "box": [
+    561,
+    3300,
+    716,
+    3888
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o153",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, lower left",
+   "model": "snowy pine",
+   "box": [
+    91,
+    3305,
+    256,
+    3888
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o154",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Course nets, top left",
+   "model": "net fence",
+   "box": [
+    280,
+    4128,
+    420,
+    4323
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o155",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Course nets, top right",
+   "model": "net fence",
+   "box": [
+    442,
+    4231,
+    603,
+    4436
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o156",
+   "status": "guess",
+   "note": "Five blue and five red, roughly alternating.",
+   "type": "object",
+   "name": "Slalom gates",
+   "model": "slalom gate",
+   "box": [
+    325,
+    4163,
+    566,
+    4626
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o157",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Log bench rail, top",
+   "model": "straight rail",
+   "box": [
+    352,
+    4212,
+    400,
+    4241
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o158",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Log bench rail, middle",
+   "model": "straight rail",
+   "box": [
+    462,
+    4303,
+    537,
+    4353
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o159",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Log bench rail, lower",
+   "model": "straight rail",
+   "box": [
+    480,
+    4663,
+    563,
+    4733
+   ],
+   "does": "grind",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o160",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Log cabin",
+   "model": "small cabin",
+   "box": [
+    217,
+    4186,
+    274,
+    4234
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o161",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chalets, left",
+   "model": "chalet",
+   "box": [
+    20,
+    4328,
+    265,
+    4498
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o162",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Chalets, right",
+   "model": "chalet",
+   "box": [
+    620,
+    4363,
+    864,
+    4533
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o163",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Snowy wooden kicker",
+   "model": "wooden kicker",
+   "box": [
+    345,
+    4328,
+    425,
+    4375
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o164",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Wooden kicker, right",
+   "model": "wooden kicker",
+   "box": [
+    480,
+    4436,
+    570,
+    4500
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o165",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Wooden kicker, left",
+   "model": "wooden kicker",
+   "box": [
+    385,
+    4578,
+    468,
+    4643
+   ],
+   "does": "jump",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o166",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Left ice wall",
+   "model": "curved ice wall",
+   "box": [
+    247,
+    4406,
+    400,
+    4578
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o167",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Right ice wall",
+   "model": "curved ice wall",
+   "box": [
+    590,
+    4498,
+    745,
+    4688
+   ],
+   "does": "ride",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o168",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Split-rail fences",
+   "model": "wood fence",
+   "box": [
+    235,
+    4380,
+    655,
+    4491
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o169",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Snow kicker",
+   "model": "snow kicker",
+   "box": [
+    250,
+    4783,
+    420,
+    4873
+   ],
+   "does": "jump",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o170",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Red inflatable arch",
+   "model": "inflatable arch",
+   "box": [
+    182,
+    4751,
+    268,
+    4826
+   ],
+   "does": "ride",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o171",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Blue inflatable arch",
+   "model": "inflatable arch",
+   "box": [
+    608,
+    4773,
+    695,
+    4846
+   ],
+   "does": "ride",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o172",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Sponsor boards",
+   "model": "sponsor boards",
+   "box": [
+    275,
+    4658,
+    365,
+    4764
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o173",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Finish arch",
+   "model": "finish arch",
+   "box": [
+    228,
+    4896,
+    637,
+    5080
+   ],
+   "does": "scenery",
+   "engine": "new",
+   "must": "must"
+  },
+  {
+   "id": "o174",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Finish line",
+   "model": "finish line",
+   "box": [
+    280,
+    5058,
+    583,
+    5084
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o175",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Camera tower, left",
+   "model": "camera tower",
+   "box": [
+    105,
+    4818,
+    168,
+    4998
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o176",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Camera tower, right",
+   "model": "camera tower",
+   "box": [
+    700,
+    4830,
+    762,
+    4998
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o177",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Fireworks",
+   "model": "fireworks",
+   "box": [
+    185,
+    4843,
+    652,
+    4923
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o178",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Flame machines",
+   "model": "flame machine",
+   "box": [
+    178,
+    4918,
+    690,
+    5083
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o179",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Confetti",
+   "model": "confetti",
+   "box": [
+    250,
+    4863,
+    620,
+    5058
+   ],
+   "does": "scenery",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o180",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Huge stand, left",
+   "model": "packed stand",
+   "box": [
+    0,
+    4948,
+    180,
+    5280
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o181",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Huge stand, right",
+   "model": "packed stand",
+   "box": [
+    685,
+    4948,
+    864,
+    5280
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o182",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd and photographers, left",
+   "model": "standing crowd",
+   "box": [
+    130,
+    5083,
+    250,
+    5280
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o183",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Crowd and photographers, right",
+   "model": "standing crowd",
+   "box": [
+    612,
+    5083,
+    730,
+    5280
+   ],
+   "does": "scenery",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o184",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Runout boards",
+   "model": "sponsor boards",
+   "box": [
+    222,
+    5083,
+    645,
+    5280
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o185",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, left",
+   "model": "snowy pine",
+   "box": [
+    0,
+    4278,
+    305,
+    4598
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o186",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Pines, right",
+   "model": "snowy pine",
+   "box": [
+    600,
+    4318,
+    864,
+    4643
+   ],
+   "does": "crash",
+   "engine": "reuse",
+   "must": "must"
+  },
+  {
+   "id": "o187",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Cliffs, left",
+   "model": "rock cliff",
+   "box": [
+    0,
+    4548,
+    305,
+    4738
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "o188",
+   "status": "guess",
+   "note": "",
+   "type": "object",
+   "name": "Cliffs, right",
+   "model": "rock cliff",
+   "box": [
+    660,
+    4618,
+    864,
+    4818
+   ],
+   "does": "crash",
+   "engine": "adapt",
+   "must": "must"
+  },
+  {
+   "id": "q189",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Which way do we ride?",
+   "why": "The images run down the screen. Powderline runs up it, with the camera turning behind the rider. Voxel models work either way.",
+   "options": [
+    "Up the screen with a turning camera, like today",
+    "Down the screen with a fixed camera"
+   ],
+   "answer": "",
+   "at": [
+    424,
+    300
+   ]
+  },
+  {
+   "id": "q190",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "How does a small mountain last?",
+   "why": "All of this is roughly 20 seconds of riding at today's speed and scale.",
+   "options": [
+    "Several laps, with a new line open each time",
+    "Make everything bigger",
+    "Slow the riding down",
+    "One short run is fine"
+   ],
+   "answer": "",
+   "at": [
+    424,
+    60
+   ]
+  },
+  {
+   "id": "q191",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Where does the left start lane go?",
+   "why": "It runs out at the cliff under the ice wall.",
+   "options": [
+    "Drops off the cliff to the shelf below",
+    "Curls back to the centre lane",
+    "Dead end, cut it"
+   ],
+   "answer": "",
+   "at": [
+    150,
+    590
+   ]
+  },
+  {
+   "id": "q192",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Is the broken trestle a jump?",
+   "why": "The centre lane runs straight onto it and the deck is broken.",
+   "options": [
+    "Yes, jump the gap to the lower shelf",
+    "Mend it and ride across",
+    "Scenery only"
+   ],
+   "answer": "",
+   "at": [
+    440,
+    625
+   ]
+  },
+  {
+   "id": "q193",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "What is the Big Air ramp for?",
+   "why": "It stands where the centre lane would land, pointing back uphill. We can turn it any way we like.",
+   "options": [
+    "Move it to the gorge edge, facing downhill",
+    "Keep it as a side hit",
+    "Cut it"
+   ],
+   "answer": "",
+   "at": [
+    310,
+    650
+   ]
+  },
+  {
+   "id": "q194",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Is the coaster rail one long grind?",
+   "why": "It runs beside the plaza, then over the chasm.",
+   "options": [
+    "Yes, a risky third way across",
+    "Grind it, but it stops at the chasm",
+    "Scenery only"
+   ],
+   "answer": "",
+   "at": [
+    208,
+    2012
+   ]
+  },
+  {
+   "id": "q195",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "How do the two bridge lanes join up?",
+   "why": "Image 2 ends with two lanes and image 1 starts with one.",
+   "options": [
+    "The right lane feeds the purple trestle",
+    "They merge in the trees",
+    "Keep both lanes separate for longer"
+   ],
+   "answer": "",
+   "at": [
+    436,
+    2520
+   ]
+  },
+  {
+   "id": "q196",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Can you ride the purple trestle?",
+   "why": "It makes a U-turn over the pit and points back at the run.",
+   "options": [
+    "Yes, as a side route",
+    "Grind its handrail only",
+    "Scenery only"
+   ],
+   "answer": "",
+   "at": [
+    586,
+    2970
+   ]
+  },
+  {
+   "id": "q197",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "What are the two gold trestles?",
+   "why": "They start in the village, with no clear way for a rider to get there.",
+   "options": [
+    "A hidden route through the village",
+    "Ride out and back from the main run",
+    "Scenery only"
+   ],
+   "answer": "",
+   "at": [
+    126,
+    3330
+   ]
+  },
+  {
+   "id": "q198",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "What is this round dip?",
+   "why": "It could be a crater, a hole or a landing mark.",
+   "options": [
+    "A shallow bowl that pops you up",
+    "A hole to dodge",
+    "Nothing, leave it out"
+   ],
+   "answer": "",
+   "at": [
+    543,
+    3180
+   ]
+  },
+  {
+   "id": "q199",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "How does the canyon run reach the finish?",
+   "why": "Image 1 ends wide, and image 4 starts narrow and far away.",
+   "options": [
+    "A narrow gully that opens onto the slalom",
+    "One big drop",
+    "Draw it wide the whole way"
+   ],
+   "answer": "",
+   "at": [
+    480,
+    4008
+   ]
+  },
+  {
+   "id": "q200",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "Who are the other riders?",
+   "why": "Powderline has ghosts and no rivals. Image 4 shows a race of eight.",
+   "options": [
+    "Ghosts only, as now",
+    "Other riders as moving scenery",
+    "Real rivals"
+   ],
+   "answer": "",
+   "at": [
+    430,
+    4658
+   ]
+  },
+  {
+   "id": "q201",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "What time of day is it?",
+   "why": "Images 3 and 4 are blue daylight, 2 and 1 are pink dusk.",
+   "options": [
+    "Day at the top, dusk by the finish",
+    "All daylight",
+    "All pink dusk"
+   ],
+   "answer": "",
+   "at": [
+    436,
+    1182
+   ]
+  },
+  {
+   "id": "q202",
+   "status": "guess",
+   "note": "",
+   "type": "question",
+   "name": "What goes on the banners and graffiti?",
+   "why": "The images use SSX and Tricky branding, which we can't.",
+   "options": [
+    "Made-up Powderline sponsors",
+    "Plain colours and shapes"
+   ],
+   "answer": "",
+   "at": [
+    66,
+    1492
+   ]
+  }
+ ]
+}
