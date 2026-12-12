@@ -14,6 +14,8 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `DBG=1 node test/bots.js` | also lists the rails each bot missed |
 | `BEATS=1 node test/bots.js` | also dumps every beat time |
 | `node test/terrain.js` | each crevasse: jumped (air), snow bridge, or hit (GROUND); each secret lane: found and scored, time in deep snow |
+| `node test/mountain.js [lane]` | the small mountain (lab): a steered rider takes each lane, bridge, cliff and crossing rail in turn, and one rides off the ledge. Exits 1 on failure |
+| `node test/plaza.js [plaza1..plaza4]` | the small mountain's plaza versions (lab): a steered rider takes both bridges, the middle kicker and the coaster rail. Exits 1 on failure |
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |

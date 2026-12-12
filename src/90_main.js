@@ -59,6 +59,7 @@ const GAME = {
     // knocked-over props stand back up for a new run
     for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
     W.knocked.length = 0;
+    const view = C.def.view || 1; if (V.view !== view) { V.view = view; fitView(); } // a course can pull the camera back
     const old = this.G;
     const G = this.G = { C, W, run: makeRun(C, W), chunks: old && old.C === C ? old.chunks : new Map(), time: 0, attract: !!attract, mem: {}, rx: 0, ry: 0, rz: 0, rgz: 0, ra: 0, rflip: 0, ghostPos: null };
     if (old && old.C !== C) for (const ch of old.chunks.values()) ch.cv.width = 0;
@@ -248,12 +249,13 @@ function frame(now) {
   auTick(); sayTick();
 }
 
+function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); }
+
 function boot() {
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
   HUD.init(); MENU.init();
-  const rs = () => { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); };
-  rs(); addEventListener('resize', rs);
+  fitView(); addEventListener('resize', fitView);
   applySettings();
   addEventListener('keydown', (e) => {
     auInit();

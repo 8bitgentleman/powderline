@@ -46,6 +46,26 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
+## Small mountain: plaza scale test, waiting on Matt (2026-12-12)
+
+The blockout below came out far too stretched next to Matt's images, so the mountain is being rebuilt in five phases
+([plan](docs/courses/mountain/README.md#the-plan-agreed-2026-12-12)). Phase 1 is done: the plaza in plain shapes, four
+versions, in the dev lab (`index.html#lab=plaza1` to `plaza4`). **Next: Matt rides them and picks the scale**, then phase 2
+(two real models). Bots and `node test/plaza.js` ride them clean; nobody has ridden them by hand or on a phone. Unpublished.
+
+## Small mountain: terrain blockout (2026-12-12)
+
+Matt answered the board's questions and approved the rest, so the terrain is laid out: ten rooms, every lane ridable,
+in the lab only (`index.html#lab=mountain`, `src/48_mountain.js`). Unpublished. What went where, and what is missing:
+[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Checked by bots, `node test/mountain.js` and
+screenshots of the main spots; nobody has ridden it by hand yet.
+
+Two drawing fixes came with it, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
+hole (it was ridable but invisible, also at Couloir s 21532), and the ramp round a partial cliff shades softly
+instead of as a flat blue slab (Couloir s 39396). Bot times on all three courses are unchanged.
+
+**Next:** Matt rides it and settles the line and scale. Then models, then the purple trestle's boost collectable.
+
 ## Hand-crafted courses: split into three threads (2026-12-12)
 
 The "make courses feel hand-crafted" thread finished Matt's v0.10.0 follow-ups up to here and split the rest

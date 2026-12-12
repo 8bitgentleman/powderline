@@ -1,6 +1,6 @@
 // ==== 60_render.js ====
 // Camera, painted snow, sprites, particles and the rider. Draws into a low-res canvas that CSS scales up.
-const V = { cv: null, ctx: null, W: 320, H: 480, k: 2, ay: 0, sh: null, shx: null, lt: null, ltx: null, frame: 0, scale: 1 };
+const V = { cv: null, ctx: null, W: 320, H: 480, k: 2, ay: 0, sh: null, shx: null, lt: null, ltx: null, frame: 0, scale: 1, view: 1 };
 const cam = { x: 0, y: 0, ang: -Math.PI / 2, lead: 0, side: 0, shake: 0, sx: 0, sy: 0, a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, cs: 1, sn: 0, phi: 0 };
 const TOD = {
   day: { amb: null, sky: 0xeaf3fb, shadow: 0.3, snow: 0 },
@@ -10,7 +10,7 @@ const TOD = {
 
 function resizeView(cssW, cssH, dpr) {
   const portrait = cssH >= cssW;
-  const targetH = portrait ? 520 : (cssH < 520 ? 320 : 440);
+  const targetH = (portrait ? 520 : (cssH < 520 ? 320 : 440)) / V.view; // V.view: a course's own camera (def.view < 1 sees more)
   let k = Math.max(1, Math.round(cssH / targetH * dpr));
   let W = Math.ceil(cssW * dpr / k) + 2, H = Math.ceil(cssH * dpr / k) + 2;
   while (W * H > 700000) { k++; W = Math.ceil(cssW * dpr / k) + 2; H = Math.ceil(cssH * dpr / k) + 2; }
@@ -275,6 +275,8 @@ function paintChunk(G, cx, cy) {
           if (!L && e0 > -6 && e0 <= 0.01 && al < hw + 16) { lipLine = e0 > -2.2 ? 2 : 1; lipA = clamp((hw + 16 - al) / 12, 0, 1) * clamp((pw - 0.5) * 3, 0, 1); }
           // (the first liftS(h) past the lip is hidden under the overhanging top, so the shadow runs past it)
           else if (!L && e >= 0 && e < liftS(d.h) + d.h * 1.8) dropShade = Math.max(dropShade, (e < liftS(d.h) + d.h * 0.6 ? 1.8 : 1.8 * (1 - (e - liftS(d.h) - d.h * 0.6) / (d.h * 1.2))) * clamp((pw - 0.3) * 2, 0, 1));
+          // a ride-around ramp is long and gentle: a soft swell of shade, not a slab with a hard top edge
+          else if (L && d.part) { if (e > 0 && e < L) dropShade = Math.max(dropShade, 0.45 * Math.sin(Math.PI * e / L)); }
           else if (e >= 0 && e < L + d.h * 1.4) dropShade = Math.max(dropShade, 1 - Math.max(0, e - L) / (d.h * 1.4));
           if (L && e > -L * 0.15 && e < L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / L, 0, 1));
         }
