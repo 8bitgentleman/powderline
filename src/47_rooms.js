@@ -153,20 +153,23 @@ function villageBlock(C, isl, api) {
   // a rail laid along the block is its rooftop line: flat-roofed sheds under it, houses only beside it
   const rr = C.F.rail.find(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lats.every(l => Math.abs(l - isl.lat) < isl.hw));
   const roofLat = rr ? rr.lats[0] : null;
-  if (rr) for (let s = rr.s + 120; s < rr.s + rr.len - 60; s += 54) { const P = at(s, roofLat); add(mi('roofshed'), P.x, P.y, P.a); }
+  if (rr) { let k = 0; for (let s = rr.s + 120; s < rr.s + rr.len - 60; s += k & 1 ? 66 : 44, k++) { const P = at(s, roofLat + (k % 3 - 1) * 4); add(mi(k % 3 === 1 ? 'roofshed2' : 'roofshed'), P.x, P.y, P.a + (k % 3 - 1) * 0.12); } }
   for (const s of [isl.s0 + 30, isl.s1 - 20]) { const P = at(s, isl.lat + (rnd() - 0.5) * 10); add(mi('snowdrift'), P.x, P.y, rnd() * TAU); }
-  let s = isl.s0 + 70;
-  while (s < isl.s1 - 60) {
-    const k = 1 - Math.pow(Math.abs((s - isl.s0) / len * 2 - 1), 3), w = isl.hw * 0.55 * k;
-    const n = w > 22 && rnd() < 0.6 ? 2 : 1; // a pair side by side where the block is wide
+  let s = isl.s0 + 60, row = 0;
+  while (s < isl.s1 - 50) {
+    const k = 1 - Math.pow(Math.abs((s - isl.s0) / len * 2 - 1), 3), w = isl.hw * 0.7 * k;
+    // a row of 1-3 houses across the block, each nudged on its own: a lane through the middle now and then
+    const n = Math.max(1, Math.min(3, Math.round(w / 26))), lane = rnd() < 0.25;
     for (let j = 0; j < n; j++) {
-      const lat = isl.lat + (n === 2 ? (j ? 1 : -1) * w * 0.6 : (rnd() - 0.5) * w * 0.6);
+      if (lane && n === 3 && j === 1) continue;
+      const lat = isl.lat + (n === 1 ? 0 : (j / (n - 1) * 2 - 1) * w * 0.75) + (rnd() - 0.5) * 12;
       if (roofLat != null && Math.abs(lat - roofLat) < 30) continue;
-      const P = at(s + (rnd() - 0.5) * 14, lat), name = H[(rnd() * H.length) | 0];
-      add(mi(name), P.x, P.y, P.a + (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.5);
+      if (rnd() < 0.12) continue;
+      const P = at(s + (rnd() - 0.5) * 18 + (j & 1) * 14, lat), name = H[(rnd() * H.length) | 0];
+      add(mi(name), P.x, P.y, P.a + (((row + j) & 1) ? Math.PI / 2 : 0) + (rnd() - 0.5) * 0.6);
     }
-    if (rnd() < 0.5 && roofLat == null) { const P = at(s + 26, isl.lat + (rnd() - 0.5) * w); add(mi(rnd() < 0.5 ? 'woodpile' : 'snowman'), P.x, P.y, rnd() * TAU); }
-    s += 46 + rnd() * 24;
+    if (rnd() < 0.4) { const P = at(s + 24, isl.lat + (rnd() - 0.5) * w * 1.4); add(mi(rnd() < 0.5 ? 'woodpile' : 'snowman'), P.x, P.y, rnd() * TAU); }
+    s += 40 + rnd() * 26; row++;
   }
 }
 
@@ -237,7 +240,6 @@ const LIGHT_SRC = {
   prop_sawmill: { c: '#ffb040', dz: 8, sz: 1.5, a: 0.55, night: 1 },
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
-  prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses

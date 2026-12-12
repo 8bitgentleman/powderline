@@ -117,14 +117,16 @@ def('seracglow', { N: 24, col: 7, outline: 'soft' }, () => {
 
 // a shed with a flat, rideable roof (First Tracks' village rooftop line). Matt's readability rule: only
 // rideable roofs are flat, with a cyan border and lemon arrows pointing downhill; every other house is pitched
-def('roofshed', { N: 32, col: 9, outline: 'soft' }, () => {
-  const v = new Vox(28, 20, 10);
-  v.box(1, 1, 0, 27, 19, 8, (x, y, z) => (z === 0 ? 0x5a4030 : (x % 6 === 0 ? 0x6a4a34 : 0x8a5e3e)));
+function vRoofShed(L, W, wall, wall2) {
+  const v = new Vox(L, W, 10);
+  v.box(1, 1, 0, L - 1, W - 1, 8, (x, y, z) => (z === 0 ? 0x4a3428 : (x % 6 === 0 ? wall2 : wall)));
   v.box(6, 0, 1, 10, 1, 6, 0x3a2a22); // a door
-  v.box(0, 0, 8, 28, 20, 10, (x, y, z) => {
-    if (x === 0 || x === 27 || y === 0 || y === 19) return 0x4fd8ff;
-    if (z === 9) { const cx = x % 9, cy = Math.abs(y - 10); if (cx >= 2 && cx <= 6 && Math.abs(cx - 2 - cy * 0.5) < 1) return 0xffe14d; return 0xf6f8fc; }
+  v.box(0, 0, 8, L, W, 10, (x, y, z) => {
+    if (x === 0 || x === L - 1 || y === 0 || y === W - 1) return 0x4fd8ff;
+    if (z === 9) { const cx = x % 9, cy = Math.abs(y - W / 2); if (cx >= 2 && cx <= 6 && Math.abs(cx - 2 - cy * 0.5) < 1) return 0xffe14d; return 0xf6f8fc; }
     return 0xdfe6ee;
   }, 3);
   return v;
-});
+}
+def('roofshed', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(28, 20, 0x8a5e3e, 0x6a4a34));
+def('roofshed2', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(38, 18, 0x8a3a34, 0x6a2a26)); // a longer red barn
