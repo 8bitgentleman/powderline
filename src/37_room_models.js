@@ -130,3 +130,4 @@ function vRoofShed(L, W, wall, wall2) {
 }
 def('roofshed', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(28, 20, 0x8a5e3e, 0x6a4a34));
 def('roofshed2', { N: 32, col: 9, outline: 'soft' }, () => vRoofShed(38, 18, 0x8a3a34, 0x6a2a26)); // a longer red barn
+def('roofshed3', { N: 48, col: 14, outline: 'soft' }, () => vRoofShed(44, 34, 0x7a5236, 0x5a3a26)); // a big mill shed (Mill Row roof line)

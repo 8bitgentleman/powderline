@@ -652,12 +652,12 @@ const COURSES = [
         // three lanes, three disciplines: magenta rails (left), amber big air (middle), violet bare ice, fastest (right)
         lanes: [{ l0: 108, l1: 400, pat: 'ice', boost: 0.07, ds1: 3000 }],
         lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }] },
-      mill: { col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#5c5892', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'],
+      mill: { col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
         // the log yard (identity/mill_row_crazy.png): roof line, floor line and flume line swap sides at log bridges every ~1300 u
-        scatter: [{ m: ['prop_deadfall', 'prop_deadfall', 'woodpile'], per: 60, w: 0.95, ds1: 5600, loose: true }],
+        scatter: [{ m: ['prop_deadfall'], per: 45, w: 0.95, ds1: 5600, loose: true }, { m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [0, 36] }],
         edge: [{ m: ['prop_sawmill', 'roofshed2', 'prop_logpile', 'roofshed'], d0: 34, rows: 1, gap: 110, skip: 0.1, jit: 14, ds1: 5600 },
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],
-        lamps: [{ m: ['lamppost_s'], step: 200, d: 22, both: true }, { m: ['floodmast'], step: 900, d: 50, both: true, off: 300 }] },
+        lamps: [{ m: ['lamppost_s'], step: 320, d: 22, both: true }] },
       icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 16, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
         lamps: [{ m: ['beacon_r'], step: 420, d: 21 }] },
       mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', threshold: 'neon_m', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 24, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },

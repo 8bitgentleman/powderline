@@ -109,6 +109,7 @@ function roomDress(C, W, api) {
       for (let k = 0; k < n; k++) {
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
         if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
+        if (e.keep && Math.abs(lat - e.keep[0]) < e.keep[1]) continue; // a lane kept clear: the clean line
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }
@@ -169,7 +170,7 @@ function villageBlock(C, isl, api) {
   // a rail laid along the block is its rooftop line: flat-roofed sheds under it, houses only beside it
   const rr = C.F.rail.find(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lats.every(l => Math.abs(l - isl.lat) < isl.hw));
   const roofLat = rr ? rr.lats[0] : null;
-  if (rr) { let k = 0; for (let s = rr.s + 120; s < rr.s + rr.len - 60; s += k & 1 ? 66 : 44, k++) { const P = at(s, roofLat + (k % 3 - 1) * 4); add(mi(k % 3 === 1 ? 'roofshed2' : 'roofshed'), P.x, P.y, P.a + (k % 3 - 1) * 0.12); } }
+  if (rr) { let k = 0; for (let s = rr.s + 120; s < rr.s + rr.len - 60; s += (RB && RB.roofStep) || (k & 1 ? 66 : 44), k++) { const P = at(s, roofLat + (k % 3 - 1) * 4); add(mi(RB && RB.roofSheds ? RB.roofSheds[k % RB.roofSheds.length] : k % 3 === 1 ? 'roofshed2' : 'roofshed'), P.x, P.y, P.a + (k % 3 - 1) * 0.12); } }
   for (const s of [isl.s0 + 30, isl.s1 - 20]) { const P = at(s, isl.lat + (rnd() - 0.5) * 10); add(mi('snowdrift'), P.x, P.y, rnd() * TAU); }
   let s = isl.s0 + 60, row = 0;
   while (s < isl.s1 - 50) {
