@@ -580,24 +580,24 @@ const COURSES = [
     rooms: {
       summit: { col: '#fbf8f4', tint: 0.2, pat: 'cord', amb: '#fff0e2', scatter: [{ m: ['snowdrift'], per: 3, w: 0.9 }], rows: [{ m: ['parkflag', 'parkflag2'], step: 80, lats: ['L', 'R'], d: 16, ds1: 2700 }] },
       alley: { col: '#f4f8ff', tint: 0.2, pat: 'half', amb: '#fff6ec', threshold: 'snowspruce2', scatter: [{ m: ['snowdrift', 'snowdrift', 'parkflag2'], per: 5, w: 0.9 }],
-        edge: [{ m: ['snowdrift', 'snowdrift', 'woodpile'], d0: 12, rows: 1, gap: 34, skip: 0.5, jit: 24 }] },
+        edge: [{ m: ['snowdrift', 'snowdrift', 'woodpile', 'snowrock0'], d0: 6, rows: 1, gap: 34, skip: 0.5, jit: 24 }] },
       woods: { col: '#e4eeff', tint: 0.3, amb: '#e8eefc', threshold: 'snowspruce1', scatter: [{ m: ['snowdrift'], per: 4, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine'], d0: 16, rows: 2, gap: 18, skip: 0.3 }] },
       meadow: { col: '#fffaf0', tint: 0.25, pat: 'powder', amb: '#fff8ea', clear: true, threshold: 'snowpine',
-        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowdrift'], d0: 30, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
-      logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['woodpile'], d0: 34, rows: 1, gap: 90, skip: 0.3, jit: 20, ds1: 2400 }] },
+        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowrock1'], d0: 20, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
+      logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce2', 'snowspruce0'], d0: 10, rows: 2, gap: 22, skip: 0.35 }, { m: ['woodpile'], d0: 22, rows: 1, gap: 90, skip: 0.3, jit: 20 }] },
       race: { col: '#f6faff', tint: 0.2, pat: 'race', amb: '#fffcf4', threshold: 'parkflag2', rows: [{ m: ['parkflag2', 'parkflag'], step: 70, lats: ['L', 'R'], d: 14 }] },
-      creek: { col: '#e4f0fc', tint: 0.35, amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowdrift', 'snowdrift'], d0: 16, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
+      creek: { col: '#e4f0fc', tint: 0.35, amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowrock0', 'snowrock1'], d0: 6, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
       village: { col: '#fffaf2', tint: 0.25, pat: 'cord', clear: true, threshold: 'cottage_blue', scatter: [{ m: ['snowdrift', 'snowman'], per: 4, w: 0.9 }],
         edge: [{ m: ['cottage_blue', 'lodge', 'cottage_blue', 'woodpile'], d0: 44, rows: 1, gap: 70, skip: 0.15, jit: 24 }, { m: ['snowdrift', 'snowman'], d0: 6, rows: 1, gap: 50, skip: 0.5, jit: 16 }] },
     },
     script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s150 h s100 Ptop@-235:-1 M12:1300 Plift@-140:5 s100
-      g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s400 Pcarpet@70:3 s750 K1 s500 Zalley Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
+      g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s400 Pcarpet@70:3 s750 K1 s500 Zalley h Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
       bl40:650 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
       c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s300 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s1000 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s300 i900@40:28 R650@112^b s900 o6 s300 w250 s300
-      s900 Zlogger t:pow w240 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
+      s900 Zlogger t:pow w220 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w250 K2@-20 s750
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550
       c Pstand@-205:-1 Pstand@205 x s150 R220@-30,30^b s450 K1 s300 Pslalom@0:5 s650 Zcreek g0.3 Plift@170:4 Pliftx@0 s100 K2@0 s780 Pchev@-50:1 Pchev@50:-1 s120 X45@-300,-30 X45@30,300 s350 Ppipe@-30:2 s350 K1@-20 s800 K2 s800 Pfence@-30:3 s300 s200 Pdeck@0:250 D20 s300 Pcamp@-110:-1 l22:900 s200 Pdock@40:1 s300
-      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w560 s300 i650@0:90:v s800 i650@-150:55:v i650@150:55:v s40 R560@150^2,12,12,12,12,4 s760 i650@10:90:v s800 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
+      Zvillage g0.32 r30:900 s250 Pstation@-60 s250 K2@40 s500 w560 s300 i650@0:90:v s300 Pstilts@-175 s500 i650@-150:55:v i650@150:55:v s40 R560@150^2,12,12,12,12,4 s760 i650@10:90:v s800 w220 s300 V800 s200 Pstand@205 K3 s1000 g0.2 x Pstand@-205:-1 s900`,
   },
   {
     id: 'glass', name: 'Glasswing Ridge', diff: 'Intermediate', tod: 'dusk', seed: 23, cap: 6,
@@ -615,7 +615,7 @@ const COURSES = [
         edge: [{ m: ['serac', 'snowrock1', 'serac', 'snowspruce0'], d0: 40, rows: 3, gap: 14, skip: 0.35 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 }] },
       icefall: { col: '#c8dce6', tint: 0.6, pat: 'ice', amb: '#f8b8b0', clear: true, threshold: 'serac',
         scatter: [{ m: ['iceplate0', 'iceplate1', 'iceplate2', 'snowdrift'], per: 9, ds0: 4200 }],
-        edge: [{ m: ['serac', 'serac', 'snowrock2'], d0: 34, rows: 2, gap: 22, rowGap: 26, skip: 0.35, ds1: 4200 },
+        edge: [{ m: ['serac', 'serac', 'snowrock2'], d0: 12, rows: 3, gap: 14, rowGap: 18, skip: 0.15, ds1: 4200 },
           { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 10, rows: 2, gap: 28, skip: 0.45, jit: 24, ds0: 4200 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 }],
         rows: [] },
       timber: { col: '#e8bca8', tint: 0.5, pat: 'cord', amb: '#f0b0b0', light: '#ffb060', lightStep: 390, lightA: 0.6, threshold: 'snowspruce2',
@@ -624,7 +624,7 @@ const COURSES = [
         edge: [{ m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 }] },
       pipe: { col: '#a8c8e8', tint: 0.6, pat: 'glass', amb: '#c8a8d8', clear: true, threshold: 'serac',
         scatter: [{ m: ['iceplate0', 'iceplate1', 'iceplate2', 'snowdrift'], per: 10, ds1: 2200 }],
-        edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 },
+        edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 22, rows: 1, gap: 30, skip: 0.5, jit: 26 },
           { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 10, rows: 2, gap: 28, skip: 0.45, jit: 24, ds0: 3800 }],
         rows: [{ m: ['parkflag2'], step: 140, lats: ['L', 'R'], d: 2, ds0: 2200, ds1: 3600 }] },
       wing: { col: '#c0b0e0', tint: 0.55, pat: 'powder', wallPat: 'glass', amb: '#b8a0e0', clear: true, threshold: 'wing', scatter: [{ m: ['iceplate0', 'iceplate1', 'iceplate2', 'snowdrift'], per: 8 }],
@@ -632,9 +632,9 @@ const COURSES = [
     },
     script: `Zcrest w240 g0.3 Pstand@-225:-1 Pstand@225 s300 x s50 Pwings@0:224 s190 M8:1400 Pwings@0:156 K3 s900 Pgroomer@-40:500 s700 bl35:600 s100 R120@0^b s250 br35:600 s100 Ppipe@-20:2 s250 bl30:600 s200 K2 s800
       Zfins w280 s200 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
-      c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 s500 Ppylon@-60:2 s750 X50/0.2 s300 K2@-10 s800 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
+      c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 w200 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 w240 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
       c Ztimber w300 Ptrestle@0 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s500 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
+      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s400 R160@-45 s100 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 R160@0 s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 Zwing l20:900 s300 K3 s1000
       c w400 Pstand@250 r20:1000 s300 Q500l:45 Q500r:45 s240 Pwingsbig@0:380 s260 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },
