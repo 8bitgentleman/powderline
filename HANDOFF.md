@@ -4,15 +4,17 @@ The living status page: what's live, what's waiting, what's next, and what Matt 
 works is in [CLAUDE.md](CLAUDE.md) and [docs/](docs/). Keep this page short: when a pass is done,
 record the outcome here in a few lines and put the how-it-works detail in the matching doc.
 
-## Status (2026-12-11)
+## Status (2026-12-12)
 
-- **Live artifact:** **v0.10.0**, artifact version `1797039224-6e9a` (2026-12-12, built from commit `3e9e813`,
-  committed files only): all three courses rebuilt as rooms that change how you ride. First Tracks village maze
-  with a rooftop line; Couloir lamp-lit berms, Trident lanes (rails / big air / fast ice), mill roof line,
-  icefall bridge beacons; stilt house on Couloir's mill. Ask Matt before each publish.
+- **Live artifact:** **v0.11.0**, artifact version `1797055344-f59f` (2026-12-12, built from commit `2ea0325`,
+  committed files only): Couloir finished (Ore Line, Mill Row), Glass Caves in Glasswing, every inspo/backlog prop
+  and the Y/E/T/G/J terrain placed on the courses, wind lips, chimney smoke, dev lab. Known: pro bot clips a
+  Glasswing serac (s 11602), a timber stump (s 21250) and a Mill Row shed (s 35881) with the world on; kept
+  (never cut content for bot crashes). Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.11.0 | `1797055344-f59f` | `2ea0325` | Couloir Ore Line + Mill Row, Glass Caves, inspo/backlog props + terrain placed, wind lips, chimney smoke, dev lab |
   | v0.10.0 | `1797039224-6e9a` | `3e9e813` | all courses rebuilt as play rooms: First Tracks village maze + rooftop line, Couloir play rooms, stilt house |
   | v0.9.1 | `1797027202-dc66` | `1496e43` | Couloir lights, First Tracks rooms + resort props, ride-under props, lifts, playtest-3 fixes |
   | v0.9.0 | `1797018454-4803` | `cc5e43d` | controllers, playtest-2 fixes, terrain gaps + bridge jib, Glasswing rooms |
@@ -29,7 +31,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797039224-6e9a` (v0.10.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797055344-f59f` (v0.11.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
