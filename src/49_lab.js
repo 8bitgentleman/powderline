@@ -40,7 +40,7 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
-  // the small mountain's terrain blockout (48_mountain.js, docs/courses/mountain/)
+  // the whole small mountain (48_mountain_run.js, docs/courses/mountain/)
   mountain: MOUNTAIN,
   // its plaza at the image's density, four ways (48_mountain_plaza.js): ride them and pick the scale
   plaza1: plazaCourse({ id: 'lab_plaza1', name: 'Plaza 1: as drawn', blurb: 'Exactly the size of the image, usual speed and camera.' }, { kl: 1, kw: 1, g: 0.24, kick: 2, bw: 0, isl: 60 }),

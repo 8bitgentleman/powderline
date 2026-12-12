@@ -37,27 +37,19 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
-## Small mountain: the plaza with its real models, waiting on Matt (2026-12-12)
+## Small mountain: the whole run at the plaza's pace, waiting on Matt (2026-12-12)
 
-The blockout below came out far too stretched next to Matt's images, so the mountain is being rebuilt in five phases
-([plan](docs/courses/mountain/README.md#the-plan-agreed-2026-12-12)). Phase 1: the plaza in plain shapes, in the
-dev lab (`index.html#lab=plaza1` to `plaza5`). Matt found 1 to 3 far too condensed, so `plaza5` puts the features one after
-another with the sides kept full. It now has its real models (phases 2 and 3), cliffs stepping up to wooded plateaus on both sides, and scenery out to a
-desktop window's edge. **Next: Matt rides plaza5 and judges the pace and the look**, then phase 4 (the other sections at this
-pace). The lift pylon and gondola are modelled but not placed. Bots and `node test/plaza.js` ride them clean; nobody has ridden them by hand or on a phone. Unpublished.
+Built in five phases ([plan and section table](docs/courses/mountain/README.md)), lab only, unpublished. Phases 1 to 3 settled the
+plaza (`index.html#lab=plaza5`). Phase 4 laid out the other six sections again at its pace and stitched them round it:
+`index.html#lab=mountain`, `src/48_mountain_run.js`. Checked by bots, `node test/mountain.js` and screenshots at phone and desktop
+size; nobody has ridden it by hand.
 
-## Small mountain: terrain blockout (2026-12-12)
+**Next: Matt rides the whole run and settles the line and length.** Then phase 5: each section's own models (the start and finish
+gates first), the lift pylon and gondola (modelled, not placed), the purple trestle's boost collectable, medal times.
 
-Matt answered the board's questions and approved the rest, so the terrain is laid out: ten rooms, every lane ridable,
-in the lab only (`index.html#lab=mountain`, `src/48_mountain.js`). Unpublished. What went where, and what is missing:
-[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Checked by bots, `node test/mountain.js` and
-screenshots of the main spots; nobody has ridden it by hand yet.
-
-Two drawing fixes came with it, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
+Two drawing fixes came with the first blockout, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
 hole (it was ridable but invisible, also at Couloir s 21532), and the ramp round a partial cliff shades softly
 instead of as a flat blue slab (Couloir s 39396). Bot times on all three courses are unchanged.
-
-**Next:** Matt rides it and settles the line and scale. Then models, then the purple trestle's boost collectable.
 
 ## Hand-crafted courses: split into three threads (2026-12-12)
 

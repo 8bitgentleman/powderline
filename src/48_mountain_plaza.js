@@ -173,7 +173,8 @@ const PLAZA_CLIFF = cliffs([
   },
 ]);
 
-function plazaLong(def) {
+// -> { room, ev }: the lab's plaza5 and the whole run (48_mountain_run.js) both lay it down
+function plazaBeats() {
   // the run is narrow through the boxes, so the sides fill more of the screen, and opens up for the bowl and the coaster line
   const HW = 135, HN = 112, hw = (d) => d < 290 ? HW : lerp(HN, HW, clamp((d - 1010) / 90, 0, 1));
   const { rows, put, folk, trees, rocks, lights, flags } = mtSet(hw, 23);
@@ -237,9 +238,14 @@ function plazaLong(def) {
     [CO.s, coRail(-7) + ' ' + coRail(6)], [1600, 'K1@-5'],
     [1810, 'K1@70'], [1930, 'R190@44,26,-6,-16,-4,6^b:gold'], [2240, 'K3@6'],
     [2420, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
-    [2640, 'i170@15:24'], [2840, 'c Zout w230'], [3740, ''],
+    [2640, 'i170@15:24'],
   ];
+  return { ev, room: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint } };
+}
+const PLAZA_LEN = 2840;
+function plazaLong(def) {
+  const { ev, room } = plazaBeats();
   return Object.assign({ diff: 'Test', tod: 'day', seed: 61, cap: 8, wide: true,
-    rooms: { top: PLAZA_OUT, plaza: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint }, out: PLAZA_OUT },
-    script: 'Ztop w210 g0.15 s520 ' + scriptSeq(ev) }, def);
+    rooms: { top: PLAZA_OUT, plaza: room, out: PLAZA_OUT },
+    script: 'Ztop w210 g0.15 s520 ' + scriptSeq([...ev, [PLAZA_LEN, 'c Zout w230'], [3740, '']]) }, def);
 }
