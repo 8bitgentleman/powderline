@@ -39,6 +39,20 @@ node test/pad.js           # controller mapping and glyphs
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
+**Looking at the game or checking a change? Use `node tools/pl.js` first** ([docs/tools.md](docs/tools.md)):
+
+```sh
+node tools/pl.js list first                       # what is where: rooms, props (tok#n), kickers, rails, with s and lat
+node tools/pl.js shoot couloir --prop mill#1 --zoom 1.5 --overlay line,solids   # a frame as the player sees it
+node tools/pl.js mockcmp first --room village --mock <mock.png>                 # mock and game side by side
+node tools/pl.js audit                            # unplaced props, props on the line, crossings that stop at the edge
+node tools/pl.js line                             # per room: does the pro bot find a clean line?
+```
+
+`list`, `audit` and `line` run anywhere with node. `shoot`, `shots`, `mockcmp`, `compare` and `sheet` need Chrome
+and Playwright: from a cloud thread run `node tools/pl.js pack` on the device, stage `build/sync.tgz`, untar it in
+the container and run them there. Don't write a new screenshot harness; extend `pl` if it lacks something.
+
 `index.html` and `build/` are generated and git-ignored. Edit `src/`, never `index.html`.
 
 ## Where to look
@@ -51,6 +65,7 @@ python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launc
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
 | Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
 | Announcer voice pipeline (Gemini TTS, Fenrir) | [docs/voice.md](docs/voice.md) |
+| **Dev tools: `pl` shoot / mock-vs-game / audit / clean-line report / contact sheets** | [docs/tools.md](docs/tools.md) |
 | Tests, bots, screenshots, browser-driving gotchas, git in a shared tree | [docs/testing.md](docs/testing.md) |
 | Publishing the artifact (ask Matt first) | [docs/publishing.md](docs/publishing.md) |
 | Design research: pacing rules and setpiece catalog | [docs/beat_findings.md](docs/beat_findings.md), [docs/setpieces.md](docs/setpieces.md) |

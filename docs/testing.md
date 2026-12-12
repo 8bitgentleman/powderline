@@ -65,6 +65,9 @@ Local preview: `python3 -m http.server 8765` in the repo (the `powderline` entry
 
 ## Screenshots
 
+**Use `node tools/pl.js shoot` (and `shots`, `mockcmp`, `sheet`) instead of writing a harness:** see
+[tools.md](tools.md). It handles every gotcha below. What follows is how it works underneath.
+
 The harness used for the contact sheets in the project files (props, terrain, cues):
 
 1. `./build.sh` on the Mac, then copy `index.html` into the cloud container.

@@ -1,0 +1,159 @@
+# Dev tools: `pl`, look at the game and check a change
+
+**Use this first.** `node tools/pl.js` is the one command for seeing Powderline the way a player does and for
+checking a change before you report it. It replaces the hand-rolled Playwright scripts earlier threads wrote
+each time (and their gotchas: load hangs, blank chunks, `window.GAME`, `page.screenshot` hanging, the attract
+loop moving the rider). Everything here only reads the game; nothing changes how it plays.
+
+```sh
+node tools/pl.js help
+```
+
+| Command | Needs | What it answers |
+|---|---|---|
+| `pl list <course> [--type room,prop,...]` | node | What is where: rooms, props (`tok#n`), kickers, rails, crevasses, drops, islands, secret lanes, with `s` and `lat`. Start here to pick a target |
+| `pl shoot <course> <target> [opts]` | Chrome | One frame as the player sees it, or centred on a target, zoomed, any time of day, with overlays, with a temporary script edit |
+| `pl shots <file.json> [--grid f.png]` | Chrome | Many shots in one browser, plus an optional labelled grid |
+| `pl mockcmp <course> <target> --mock <mock.png\|layer.js>` | Chrome | Mock and game side by side at the same frame (Matt's rule for calling a mocked feature done) |
+| `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
+| `pl sheet props [--only a,b] [--tod night]` | Chrome | Contact sheet: every prop alone on a flat strip, in the real renderer |
+| `pl audit [--course c]` | node | Unplaced props and prop models, solid prop pieces on the natural line, crossings whose ends stop at the piste edge, what the bots hit |
+| `pl line [--course c] [--no-world]` | node | Clearable-line report: per room, does the pro bot ride it with 0 bails? |
+| `pl pack` | node, on the Mac | Builds, then tars the working tree + `index.html` into `build/sync.tgz` for a cloud thread |
+
+`list`, `audit` and `line` load `vendor/` and `src/` straight into a node `vm` (like `test/bots.js`), so they run
+anywhere with node, including through the device folder. The render commands load the built `index.html`
+into Chrome with Playwright. Matt's Mac VM has no Chrome and no network for npm, so **render in the cloud
+container**, which has both (`/usr/bin/google-chrome`, Playwright under `/opt/node-tools`).
+
+## Workflow from a cloud thread
+
+```sh
+# 1. on the device (device_bash, in the powderline folder)
+node tools/pl.js pack                 # ./build.sh + build/sync.tgz (working tree, so uncommitted edits too)
+# 2. stage build/sync.tgz into the container (device_stage_files), then in the container:
+mkdir -p ~/pl && tar -xzf /mnt/user-data/uploads/powderline/build/sync.tgz -C ~/pl
+cd ~/pl && node tools/pl.js shoot first --room village --overlay line,props
+```
+
+Shots default to `/mnt/project-files/shots/` in the cloud (so you can attach them) and `build/shots/` locally;
+`--out` sets the file. Each shot also prints a JSON line: the target's `s` and `lat`, its room, the rider's
+`s`, the view size, and **what is in frame** (`inView`: model name counts; `props`: prop, kicker and rail ids).
+Read that JSON before you look at the picture, and look at the picture before you say anything about it.
+
+After you edit `src/` on the device, run `pl pack` again and re-extract. `pl` rebuilds `index.html` itself when
+`src/` is newer and `build.sh` works where it runs.
+
+## Targets
+
+Pick one. `pl list <course>` shows the ids.
+
+| Flag | Means | Camera default |
+|---|---|---|
+| `--s 12000` | distance along the course | rider: the player's camera with the rider at that `s` |
+| `--pct 40` | percent of the way down | rider |
+| `--room village [--at 0..1]` | the middle of a room (or a fraction through it) | target |
+| `--prop mill#1` | a placed prop by short token and number (`--prop sawmill` takes the PROPS key too) | target, aimed at the middle of its pieces (`--anchor` for the anchor point) |
+| `--feat kick#3` | any `list` id: `kick#n`, `rail#n`, `crack#n`, `drop#n`, `gate#n`, `island#n`, `secret#n` | target |
+| `--model lamppost#2` | the n-th placed object whose model name starts with that | target |
+
+Courses: id (`first`, `glass`, `couloir`), name prefix, index, or `strip:<script>` for a throwaway course,
+for example `strip:w240 g0.25 s500 Pstilts s700`.
+
+## Shot options
+
+| Option | Effect |
+|---|---|
+| `--cam rider\|target` | `rider`: where the game's camera would be with the rider at the spot (lead and all). `target`: the camera centred on the target, the rider riding in `--ahead` units (default 110) before it |
+| `--zoom Z` | 2 = twice as close, 0.5 = twice as much ground. 1 is exactly the phone's view |
+| `--frame phone\|landscape\|square` / `--view WxH` | phone is the real portrait world view (236 × 509 units), landscape 635 × 295. `--view` in world units |
+| `--bezel` | draw a phone outline round the frame (for showing Matt) |
+| `--tod day\|dusk\|night` | time of day for this shot only. Rooms keep their own ambient and light pools whatever the time of day (Couloir stays violet); `--no-room-light` drops them too |
+| `--lat L`, `--rider-lat L`, `--ang rad` | move the target or the rider across the run; turn the camera |
+| `--bot pro\|clean\|none` | who rides the rider there (default pro, so it arrives with real speed, lean and spray) |
+| `--overlay ...` | `line` (where the pro bot (green) and the clean bot (blue) ride, bails marked ✗), `edge` (piste edges), `props` (ids and `s`), `solids` (red collision rings, on and beside the piste), `s` (ticks every 100), `rooms` (room starts), `inview` (legend of models in frame), or `all` |
+| `--replace 'old=>new;;a=>b'` / `--script '...'` | try a course-script edit for this shot only; nothing is saved. Errors if `old` isn't in the script |
+| `--mock layer.js [--mockdata f.json]` | evaluate a throwaway mock layer (like `tools/mockup/layer.js`) before the shot; the JSON is merged into `window.SHOT` |
+| `--px N` | output long side (default 1400; scaled up nearest-neighbour, so pixels stay crisp) |
+| `--html f`, `--out f`, `--no-caption`, `--title t` | |
+
+Examples:
+
+```sh
+pl shoot couloir --prop mill#1 --zoom 1.5 --tod night --bezel              # what the mill looks like on a phone
+pl shoot first --pct 62 --overlay line,solids,edge                          # is anything sitting on the line here?
+pl shoot glass --room wing --zoom 0.5 --overlay rooms,props                 # overview of a whole room
+pl shoot first --s 9000 --replace 'Plog@-100=>Plog@-60'                     # try moving a prop before editing src
+pl shoot strip:w240\ g0.25\ s500\ Ptrestle\ s700 --prop trestle --zoom 0.7  # a prop on its own
+```
+
+A shots file (`pl shots shots.json --grid sheet.png`):
+
+```json
+{ "title": "Couloir rooms at night", "cols": 4,
+  "defaults": { "course": "couloir", "zoom": 0.8, "bezel": true },
+  "shots": [ { "name": "lantern", "room": "lantern" }, { "name": "mill", "room": "mill", "at": 0.3 },
+             { "name": "mill-day", "room": "mill", "at": 0.3, "tod": "day" } ] }
+```
+
+## Mock vs game
+
+Matt's rule (2026-12-12): a mocked feature counts as done only with the mock and an in-game screenshot side by
+side, at the same intensity. So:
+
+```sh
+pl mockcmp first --room village --at 0.3 --zoom 0.6 --mock /mnt/project-files/identity/village_readable.png --mock-crop x,y,w,h
+pl mockcmp couloir --room mill --mock tools/mockup/layer.js --mockdata shots/mill_layer.json   # an in-engine mock layer
+```
+
+`--mock-crop` picks one panel out of a mock sheet, in the source image's pixels (not the size it is shown at).
+Frame the game shot like the mock (room, `--at`, `--zoom`, `--tod`) before judging. Post the composite and say
+plainly what the game still lacks against the mock; don't call it done if it is watered down.
+
+## Audit
+
+`pl audit` is the check for three mistakes earlier passes made:
+
+- **Built but never placed.** Every `PROPS` entry no course places, and every `prop_` model no world uses
+  (some models are parts built per use: check before calling them unused).
+- **Placed on the racing line by accident.** The natural line is where the bots ride with no scenery in (they
+  don't steer round props then). Each solid piece of a placed prop within 10 u of it is listed, split into: not
+  an obstacle by role (likely a mistake), the solid part of a grindable prop (check the way on and off), and
+  obstacles and gates (meant to be there). Solid room scenery on the piste and on the line is listed too
+  (villages and tree islands are skipped: they are streets by design). `--near N` changes the 10 u.
+- **Crossings that stop dead at the edge.** For props that span the run (sized from the half-width, a `span`
+  option, or pieces on both sides), how far each end reaches past its piste edge. Under `--margin` (24 u) is
+  flagged `FIX` with the shoot command to look at it.
+
+Each line ends with a `pl shoot` command that frames the problem. Look before you change anything.
+
+## Clearable line
+
+`pl line` rides the pro and clean bots with the scenery in and reports per room (or per checkpoint section on a
+course without rooms): the pro's time in the room, kickers and rails, pro bails (`CLEAR` when none), clean-bot
+bails, and how much of the room the pro spends in the air and on rails.
+
+**Read it the way Matt asked (2026-12-12):** bots prove a clean line exists, nothing more. A room is fine when the
+pro clears it. Clean-bot or test-rider crashes are never a reason to cut or soften content: hard is fine,
+near-impossible is bad, boring is worse than hard. If the pro bails, first check the bot (it may just not know a
+new line yet: see `roomBotLat` in `47_rooms.js`), then the placement.
+
+## How it works (for changing the tool)
+
+- `tools/pl.js` is the CLI: argument parsing, the node `vm` loader, Playwright, file output, image composition
+  (done in the page's canvas, so no Python or image library is needed).
+- `tools/pl/plx.js` defines `PLX`, loaded after the game files in both places: `courseIndex`, `patch` (temporary
+  script/tod edits), `targets`, `resolve`, `ride` (bot path sampled by `s`), `solidPieces`, `crossings`, and in
+  the browser `setView`, `shoot`, `overlay`, `caption`, `bezel`.
+- In the browser it stubs `requestAnimationFrame` before the page loads (the attract loop never runs), waits for
+  `GAME.G` after `domcontentloaded`, sets `G.chunkBudget` high so every chunk paints in the first frame, drives
+  the bot with `stepRun`/`botInput` with `renderFrame` stubbed, sets the canvas size directly (`setView`, one
+  canvas pixel per world unit), then renders 12 frames and reads `V.cv.toDataURL()`. After a `--mock` shot it
+  reloads the page, since mock layers monkey-patch the game.
+- Course edits (`--replace`, `--tod`) are undone after each shot and the cached course is dropped.
+- New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
+  `PROPS` and `PROP_TOK`.
+
+The older pieces still work and are still the right tool for their job: `tools/course-sketch.js` (lint a plan),
+`tools/course-frames.js` (how bare portrait frames are), `tools/beat-ours.js` (pacing), `tools/mockup/` (the
+throwaway mock layer), and the tests in [testing.md](testing.md).

@@ -24,14 +24,16 @@ var PLX = (() => {
   };
   // apply a temporary edit to a course def: { tod, script, replace: [[old, new], ...] }. Returns an undo function.
   X.patch = (ci, o) => {
-    const d = COURSES[ci], keep = { tod: d.tod, script: d.script };
+    const d = COURSES[ci], keep = { tod: d.tod, script: d.script, rooms: d.rooms };
     if (o.tod) d.tod = o.tod;
+    // rooms carry their own ambient and light pools whatever the course's time of day: noRoomLight drops them
+    if (o.noRoomLight && d.rooms) { d.rooms = {}; for (const k in keep.rooms) { const r = Object.assign({}, keep.rooms[k]); delete r.amb; delete r.light; delete r.lamps; d.rooms[k] = r; } }
     if (o.script) d.script = o.script;
     for (const [a, b] of o.replace || []) {
       if (!d.script.includes(a)) throw new Error('replace: "' + a + '" not found in ' + d.id + ' script');
       d.script = d.script.replace(a, b);
     }
-    return () => { d.tod = keep.tod; d.script = keep.script; };
+    return () => { d.tod = keep.tod; d.script = keep.script; d.rooms = keep.rooms; };
   };
   const tokOf = (key) => { for (const t in PROP_TOK) if (PROP_TOK[t][0] === key) return t; const m = (PROPS[key].token || '').match(/^P([a-z]+)/); return m ? m[1] : key; };
   X.tokOf = tokOf;

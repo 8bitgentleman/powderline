@@ -49,6 +49,7 @@ function shotOpts(a, course) {
   if (a.overlay) o.overlay = a.overlay === true ? ['all'] : list(a.overlay);
   if (a.bezel) o.bezel = true;
   if (a.anchor) o.anchor = true;
+  if (a['no-room-light']) o.noRoomLight = true;
   if (a['no-caption']) o.caption = false;
   if (a.replace) o.replace = replaces(a.replace);
   return o;
@@ -346,7 +347,7 @@ Shot options:
                        target: the camera centred on the target, rider --ahead units before it (default otherwise)
   --zoom Z             2 = twice as close, 0.5 = twice as much ground (the frame is the phone's 236x509 world view)
   --frame phone|landscape|square, --view WxH (world units), --bezel (phone outline), --px N (output long side)
-  --tod day|dusk|night, --lat L (target lat), --rider-lat L, --ahead N, --bot pro|clean|none
+  --tod day|dusk|night (rooms keep their own ambient and lights; add --no-room-light to drop them), --lat L (target lat), --rider-lat L, --ahead N, --bot pro|clean|none
   --overlay line,edge,props,solids,s,rooms,inview|all  (line = where the pro (green) and clean (blue) bots ride)
   --replace 'old=>new;;old2=>new2' / --script '...'   try a course-script edit for this shot only (nothing saved)
   --anchor             with --prop: aim at the anchor point, not the middle of the prop's pieces
