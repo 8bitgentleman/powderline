@@ -45,6 +45,84 @@ function bubble(G, C, K) {
   for (let j = 0; j < 56; j++) { const t = j / 56 * Math.PI * 2, f = 1 + 0.07 * Math.sin(3 * t + 1) + 0.05 * Math.sin(7 * t) + 0.05 * (hashf(j, 3, 9) - 0.5); pts.push([cx + Math.cos(t) * rx * f, cy + Math.sin(t) * ry * f]); }
   return { pts, cx, cy, rx, ry };
 }
+// the mouth: a ragged glacier snout, not a wall. Serac teeth along the top, banded old ice, cracks, a face that
+// bulges in and out, three torn openings of different sizes, ice rubble and drifts at its foot
+const DOORS = [{ c: -118, w: 50, h: 0.52, k: 3 }, { c: 4, w: 40, h: 0.8, k: 7 }, { c: 116, w: 46, h: 0.46, k: 11 }];
+const mBulge = (l) => 12 * Math.sin(l * 0.021 + 1) + 7 * Math.sin(l * 0.067 + 4) + 4 * (hashf(Math.floor(l / 13), 2, 43) - 0.5);
+const mTop = (H, l) => H + 4 + 9 * Math.sin(l * 0.043) + 6 * Math.sin(l * 0.17 + 2) + Math.max(0, hashf(Math.floor(l / 7), 1, 41) - 0.55) * 46;
+function doorZ(D, H, l) { // the opening's height at l (0 outside it): torn, lopsided, never a clean arch
+  const t = (l - D.c + D.w) / (2 * D.w); if (t <= 0 || t >= 1) return 0;
+  const lop = Math.pow(t, 0.8 + 0.5 * (hashf(D.k, 1, 3) - 0.5));
+  return H * D.h * Math.pow(Math.sin(Math.PI * lop), 0.55) * (1 + 0.16 * Math.sin(l * 0.31 + D.k) + 0.14 * (hashf(Math.floor(l / 4), D.k, 7) - 0.5));
+}
+function drawMouth(x, C, K) {
+  const s0 = K.s0, H = K.h, w = hw(C, s0) + 420, st = 3;
+  const at = (l, z) => SP(C, s0 + mBulge(l), l, z);
+  const T = [], B = [];
+  for (let l = -w; l <= w; l += st) { T.push(at(l, mTop(H, l))); B.push(at(l, 0)); }
+  // the body of the face, deep blue at the foot
+  poly(x, T.concat(B.slice().reverse()));
+  const m = T[T.length >> 1], g = x.createLinearGradient(0, m[1], 0, B[B.length >> 1][1]);
+  g.addColorStop(0, '#c4ecfa'); g.addColorStop(0.25, '#7fbde0'); g.addColorStop(0.7, '#3f74b0'); g.addColorStop(1, '#2a4f8c');
+  x.fillStyle = g; x.fill();
+  x.save(); poly(x, T.concat(B.slice().reverse())); x.clip();
+  // old ice in bands that sag and pinch, some lighter, some dirty blue
+  for (let k = 0; k < 9; k++) {
+    const z0 = H * (0.1 + k * 0.1);
+    x.strokeStyle = k % 3 === 0 ? 'rgba(230,250,255,0.55)' : k % 3 === 1 ? 'rgba(30,60,120,0.45)' : 'rgba(150,210,240,0.5)'; x.lineWidth = k % 2 ? 1 : 2;
+    x.beginPath(); let on = false;
+    for (let l = -w; l <= w; l += 6) {
+      const gap = hashf(Math.floor(l / 40), k, 19) < 0.25;
+      const q = at(l, z0 + 5 * Math.sin(l * 0.03 + k) + 3 * Math.sin(l * 0.11 + k * 2));
+      if (gap) { on = false; continue; } on ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); on = true;
+    }
+    x.stroke();
+  }
+  // cracks: dark jagged lines down the face, a bright edge beside each
+  for (let j = 0; j < 26; j++) {
+    const l0 = -w + 2 * w * hashf(j, 1, 51); let l = l0, z = mTop(H, l0) - 2;
+    const pts = [];
+    while (z > H * (0.15 + 0.5 * hashf(j, 2, 51))) { pts.push(at(l, z)); l += (hashf(j, z | 0, 52) - 0.5) * 8; z -= 5 + hashf(j, z | 0, 53) * 6; }
+    if (pts.length < 2) continue;
+    x.strokeStyle = '#1d3a74'; x.lineWidth = 1; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
+    x.strokeStyle = 'rgba(235,252,255,0.7)'; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0] + 1, q[1]) : x.moveTo(q[0] + 1, q[1])); x.stroke();
+  }
+  x.restore();
+  // snow lying on the serac teeth
+  x.strokeStyle = '#ffffff'; x.lineWidth = 2; x.beginPath(); T.forEach((q, k) => k ? x.lineTo(q[0], q[1] + 1) : x.moveTo(q[0], q[1] + 1)); x.stroke();
+  x.fillStyle = '#f4f8ff';
+  for (let l = -w; l < w; l += 11) if (hashf(Math.floor(l), 3, 47) < 0.4) { const q = at(l, mTop(H, l)); x.beginPath(); x.ellipse(q[0], q[1] + 2, 4 + hashf(l, 4, 47) * 5, 2.5, 0, 0, Math.PI * 2); x.fill(); }
+  // the openings: torn holes into the dark, glowing teal deep in, broken icicles off their lips
+  for (const D of DOORS) {
+    const O = [];
+    for (let l = D.c - D.w; l <= D.c + D.w; l += 2) O.push(at(l, doorZ(D, H, l)));
+    poly(x, O);
+    const p0 = at(D.c, 0), p1 = at(D.c, H * D.h), gd = x.createLinearGradient(0, p0[1], 0, p1[1]);
+    gd.addColorStop(0, '#1e4a78'); gd.addColorStop(0.35, '#0e1634'); gd.addColorStop(1, '#070a1e');
+    x.fillStyle = gd; x.fill();
+    x.globalAlpha = 0.55; x.drawImage(roomGlow('#30f0d8'), p0[0] - 26, p0[1] - 30, 52, 28); x.globalAlpha = 1;
+    // a ragged lip: bright where light catches it, a dark inner shadow under it
+    x.strokeStyle = '#1a2c5c'; x.lineWidth = 2; x.beginPath(); O.forEach((q, k) => k ? x.lineTo(q[0], q[1] + 2) : x.moveTo(q[0], q[1] + 2)); x.stroke();
+    x.strokeStyle = '#e8fbff'; x.lineWidth = 1; x.beginPath(); O.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
+    x.fillStyle = '#dff6ff';
+    for (let l = D.c - D.w + 6; l < D.c + D.w - 6; l += 3) {
+      if (hashf(l, D.k, 61) < 0.55) continue;
+      const q = at(l, doorZ(D, H, l)), L = 3 + hashf(l, D.k, 62) * 10;
+      x.beginPath(); x.moveTo(q[0] - 1.5, q[1]); x.lineTo(q[0] + 1.5, q[1]); x.lineTo(q[0] + (hashf(l, 1, 63) - 0.5) * 2, q[1] + L); x.fill();
+    }
+  }
+  // fallen blocks and drifts along the foot
+  for (let j = 0; j < 70; j++) {
+    const l = -w + 2 * w * hashf(j, 5, 71), d = -4 - hashf(j, 6, 71) * 22, r = 2 + hashf(j, 7, 71) * 6;
+    if (DOORS.some(D => Math.abs(l - D.c) < D.w * 0.55)) continue;
+    const q = SP(C, s0 + mBulge(l) + d, l, 0), cz = zLift(r * 0.9);
+    x.fillStyle = hashf(j, 8, 71) < 0.5 ? '#9fd6ee' : '#d9f3ff';
+    x.beginPath(); x.moveTo(q[0] - r, q[1]); x.lineTo(q[0] - r * 0.6, q[1] - cz); x.lineTo(q[0] + r * 0.5, q[1] - cz * 1.1); x.lineTo(q[0] + r, q[1]); x.closePath(); x.fill();
+    x.fillStyle = '#ffffff'; x.fillRect(q[0] - r * 0.6, q[1] - cz - 1, r, 1);
+  }
+  x.fillStyle = '#eef4ff';
+  for (let l = -w; l < w; l += 9) { if (DOORS.some(D => Math.abs(l - D.c) < D.w * 0.8)) continue; const q = at(l, 0); x.beginPath(); x.ellipse(q[0], q[1] + 1, 6 + hashf(l, 9, 72) * 6, 3, 0, Math.PI, 0); x.fill(); }
+}
 function drawRoof(ctx, G) {
   const C = G.C, K = cave(C); if (!K) return;
   const r = G.run.rider;
@@ -83,6 +161,7 @@ function drawRoof(ctx, G) {
   // 3. faces looking at the camera: the mouth (full height, three doors), the downhill edge of each hole, the arches
   x.globalCompositeOperation = 'source-over';
   for (const [a, b, th, h] of parts) {
+    if (a === 0) { drawMouth(x, C, K); continue; }
     const s = K.s0 + a, w = hw(C, s) + 420, n = 120, T = [], B = [];
     for (let j = 0; j <= n; j++) { const l = -w + 2 * w * j / n; T.push(SP(C, s, l, h)); B.push(SP(C, s, l, h - th)); }
     poly(x, T.concat(B.slice().reverse()));
@@ -96,16 +175,6 @@ function drawRoof(ctx, G) {
     // icicles off the face's lower edge
     x.fillStyle = '#e8fbff';
     for (let j = 0; j < n; j++) { const L = 2 + hashf(j, a, 7) * (th > 30 ? 6 : 9); x.beginPath(); x.moveTo(B[j][0] - 2, B[j][1]); x.lineTo(B[j][0] + 2, B[j][1]); x.lineTo(B[j][0], B[j][1] + L); x.fill(); }
-    // the mouth: three doors cut into the face, dark inside, glowing teal deep in
-    if (a === 0) for (const d of K.doors) {
-      const hwD = d === 0 ? 40 : 40, pts = [];
-      for (let j = 0; j <= 16; j++) { const t = j / 16, l = d - hwD + 2 * hwD * t, z = H * 0.72 * Math.pow(Math.sin(Math.PI * t), 0.45); pts.push(SP(C, s, l, z)); }
-      poly(x, pts);
-      const p0 = SP(C, s, d, 0), p1 = SP(C, s, d, H * 0.7), gd = x.createLinearGradient(0, p0[1], 0, p1[1]);
-      gd.addColorStop(0, '#2a5a8a'); gd.addColorStop(0.5, '#101838'); gd.addColorStop(1, '#0a0e26');
-      x.fillStyle = gd; x.fill(); x.strokeStyle = '#f4ffff'; x.lineWidth = 1; x.stroke();
-      x.globalAlpha = 0.5; x.drawImage(roomGlow('#30f0d8'), p0[0] - 22, p0[1] - 30, 44, 26); x.globalAlpha = 1;
-    }
     // the exit window glows gold on its rim: the sunset beyond
     if (a === K.window - 30) { x.strokeStyle = '#ffc890'; x.lineWidth = 2; x.beginPath(); x.moveTo(T[0][0], T[0][1]); for (const q of T) x.lineTo(q[0], q[1]); x.stroke(); x.lineWidth = 1; }
   }
