@@ -13,14 +13,14 @@ const RIVALS = [
   { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat',  rail: 0.95, kick: 0.35, explore: 0.5, air: 0.6,  flip: 0.0, lane: 0.25, wob: 0.0, lag: 0.0 },
   { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',   rail: 0.15, kick: 1.0,  explore: 0.2, air: 1.25, flip: 0.7, lane: 0.0,  wob: 0.0, lag: 0.0 },
   { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',     rail: 0.45, kick: 0.5,  explore: 0.1, air: 0.4,  flip: 0.0, lane: -0.1, wob: 0.0, lag: 0.0 },
-  { id: 'moss', name: 'Moss', col: '#5fe36a', tag: 'explorer',  rail: 0.6,  kick: 0.6,  explore: 1.0, air: 0.9,  flip: 0.3, lane: -0.45, wob: 0.0, lag: 0.0 },
+  { id: 'moz', name: 'Moz', col: '#5fe36a', tag: 'explorer',  rail: 0.6,  kick: 0.6,  explore: 1.0, air: 0.9,  flip: 0.3, lane: -0.45, wob: 0.0, lag: 0.0 },
   { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',    rail: 0.4,  kick: 0.7,  explore: 0.4, air: 0.6,  flip: 0.0, lane: 0.45, wob: 0.35, lag: 0.12 },
 ];
 const RIVAL_LOOKS = {
   pip:  { jacket: 0xffe14d, hem: 0x1a1626, beanie: 0x1aa88f, pom: 0xffffff, pack: 0x1aa88f, top: 0xffe14d, pants: 0x2a3550 },
   bram: { jacket: 0xe8283f, hem: 0xffffff, beanie: 0x1a1626, pom: 0xe8283f, pack: 0x1a1626, top: 0xe8283f, pants: 0x3a2a2a },
   sela: { jacket: 0x1a1626, hem: 0x3df2ff, beanie: 0x3df2ff, pom: 0x1a1626, pack: 0x3df2ff, top: 0x3df2ff, pants: 0x1a1626 },
-  moss: { jacket: 0x4fb84a, hem: 0xc9a06a, beanie: 0xc9a06a, pom: 0x4fb84a, pack: 0x8a6a3a, top: 0x4fb84a, pants: 0x5a4a3a },
+  moz:  { jacket: 0x4fb84a, hem: 0xc9a06a, beanie: 0xc9a06a, pom: 0x4fb84a, pack: 0x8a6a3a, top: 0x4fb84a, pants: 0x5a4a3a },
   dot:  { jacket: 0xff8ad8, hem: 0xffffff, beanie: 0xffffff, pom: 0xff8ad8, pack: 0xb48aff, top: 0xb48aff, pants: 0x6a6aa0 },
 };
 if (typeof RIDER_LOOKS !== 'undefined') for (const k in RIVAL_LOOKS) RIDER_LOOKS[k] = Object.assign({}, RIDER_LOOKS.player, RIVAL_LOOKS[k], { cuff: 0x1a1626 });
