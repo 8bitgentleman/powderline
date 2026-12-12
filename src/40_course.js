@@ -154,7 +154,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
       const pt = PROP_TOK[m[1]];
       if (!pt || typeof PROPS === 'undefined' || !PROPS[pt[0]]) throw new Error('bad prop ' + tok);
-      const P = PROPS[pt[0]], lat = +(m[2] || 0), o = Object.assign({}, P.opts, { lat, night: def.tod === 'night' });
+      const P = PROPS[pt[0]], lat = +(m[2] || 0), o = Object.assign({}, P.opts, { lat, night: def.tod === 'night', hwc: hwT });
       if (m[3] != null && pt[1]) o[pt[1]] = +m[3];
       // gates (a weir's spillway, the gap between fins) are where the bots aim
       F.prop.push({ s, kind: pt[0], lat, o, gate: P.role.includes('shortcut-gate') || P.role.includes('mover') });
@@ -164,6 +164,8 @@ function buildCourse(def) {
       }
       // props that bring a real kicker (an old jump, the end of a jump lane)
       for (const k of P.kicks ? P.kicks(o) : []) F.kick.push({ s: s + k.ds, size: k.size, lat: lat + k.dl });
+      // props that shape the run itself (a stair set brings its own drop): 48_props_inspo.js
+      if (P.feats) P.feats(o, s, lat, F);
     }
     else if ((m = tok.match(/^Z([a-z]\w*)$/))) F.room.push({ s, name: m[1] }); // a room starts here (47_rooms.js)
     else if (c === 'c') F.gate.push({ s });

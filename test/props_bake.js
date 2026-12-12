@@ -5,7 +5,7 @@ const noop = () => {};
 const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
 const sandbox = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
 vm.createContext(sandbox);
-const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/38_props_over.js', 'src/37_room_models.js', 'src/40_course.js', 'src/47_rooms.js'];
+const files = ['vendor/00_util_vox.js', 'vendor/10_stack.js', 'vendor/20_models_base.js', 'vendor/25_snow_models.js', 'src/30_models.js', 'src/35_props.js', 'src/36_props_more.js', 'src/38_props_over.js', 'src/37_room_models.js', 'src/40_course.js', 'src/47_rooms.js', 'src/48_props_inspo.js'];
 let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 code += `
 (() => {
@@ -29,7 +29,7 @@ for (const key in PROPS) {
     for (const f of ['ds', 'dl', 'rot', 'col']) if (!Number.isFinite(p[f])) bad(key, 'piece ' + m.name + ' ' + f + ' not a number');
     if (p.sort !== 'low' && p.sort !== 'up') bad(key, 'piece ' + m.name + ' sort ' + p.sort);
     if (seen.has(m.name)) continue;
-    if (!MODEL_DEFS[m.name]) { seen.add(m.name); continue; } // generated per use (cable spans), not a def
+    if (!MODEL_DEFS[m.name]) { seen.add(m.name); if (m.vox) vox.set(m.name, m.vox); continue; } // generated per use (cable spans), not a def
     seen.add(m.name);
     const v = voxOf(m);
     vox.set(m.name, v);
@@ -56,20 +56,28 @@ for (const key in PROPS) {
     if (r.hs.some(h => !(h >= 1) || h !== Math.round(h))) bad(key, 'rail heights must be whole and >= 1 for the R token: ' + r.hs);
     const q = { s: S0 + r.ds, len: r.len, lats: r.lats.slice(), hs: r.hs.slice(), mat: r.mat };
     try { bakeRail(C, q); } catch (e) { bad(key, 'bakeRail threw ' + e.message); continue; }
-    if (!(q.n >= 2) || !(Math.abs(q.L - r.len) < r.len * 0.05 + 4)) bad(key, 'rail length ' + q.L + ' vs ' + r.len);
+    // expected length along the spline (a rail may cross the run on a diagonal)
+    let Lx = 0; for (let u = 0; u < 64; u++) Lx += Math.hypot(r.len / 64, splineAt(r.lats, (u + 1) / 64) - splineAt(r.lats, u / 64));
+    if (!(q.n >= 2) || !(Math.abs(q.L - Lx) < Lx * 0.05 + 4)) bad(key, 'rail length ' + q.L + ' vs ' + Lx);
     for (let k = 0; k < q.n; k++) if (!Number.isFinite(q.pz[k])) { bad(key, 'rail z not finite'); break; }
-    // rails the prop draws itself must sit on the model: the bar top voxel is there along the run
+    // rails the prop draws itself must sit on the model: the bar top voxel is there along the run.
+    // Any piece whose box holds the sample counts, at any rotation and hang height
     if (r.bar === false) {
       let tot = 0, hit = 0;
       for (let u = 4; u < r.len - 4; u += 4) {
         const ds = r.ds + u, lat = splineAt(r.lats, u / r.len), h = Math.round(splineAt(r.hs, u / r.len));
-        const p = pieces.find(p => p.rot === 0 && Math.abs(ds - p.ds) < vox.get(p.m.name).sx / 2);
-        if (!p) continue;
-        const v = vox.get(p.m.name), x = Math.floor(ds - p.ds + v.sx / 2), y = Math.floor(lat - p.dl + v.sy / 2);
-        tot++;
-        let ok = false;
-        for (let dy = -1; dy <= 1 && !ok; dy++) for (let dz = -1; dz <= 0 && !ok; dz++) if (v.get(x, y + dy, h + dz)) ok = true;
-        if (ok) hit++;
+        let any = false, ok = false;
+        for (const p of pieces) {
+          const v = vox.get(p.m.name); if (!v) continue;
+          const dx = ds - p.ds, dy = lat - p.dl, c = Math.cos(p.rot), sn = Math.sin(p.rot);
+          const x = Math.floor(dx * c + dy * sn + v.sx / 2), y = Math.floor(-dx * sn + dy * c + v.sy / 2), z = h - (p.hang || 0);
+          if (x < 0 || x >= v.sx || y < -1 || y > v.sy) continue;
+          any = true;
+          for (let dy2 = -1; dy2 <= 1 && !ok; dy2++) for (let dz = -1; dz <= 0 && !ok; dz++) if (v.get(x, y + dy2, z + dz)) ok = true;
+          if (ok) break;
+        }
+        if (!any) continue;
+        tot++; if (ok) hit++;
       }
       if (!tot || hit < tot * 0.8) bad(key, 'rail not on the model: ' + hit + '/' + tot + ' samples');
     }

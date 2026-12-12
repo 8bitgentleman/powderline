@@ -78,6 +78,20 @@ Token = `P<name>[@lat][:opt]`. Roles: G grindable, L landmark, O obstacle, A air
 | `Pcamp` | `snowcamp` | cottage, woodpile, fire ring, knockable snowmen | L O | side |
 | `Pgroomer` | `groomer` | **working groomer**, the first mover (below) | A O M | len |
 
+Fourth batch, from Matt's inspiration board (`48_props_inspo.js`; analysis, picks and screens in
+[props_inspo.md](props_inspo.md); ride them at `index.html#lab=props`):
+
+| Token | PROPS key | What | Roles | `:opt` |
+|---|---|---|---|---|
+| `Pstairs` | `stairset` | stair set down its own roll-over drop: handrails in the cheeks, a down-rail in the middle | G A L | w |
+| `Pcoaster` | `coaster` | violet lattice track: rises from the snow, swings across the run, ends in mid-air 24 up | G A L | side |
+| `Pwall` | `stonewall` | snow-capped stone wall slanting across the run, one gate, cabin with chimney smoke | G O S L | dir |
+| `Pwrap` | `wraprail` | boulder in the run (spindrift) with a gold rail wrapped round one flank | G O L | side |
+| `Pfest` | `festival` | ice gate, lantern-string ceiling, ice sculptures with grind ledges, lit at night | G L | len |
+| `Pover` | `overstand` | grandstand roof hanging over 60% of the run at 24, kicker in the open strip, mist cannons | A L | side |
+
+Props may also define `feats(o, s, lat, F)` (push their own drop) and particle kinds in `PROP_FX`.
+
 Built but unplaced: the Dustline crash pad (`pad` in `30_models.js`).
 
 ## Movers

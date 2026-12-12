@@ -729,6 +729,7 @@ function stepEmitters(W, rider, dt) {
   for (const e of W.emit) {
     const dx = e.x - rider.x, dy = e.y - rider.y;
     if (dx * dx + dy * dy > 700 * 700) continue;
+    if (PROP_FX[e.kind]) { PROP_FX[e.kind](e, dt); continue; } // props' own particles (48_props_inspo.js)
     if (e.kind === 'note') {
       // a note or two on each kick drum, floating up and drifting off
       const b = auBeat(GAME.G ? GAME.G.time : 0);
