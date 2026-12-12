@@ -224,6 +224,7 @@ function buildCourse(def) {
   bridgeRails(C); // plank bridges over canyons carry a rope rail along each edge (Y gaps)
   canyonRims(C); // snow-capped boulders on canyon lips just off the run (61_depth.js)
   roomPlan(C); // rooms' own features: a grown village's rooftop rails, glass wing ramps (47_rooms.js)
+  caveInit(C); // ice caves: roof, arches, icicles (63_cave.js)
   // prop rails were added at their anchors' places: keep the list in course order (the bots plan by it)
   F.rail.sort((p, q) => p.s - q.s);
   F.rail.forEach((r, j) => { r.idx = j; bakeRail(C, r); });
@@ -726,6 +727,27 @@ function groundAt(C, x, y, i, kicks) {
 // ----- the three courses -----
 // Pacing follows the beat-strip rules: something every 2-3 s, no quiet stretch past the cap,
 // big airs saved for the back half, flats bridged by rails or kickers. ~300 units/s cruising.
+// a script from events [ds, tokens], placed by distance from where it starts (for rooms written as a plan)
+function scriptSeq(ev) {
+  let at = 0, out = '';
+  for (const [d, t] of ev.slice().sort((a, b) => a[0] - b[0])) { if (d > at) out += ' s' + (d - at); at = Math.max(at, d); if (t) out += ' ' + t; }
+  return out.trim();
+}
+// Glasswing's Glass Caves (63_cave.js, docs/courses/glass_caves.md, mock identity/glass_caves_mock.png), shared
+// with the lab course #lab=ice. Three openings in the snout, three lines through the hall: the colonnade (rails
+// between ice columns, left), the meltwater (fast glass, icicles drop on it, middle), the grotto (small kickers
+// under the low roof, right); the skylight's big air; the arch run; out through the window on the K3
+const GLASS_CAVE_ROOM = { col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0', light: '#40e0f0', lightLats: [-0.97, 0.97], lightStep: 260, lightA: 0.55, clear: true,
+  lanes: [{ l0: -30, l1: 34, pat: 'glass', boost: 0.06, ds1: 1500 }],
+  cave: { h: 64, ah: 52, wh: 120, ds1: 3560, sky: [[1460, 2150]], arches: [2280, 2530, 2780, 3030, 3280], window: 3500,
+    piers: [[-56, 52], [60, 52]], melt: [-30, 34], drips: [300, 520, 760, 980, 1240] },
+  edge: [{ m: ['serac', 'seracglow', 'serac'], d0: 10, rows: 2, gap: 20, skip: 0.2 }] };
+const GLASS_CAVE_SCRIPT = scriptSeq([
+  [0, 'Zcave t:ice G3560l^64:ice G3560r^64:ice T52@-56^64:ice T52@60^64:ice'],
+  ...[150, 320, 490, 660, 830, 1000, 1170, 1340].map(d => [d, 'T15@-56^64:ice T15@58^64:ice']),
+  [250, 'R260@-110:wood'], [800, 'R260@-110:wood'], [330, 'K1@110'], [720, 'K1@110'], [1100, 'K1@110'],
+  [1520, 'K2@0'], [2400, 'K1@-40'], [2650, 'T20@90^50:ice'], [2660, 'T20@-95^44:ice'], [2900, 'K1@40'], [3150, 'R240@0'], [3440, 'K3@0'], [3560, ''],
+]);
 const COURSES = [
   {
     id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
@@ -781,6 +803,8 @@ const COURSES = [
         edge: [{ m: ['snowspruce1', 'snowpine', 'snowspruce0'], d0: 14, rows: 2, gap: 16, skip: 0.25 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 }] },
       spill: { col: '#d8b0b8', tint: 0.5, pat: 'sastrugi', amb: '#e0a8c0', threshold: 'snowrock2', scatter: [{ m: ['iceplate0', 'iceplate1', 'iceplate2', 'snowdrift'], per: 6 }],
         edge: [{ m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 4, rows: 1, gap: 30, skip: 0.5, jit: 26 }] },
+      // Glass Caves (63_cave.js): into the glacier through a torn snout, out through its window
+      cave: GLASS_CAVE_ROOM,
       pipe: { col: '#a8c8e8', tint: 0.6, pat: 'glass', amb: '#c8a8d8', clear: true, threshold: 'serac',
         scatter: [{ m: ['iceplate0', 'iceplate1', 'iceplate2', 'snowdrift'], per: 10, ds1: 2200 }],
         edge: [{ m: ['serac', 'serac', 'snowrock1'], d0: 30, rows: 2, gap: 14, skip: 0.3, ds0: 1200, ds1: 3800 }, { m: ['snowdrift', 'snowdrift', 'snowrock0'], d0: 22, rows: 1, gap: 30, skip: 0.5, jit: 26 },
@@ -797,7 +821,8 @@ const COURSES = [
       Zfins w280 s200 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
       c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 w200 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 w240 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s1380 o9 s300 t:pack br30:650 s200 h s200
       c Ztimber w300 Ptrestle@0 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 K1@100 s850 w260 Pfence@95:3 s250 bl30:700 s300 K3 s400 Pfence@-100:3 s600 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s400 R160@-45 s100 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 R160@0 s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 Zpipe g0.3 s1200
+      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s400 R160@-45 s100 Ppump@45 s350 K1@-40 s800 R180@-45,45^d s400 R160@0 s400 K1 s500 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 w320 s700 ${GLASS_CAVE_SCRIPT}
+      w260 Zpipe g0.3 s1200
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 R140@0 s400 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 Zwing l20:900 s300 K3 s1000
       c w400 Pstand@250 r20:1000 s1000 Q500l:45 Q500r:45 s240 Pwingsbig@0:380 s260 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
   },

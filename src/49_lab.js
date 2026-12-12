@@ -2,12 +2,6 @@
 // Test courses for new terrain and props, kept off the course list. Open index.html#lab=terrain to ride one
 // (it is added as the last course). Not for shipping: features prove themselves here, then the course thread
 // places them on the real courses.
-// a lab script from a prelude, events [ds, tokens] placed by distance from the prelude's end, and a coda
-function labSeq(pre, ev, post) {
-  let at = 0, out = pre;
-  for (const [d, t] of ev.slice().sort((a, b) => a[0] - b[0])) { if (d > at) out += ' s' + (d - at); at = Math.max(at, d); out += ' ' + t; }
-  return out + ' ' + post;
-}
 const LAB = {
   // canyons, pits and ledges with depth (61_depth.js), rock and ice (docs/inspo_terrain.md)
   terrain: {
@@ -35,27 +29,16 @@ const LAB = {
     script: `w260 g0.25 s500 Ptram@0 s700 Pyuki@0 s700 Phoops@0 s800 Pfoot@0 s700 Plean@0 s700 Picicle@0 s700 Pwires@0 s800 Pburied@0 s1000
       Pfoot@0:-1 s700 Plean@0:-1 s700 Picicle@0:-1 s700 Pwires@0:-1 s800 Pburied@0:-1 s1000`,
   },
-  // Glasswing ice caves (design: docs/courses/glass_caves.md). Mock only: the roof, skylights, arches and icicles
-  // are drawn by tools/mockup/ice_cave.js from rooms.cave.cave; walls (G), pillars (T) and lanes are real
+  // Glasswing's ice caves (63_cave.js, docs/courses/glass_caves.md): the room as approved, on its own
   ice: {
     id: 'lab_ice', name: 'Ice Cave Lab', diff: 'Test', tod: 'dusk', seed: 47, cap: 8,
     blurb: 'Test course: Glasswing ice caves (roof, colonnades, meltwater, skylight, arch run).',
     rooms: {
       dusk: { col: '#c8b8e4', tint: 0.5, pat: 'sastrugi', amb: '#c8a8d8', clear: true },
-      cave: { col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0', light: '#40e0f0', lightLats: [-0.97, 0.97], lightStep: 260, lightA: 0.55, clear: true,
-        // the middle door: frozen meltwater, fastest, icicles drop on it
-        lanes: [{ l0: -38, l1: 38, pat: 'glass', boost: 0.06, ds1: 1500 }],
-        cave: { h: 80, ds1: 3500, sky: [[1520, 2060]], arches: [2200, 2470, 2740, 3010, 3280], window: 3500,
-          doors: [-118, 0, 118], melt: [-38, 38], drips: [300, 520, 760, 980, 1240], cols: [-56, 56] },
-        edge: [{ m: ['serac', 'seracglow', 'serac'], d0: 10, rows: 2, gap: 20, skip: 0.2 }] },
+      cave: GLASS_CAVE_ROOM,
       out: { col: '#c0b0e0', tint: 0.55, pat: 'powder', amb: '#b8a0e0', clear: true },
     },
-    script: labSeq('Zdusk w320 g0.3 s500 K1 s900', [
-      [0, 'Zcave t:ice G3500l^80:ice G3500r^80:ice T34@-59^80:ice T34@59^80:ice'],
-      ...[150, 320, 490, 660, 830, 1000, 1170, 1340].map(d => [d, 'T15@-56^80:ice T15@56^80:ice']),
-      [250, 'R260@-110:wood'], [800, 'R260@-110:wood'], [330, 'K1@110'], [720, 'K1@110'], [1100, 'K1@110'],
-      [1700, 'K2@0'], [2340, 'K1@-40'], [2600, 'T20@90^60:ice'], [2610, 'T20@-95^50:ice'], [2880, 'K1@40'], [3150, 'R240@0'], [3440, 'K3@0'],
-    ], 'Zout t:pack w340 s1400 g0.2 s900'),
+    script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }

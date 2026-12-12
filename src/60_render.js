@@ -571,6 +571,7 @@ function renderFrame(G, dt) {
     }
   }
   drawParticles(ctx);
+  if (G.C.caves) caveDrips(ctx, G); // icicles glinting and falling in an ice cave (63_cave.js)
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
   if (G.C.over.length) drawOverpasses(G, r, gh, 1);
   // the rider shows faintly through trees in front
@@ -595,10 +596,12 @@ function renderFrame(G, dt) {
           lx.globalAlpha = 0.7; lx.drawImage(gs, px - 110, py - 70, 220, 140);
         }
       }
+      if (G.C.caves) caveLights(lx, G, r);
       lx.globalAlpha = 1;
     }
     ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(V.lt, 0, 0); ctx.globalCompositeOperation = 'source-over';
     if (tod.roomLights) roomBloom(ctx, G, r); // the lamps themselves glow (47_rooms.js)
+    if (G.C.caves) caveDraw(ctx, G, r); // the glacier roof over an ice cave, lit by the sky (63_cave.js)
   }
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
   // --- screen fx ---

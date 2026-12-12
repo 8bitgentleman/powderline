@@ -75,6 +75,7 @@ function stepRider(C, W, r, inp, run) {
     if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true, 'oob-timer'); }
     // rooms that change the ground under you (Glasswing's crumbling cornice, 47_rooms.js)
     if (r.bail <= 0 && C.F.room.length) roomRider(C, r, hw);
+    if (r.bail <= 0 && C.caves) caveRider(C, r, run); // icicles in an ice cave (63_cave.js)
   }
   if (r.bail > 0) return stepBail(C, W, r, run);
   if (r.rail) return stepGrind(C, r, inp, run);
@@ -276,6 +277,7 @@ function stepAir(C, W, r, inp, run) {
   r.airT += DT;
   r.vz -= PH.grav * DT;
   r.z += r.vz * DT;
+  if (C.caves) caveAir(C, r); // a cave's roof caps the air (63_cave.js)
   // a bit of air drag
   r.vx *= 1 - 0.04 * DT; r.vy *= 1 - 0.04 * DT;
   r.x += r.vx * DT; r.y += r.vy * DT;
@@ -710,7 +712,7 @@ function makeRun(C, W, opts) {
 function stepRun(run, inp) {
   const { C, W } = run, r = run.rider;
   run.step++;
-  run.t += DT;
+  run.t += DT; SIM_T = run.t;
   if (W) W.t = run.t;
   SIM_W = W; // the bot planner reads movers through this
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
@@ -738,7 +740,7 @@ function stepRun(run, inp) {
 }
 
 // ----- bot driver: sets the medal times and runs the attract mode -----
-let SIM_W = null;
+let SIM_W = null, SIM_T = 0; // SIM_T: run time, for the bots' timing of icicles (63_cave.js)
 function botInput(C, r, skill, mem) {
   const sp = speedOf(r);
   const look = 90 + sp * 0.45;
@@ -801,6 +803,7 @@ function botInput(C, r, skill, mem) {
     }
     break;
   }
+  if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
