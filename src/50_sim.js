@@ -621,7 +621,7 @@ function collide(W, r, sp, air) {
   if (!W) return;
   if (!air) r.hitT = Math.max(0, r.hitT - DT);
   if (W.movers.length) collideMovers(W, r, sp, air);
-  if (W.lifts.length) collideTrains(W, r, sp, air); // level crossings (38_props_over)
+  if (W.lifts.length) { collideTrains(W, r, sp, air); for (const L of W.lifts) if (L.collide) L.collide(L, W, r, sp, air); } // level crossings (38_props_over), moving lines with their own hits (48_props_inspo2)
   forNear(W, r.x, r.y, 40, (o) => {
     const fl = W.ofl[o];
     if (fl & (OB_GONE | OB_NOCOL) || r.bail > 0) return;
@@ -859,7 +859,7 @@ function botInput(C, r, skill, mem) {
     if (d > -4 && d < sp * 0.55) { inp.jump = d > 8 + sp * 0.05; if (r.onKick) inp.jump = true; break; }
   }
   // a level crossing with the train coming: stand on the brakes (38_props_over)
-  if (botTrainBrake(r, sp)) { inp.up = false; inp.down = true; inp.boost = false; inp.jump = false; }
+  if (botTrainBrake(r, sp) || (SIM_W && SIM_W.lifts.some(L => L.botBrake && L.botBrake(L, r, sp)))) { inp.up = false; inp.down = true; inp.boost = false; inp.jump = false; }
   // keep low under a banner: no ollies or pops into it
   for (const b of C.F.hang) if (b.s > r.s - 20 && b.s < r.s + sp * 1.1) { inp.jump = false; break; }
   return inp;
