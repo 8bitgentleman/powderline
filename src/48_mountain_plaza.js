@@ -162,54 +162,71 @@ function plazaWinding(def) {
 // look at them). A beat is about 600 units, three seconds: truss, boxes, ice bowl, coaster rails, kicker and chasm.
 // The scenery is not stretched: each beat has its own full set on both sides, and the big piece stands by the feature.
 function plazaLong(def) {
-  const HW = 135, rows = [], rnd = mulberry32(23);
-  // put things on one side (sd -1 left, 1 right), out from the edge of the run
-  const put = (sd, list) => { for (const [m, ds, out, rot] of list) rows.push([m, ds, sd * (HW + out), rot === 'in' ? (sd < 0 ? PL_L : PL_R) : rot === 'sign' ? (sd < 0 ? -2.2 : -0.8) : rot || 0]); };
-  const folk = (sd, ds, n, r, out = 18) => { for (let k = 0; k < n; k++) rows.push(['fan' + ((rnd() * 6) | 0), ds + (rnd() * 2 - 1) * r, sd * (HW + out + (rnd() * 2 - 1) * 7), rnd() * TAU]); };
-  const trees = (sd, ds, n, out = 45) => { for (let k = 0; k < n; k++) rows.push(['snowspruce' + (k % 3), ds + k * 17 + rnd() * 8, sd * (HW + out + rnd() * 26), (k % 4)]); };
-  const flags = (from, to, gap) => { let k = 0; for (let d = from; d <= to; d += gap, k++) for (const sd of [-1, 1]) put(sd, [['pl_flag_' + 'cmor'[(k + (sd > 0 ? 2 : 0)) % 4], d, 8, PL_X]]); };
+  // the run is narrow through the boxes, so the sides fill more of the screen, and opens up for the bowl and the coaster line
+  const HW = 135, HN = 112, hw = (d) => d < 290 ? HW : lerp(HN, HW, clamp((d - 1010) / 90, 0, 1));
+  const rows = [], rnd = mulberry32(23);
+  // put things on one side (sd -1 left, 1 right), out from the edge of the run. About 100 is on screen in the boxes, 80 after
+  const put = (sd, list) => { for (const [m, ds, out, rot] of list) rows.push([m, ds, sd * (hw(ds) + out), rot === 'in' ? (sd < 0 ? PL_L : PL_R) : rot === 'sign' ? (sd < 0 ? -2.2 : -0.8) : rot || 0]); };
+  const folk = (sd, ds, n, r, out = 10) => { for (let k = 0; k < n; k++) { const d = ds + (rnd() * 2 - 1) * r; rows.push(['fan' + ((rnd() * 6) | 0), d, sd * (hw(d) + out + (rnd() * 2 - 1) * 5), rnd() * TAU]); } };
+  const trees = (sd, ds, n, out = 78) => { for (let k = 0; k < n; k++) { const d = ds + k * 15 + rnd() * 8; rows.push(['snowspruce' + (k % 3), d, sd * (hw(d) + out + rnd() * 20), k % 4]); } };
+  const rocks = (sd, ds, n, out = 62) => { for (let k = 0; k < n; k++) { const d = ds + k * 11; rows.push(['snowrock' + (k % 3), d, sd * (hw(d) + out + rnd() * 14), k]); } };
+  // a string of bulbs along the edge between two posts
+  const lights = (sd, a, n) => { const b = a + n * 11.5; put(sd, [['lanternpost', a - 4, 15], ['lanternpost', b - 7, 15]]); for (let k = 0; k < n; k++) put(sd, [['lstring', a + k * 11.5, 15]]); };
+  const flags = (from, to, gap) => { let k = 0; for (let d = from; d <= to; d += gap, k++) for (const sd of [-1, 1]) put(sd, [['pl_flag_' + 'cmor'[(k + (sd > 0 ? 2 : 0)) % 4], d, 6, PL_X]]); };
+  const stand = 'prop_bleachers', roof = 'pl_roofstand';
   // truss bridge between the lodges (the run is narrower here)
   put(-1, [['mt_lodge', 160, 18, 'in']]); put(1, [['mt_lodge', 160, 18, 'in']]);
-  for (const sd of [-1, 1]) { folk(sd, 215, 6, 26, -12); folk(sd, 95, 5, 24, -12); trees(sd, 10, 4, 10); }
-  // boxes: market tents on the left, chalet on the right
-  flags(400, 1100, 175);
-  put(-1, [['pl_board', 350, 30, 'sign'], ['mt_tent_r', 420, 24], ['mt_tent_o', 466, 30], ['mt_tent_b', 512, 24], ['mt_tent_r', 634, 26], ['mt_tent_y', 680, 30], ['prop_bleachers', 800, 32, 'in'], ['prop_bleachers', 880, 32, 'in'], ['mt_tent_b', 1000, 26], ['snowman', 1040, 16]]);
-  put(1, [['mt_tent_o', 380, 26], ['pl_chalet', 500, 48, 'in'], ['floodmast', 620, 26], ['pl_roofstand', 720, 34, 'in'], ['mt_tent_b', 794, 24], ['mt_tent_r', 840, 30], ['pl_board', 940, 30, 'sign'], ['pl_chalet', 1060, 48, 'in']]);
-  folk(-1, 470, 9, 50); folk(-1, 660, 7, 34); folk(-1, 950, 7, 30); folk(1, 450, 6, 26); folk(1, 590, 6, 30); folk(1, 820, 7, 34); folk(1, 1000, 5, 26);
-  trees(-1, 545, 4); trees(1, 640, 3, 55); trees(-1, 1060, 4);
-  // ice bowl on the right: the lit screen and light masts over it, a wall of stands facing it
-  put(1, [['floodmast', 1190, 40], ['pl_screen', 1400, 48, -0.9], ['floodmast', 1500, 40], ['pl_board', 1640, 46, 'sign'], ['floodmast', 1790, 40]]);
-  put(-1, [['pl_roofstand', 1200, 34, 'in'], ['prop_bleachers', 1285, 32, 'in'], ['prop_bleachers', 1365, 32, 'in'], ['mt_tent_o', 1425, 24], ['pl_roofstand', 1490, 34, 'in'], ['prop_bleachers', 1580, 32, 'in'], ['mt_tent_r', 1645, 24], ['mt_tent_b', 1691, 28], ['pl_chalet', 1790, 48, 'in']]);
-  folk(-1, 1245, 5, 12); folk(-1, 1440, 7, 26); folk(-1, 1670, 9, 40); folk(1, 1330, 8, 50, 38); folk(1, 1570, 8, 50, 38); folk(-1, 1860, 6, 24);
-  trees(1, 1230, 4, 60); trees(1, 1440, 3, 65); trees(1, 1700, 4, 60);
-  // coaster rails on the left, a stand all along them; tents and the chalet on the right
-  flags(1900, 2800, 180);
-  put(-1, [['pl_board', 1920, 30, 'sign'], ['pl_roofstand', 2040, 34, 'in'], ['prop_bleachers', 2130, 32, 'in'], ['mt_tent_o', 2190, 24], ['prop_bleachers', 2260, 32, 'in'], ['floodmast', 2320, 24], ['pl_roofstand', 2400, 34, 'in'], ['mt_tent_r', 2460, 24], ['mt_tent_b', 2506, 28], ['prop_bleachers', 2580, 32, 'in'], ['pl_chalet', 2700, 48, 'in']]);
-  put(1, [['mt_tent_r', 1892, 24], ['mt_tent_y', 1938, 30], ['pl_chalet', 2040, 48, 'in'], ['snowman', 2110, 16], ['pl_board', 2180, 30, 'sign'], ['mt_tent_b', 2262, 24], ['mt_tent_r', 2308, 30], ['mt_tent_o', 2354, 24], ['floodmast', 2420, 26], ['prop_bleachers', 2500, 32, 'in'], ['prop_bleachers', 2580, 32, 'in']]);
-  folk(-1, 2190, 6, 22); folk(-1, 2480, 8, 30); folk(-1, 2630, 5, 20); folk(1, 1920, 7, 30); folk(1, 2120, 6, 30); folk(1, 2300, 9, 45); folk(1, 2450, 5, 22);
-  trees(1, 2200, 3, 55); trees(-1, 2290, 3, 60); trees(1, 2380, 3, 55);
+  for (const sd of [-1, 1]) { folk(sd, 215, 6, 26, -12); folk(sd, 95, 5, 24, -12); trees(sd, 10, 5, 12); rocks(sd, 245, 3, 10); }
+  // boxes. Front row: market and stands. Back row: chalets, trees and rock
+  flags(318, 1000, 170);
+  put(-1, [['pl_board', 300, 36, 'sign'], ['mt_tent_r', 356, 26], ['mt_tent_o', 403, 30], ['mt_tent_b', 450, 26], [stand, 545, 34, 'in'], [stand, 625, 34, 'in'], ['mt_tent_y', 692, 28], ['mt_tent_r', 739, 32], [roof, 825, 36, 'in'], ['mt_tent_o', 898, 28], [stand, 985, 34, 'in'], ['snowman', 1042, 16]]);
+  put(-1, [['pl_chalet', 400, 80, 'in'], ['pl_chalet', 720, 82, 'in']]);
+  put(1, [['mt_tent_o', 320, 28], ['mt_tent_b', 367, 32], [roof, 455, 36, 'in'], ['floodmast', 506, 30], [stand, 570, 34, 'in'], [stand, 650, 34, 'in'], ['mt_tent_r', 716, 28], ['mt_tent_y', 763, 32], ['mt_tent_b', 810, 28], ['pl_board', 880, 36, 'sign'], [roof, 965, 36, 'in'], ['mt_tent_o', 1040, 28]]);
+  put(1, [['pl_chalet', 345, 82, 'in'], ['pl_chalet', 770, 82, 'in']]);
+  lights(-1, 350, 10); lights(-1, 690, 5); lights(1, 715, 9); lights(-1, 1010, 4);
+  folk(-1, 400, 8, 50); folk(-1, 495, 7, 14, 24); folk(-1, 585, 4, 40); folk(-1, 715, 7, 30); folk(-1, 910, 8, 30); folk(1, 345, 6, 30); folk(1, 516, 6, 12); folk(1, 765, 10, 55); folk(1, 900, 5, 20); folk(1, 1030, 7, 26);
+  trees(-1, 470, 3); trees(-1, 800, 4); trees(-1, 925, 4, 66); trees(1, 440, 3); trees(1, 530, 3); trees(1, 850, 5, 70); rocks(-1, 320, 3, 64); rocks(1, 835, 2, 58); rocks(-1, 950, 2, 64);
+  // ice bowl on the right: the lit screen and light masts over it, people along its rim, rock behind
+  put(1, [['floodmast', 1120, 34], ['pl_screen', 1310, 46, -0.9], ['floodmast', 1420, 34], ['pl_board', 1540, 44, 'sign'], ['floodmast', 1690, 34]]);
+  folk(1, 1180, 8, 40, 24); folk(1, 1255, 7, 30, 24); folk(1, 1375, 7, 34, 24); folk(1, 1475, 8, 34, 24); folk(1, 1610, 10, 44, 24);
+  trees(1, 1150, 3, 50); trees(1, 1440, 4, 48); trees(1, 1590, 5, 48); rocks(1, 1215, 3, 46); rocks(1, 1370, 3, 50); rocks(1, 1660, 2, 52);
+  // facing it and on down the coaster line: a wall of stands, broken up by the market
+  flags(1150, 2330, 180);
+  put(-1, [[roof, 1110, 34, 'in'], [stand, 1192, 32, 'in'], [stand, 1272, 32, 'in'], ['mt_tent_o', 1338, 26], ['mt_tent_r', 1385, 30], [roof, 1472, 34, 'in'], [stand, 1556, 32, 'in'], [stand, 1636, 32, 'in'], ['mt_tent_b', 1702, 26], ['mt_tent_y', 1749, 30], [roof, 1836, 34, 'in'], ['floodmast', 1888, 26], [stand, 1945, 32, 'in'], [stand, 2025, 32, 'in'], ['mt_tent_o', 2091, 26], ['pl_chalet', 2180, 46, 'in'], ['mt_tent_b', 2262, 26], ['mt_tent_o', 2309, 30], ['mt_tent_r', 2356, 26]]);
+  lights(-1, 1335, 5); lights(-1, 1700, 5); lights(-1, 2260, 9);
+  folk(-1, 1150, 4, 14); folk(-1, 1365, 9, 36); folk(-1, 1430, 4, 10); folk(-1, 1725, 9, 36); folk(-1, 1890, 5, 12); folk(-1, 2095, 6, 20); folk(-1, 2300, 12, 60);
+  trees(-1, 1400, 3, 58); trees(-1, 1700, 4, 60); trees(-1, 2085, 2, 58); rocks(-1, 1350, 2, 56);
+  // right of the coaster line: chalet, market, stands, and the third lodge over the chasm
+  put(1, [['mt_tent_b', 1752, 26], ['pl_chalet', 1840, 46, 'in'], ['mt_tent_r', 1918, 26], ['mt_tent_y', 1965, 30], ['mt_tent_o', 2012, 26], [stand, 2080, 32, 'in'], [stand, 2160, 32, 'in'], [roof, 2245, 34, 'in'], ['mt_lodge', 2350, 48, 'in']]);
+  lights(1, 1915, 9);
+  folk(1, 1775, 7, 24); folk(1, 1965, 11, 54); folk(1, 2120, 4, 40); folk(1, 2292, 7, 14); folk(1, 2385, 8, 18, 6);
+  trees(1, 1900, 3, 60); trees(1, 1990, 4, 58); rocks(1, 1735, 2, 54);
   // the coaster line sways in over the snow and back out, and runs straight where it crosses the chasm. Frames follow it
-  const CO = { s: 1950, len: 1110, c: [-104, -102, -82, -58, -70, -100, -104, -84, -98, -104, -104] };
+  const CO = { s: 1490, len: 1110, c: [-104, -102, -82, -58, -70, -100, -104, -84, -98, -104, -104] };
   const coLat = (d) => splineAt(CO.c, (d - CO.s) / CO.len);
-  for (let d = 1975; d < 2860; d += 30) rows.push(['pl_frame', d, coLat(d) - 0.5, Math.atan2(coLat(d + 8) - coLat(d - 8), 16)]);
+  for (let d = CO.s + 25; d < 2400; d += 30) rows.push(['pl_frame', d, coLat(d) - 0.5, Math.atan2(coLat(d + 8) - coLat(d - 8), 16)]);
   const coRail = (o) => `R${CO.len}@${CO.c.map(l => l + o).join(',')}^4,12,15,10,15,12,15,10,4`;
-  // kicker and chasm: everyone stands at the lip
-  put(1, [['pl_roofstand', 2700, 34, 'in'], ['mt_lodge', 2810, 50, 'in']]);
-  put(-1, [['mt_tent_o', 2772, 24], ['mt_tent_r', 2818, 28]]);
-  folk(-1, 2820, 10, 40); folk(1, 2760, 6, 20); folk(1, 2845, 8, 20, 10);
-  for (const l of [-6, 12, 30]) rows.push(['netfence', 2868, l, PL_X]);
+  for (const l of [-6, 12, 30]) rows.push(['netfence', 2408, l, PL_X]);
+  // after the chasm: trees on both banks
+  for (const sd of [-1, 1]) { trees(sd, 2600, 3, 16); trees(sd, 2700, 4, 14); rocks(sd, 2670, 2, 18); }
+  // rock walls close behind the stands on both sides, as along the image's edges: [from, to] in lengths of cliff, with
+  // gaps for the chalets and lodges. The trees and stones that would stand inside one are dropped
+  const CRAG = { '-1': [[500, 628], [840, 1096], [1170, 1298], [1440, 1632], [1800, 2056], [2600, 2790]], 1: [[480, 672], [900, 1092], [1200, 1264], [1380, 1508], [1640, 1704], [2040, 2232], [2600, 2790]] };
+  for (const sd of [-1, 1]) for (const [a, b] of CRAG[sd]) {
+    for (let k = rows.length - 1; k >= 0; k--) { const [m, d, l] = rows[k]; if (/^snow(spruce|rock)/.test(m) && sd * l > hw(d) + 40 && d > a - 36 && d < b + 36) rows.splice(k, 1); }
+    for (let d = a, k = 0; d <= b; d += 64, k++) put(sd, [['mt_crag' + ((k + (a >> 4)) % 3), d, (d < 1000 ? 88 : 80) + (k % 2) * 5, 'in']]);
+  }
   const ev = [
-    [0, 'Zplaza w210'], [150, 'Pbridge@0:200'], [290, `w${HW * 2}`],
+    [0, 'Zplaza w210'], [150, 'Pbridge@0:200'], [290, `w${HN * 2}`],
     // the small rails are all bends, in the gold of the other curved rails (Matt: curves over straight)
-    [420, 'K1@-35'], [530, 'R220@60,66,48,10,-20,-32^b:gold'], [780, 'K2@40'], [960, 'R220@-66,-62,-30,5,20,14^b:gold'],
-    [1190, 'Q620r:48'], [1330, 'R240@-80,-45,-20,-20,-45,-80^b:gold'], [1680, 'K1@-40'],
-    [CO.s, coRail(-7) + ' ' + coRail(6)],
-    [2010, 'R220@70,72,50,18,2,10^b:gold'], [2270, 'K1@70'], [2390, 'R190@44,26,-6,-16,-4,6^b:gold'], [2700, 'K3@6'],
-    [2880, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
-    [3100, 'i170@15:24'], [3300, 'c Zout w230'], [4200, ''],
+    [400, 'K1@-35'], [500, 'R220@60,66,48,10,-20,-32^b:gold'], [740, 'K2@40'], [890, 'R220@-66,-62,-30,5,20,14^b:gold'],
+    [1010, `w${HW * 2}`], [1120, 'Q620r:48'], [1230, 'R240@-70,-38,-15,-12,-25,-45^b:gold'],
+    // the coaster line starts beside the bowl, as in the image
+    [CO.s, coRail(-7) + ' ' + coRail(6)], [1600, 'K1@-5'],
+    [1810, 'K1@70'], [1930, 'R190@44,26,-6,-16,-4,6^b:gold'], [2240, 'K3@6'],
+    [2420, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
+    [2640, 'i170@15:24'], [2840, 'c Zout w230'], [3740, ''],
   ];
-  // cliffs stand further back down both sides
-  for (let d = 1150, k = 0; d < 3250; d += 155, k++) { const r = 44 + (k * 7) % 12; ev.push([d, `T${r}@${-(HW + 130)}^${r + 14}`], [d + 70, `T${r}@${HW + 135}^${r + 12}`]); }
   return Object.assign({ diff: 'Test', tod: 'day', seed: 61, cap: 8,
     rooms: { top: PLAZA_OUT, plaza: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs: rows.map(([m, ds, lat, rot]) => ({ m, ds, lat, rot })) }, out: PLAZA_OUT },
     script: 'Ztop w210 g0.15 s520 ' + scriptSeq(ev) }, def);
