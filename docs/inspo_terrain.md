@@ -57,12 +57,41 @@ oblique view, so they need a touch of **perspective** (deeper = closer to the va
 | Cabin ink drawing, Disney layout | **Tracks** of someone who came before | Hints at a hidden line |
 | Stadium shot | **Paint-spray cannons** over the run | Spectacle near the finish |
 
-## What was built (see the sections below for status)
+### D. Rock, ice and mountains (Matt: "what about rock outcroppings and mountains?")
 
-1. **Canyons, pits and ledges with real depth** (`Y`, `E` tokens, `src/61_depth.js`): the far wall is drawn
-   in strata between the lip and a floor that sits lower **and** closer to the vanishing point, so it slides with
-   a little parallax as you approach. Trestle legs and the shadows of bridges land on the floor. Haze and mist
-   deepen it. Plank bridges where a canyon has a gap.
-2. Particles: spindrift off canyon lips, mist in canyons, flakes falling past the lip.
+| Seen in | What it is | What it teaches |
+|---|---|---|
+| Rock concept sheet | Mesas, round domes, needle spires, each with a flat snow top and wind plumes | Three silhouettes from one recipe: **footprint + height + snow cap**. Width/height ratio is the whole character |
+| Disney layout | Rock bands across the slope with snow chutes between | A row of masses with gaps is a **pick-your-gap** gate |
+| Pixel forest | Half-buried boulders with drift tails downwind | Small tors in the run are obstacles; a drift tail shows wind |
+| Ink cabin drawing | A rock fin beside the cabin | A tall narrow mass reads from one dark side face plus one bright top |
+| Frozen waterfall photo | An ice column on a banded cliff | **Ice is the same mass in another palette**: pale cyan faces, vertical streaks instead of strata |
+| Editor shot | Overhanging ice cliffs, ice arches, rime-ghost spires | Ice spires in the run make a natural slalom |
+| Resort concept | Ice-spike clusters, scree under cliffs | Clusters (one big, two small) read better than lone spikes |
+| Both pixel games | Canyon walls and rock benches framing the piste | **Mountains are walls that frame the run**: a cliff along the piste edge with its shadow lying across the snow |
 
-Mock vs game pictures are in project files `inspo/`.
+How it reads in our camera: a mass is a footprint extruded up by `zLift(h)`. Only faces that look uphill or sideways
+toward the camera are drawn (back-face culling), each banded with strata (rock) or streaks (ice), snow on ledges, a
+dark ink foot line and a snow top. The cast shadow is what makes the height read on white snow.
+
+## What was built
+
+All of it is on the hidden terrain lab course, `index.html#lab=terrain`, and checked by `node test/lab.js`
+(clean bot 0 bails; the pro bot clips the ice needle cluster once, which is fine: a clean line exists).
+
+| Token | Feature | How it changes riding | Commit |
+|---|---|---|---|
+| `Y<w>:<depth>[@l0,l1][/skew]` | **Canyon or pit** with real depth: strata far wall, snow-capped lip, floor lower and pulled to the vanishing point (parallax), creek, trees and mist on the floor. Gaps between Y spans at the same s become **plank bridges with rope rails** | Jump it, thread a bridge, or go round a pit. Fall in = bail | 5f3c21a |
+| `E<len><l\|r>[:depth][:width]` | **Ledge**: the piste runs along a shelf with a sheer drop on one side | Drift wide and you go OVER THE EDGE | 5f3c21a |
+| `T<r>[@lat][^h][:ice]` | **Tor**: a rock (or ice) mass r across, h tall. Wide+low = mesa, narrow+tall = needle, rows with gaps = rock band | Solid: hit it and you go down unless you are in the air above it | f61536c |
+| `G<len><l\|r>[^h][:ice]` | **Gorge wall**: a cliff rising from the piste edge, shadow across the run, trees on top | Walls shove you back in: the run becomes a corridor | f61536c |
+
+Particles: spindrift plumes stream downwind off tor tops and canyon lips (a white plume over a blue-grey veil,
+since white alone vanishes on snow), plus sparse streaks; mist hangs in canyon floors.
+
+Screens: project files `inspo/terrain_in_game.png` (day lab course plus a canyon at night on Couloir).
+None of these are placed on real courses yet: placements were proposed to the course thread.
+
+### Next ideas (not built)
+Wind lips behind tors, pillows, groomed ribbon through powder, frozen creek lane, steaming pools, overhanging ice
+arches, falling snow in depth.
