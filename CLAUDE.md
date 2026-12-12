@@ -57,6 +57,8 @@ the container and run them there. Don't write a new screenshot harness; extend `
 In the game itself, `index.html?dev` (or a long press on the title logo) opens the **dev lab**: lab courses, jump,
 slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread can commit ([docs/tools.md](docs/tools.md#in-game-dev-lab-src89_devjs)).
 
+**Testing in a browser? Put `mute` in the link** (`#dev&mute&lab=plaza5`): Matt hears the app's browser pane and doesn't want to.
+
 `index.html` and `build/` are generated and git-ignored. Edit `src/`, never `index.html`.
 
 ## Where to look

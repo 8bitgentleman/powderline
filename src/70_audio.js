@@ -27,6 +27,7 @@ function auNoise(c, kind) {
 }
 
 function auInit() {
+  if (AU_HUSH) return;
   if (AU.ctx) { if (AU.ctx.state !== 'running' && AU.ctx.state !== 'closed') AU.ctx.resume(); return; }
   const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
   const c = AU.ctx = new Ctx();
@@ -92,7 +93,10 @@ function auLayers(c) {
 }
 
 // vol: { mute, sfx, music, voice }, each level 0..1
+// `mute` in the link's hash (#dev&mute&...) silences this page only, without touching the saved setting: for test pages
+const AU_HUSH = typeof location !== 'undefined' && /[#&]mute\b/.test(location.hash || '');
 function auSet(vol) {
+  if (AU_HUSH) vol = Object.assign({}, vol, { mute: true });
   AU.vol = vol;
   if ((vol.mute || !vol.voice) && window.speechSynthesis) speechSynthesis.cancel();
   if (!AU.ctx) return;
