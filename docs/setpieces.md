@@ -244,7 +244,7 @@ in-game shots `props/ingame_batch3.png`.
 | Token | Prop | What it does |
 |---|---|---|
 | `Ptrestle[@lat][:half]` | Trestle | timber railway trestle across the run, violet truss over the piste, tunnel portals; a train crosses every 13 s (render only, high above you) |
-| `Pstilts[@lat]` | Stilt house | cabin hung at 24 on four log stilts; ride the 28-wide lane between them. A bot gate. Chimney smoke |
+| `Pstilts[@lat]` | Stilt house | cabin on a 60-wide platform hung at 24 on four banded stilts; ride the 48-wide lane under it (chevron board under the eave). Bots take it only when lined up, like the cave. On Couloir's mill room, in line with the log |
 | `Ppower[@lat][:half]` | Power line | 4 lattice pylons, 3 sagging conductors across the run, marker balls |
 | `Pliftx[@lat][:half]` | Lift crossing | chairlift crossing over the run: towers at the piste edges, stations in the trees, chairs moving |
 | `Pxing[@lat][:half]` | Level crossing | track at grade, flashing signals, a solid train every 18 s. `collideTrains` bails you; bots brake (`botTrainBrake`). `node test/crossing.js` |
