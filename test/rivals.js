@@ -19,7 +19,7 @@ for (const def of COURSES) {
   const st = {}, hot = {}, lines = {};
   for (const P of RIVALS) { st[P.id] = { t: [], place: [], bails: 0, grinds: 0, tricks: 0, dnf: 0 }; lines[P.id] = new Set(); }
   for (let seed = 1; seed <= NSEED; seed++) {
-    const field = makeRivals(C, W, seed);
+    const field = makeRivals(C, W, seed, null, process.env.LEVEL);
     for (let step = 0; step < 120 * 300 && field.some(v => !v.run.done); step++) {
       for (const v of field) {
         if (v.run.done) continue;

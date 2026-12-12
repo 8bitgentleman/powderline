@@ -37,7 +37,8 @@ const RIVAL_LOOKS = {
 for (const k in RIVAL_LOOKS) RIDER_LOOKS[k] = Object.assign({}, RIDER_LOOKS.player, RIVAL_LOOKS[k], { cuff: 0x1a1626 });
 // race settings (the menu writes these): difficulty scales skill; catch-up 'off' | 'light'
 const RIVAL = { level: 'pro', catchup: 'light' };
-const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25 }, pro: { lag: 0, wob: 0, tuck: 0, boost: 0, nerve: 0 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15 } };
+// cap: a cruising speed it holds back to (carves off the rest): a careful rider, not slower physics
+const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25, cap: 265 }, pro: { lag: 0, wob: 0, tuck: 0, boost: 0, nerve: 0 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15 } };
 
 // ----- route map -----
 function rivalForks(C) {
@@ -65,7 +66,7 @@ function rivalForks(C) {
 
 function makeRivalBrain(P, seed, level) {
   const L = RIVAL_LEVELS[level || RIVAL.level] || RIVAL_LEVELS.pro;
-  const K = { lag: Math.max(0, P.lag + L.lag), wob: Math.max(0, P.wob + L.wob), tuck: clamp(P.tuck + L.tuck, 0, 1), boost: clamp(P.boost + L.boost, 0, 1), nerve: clamp(P.nerve + L.nerve, 0, 1) };
+  const K = { cap: L.cap ? L.cap + 60 * (P.tuck - 0.75) : 0, lag: Math.max(0, P.lag + L.lag), wob: Math.max(0, P.wob + L.wob), tuck: clamp(P.tuck + L.tuck, 0, 1), boost: clamp(P.boost + L.boost, 0, 1), nerve: clamp(P.nerve + L.nerve, 0, 1) };
   const rnd = mulberry32(seed), pick = {};
   let laneT = 0, laneV = P.lane, laneW = P.lane;
   const R = {
@@ -222,6 +223,7 @@ function rivalInput(v) {
   }
   const inp = botInput(C, r, 'pro', v.mem);
   if (R.safe(r)) return inp; // back on the plain pro line after a crash: the bot's own hands too
+  if (K.cap && !r.air && !r.rail) { const sp = speedOf(r), cap = K.cap * (1 + 0.15 * Math.max(0, -R.mood)); if (sp > cap) { inp.up = false; inp.boost = false; if (sp > cap + 25) inp.down = true; } }
   // reaction: steering follows the bot's wish with a lag
   if (K.lag > 0) { v.st = v.st == null ? inp.steer : v.st + (inp.steer - v.st) * Math.min(1, DT / K.lag); inp.steer = clamp(v.st, -1, 1); }
   if (!r.air && !r.rail && C.vil && r.s > C.vil.S0 - 100 && r.s < C.vil.S1) {
@@ -254,9 +256,11 @@ function rivalMood(v, gap) {
 }
 
 // a field of rivals on one course, each a run of its own. ids: which rivals (default all)
-function makeRivals(C, W, seed, ids, level) {
+// grid: give each its slot on a race grid (the player takes the middle, RACE_GRID[0])
+const RACE_GRID = [{ lat: 0, back: 0 }, { lat: -34, back: 14 }, { lat: 34, back: 14 }, { lat: -68, back: 28 }, { lat: 68, back: 28 }, { lat: 0, back: 42 }];
+function makeRivals(C, W, seed, ids, level, grid) {
   return (ids || RIVALS.map(p => p.id)).map((id, k) => {
-    const P = RIVALS.find(q => q.id === id), run = makeRun(C, W), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level) };
+    const P = RIVALS.find(q => q.id === id), run = makeRun(C, W, grid ? { grid: RACE_GRID[1 + k] } : {}), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level) };
     run.rider.hype = 0; run.rider.look = id;
     return { P, run, mem, trail: [], st: null };
   });
@@ -268,4 +272,54 @@ function stepRivals(list) {
     const r = v.run.rider; r.events.length = 0;
     if ((v.run.step & 7) === 0) v.trail.push([r.x, r.y, r.s, r.lat, r.air ? 1 : r.rail ? 2 : r.bail > 0 ? 3 : 0]);
   }
+}
+
+// ----- a race: the player and the field on one course (90_main.js drives it) -----
+// G.rivals: the field. raceStep after each player step: moods from the gap to the player (light catch-up),
+// the rivals' own steps, then shoulder bumps between everyone on the snow.
+function raceStart(G, seed) {
+  G.raceSeed = seed;
+  G.rivals = makeRivals(G.C, G.W, seed, null, RIVAL.level, true);
+  G.raceN = 0;
+}
+function raceStep(G) {
+  const L = G.rivals; if (!L) return;
+  const me = G.run.rider, play = !G.attract;
+  if ((G.raceN++ % 60) === 0) for (const v of L) rivalMood(v, play && G.run.live ? (v.run.rider.s - me.s) / Math.max(200, speedOf(me)) : null);
+  for (const v of L) {
+    if (v.run.done) continue;
+    stepRun(v.run, rivalInput(v));
+    v.run.rider.events.length = 0;
+  }
+  raceBump([me].concat(L.map(v => v.run.rider)), play ? me : null);
+}
+// shoulder to shoulder: riders on the snow (or both in the air) closer than 11 are pushed apart and trade a
+// little sideways speed; each loses a touch of pace. Nobody bails from a bump. Rails and crashes pass through.
+function raceBump(rs, me) {
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+    const a = rs[i], b = rs[j];
+    if (a.rail || b.rail || a.bail > 0 || b.bail > 0 || a.air !== b.air || Math.abs(a.z - b.z) > 10) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= 11 || d < 1e-3) continue;
+    const nx = dx / d, ny = dy / d, push = (11 - d) / 2;
+    a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+    const va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+    if (va > vb) { const dv = (va - vb) * 0.6; a.vx -= nx * dv; a.vy -= ny * dv; b.vx += nx * dv; b.vy += ny * dv; }
+    for (const r of [a, b]) { r.vx *= 0.985; r.vy *= 0.985; }
+    if (me && (a === me || b === me) && !me.bumpT) { emit(me, { k: 'bump' }); me.bumpT = 0.4; }
+  }
+  if (me && me.bumpT) me.bumpT = Math.max(0, me.bumpT - DT);
+}
+// standings: finished riders by time, then the rest by how far down they are
+function raceOrder(G) {
+  const me = G.run, all = [{ you: true, name: 'You', col: '#ff3d7f', run: me }].concat((G.rivals || []).map(v => ({ id: v.P.id, name: v.P.name, col: v.P.col, run: v.run, v })));
+  for (const e of all) { e.done = e.run.done; e.t = e.run.done ? e.run.time : null; e.s = e.run.rider.s; }
+  all.sort((a, b) => (a.done && b.done ? a.t - b.t : a.done ? -1 : b.done ? 1 : b.s - a.s));
+  return all;
+}
+// a rider still out on the course when the player finishes: a time from its pace so far (shown with ~)
+function raceEta(e, C) {
+  if (e.done) return e.t;
+  const r = e.run.rider, t = Math.max(1, e.run.t), pace = Math.max(120, (r.s - C.startS) / t);
+  return e.run.t + Math.max(0, C.finishS - r.s) / pace;
 }
