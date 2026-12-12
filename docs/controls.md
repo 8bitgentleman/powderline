@@ -121,3 +121,14 @@ on iOS 18+ (best effort, may only fire close to a touch).
   rail, and adds 35% balance noise. Bots never press (they set the par).
 - Full screen: always offered in the title and pause menus. Where it is blocked (the Claude app's
   viewer on Android, iPhone Safari), the button opens a help screen with an "Open in browser" link.
+
+## Stuck and rewind
+
+`GAME.rewind()` (90_main.js) is the one way back to the last clean spot (`bail(r, 'REWIND', true)`, which respawns
+at `r.gi`/`r.glat`): pause menu "Back to last spot", **Q / Backspace** on keys, View/Select on a pad, and the touch **↺**.
+`stuckStep` runs after each player sim step: headway is the furthest `r.s` reached; under `STUCK_GAIN` (50) of new
+headway for `STUCK_HINT` (2 s) shows a "STUCK?" callout with the right key/glyph for the input in use, and on touch
+the pink ↺ button (`#t-rew.on`, left of pause; hidden otherwise). At `STUCK_AUTO` (5 s) it rewinds for you. Air time
+and grinds don't count; attract-mode demos and bots are untouched. Tested with a frozen rider (test harness wedge);
+holding a steer into the slope at the start no longer trips it.
+
