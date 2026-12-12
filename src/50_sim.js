@@ -820,7 +820,7 @@ function botInput(C, r, skill, mem) {
     break;
   }
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
-  if (mem.R) lat = mem.R.aim(C, r, lat, mem);
+  if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
