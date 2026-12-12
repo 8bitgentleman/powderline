@@ -431,6 +431,7 @@ function renderFrame(G, dt) {
   // --- what lies below the ground: canyon floors and walls, seen through holes in the ground (61_depth.js) ---
   if (G.C.holes === undefined) depthInit(G.C);
   if (G.C.holes.length && DEPTH.on) drawDepth(G, ctx, tod);
+  if (DEPTH.on && (G.C.holes.length || G.C.reliefs.length)) depthFx(G, dt); // spindrift off tops and lips
   // --- ground ---
   const cyS = (H / 2 - V.ay) / SQ;
   const wcx = cam.x + cam.sn * cyS, wcy = cam.y + cam.cs * cyS;
@@ -499,11 +500,14 @@ function renderFrame(G, dt) {
       _item[n] = -9000 - j; _dx[n] = sx; _dy[n] = sy; _key[n] = sy + 40; _ord[n] = n; n++;
     }
   }
+  // rock and ice with real height (tors, gorge walls: 61_depth.js), sorted by their front foot
+  if (G.C.reliefs && G.C.reliefs.length) n = reliefItems(G, n);
   _ord.length = n;
   _ord.sort((p, q) => _key[p] - _key[q]);
   // --- shadows ---
   const sx2 = V.shx; sx2.setTransform(1, 0, 0, 1, 0, 0); sx2.clearRect(0, 0, W, H);
   for (let i = 0; i < nObj; i++) { const o = _item[i], h = world.oz0[o]; drawBakedShadow(sx2, models[om[o]], _dx[i] + h * SH_DX, _dy[i] + h * SH_DY, world.orot[o] + cam.phi); }
+  if (G.C.reliefs && G.C.reliefs.length) reliefShadows(G, sx2);
   const pose = riderPose(r);
   // a fall into a crevasse (stepBail stops you in the slot): drop below the lip, shrink and fade out,
   // turning slowly, while the screen dips dark (the camera beat, below); then the respawn
@@ -534,6 +538,8 @@ function renderFrame(G, dt) {
       if (fallA > 0.02) drawRider(ctx, 'player', G.rx, G.ry, fallZ, spinA, G.rflip, pose, fallA, fallP < 0.5, fallP >= 0 ? 0 : G.rz - G.rgz, fallK);
     } else if (o === -2) {
       drawRider(ctx, 'ghost', gh.x, gh.y, gh.z, gh.a, gh.flip, gh.pose, 0.45, false, gh.z - gh.gz);
+    } else if (o <= -20000) {
+      drawRelief(G, ctx, G.C.reliefs[-20000 - o]);
     } else if (o <= -9000) {
       const c = cars[-9000 - o];
       drawBaked(ctx, c.m, _dx[i], _dy[i] - c.lift, c.a + cam.phi);

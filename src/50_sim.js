@@ -141,6 +141,8 @@ function stepRider(C, W, r, inp, run) {
     r.ledgeT = lq ? (r.ledgeT || 0) + DT : 0;
     if (lq && r.ledgeT > PH.crackGrace) { r.ledgeT = 0; ledgeBail(C, r, lq); return; }
   }
+  // rock and ice (T tors, G gorge walls): a tor stops you, a gorge wall shoves you back in
+  if ((C.F.tor.length || C.F.gorge.length) && reliefHit(C, r, false)) return;
   const wasKick = r.onKick, wasU = r.kickU || 0;
   r.onKick = gnd.kick; r.kickU = gnd.u;
   // jump: hold to load, release to pop
@@ -243,6 +245,21 @@ function ledgeBail(C, r, q, why) {
   r.bailS = Math.min(r.bailS, r.gi * STEP); r.bailCrack = q;
 }
 
+// a tor (T) is solid rock or ice: you go down on it, unless you are in the air higher than it. A gorge wall (G)
+// is too tall to go down on: it shoves you back in, the speed into it gone and a little scrubbed
+function reliefHit(C, r, air) {
+  const t = C.F.tor.length ? torAt(C, r.s, r.lat, 4) : null;
+  if (t && (!air || r.z - terrainSL(C, r.s, r.lat) < t.h)) { bail(r, t.ice ? 'ICE' : 'ROCK', false, 'tor'); return true; }
+  const g = C.F.gorge.length ? gorgeAt(C, r.s, r.lat) : null;
+  if (g) {
+    const ov = r.lat * g.side - gorgeLine(C, g, r.s), a = C.a[r.i], nx = -Math.sin(a) * g.side, ny = Math.cos(a) * g.side;
+    r.x -= nx * ov; r.y -= ny * ov; r.lat -= g.side * ov;
+    const vo = r.vx * nx + r.vy * ny;
+    if (vo > 0) { r.vx -= nx * vo * 1.3; r.vy -= ny * vo * 1.3; r.vx *= 0.9; r.vy *= 0.9; emit(r, { k: vo > 80 ? 'knock' : 'scrape' }); }
+  }
+  return false;
+}
+
 function launch(r, vz, tag) {
   r.air = true; r.vz = vz; r.airT = 0; r.spin = 0; r.flip = 0; r.spinRate = 0; r.flipRate = 0;
   r.grab = -1; r.grabT = 0; r.grabbed = -1; r.grabWas = true; r.popTag = tag; r.onKick = null;
@@ -297,6 +314,7 @@ function stepAir(C, W, r, inp, run) {
   if (tryMount(C, r, inp, true)) return;
   // banners and inflatables reach up into the air
   collide(W, r, speedOf(r), true);
+  if ((C.F.tor.length || C.F.gorge.length) && reliefHit(C, r, true)) return;
   if (r.bail > 0) return;
   // landing
   const q2 = locate(C, r.x, r.y, r.i);
@@ -557,6 +575,7 @@ function respawnClear(C, W, s, lat, slack) {
     if (Math.abs(lat) > C.hw[i] - 24) return false;
     for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
     if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
+    if (C.F.tor.length && torAt(C, ss, lat, 26)) return false;
     if (W) {
       for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0)) return false;
       // the lane widens ahead: you will steer a little as you get going
@@ -747,6 +766,12 @@ function botInput(C, r, skill, mem) {
   for (const p of C.F.prop) {
     if (p.gate || p.s < r.s - 40 || p.s > r.s + 150 + sp * 0.6 || !solidProp(p)) continue;
     if (Math.abs(lat - p.lat) < 55) { lat = p.lat + (Math.sign(r.lat - p.lat) || -Math.sign(p.lat) || 1) * 60; break; }
+  }
+  // a tor on the line close ahead: round it on the side we are already, or toward the middle
+  // (twice over, so a line pushed off one tor is checked against its neighbours in a rock band)
+  for (let pass = 0; pass < 2; pass++) for (const t of C.F.tor) {
+    if (t.s + t.r < r.s - 20 || t.s - t.r > r.s + 160 + sp * 0.7) continue;
+    if (Math.abs(lat - t.lat) < t.r * 0.6 + 34) lat = t.lat + (Math.sign(lat - t.lat) || Math.sign(r.lat - t.lat) || -Math.sign(t.lat) || 1) * (t.r * 0.6 + 40);
   }
   // a prop gate (weir spillway, rock fins) close ahead: thread the gap, whatever else was planned
   for (const p of C.F.prop) {

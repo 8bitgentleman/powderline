@@ -20,6 +20,7 @@ const DEPTH = { on: true, camH: 560, drop: 0.42, bands: 12 };
 
 function depthInit(C) {
   const H = C.holes = [];
+  reliefInit(C);
   const hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
   // Y tokens at the same spot make one canyon; the gaps between them are bridges
   const deep = C.F.crack.filter(c => c.deep).sort((a, b) => a.s - b.s || a.l0 - b.l0);
@@ -233,7 +234,7 @@ function drawHole(G, ctx, h, tod) {
   }
   // haze over everything down there, then mist drifting along the floor
   ctx.fillStyle = rgbS(DC.haze, 1); ctx.globalAlpha = hazeT * 0.55; ctx.fillRect(0, 0, Wv, Hv); ctx.globalAlpha = 1;
-  const gs = glowSprite();
+  const gs = snowSprite();
   for (const ms of h.mist) {
     const u = (ms[0] + t * 0.004 * ms[2]) % 1, [s, lat] = h.mistAt(u, 0.25 + ms[1] * 0.5), P = trackPoint(G.C, s, lat), p = depthProj(P.x, P.y, z0, D * 0.7);
     const r = 70 * ms[2] * kD;
@@ -365,4 +366,255 @@ function depthShadowAt(G) {
   const det = cam.a * cam.d - cam.b * cam.c, wx = (cam.d * (x - cam.e) - cam.c * (y - cam.f)) / det, wy = (-cam.b * (x - cam.e) + cam.a * (y - cam.f)) / det;
   const g = locateAny(C, wx, wy);
   return { x, y, k: depthK(h.deep), show: g.i >= 0 && !!holeAt(C, g.s, g.lat) };
+}
+
+// ----- rock and ice with height: tors (T) and gorge walls (G) -----
+// Drawn like the canyons turned inside out: the top sits higher up the screen (zLift) and a little further
+// from the vanishing point than the foot, so the faces toward the camera show, banded like the canyon walls,
+// and the top carries its snow. They sort with the sprites by their front foot, so a rider behind one is hidden.
+// A gorge wall is cut into pieces along the run, each sorted on its own; the cuts draw no face.
+function reliefInit(C) {
+  const R = C.reliefs = [];
+  for (const q of C.F.tor) {
+    const n = Math.max(16, Math.round(q.r * 0.7)), pts = [], hs = [], ph = q.s * 0.013 + q.lat * 0.02;
+    for (let k = 0; k < n; k++) {
+      const a = k / n * TAU, rr = torR(q, a);
+      pts.push([q.s + Math.cos(a) * rr, q.lat + Math.sin(a) * rr]);
+      hs.push(q.h * (0.84 + 0.12 * Math.sin(2 * a + ph) + 0.06 * Math.sin(5 * a + ph * 3)));
+    }
+    R.push(reliefMake(C, { kind: 'tor', q, ice: q.ice, pts, hs, open: null, z0: terrainSL(C, q.s, q.lat) }));
+  }
+  for (const q of C.F.gorge) {
+    const PIECE = 120, E = Math.min(260, (q.s1 - q.s0) / 4);
+    for (let sa = q.s0; sa < q.s1 - 1; sa += PIECE) {
+      const sb = Math.min(q.s1, sa + PIECE), pts = [], hs = [], open = [];
+      const thick = (s) => 120 + 18 * Math.sin(s * 0.011 + 1) + 8 * Math.sin(s * 0.05);
+      const hAt = (s, out) => { const u = Math.min(s - q.s0, q.s1 - s); return q.h * (out ? 1.12 : 1) * (0.86 + 0.1 * Math.sin(s * 0.019 + (out ? 2 : 0)) + 0.05 * Math.sin(s * 0.08)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1))); };
+      const ns = Math.max(2, Math.round((sb - sa) / 10));
+      for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * gorgeLine(C, q, s)]); hs.push(hAt(s, false)); }
+      for (let k = ns; k >= 0; k--) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + thick(s))]); hs.push(hAt(s, true)); }
+      // edge k joins point k to k+1: the cut ends (inner end -> outer end, outer start -> inner start) draw no face
+      for (let k = 0; k < pts.length; k++) open.push((k === ns && sb < q.s1) || (k === pts.length - 1 && sa > q.s0) ? 1 : 0);
+      R.push(reliefMake(C, { kind: 'gorge', q, ice: q.ice, pts, hs, open, z0: terrainSL(C, (sa + sb) / 2, q.side * gorgeLine(C, q, (sa + sb) / 2)) }));
+    }
+  }
+  return R;
+}
+function reliefMake(C, r) {
+  const m = r.pts.length;
+  r.wx = new Float32Array(m); r.wy = new Float32Array(m);
+  r.bx = new Float32Array(m); r.by = new Float32Array(m); r.tx = new Float32Array(m); r.ty = new Float32Array(m);
+  let cx = 0, cy = 0;
+  for (let k = 0; k < m; k++) { const P = trackPoint(C, r.pts[k][0], r.pts[k][1]); r.wx[k] = P.x; r.wy[k] = P.y; cx += P.x; cy += P.y; }
+  r.cx = cx / m; r.cy = cy / m; r.rad = 0;
+  for (let k = 0; k < m; k++) r.rad = Math.max(r.rad, Math.hypot(r.wx[k] - r.cx, r.wy[k] - r.cy));
+  r.hmax = Math.max(...r.hs);
+  return r;
+}
+// screen point of world (x, y) hh above ground at z0: lifted, and pushed a little away from the vanishing point
+function reliefProj(x, y, z0, hh) {
+  let sx = scrX(x, y), sy = scrY(x, y) - zLift(z0 + hh);
+  if (hh > 0) { const k = DEPTH.camH / Math.max(160, DEPTH.camH - hh * 0.7), vx = V.W / 2, vy = V.ay; sx = vx + (sx - vx) * k; sy = vy + (sy - vy) * k; }
+  _dp.x = sx; _dp.y = sy; return _dp;
+}
+// project a relief's foot and top for this frame; false when it is off screen
+function reliefScreen(r) {
+  const csx = scrX(r.cx, r.cy), csy = scrY(r.cx, r.cy);
+  if (csx < -r.rad - 60 || csx > V.W + r.rad + 60 || csy < -r.rad - r.hmax * 1.2 - 60 || csy > V.H + r.rad + 60) return false;
+  const m = r.wx.length;
+  for (let k = 0; k < m; k++) {
+    let p = reliefProj(r.wx[k], r.wy[k], r.z0, 0); r.bx[k] = p.x; r.by[k] = p.y;
+    p = reliefProj(r.wx[k], r.wy[k], r.z0, r.hs[k]); r.tx[k] = p.x; r.ty[k] = p.y;
+  }
+  return true;
+}
+function reliefItems(G, n) {
+  const R = G.C.reliefs;
+  for (let j = 0; j < R.length; j++) {
+    const r = R[j];
+    if (!(r.on = reliefScreen(r))) continue;
+    let key = -1e9; for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
+    _item[n] = -20000 - j; _dx[n] = 0; _dy[n] = 0; _key[n] = key - 4; _ord[n] = n; n++;
+  }
+  return n;
+}
+function reliefShadows(G, sx) {
+  sx.fillStyle = '#000';
+  for (const r of G.C.reliefs) {
+    if (!r.on) continue;
+    const m = r.wx.length, ox = (k) => r.hs[k] * SH_DX * 0.8, oy = (k) => r.hs[k] * SH_DY * 0.8;
+    sx.beginPath();
+    for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; sx.moveTo(r.bx[k], r.by[k]); sx.lineTo(r.bx[k2], r.by[k2]); sx.lineTo(r.bx[k2] + ox(k2), r.by[k2] + oy(k2)); sx.lineTo(r.bx[k] + ox(k), r.by[k] + oy(k)); sx.closePath(); }
+    sx.fill();
+  }
+}
+const RELIEF_COL = {
+  rock: [[176, 158, 146], [140, 122, 116], [104, 92, 98]], ice: [[200, 236, 250], [124, 196, 232], [70, 130, 196]],
+};
+function drawRelief(G, ctx, r) {
+  if (!r.on) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const m = r.wx.length, N = 8, BX = r.bx, BY = r.by, TX = r.tx, TY = r.ty;
+  let area = 0;
+  for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; area += BX[k] * BY[k2] - BX[k2] * BY[k]; }
+  const sgn = Math.sign(area) || 1;
+  const vis = r.vis || (r.vis = new Uint8Array(m)), lit = r.lit || (r.lit = new Float32Array(m));
+  const Lx = -SH_DX, Ly = -SH_DY, Ll = Math.hypot(Lx, Ly);
+  for (let k = 0; k < m; k++) {
+    const k2 = (k + 1) % m, ex = BX[k2] - BX[k], ey = BY[k2] - BY[k];
+    const mx = (TX[k] + TX[k2] - BX[k] - BX[k2]) / 2, my = (TY[k] + TY[k2] - BY[k] - BY[k2]) / 2;
+    vis[k] = !(r.open && r.open[k]) && Math.sign(ex * my - ey * mx) === sgn ? 1 : 0;
+    // facing: outward from the outline on screen
+    let fx = ey * sgn, fy = -ex * sgn; const f2 = Math.hypot(fx, fy) || 1;
+    lit[k] = 0.8 + 0.32 * ((fx / f2 * Lx + fy / f2 * Ly) / Ll);
+  }
+  const PAL = r.ice ? RELIEF_COL.ice : RELIEF_COL.rock;
+  const lv = (k, u) => [lerp(BX[k], TX[k], u), lerp(BY[k], TY[k], u)];
+  const seed = (r.q.s | 0) + (r.q.lat | 0) * 7 + (r.pts[0][0] | 0);
+  // faces, in runs of visible edges (going round the outline), band by band from the foot up
+  const runs = [];
+  { let st = -1; for (let k = 0; k < m; k++) if (!vis[k]) { st = k; break; }
+    if (st < 0) runs.push([0, m - 1]);
+    else { let k0 = -1; for (let q = 1; q <= m; q++) { const k = st + q; if (vis[k % m]) { if (k0 < 0) k0 = k; } else if (k0 >= 0) { runs.push([k0, k - 1]); k0 = -1; } } } }
+  for (const [k0, k1] of runs) {
+    const idx = (k) => k % m;
+    const strip = (ua, ub, fill) => {
+      ctx.beginPath();
+      for (let k = k0; k <= k1 + 1; k++) { const p = lv(idx(k), ua); k === k0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
+      for (let k = k1 + 1; k >= k0; k--) { const p = lv(idx(k), ub); ctx.lineTo(p[0], p[1] - 0.5); }
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    };
+    let L = 0; for (let k = k0; k <= k1; k++) L += lit[idx(k)]; L /= (k1 - k0 + 1);
+    for (let j = 0; j < N; j++) {
+      const u = j / N, hh = hsh(j + seed, 3);
+      let c = r.ice ? mixC(PAL[2], PAL[1], u) : hh < 0.3 ? PAL[2] : hh > 0.72 ? PAL[0] : PAL[1];
+      if (!r.ice) c = mixC(c, PAL[2], (1 - u) * 0.35);
+      strip(u, (j + 1) / N, rgbS(c, L * (j % 2 ? 0.95 : 1)));
+    }
+    // cracks down the face (rock) or bright streaks (ice), each with a lit edge
+    for (let k = k0; k <= k1; k++) {
+      const kk = idx(k);
+      if (hsh(kk + seed, 21) < (r.ice ? 0.5 : 0.6)) continue;
+      const u0 = hsh(kk, 23) * 0.4, u1 = Math.min(1, u0 + 0.3 + hsh(kk, 25) * 0.5), a = lv(kk, u0), b = lv(kk, u1);
+      ctx.strokeStyle = r.ice ? 'rgba(240,252,255,0.7)' : 'rgba(46,36,48,0.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      if (!r.ice) { ctx.strokeStyle = 'rgba(214,198,186,0.4)'; ctx.beginPath(); ctx.moveTo(a[0] + 1, a[1]); ctx.lineTo(b[0] + 1, b[1]); ctx.stroke(); }
+    }
+    // snow caught on ledges, and drifted against the foot
+    for (let j = 2; j < N; j++) for (let k = k0; k <= k1; k++) {
+      if (hsh((idx(k) >> 1) + j * 41 + seed, 9) < 0.8) continue;
+      const a = lv(idx(k), j / N), b = lv(idx(k + 1), j / N), c = lv(idx(k + 1), (j - 0.45) / N), d = lv(idx(k), (j - 0.3) / N);
+      ctx.fillStyle = 'rgb(240,244,252)'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+    }
+    strip(0, 0.07, 'rgb(236,242,252)');
+    // the ink edge along the foot
+    ctx.strokeStyle = 'rgba(28,24,44,0.75)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = k0; k <= k1 + 1; k++) { const kk = idx(k); k === k0 ? ctx.moveTo(BX[kk], BY[kk]) : ctx.lineTo(BX[kk], BY[kk]); }
+    ctx.stroke();
+  }
+  // the top: snow, a bluer rim where it rolls over, rock showing through here and there, an ink outline
+  ctx.beginPath(); ctx.moveTo(TX[0], TY[0]); for (let k = 1; k < m; k++) ctx.lineTo(TX[k], TY[k]); ctx.closePath();
+  ctx.fillStyle = r.ice ? 'rgb(232,246,255)' : 'rgb(244,247,253)'; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(150,172,214,0.55)'; ctx.lineWidth = 4; ctx.beginPath();
+  for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; if (!vis[k] && !(r.open && r.open[k])) { ctx.moveTo(TX[k], TY[k]); ctx.lineTo(TX[k2], TY[k2]); } }
+  ctx.stroke();
+  const tcx = TX.reduce((a, b) => a + b, 0) / m, tcy = TY.reduce((a, b) => a + b, 0) / m;
+  // wind-scoured rock showing through the snow: thin streaks across the wind (ice: blue melt pools)
+  for (let j = 0; j < 2 + (r.rad / 40 | 0); j++) {
+    const k = (hsh(j + seed, 31) * m) | 0, f = 0.3 + 0.55 * hsh(j + seed, 33), x = lerp(tcx, TX[k], f), y = lerp(tcy, TY[k], f), rr = 2 + 3 * hsh(j + seed, 35);
+    ctx.fillStyle = r.ice ? 'rgba(130,200,238,0.55)' : 'rgba(150,134,132,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, rr * 2.2, rr * 0.5, -0.3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // the ink outline round the top (not along a gorge piece's cut ends)
+  reliefPlume(G, ctx, r, seed);
+  // a gorge's top is the mountainside above: a few trees up there, big because they are near
+  if (r.kind === 'gorge' && G.W) {
+    const ns = m / 2 - 1;
+    for (let j = 0; j < 3; j++) {
+      const k = (hsh(j + seed, 41) * ns) | 0, f = 0.25 + 0.6 * hsh(j + seed, 43), kk = m - 1 - k;
+      const x = lerp(TX[k], TX[kk], f), y = lerp(TY[k], TY[kk], f), mI = G.W.mIdx[hsh(j + seed, 45) < 0.5 ? 'snowspruce1' : 'snowspruce0'];
+      if (mI == null) continue;
+      const b = G.W.models[mI].bake, sc = 1.1;
+      ctx.drawImage(b.atlas, 0, 0, b.cw, b.ch, Math.round(x - b.ax * sc), Math.round(y - b.ay * sc), Math.round(b.cw * sc), Math.round(b.ch * sc));
+    }
+  }
+  ctx.strokeStyle = 'rgba(28,24,44,0.85)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = 0; k < m; k++) { if (r.open && r.open[k]) continue; const k2 = (k + 1) % m; ctx.moveTo(TX[k], TY[k]); ctx.lineTo(TX[k2], TY[k2]); }
+  ctx.stroke();
+}
+
+// ----- spindrift: snow streaming off tops and lips in the wind -----
+// The wind blows across the run (left to right) and a little down it. Tors and gorge tops smoke with it, and the
+// far lip of a canyon or a ledge pours a thin veil down over its wall, where it shows against the dark rock.
+function depthFx(G, dt) {
+  if (!G.run || FXLEVEL.v <= 0) return;
+  const C = G.C, r = G.run.rider, a = C.a[clamp(r.i, 0, C.n - 1)];
+  const wx = -Math.sin(a) * 80 + Math.cos(a) * 20, wy = Math.cos(a) * 80 + Math.sin(a) * 20;
+  const R = C.reliefs || [];
+  for (let j = 0; j < R.length; j++) {
+    const rl = R[j];
+    if (!rl.on) continue;
+    const m = rl.wx.length;
+    for (let n = fxCount(G, 'sd' + j, (1 + rl.rad * 0.02) * FXLEVEL.v, dt); n > 0; n--) {
+      const k = (Math.random() * m) | 0, z = rl.z0 + rl.hs[k], f = 0.6 + Math.random() * 0.8;
+      spawnP(2, rl.wx[k], rl.wy[k], z, wx * 2.4 * f, wy * 2.4 * f, -4, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', 0);
+    }
+  }
+  const H = C.holes || [];
+  for (let j = 0; j < H.length; j++) {
+    const h = H[j];
+    if (!h.PX) continue;
+    const m = h.wx.length, X = h.PX[0], Y = h.PY[0];
+    for (let n = fxCount(G, 'hd' + j, 3 * FXLEVEL.v, dt); n > 0; n--) {
+      const k = (Math.random() * m) | 0;
+      if (X[k] < -10 || X[k] > V.W + 10 || Y[k] < -10 || Y[k] > V.H + 10 || !(h.vis && h.vis[k])) continue;
+      spawnP(2, h.wx[k], h.wy[k], h.wz[k] + 1, wx * 1.6, wy * 1.6, -30, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', h.wz[k] - h.deep);
+    }
+  }
+}
+
+// a soft cold-white blob for mist and plumes
+let _snowSpr = null;
+function snowSprite() {
+  if (_snowSpr) return _snowSpr;
+  _snowSpr = makeCanvas(32, 32); const x = _snowSpr.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(240,246,255,0.55)'); g.addColorStop(1, 'rgba(230,240,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return _snowSpr;
+}
+// the wind on screen: across the run, left to right, a little down it (as depthFx blows it)
+function windScreen(G) {
+  const C = G.C, a = C.a[clamp(G.run.rider.i, 0, C.n - 1)], wx = -Math.sin(a) + Math.cos(a) * 0.25, wy = Math.cos(a) + Math.sin(a) * 0.25;
+  const sx = cam.a * wx + cam.c * wy, sy = cam.b * wx + cam.d * wy, l = Math.hypot(sx, sy) || 1;
+  return [sx / l, sy / l];
+}
+// spindrift: a plume streaming off the downwind edge of a top, flowing, thinning as it goes
+function reliefPlume(G, ctx, r, seed) {
+  if (FXLEVEL.v <= 0 || !G.run) return;
+  const [ux, uy] = windScreen(G), m = r.wx.length, t = G.time || 0, spr = snowSprite();
+  // the two most downwind points of the top (a gorge: a few along its crest)
+  const ks = [];
+  if (r.kind === 'gorge') { for (let k = 0; k < m; k += 5) if ((r.tx[k] - r.cx) * 0 + 1 && hsh(k + seed, 51) > 0.55) ks.push(k); }
+  else { let b = -1e9, b2 = -1e9, kb = 0, kb2 = 0; for (let k = 0; k < m; k++) { const d = r.tx[k] * ux + r.ty[k] * uy; if (d > b) { b2 = b; kb2 = kb; b = d; kb = k; } else if (d > b2 && Math.abs(k - kb) > 2) { b2 = d; kb2 = k; } } ks.push(kb, kb2); }
+  const L = 10 + Math.min(60, r.hmax * 0.8);
+  for (const k of ks) {
+    const x0 = r.tx[k], y0 = r.ty[k], ph = hsh(k, seed) * 10;
+    for (let j = 0; j < 7; j++) {
+      const f = ((j + (t * 1.6 + ph)) % 7) / 7, d = f * L, rr = 3 + f * 10 + hsh(j, k) * 3;
+      const px = x0 + ux * d - rr + Math.sin(t * 3 + j) * 1.5, py = y0 + uy * d - rr * 0.7 - f * 4;
+      // (white vanishes on white snow: a blue-grey veil under it, as the board's puffs do)
+      ctx.globalAlpha = 0.3 * (1 - f) * Math.min(1, f * 6); ctx.drawImage(snowSpriteB(), px + 1, py + 2, rr * 2, rr * 1.4);
+      ctx.globalAlpha = 0.55 * (1 - f) * Math.min(1, f * 6); ctx.drawImage(spr, px, py, rr * 2, rr * 1.4);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+let _snowSprB = null;
+function snowSpriteB() {
+  if (_snowSprB) return _snowSprB;
+  _snowSprB = makeCanvas(32, 32); const x = _snowSprB.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(150,170,210,0.9)'); g.addColorStop(0.5, 'rgba(160,180,220,0.4)'); g.addColorStop(1, 'rgba(160,180,220,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return _snowSprB;
 }

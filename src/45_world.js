@@ -15,7 +15,7 @@ function buildWorld(C) {
   };
   const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
   // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there)
-  const holes = C.F.ledge.length || C.F.crack.some(c => c.deep);
+  const holes = C.F.ledge.length || C.F.tor.length || C.F.gorge.length || C.F.crack.some(c => c.deep);
   const inHole = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && !!holeAt(C, q.s, q.lat); };
   const add = (m, x, y, rot, fl, col, oz, oz0) => {
     if (holes && inHole(x, y)) return;

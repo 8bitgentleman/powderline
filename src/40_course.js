@@ -37,6 +37,11 @@
 //                     plank bridge on trestles; a narrow span (@lat0,lat1 inside the piste) is a pit to ride round
 //   E<len><l|r>[:<depth>][:<width>]  ledge: for len units the run is a shelf, the off-piste on that side falls away
 //                     into a canyon depth deep and width wide just past the piste edge. Go over the edge and you fall
+//   T<r>[@lat][^h][:ice]  tor: a mass of rock (or ice) r across and h tall standing in the snow (61_depth.js draws it with
+//                     real height). Solid: hit it and you go down, unless you are in the air higher than it. Several make a
+//                     rock band with gaps; a narrow tall one is a needle; off the piste they are the mountains
+//   G<len><l|r>[^h][:ice]  gorge wall: for len units a cliff h tall rises straight from the piste edge on that side; it
+//                     shoves you back in if you touch it and its shadow lies across the run
 //   S<len>@<lat>:<hw> secret lane: a groomed track that peels off the piste behind a screen of trees,
 //                     its middle lat right of centre, half-width hw, and rejoins len later. Features placed at
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
@@ -76,7 +81,7 @@ const PROP_TOK = {
 
 function buildCourse(def) {
   const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
-  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [], tor: [], gorge: [] };
   let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
   const push = () => {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
@@ -138,6 +143,8 @@ function buildCourse(def) {
     else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) });
     else if ((m = tok.match(/^Y(\d+):(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], deep: +m[2], l0: m[3] != null ? +m[3] : -1e4, l1: m[4] != null ? +m[4] : 1e4, sk: +(m[5] || 0) });
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
+    else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
+    else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3 });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -453,11 +460,37 @@ function ledgeAt(C, s, lat) {
   }
   return null;
 }
+// ----- rock and ice: tors (T) and gorge walls (G) -----
+// a tor's outline: radius at angle a (in course coordinates, a = 0 down the run), lumpy so it reads as rock
+function torR(q, a) { return q.r * 0.5 * (1 + 0.16 * Math.sin(3 * a + q.s * 0.01) + 0.09 * Math.sin(5 * a + q.lat * 0.03 + 1) + 0.05 * Math.sin(9 * a)); }
+// the tor whose outline (grown by pad) holds (s, lat), or null
+function torAt(C, s, lat, pad) {
+  const L = C.F.tor;
+  for (let j = 0; j < L.length; j++) {
+    const q = L[j], ds = s - q.s, dl = lat - q.lat;
+    if (Math.abs(ds) > q.r + pad || Math.abs(dl) > q.r + pad) continue;
+    if (Math.hypot(ds, dl) < torR(q, Math.atan2(dl, ds)) + (pad || 0)) return q;
+  }
+  return null;
+}
+// a gorge wall's foot, out from the centre line on its side: at the piste edge, wandering, swinging out at the ends
+function gorgeLine(C, q, s) {
+  const hw = C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)], E = Math.min(260, (q.s1 - q.s0) / 4), u = Math.min(s - q.s0, q.s1 - s);
+  return hw + q.inset + 5 * Math.sin(s * 0.023 + q.s0) + 2.5 * Math.sin(s * 0.09) + (u < E ? (1 - smooth(Math.max(0, u) / E)) * 90 : 0);
+}
+function gorgeAt(C, s, lat) {
+  const L = C.F.gorge;
+  for (let j = 0; j < L.length; j++) { const q = L[j]; if (s > q.s0 && s < q.s1 && lat * q.side > gorgeLine(C, q, s)) return q; }
+  return null;
+}
+
 // a deep hole (canyon, pit or ledge) under (s, lat), or null: nothing stands or is painted in one
 function holeAt(C, s, lat) {
   const c = C.F.crack.length ? crackAt(C, s, lat) : null;
   if (c && c.deep) return c;
-  return C.F.ledge.length ? ledgeAt(C, s, lat) : null;
+  if (C.F.ledge.length && ledgeAt(C, s, lat)) return ledgeAt(C, s, lat);
+  // (rock counts too: no tree grows inside a tor or a gorge wall)
+  return (C.F.tor.length && torAt(C, s, lat, 4)) || (C.F.gorge.length && gorgeAt(C, s, lat)) || null;
 }
 
 // A plank bridge (the gap between two Y at the same spot) has a rope rail along each edge, low enough to ride
