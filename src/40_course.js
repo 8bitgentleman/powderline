@@ -761,7 +761,11 @@ const COURSES = [
         edge: [{ m: ['snowdrift', 'snowdrift', 'woodpile', 'snowrock0'], d0: 6, rows: 1, gap: 34, skip: 0.5, jit: 24 }] },
       woods: { col: '#e4eeff', tint: 0.3, amb: '#e8eefc', threshold: 'snowspruce1', scatter: [{ m: ['snowdrift'], per: 4, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine'], d0: 16, rows: 2, gap: 18, skip: 0.3 }] },
       meadow: { col: '#fffaf0', tint: 0.25, pat: 'powder', amb: '#fff8ea', clear: true, threshold: 'snowpine',
-        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowrock1'], d0: 20, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }] },
+        scatter: [{ m: ['snowdrift', 'snowdrift', 'snowman'], per: 9, w: 0.8 }], edge: [{ m: ['snowpine', 'snowdrift', 'snowrock1'], d0: 20, rows: 2, gap: 40, rowGap: 30, skip: 0.45, jit: 30 }],
+        // a farm on the rims of the pit and the mesas: cabins, a lodge, woodpiles and spruce stands just off the run
+        objs: [[2380, -190, 'snowspruce1'], [2440, -218, 'cottage_snow', 1.57], [2500, -188, 'woodpile'], [2560, -238, 'snowpine'], [2620, -198, 'snowspruce0'],
+          [2430, 196, 'snowspruce1'], [2480, 222, 'snowspruce0'], [2560, 240, 'lodge', -1.57], [2640, 196, 'snowpine'], [2700, 214, 'woodpile'],
+          [3100, 222, 'cottage_blue', -1.57], [3150, 192, 'snowpine'], [3120, -196, 'snowspruce1'], [3180, -216, 'snowspruce0'], [3230, -190, 'snowpine']].map(([ds, lat, m, rot]) => ({ m, ds, lat, rot: rot || 0 })) },
       logger: { col: '#eef2fa', tint: 0.25, pat: 'powder', amb: '#e4eaf6', threshold: 'woodpile', scatter: [{ m: ['snowdrift'], per: 5, w: 0.9 }], edge: [{ m: ['snowspruce0', 'snowspruce2', 'snowspruce0'], d0: 10, rows: 2, gap: 22, skip: 0.35 }, { m: ['woodpile'], d0: 22, rows: 1, gap: 90, skip: 0.3, jit: 20 }] },
       race: { col: '#f6faff', tint: 0.2, pat: 'race', amb: '#fffcf4', threshold: 'parkflag2', rows: [{ m: ['parkflag2', 'parkflag'], step: 70, lats: ['L', 'R'], d: 14 }] },
       creek: { col: '#e4f0fc', tint: 0.35, amb: '#f6faff', threshold: 'snowrock2', edge: [{ m: ['snowdrift', 'snowrock0', 'snowrock1'], d0: 6, rows: 1, gap: 30, skip: 0.45, jit: 24 }] },
@@ -861,6 +865,8 @@ const COURSES = [
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],
         lamps: [{ m: ['lamppost_s'], step: 320, d: 22, both: true }] },
       icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 16, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
+        // spruce stands on the canyon rims beyond the bridge, so the chasm reads as cut through a forest
+        objs: [[2200, -150, 'snowspruce1'], [2230, -185, 'snowspruce0'], [2190, 160, 'snowspruce0'], [2240, 196, 'snowspruce1'], [2420, -160, 'snowspruce0'], [2440, 150, 'snowspruce1'], [2460, 190, 'snowpine']].map(([ds, lat, m]) => ({ m, ds, lat })),
         lamps: [{ m: ['beacon_r'], step: 420, d: 21 }] },
       mouth: { col: '#dcd0f8', tint: 0.3, amb: '#625ea8', threshold: 'neon_m', lamps: [{ m: ['neon_m', 'neon_c', 'neon_v', 'neon_a'], step: 260, d: 24, both: true }, { m: ['floodmast'], step: 1400, d: 40, both: true, off: 900 }] },
     },

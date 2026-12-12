@@ -162,9 +162,10 @@ function roomDress(C, W, api) {
       }
     }
     // a beacon each side of every snow bridge between two crevasses: the safe path is marked in light (Icefall)
+    // a beacon each side of the gap between two cracks (a canyon's plank bridge: outboard of its rope rails)
     if (r.crackLights) for (const c of C.F.crack) {
       if (c.s < r.s0 || c.s > r.s1) continue;
-      for (const d of C.F.crack) if (d !== c && Math.abs(d.s - c.s) < 5 && d.l0 > c.l1) for (const l of [c.l1 + 6, d.l0 - 6]) { const P = at(c.s - 24, l); add(mi(r.crackLights), P.x, P.y, P.a); }
+      for (const d of C.F.crack) if (d !== c && Math.abs(d.s - c.s) < 5 && d.l0 > c.l1) for (const l of c.deep ? [c.l1 - 22, d.l0 + 22] : [c.l1 + 6, d.l0 - 6]) { const P = at(c.s - 24, l); add(mi(r.crackLights), P.x, P.y, P.a); }
     }
     // string lights across the run on lantern posts, a warm pool under each (Lantern Switchbacks)
     if (r.strings) { const e = r.strings, [a, b] = span(e);

@@ -558,7 +558,7 @@ function drawRelief(G, ctx, r) {
   if (r.kind === 'gorge' && G.W) {
     const ns = m / 2 - 1;
     const its = [];
-    for (let j = 0; j < 9; j++) {
+    for (let j = 0; j < 22; j++) { // dense: the bench reads as forest, not a few dots
       const k = (hsh(j + seed, 41) * ns) | 0, f = 0.18 + 0.75 * hsh(j + seed, 43), kk = m - 1 - k;
       its.push([lerp(TY[k], TY[kk], f), lerp(TX[k], TX[kk], f), hsh(j + seed, 45)]);
     }
@@ -571,7 +571,7 @@ function drawRelief(G, ctx, r) {
         ctx.fillStyle = 'rgb(244,247,253)'; ctx.beginPath(); ctx.ellipse(x - rr * 0.15, y - rr * 0.7, rr * 0.8, rr * 0.45, 0, 0, TAU); ctx.fill();
         continue;
       }
-      const mI = G.W.mIdx[v < 0.65 ? 'snowspruce1' : 'snowspruce0'];
+      const mI = G.W.mIdx[v > 0.93 && !r.ice ? 'lodge' : v < 0.65 ? 'snowspruce1' : 'snowspruce0']; // now and then a hut up on the bench
       if (mI == null) continue;
       const b = G.W.models[mI].bake, sc = 1.05 + 0.25 * v;
       ctx.drawImage(b.atlas, 0, 0, b.cw, b.ch, Math.round(x - b.ax * sc), Math.round(y - b.ay * sc), Math.round(b.cw * sc), Math.round(b.ch * sc));
