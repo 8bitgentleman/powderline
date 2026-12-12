@@ -37,11 +37,18 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
-## Small mountain: annotation board (2026-12-12)
+## Small mountain: terrain blockout (2026-12-12)
 
-A new small, dense mountain is being planned from four inspiration images. The annotated map and how to open it:
-[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Waiting on Matt: answer the 14 questions and
-check the 188 guesses. No game code yet; models will be voxel sprite stacks like everything else.
+Matt answered the board's questions and approved the rest, so the terrain is laid out: ten rooms, every lane ridable,
+in the lab only (`index.html#lab=mountain`, `src/48_mountain.js`). Unpublished. What went where, and what is missing:
+[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Checked by bots, `node test/mountain.js` and
+screenshots of the main spots; nobody has ridden it by hand yet.
+
+Two drawing fixes came with it, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
+hole (it was ridable but invisible, also at Couloir s 21532), and the ramp round a partial cliff shades softly
+instead of as a flat blue slab (Couloir s 39396). Bot times on all three courses are unchanged.
+
+**Next:** Matt rides it and settles the line and scale. Then models, then the purple trestle's boost collectable.
 
 ## Hand-crafted courses: split into three threads (2026-12-12)
 

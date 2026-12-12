@@ -40,5 +40,7 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
+  // the small mountain's terrain blockout (48_mountain.js, docs/courses/mountain/)
+  mountain: MOUNTAIN,
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }

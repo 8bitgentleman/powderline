@@ -5,7 +5,47 @@ gate, plaza, canyon run, finish gate. They are a jumping-off point, not somethin
 density, and make every model, name and sign our own.
 
 `board.json` is the annotated map: lanes, areas with heights, objects and open questions. Every entry began as a
-guess read off the images by eye. `status: "checked"` means Matt agreed or drew it himself; trust only those.
+guess read off the images by eye. `status: "checked"` means Matt agreed or drew it himself.
+
+## The terrain as built
+
+`src/48_mountain.js`, ridden from the dev lab or at `index.html#lab=mountain` (working name Pocket Peak). It is a
+**blockout**: line, levels, holes, walls, rails and kickers are real, and stock props mark the lanes. None of the
+board's own models exist yet. 21,500 long; the bots take 68 s clean and 59 s pro with no bails.
+
+Matt answered all 14 questions and approved the rest of the guesses on 2026-12-12. His answers are in `board.json`.
+
+| Room (from s) | Board piece | What is there |
+|---|---|---|
+| summit (0) | Summit plateau, start bowl | Two rock bands cut the drop-in into three chutes, a small kicker under each |
+| gorge (1408) | Left shelf, start left lane | Cliff at 2208 drops you to the lower shelf and the middle route |
+| | Broken trestle, Big Air ramp | Plank trestle out over the gorge, then the big kicker and a jump over the break at 2758 |
+| | Right shelf, start right lane | Rolls down round everything, no jump needed |
+| | Ice bowl loop | Ice wall on the right of the bend, with a rail inside it |
+| merge (3884) | Bottom of the start | Squeezes into the trees; a rail and a box |
+| plaza (5156) | Plaza | Boxes, footbridge overhead, second ice wall, rails on the left, big kicker in the middle |
+| | Chasm, two bridges | Edge to edge at about 8070. A bridge each side of the pines |
+| | Coaster rail line | One 1250-long rail, the risky third way across |
+| trees (8268) | Far side of the chasm | Both bridge lanes meet below the stand of pines |
+| canyon (9700) | Pit, purple trestle loop | Pit on the right at about 10060. Only the rail crosses it; the left side rides round |
+| | Left gorge | Open ledge on the left at about 11700. Ride off it and you fall |
+| field (13376) | Jump field | Small kicker left, the biggest one in the middle, ice walls right then left |
+| gully (15436) | Join to the finish | Walls close to a slot, then open on the slalom |
+| slalom (16316) | Village slope | Gates, ice berms on the bends, three kickers, log rails |
+| finish (19660) | Finish arena | One last kicker between the stands, at dusk |
+
+Noon at the top, dusk at the gate: each room's `amb` carries the light.
+
+**Not built yet**
+
+- The models: 12 new, 36 adapted from ours, 21 used as they are (the board's **Models** list).
+- The boost collectable on the purple trestle. It needs a small new rule in the sim; the rail is there without it.
+- The purple trestle as a U-turn. It is a curved crossing for now, because the run always heads downhill.
+- The village, waterfall, gold trestles, riders and sponsor signs (all scenery, or waiting on the rivals work).
+- Medal times and a place in the course list.
+
+`node test/mountain.js` steers a rider down every lane above and fails if one stops working. Run it after any change
+to the script; add a lane name to run just that one.
 
 ## Open the board
 

@@ -1,0 +1,63 @@
+// The small mountain (src/48_mountain.js): every lane on the board must be rideable, not just the one the bots pick.
+// A steered rider holds a list of [room, ds, lat] waypoints; each lane says what must happen on the way
+// (air time, a grind) and that nobody goes down. Then one check that the canyon ledge really drops you.
+// Headless: node test/mountain.js [lane] (exits 1 on failure)
+const fs = require('fs'), vm = require('vm'), path = require('path').resolve(__dirname, '..');
+const noop = () => {};
+const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
+const sb = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
+vm.createContext(sb);
+const files = fs.readdirSync(path + '/vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync(path + '/src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
+let code = files.map(f => fs.readFileSync(path + '/' + f, 'utf8')).join('\n');
+code += `
+const C = buildCourse(MOUNTAIN), W = buildWorld(C), room = {};
+for (const z of C.F.room) room[z.name] = z.s;
+const at = (w) => room[w[0]] + w[1];
+// lane: start at the first waypoint already on its lat, ride to the last one. min: grind length or air time needed
+const LANES = {
+  'chute left': { way: [['summit', 300, -150], ['gorge', 100, -150]] },
+  'chute right': { way: [['summit', 300, 150], ['gorge', 100, 150]] },
+  'left shelf, off the cliff': { way: [['gorge', 0, -165], ['gorge', 2200, -150]], air: 0.5 },
+  'trestle, over the break': { way: [['gorge', 0, 0], ['gorge', 1700, 0]], air: 1 },
+  'right shelf, no jump': { way: [['gorge', 0, 165], ['gorge', 2000, 150]] },
+  'left bridge': { way: [['plaza', 2300, -100], ['trees', 100, -100]] },
+  'right bridge': { way: [['plaza', 2300, 100], ['trees', 100, 100]] },
+  'chasm rail': { way: [['plaza', 1700, -150], ['trees', 620, -105]], rail: 1250 },
+  'trestle rail over the pit': { way: [['canyon', 0, 60], ['canyon', 1000, 60]], rail: 620 },
+  'round the pit': { way: [['canyon', 0, -50], ['canyon', 1050, -50]] },
+};
+const latAt = (way, s) => { const p = way.map(w => [at(w), w[2]]); if (s <= p[0][0]) return p[0][1]; for (let k = 1; k < p.length; k++) if (s < p[k][0]) return lerp(p[k - 1][1], p[k][1], (s - p[k - 1][0]) / (p[k][0] - p[k - 1][0])); return p[p.length - 1][1]; };
+function ride(way, end, rail) {
+  const run = makeRun(C, W), r = run.rider, mem = {}, out = { bails: [], air: 0, rail: 0 }, s0 = at(way[0]);
+  while (run.t < 4 && r.s < 130) stepRun(run, botInput(C, r, 'clean', mem)); // off the line first
+  const i = Math.round(s0 / STEP), P = trackPoint(C, s0, way[0][2]);
+  Object.assign(r, { x: P.x, y: P.y, a: C.a[i], i, s: s0, lat: way[0][2], vx: Math.cos(C.a[i]) * 300, vy: Math.sin(C.a[i]) * 300, vz: 0, air: false, rail: null, bail: 0 });
+  r.z = r.tz = terrainSL(C, s0, way[0][2]); r.events.length = 0;
+  const t0 = run.t; let airT = 0;
+  while (run.t - t0 < 30 && r.s < end) {
+    const sl = r.s + 60 + speedOf(r) * 0.25, q = rail ? C.F.rail.find(c => c.len === rail) : null;
+    const lat = q && r.s > q.s - 400 && r.s < q.s + q.len ? botRailLat(q, sl) : latAt(way, sl), T = trackPoint(C, sl, lat);
+    const inp = { steer: 0, up: false, down: false, jump: false, grab: false, boost: false };
+    if (r.rail) { const R = railAt(r.rail, r.railU); inp.steer = -clamp(r.bal * 2 + r.balV * 0.8 + R.kappa * r.railSpeed * r.railSpeed * 0.004 / 4.2, -1, 1); out.rail = Math.max(out.rail, r.s - r.rail.s); }
+    else if (!r.air) inp.steer = clamp(angDiff(Math.atan2(T.y - r.y, T.x - r.x), r.a) * 3, -1, 1);
+    airT = r.air && !r.rail ? airT + 1 / 120 : 0; out.air = Math.max(out.air, airT);
+    stepRun(run, inp);
+    for (const e of r.events) if (e.k === 'bail') out.bails.push(e.msg + '@' + (r.s | 0) + '/' + (r.lat | 0));
+    r.events.length = 0;
+  }
+  out.done = r.s >= end; return out;
+}
+let bad = 0;
+for (const [name, L] of Object.entries(LANES)) {
+  if (process.argv[2] && name !== process.argv[2]) continue;
+  const o = ride(L.way, at(L.way[L.way.length - 1]), L.rail);
+  const ok = o.done && !o.bails.length && (!L.air || o.air >= L.air) && (!L.rail || o.rail >= L.rail * 0.9);
+  if (!ok) bad++;
+  console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(28), 'air', o.air.toFixed(2), 'rail', o.rail | 0, o.done ? '' : 'never got there', o.bails.join(' '));
+}
+{ const q = C.F.ledge[0], s0 = q.s0 - room.canyon, o = ride([['canyon', s0 + 40, -60], ['canyon', s0 + 300, -400]], q.s1);
+  const ok = o.bails.length > 0; if (!ok) bad++;
+  console.log(ok ? 'ok  ' : 'FAIL', 'over the canyon ledge'.padEnd(28), o.bails[0] || 'no fall'); }
+process.exitCode = bad ? 1 : 0;
+`;
+vm.runInContext(code, sb);
