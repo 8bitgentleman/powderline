@@ -203,14 +203,16 @@ function crackPaint(c, u, ed, lat, n1, out, L) {
 function moundPaint(C, s, lat, mz, n1, out) {
   const q = moundZ.q, u = moundZ.u;
   const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;
-  const h = hashf(Math.round(s / 2), Math.round(lat / 2), 92), ang = Math.atan2(lat - q.lat, s - q.s);
-  const streak = Math.sin(ang * 7 + q.s + n1 * 3) > 0.45, glint = h > 0.93;
-  const bare = clamp((1 - u) * 2.4 - 0.35 + (n1 - 0.5) * 0.6, 0, 1) * (h < 0.8 ? 1 : 0.5);
-  const rk = glint ? [255, 196, 96] : streak && u > 0.15 ? [196, 98, 46] : h < 0.35 ? [92, 82, 104] : [56, 50, 68];
+  // blotches of bare rock (bigger toward the top), rusty patches in them, a few ore glints
+  const b1 = vnoise(s * 0.09 + q.lat, lat * 0.09, 93), b2 = vnoise(s * 0.05, lat * 0.05 + q.s, 94), h = hashf(Math.round(s / 2), Math.round(lat / 2), 92);
+  const bare = clamp((b1 - 0.62 + (1 - u) * 0.75) * 3, 0, 1);
+  const rk = h > 0.96 ? [255, 200, 110] : b2 > 0.58 ? [178, 92, 50] : b1 > 0.8 ? [96, 86, 108] : [62, 56, 76];
+  // the snow skin goes a little grey-violet on the heap so the whole outline reads
+  out[0] *= 0.9; out[1] *= 0.88; out[2] *= 0.94;
   for (let c = 0; c < 3; c++) out[c] += (rk[c] - out[c]) * bare;
-  const k = clamp(1 + 0.6 * ga - 0.35 * Math.max(0, gl) + 0.15 * Math.max(0, -gl), 0.5, 1.3);
+  const k = clamp(1 + 0.9 * ga - 0.5 * Math.max(0, gl) + 0.2 * Math.max(0, -gl), 0.45, 1.3);
   out[0] *= k; out[1] *= k; out[2] *= Math.min(1.3, k + 0.04);
-  if (u > 0.82 && s > q.s) { const d = (u - 0.82) / 0.18; out[0] *= 0.7 + 0.3 * d; out[1] *= 0.7 + 0.3 * d; out[2] *= 0.8 + 0.2 * d; } // its shadow on the downhill foot
+  if (u > 0.85) { const d = (u - 0.85) / 0.15, f = s > q.s ? 0.62 : 0.82; out[0] *= f + (1 - f) * d; out[1] *= f + (1 - f) * d; out[2] *= f + 0.1 + (0.9 - f) * d; } // a dark rim where it meets the snow, deepest on the downhill foot
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);

@@ -153,14 +153,16 @@ PROPS.cartbridge = {
 };
 
 // ===== Mill shed standing in the run =====
-// red board walls, a strip of lit windows, a pitched tin roof along x, snow on it. 36 x 22 x 19
+// red board walls, a strip of lit windows, a low tin roof along x, snow on it. 36 x 22 x 17
 def('prop_millshed', { N: 48, col: 12, outline: 'soft', night: true }, (n) => {
-  const v = new Vox(36, 22, 19);
+  const v = new Vox(36, 22, 17);
   v.box(0, 0, 0, 36, 22, 11, (x, y, z) => ((x + y) % 3 === 0 ? PW_REDD : (x + y) % 3 === 1 ? PW_RED : PW_RED2));
   for (let x = 3; x < 34; x += 5) for (const y of [0, 21]) v.box(x, y, 5, x + 3, y + 1, 8, n && hashf(x, y, 99) < 0.8 ? PW_WIN : 0x22222e, n ? 2 : 1);
   v.box(14, 0, 0, 22, 1, 9, 0x3a2a24);                                                     // sliding door
-  for (let z = 11; z < 19; z++) { const i = Math.round((z - 11) * 1.4); v.box(0, i, z, 36, 22 - i, z + 1, (x) => x % 3 === 0 ? PW_REDD : PW_TIN); }
-  return prHazard(v.snow(0.75, 100), 2);
+  // a low tin roof, a lemon dashed trim round its eaves and a skylight strip, so from above it reads as a red block
+  for (let z = 11; z < 15; z++) { const i = (z - 11) * 3; v.box(0, i, z, 36, 22 - i, z + 1, (x, y) => z === 11 && (y === 0 || y === 21) ? (x % 4 < 2 ? PR_LEMON : PR_INK) : x % 3 === 0 ? PW_REDD : PW_TIN); }
+  for (let x = 4; x < 32; x += 6) v.box(x, 10, 15, x + 3, 12, 16, n ? PW_WIN : 0x3a3a48, n ? 2 : 1);
+  return prHazard(v.snow(0.45, 100), 2);
 });
 // a rain barrel at a corner: small, but it carries the shed's collision out to its ends. 5 x 5 x 7
 def('prop_shedbarrel', { N: 16, col: 3, outline: 'soft' }, () => {
@@ -170,7 +172,7 @@ def('prop_shedbarrel', { N: 16, col: 3, outline: 'soft' }, () => {
 });
 PROPS.millshed = {
   name: 'Mill shed', what: 'a red board shed with lit windows standing in the run, its long side along the line',
-  role: ['landmark', 'obstacle'], size: [36, 22, 19], token: 'Pshed[@lat][:deg]',
+  role: ['landmark', 'obstacle'], size: [36, 22, 17], token: 'Pshed[@lat][:deg]',
   opts: { deg: 0 },
   pieces(o) {
     const r = ((o && o.deg) || 0) * Math.PI / 180, out = [{ m: prM('prop_millshed', o && o.night), ds: 0, dl: 0, rot: r, col: 12, sort: 'up' }];
