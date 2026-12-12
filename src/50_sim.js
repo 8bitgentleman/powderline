@@ -752,9 +752,9 @@ function botInput(C, r, skill, mem) {
   const look = 90 + sp * 0.45;
   const j = clamp(Math.round((r.s + look) / STEP), 0, C.n - 1);
   // where to aim: centre by default, line up with the next kicker, avoid islands
-  let lat = 0, kickS = Infinity;
+  let lat = mem.R ? mem.R.home(C, r, mem) : 0, kickS = Infinity; // a rival keeps a lane of its own (52_rivals.js)
   // (kickers and rails out in a secret lane are not on the bots' line)
-  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700 && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)]) { lat = k.lat; kickS = k.s; break; }
+  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700 && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)] && !(mem.R && mem.R.skipKick(C, r, k, mem))) { lat = k.lat; kickS = k.s; break; }
   // pro in a halfpipe, past the last kicker's landing and with the next one still well ahead:
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
@@ -762,6 +762,7 @@ function botInput(C, r, skill, mem) {
   for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
     let side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
     // already beside it (put back there after a crash): stay on this side, never cut through the trees
+    if (mem.R) side = mem.R.side(C, r, isl, side, mem);
     if (r.s > isl.s0 - (skill === 'pro' ? 20 : 300) && Math.abs(r.lat - isl.lat) > isl.hw) side = Math.sign(r.lat - isl.lat);
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
     if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
@@ -771,6 +772,7 @@ function botInput(C, r, skill, mem) {
   const outer = C.F.island.find(isl => r.s > isl.s0 && r.s < isl.s1 && isl.lat && Math.sign(r.lat - isl.lat) === Math.sign(isl.lat));
   if (outer) lat = (outer.lat + Math.sign(outer.lat) * (outer.hw + C.hw[j])) / 2;
   { const vl = roomBotLat(C, r, look, mem); if (vl != null) lat = vl; } // a grown village: ride the main street (47_rooms.js)
+  if (mem.R) { const sl2 = mem.R.secret(C, r, look, mem); if (sl2 != null) lat = sl2; } // a rival: secret lanes, side streets
   // pro: follow the line into the next rail it can still reach
   const rq = skill === 'pro' && !r.rail ? botRailPlan(C, r, mem) : null;
   let sl = r.s + look, gain = 2.6;
@@ -818,6 +820,7 @@ function botInput(C, r, skill, mem) {
     break;
   }
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
+  if (mem.R) lat = mem.R.aim(C, r, lat, mem);
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
@@ -829,7 +832,8 @@ function botInput(C, r, skill, mem) {
       const hz = r.z - Math.min(terrainSL(C, r.s, r.lat), terrainSL(C, r.s + sp * 0.3, r.lat));
       const tLeft = (r.vz + Math.sqrt(Math.max(0, r.vz * r.vz + 2 * PH.grav * hz))) / PH.grav;
       const total = r.airT + tLeft;
-      if (mem.plan == null) mem.plan = mem.railHop ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8)) * Math.PI;
+      if (mem.plan == null) mem.plan = mem.railHop ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8 * (mem.R ? mem.R.spinK : 1))) * Math.PI;
+      if (mem.R) mem.R.air(C, r, inp, total, tLeft, mem);
       if (r.spin < mem.plan - 0.6) inp.steer = 1;
       inp.grab = total > 0.9 && r.airT > 0.15 && tLeft > 0.25;
     }
@@ -895,6 +899,7 @@ function botRailPlan(C, r, mem) {
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)
+    if (mem.R && mem.R.skipRail(C, r, c, mem)) continue; // a rival passes this one up
     // a tree island in the way: only rails on our side of it
     // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
     if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;
