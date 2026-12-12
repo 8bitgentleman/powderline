@@ -37,6 +37,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
+## Small mountain: plaza scale test, waiting on Matt (2026-12-12)
+
+The blockout below came out far too stretched next to Matt's images, so the mountain is being rebuilt in five phases
+([plan](docs/courses/mountain/README.md#the-plan-agreed-2026-12-12)). Phase 1 is done: the plaza in plain shapes, four
+versions, in the dev lab (`index.html#lab=plaza1` to `plaza4`). **Next: Matt rides them and picks the scale**, then phase 2
+(two real models). Bots and `node test/plaza.js` ride them clean; nobody has ridden them by hand or on a phone. Unpublished.
+
 ## Small mountain: terrain blockout (2026-12-12)
 
 Matt answered the board's questions and approved the rest, so the terrain is laid out: ten rooms, every lane ridable,

@@ -35,6 +35,7 @@ node test/terrain.js       # crevasses jumped, secret lanes found
 node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)
 node test/props_ride.js    # every second-batch prop ridden by both bots
 node test/mountain.js      # small mountain (lab): every lane still works
+node test/plaza.js         # its plaza, four scale versions (lab): every lane still works
 node test/touch.js         # touch gesture grammar
 node test/pad.js           # controller mapping and glyphs
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")

@@ -7,6 +7,43 @@ density, and make every model, name and sign our own.
 `board.json` is the annotated map: lanes, areas with heights, objects and open questions. Every entry began as a
 guess read off the images by eye. `status: "checked"` means Matt agreed or drew it himself.
 
+## The plan (agreed 2026-12-12)
+
+The first blockout (below) kept the game's usual pacing, so it came out far too stretched: about one feature a screen, where
+Matt's images have a dozen. It is replaced section by section. Each phase ends with Matt looking at it.
+
+| Phase | What | Who | Matt checks |
+|---|---|---|---|
+| **1. Scale** (now) | The plaza again in plain shapes at the image's density, in four versions | one thread | rides them, picks the scale |
+| 2. Style | Two real models at that scale, one big and one small, in the plaza | one thread | do they look right? |
+| 3. Finish the plaza | The rest of its models, placed and dressed | 3-4 subagents on models, one thread placing | game next to image: dense enough? |
+| 4. Rest of the terrain | The other sections laid out again at the plaza's scale | one thread | rides the whole run |
+| 5. Rest of the mountain | Models section by section, then the trestle's boost pickup and medal times | 3-4 subagents a section, one thread placing | each section next to its image |
+
+Subagents get a few related models each, the matching crop of the image, the two style models, and a file of their own. They
+never touch the course layout or the game rules. Every model is looked at in the game before it is committed.
+
+## The plaza, four ways (phase 1)
+
+`src/48_mountain_plaza.js`, in the dev lab's course list or at `index.html#lab=plaza1` to `#lab=plaza4`. Plain stand-in
+shapes: judge size, spacing and speed, not looks. Each has the truss bridge, boxes, ice bowl, coaster rails, the middle
+kicker and the chasm with its two plank bridges, in the order approved on the board.
+
+| Version | What differs | Size against the image | Bot time from the plaza's start to past the chasm |
+|---|---|---|---|
+| `plaza1` as drawn | usual speed and camera | 1:1 | 1.7 s |
+| `plaza2` slow, wide view | gentle slope, camera pulled back | 1:1 | 2.7 to 4.3 s |
+| `plaza3` roomier | gaps filled with more of the same, camera pulled back | 2x long, 1.35x wide, chasm 1.7x | 4.1 to 5.4 s |
+| `plaza4` winding | zigzag, the bowl as a hairpin, camera pulled back | laid by hand | 11 to 12 s |
+
+- The layout is one table in image pixels (`PLAZA_OBJS`, `PLAZA_CROWD`, `PLAZA_EXTRA`), so `plaza1` to `plaza3` share it.
+  `plaza4` has its own table.
+- The pulled-back camera is a course setting, `view: 0.7` (1 is normal, smaller shows more). Courses without it are unchanged.
+- A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
+  onto the left bridge.
+- `node test/plaza.js` rides both bridges, the middle kicker and the coaster rail in all four. Whichever versions Matt
+  doesn't pick get deleted.
+
 ## The terrain as built
 
 `src/48_mountain.js`, ridden from the dev lab or at `index.html#lab=mountain` (working name Pocket Peak). It is a
