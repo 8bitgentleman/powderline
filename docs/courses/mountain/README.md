@@ -50,8 +50,10 @@ seconds), and only the scenery keeps the image's density.
   Not placed yet: `mt_pylon`, `mt_gondola_a/b`. The cabins hang at 39 and need a cable across the run, which is a new
   `PROPS` entry modelled on `liftcross`.
 - **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
-  `plaza5` fills the rest with forest, chalets and a second ridge, and `wide: true` paints the ground and the chasm that far.
-- The cliffs are `mt_crag0..2` chained every 64. The near end of a chain is a bare cut face, so `cragEnd` stands trees in front.
+  `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
+- The cliffs step up once to a plateau, with a second step further out on desktop. The `CLIFF` table lists each side's walls
+  (`mt_crag0..2` every 64, `mt_crag_turn` where a wall turns across the screen). The plateau itself is ground paint
+  (`cliffPaint`, the room's `paint` hook), and what stands on it is lifted with `z`. It is scenery only: the ride is unchanged.
 - `node test/plaza.js` rides both bridges, the middle kicker and the coaster rail in all five. Whichever versions Matt
   doesn't pick get deleted.
 

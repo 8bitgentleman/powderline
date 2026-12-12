@@ -15,6 +15,9 @@
 //   clumps [{ ds, lat, n, r, m }]                clustered fill
 //   scatter [{ m, per, w, ds0, ds1 }]           loose pieces inside the run (non-solid: drifts, wind crests), per per
 //                       1000 units, within w of the half-width, kept clear of kickers, rails and props
+//   objs  [{ m, ds, lat, rot, low, z }]          single set pieces; low: drawn under the rails; z: the height of the ground
+//                       it stands on (default the terrain's), for scenery up on a painted plateau
+//   paint (ds, lat, cs) the room's last word on a pixel of ground: change cs, [r, g, b], in place (looks only)
 //   threshold           a model set as a pair either side of the room's first metres: the doorway into it
 //   cornice { side, w, hold, boost }   a crumbling cornice along one edge (the 'risk' rule): the lip band w wide runs
 //                       fast (boost), cracks once you hold it, and gives way after hold seconds
@@ -98,6 +101,7 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
     else if (dm < 5) f *= 0.9;
   }
   cs[0] = r * f; cs[1] = g * f; cs[2] = b * f;
+  if (R.paint) R.paint(s - R.s0, lat, cs);
 }
 
 // ---------- scenery ----------
@@ -201,7 +205,7 @@ function roomDress(C, W, api) {
       }
     }
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
-    for (const o of r.objs || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : 0); }
+    for (const o of r.objs || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : 0, undefined, o.z); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);

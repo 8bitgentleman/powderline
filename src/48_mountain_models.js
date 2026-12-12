@@ -145,30 +145,40 @@ def('mt_tent_o', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.tang, MT.c
 def('mt_tent_b', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.cyan, MT.cream, [0x7a5ad8, 0xe8507a, 0x3c78c8], 5)); // hats and gloves
 def('mt_tent_y', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.violet, MT.lemon, [0xf4f0e8, 0x9ad0d8, 0xffc0d0], 6)); // wax and tune-ups
 
-// cliff along the edge of the run. A face that drops straight towards the run can't be seen from this camera, so the
-// rock climbs away from it in big blocks: each block one tone, snow on its ledges, one smooth cap of snow behind.
-// Every length starts and ends on the same outline, so set 'in' every 64 they join into one wall
-const MT_CRAG = 64;
-function vMtCrag(seed) {
-  const W = MT_CRAG + 2, D = 60, v = new Vox(W, D, 46), R = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284];
+// cliff: the step up from the run to the plateau beside it. A face that drops straight towards the run can't be seen from
+// this camera, so the rock climbs away from it in big blocks: each block one tone, snow on its ledges. Behind the rock the
+// model is level snow in the plateau's own colour (the ground paint carries on from there: plazaLong), and it has no
+// outline or shadow, which would draw its back edge. Every length starts and ends on the same outline, so set every 64 they
+// join into one wall, turned along the run or across it. corner: rock on two sides (-x and -y), where a wall turns
+const MT_CRAG = 64, MT_CRAG_H = 40, MT_CRAG_IN = 7; // a length, its height, and how far the rock's foot is set in from the edge of the model
+const MT_PLATEAU = 0xf1f5fd;
+function vMtCrag(seed, corner) {
+  const W = MT_CRAG + 2, D = corner ? W : 50, v = new Vox(W, D, MT_CRAG_H + 2), R = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284];
   const pts = []; // block centres, jittered off a grid
   for (let i = -1; i < 7; i++) for (let j = -1; j < 7; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * 13, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * 11, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
   const w1 = 3 + hashf(seed, 1) * 3, w2 = 2 + hashf(seed, 2) * 2, w3 = hashf(seed, 3) < 0.5 ? 2 : 3;
-  for (let x = 0; x < W; x++) {
-    const u = x / MT_CRAG * Math.PI, foot = 7 + w1 * Math.sin(u * 2) + 2 * Math.sin(u * 6), cap = 25 + w2 * Math.sin(u * 2 * w3) + 1.5 * Math.sin(u * 10), rear = 5 + (1 + hashf(seed, 4) * 3) * Math.sin(u * 2) * (hashf(seed, 5) < 0.5 ? -1 : 1);
-    for (let y = 0; y < D; y++) {
-      let a = 1e9, b = 1e9, P = null;
-      for (const q of pts) { const d = Math.hypot(x - q[0], (y - q[1]) * 1.15); if (d < a) { b = a; a = d; P = q; } else if (d < b) b = d; }
-      const back = P[1] - foot, far = D - 1 - y - rear; if (y < foot - 1 || back < -5 || far < 0) continue;
-      const deep = y - foot > cap, crack = !deep && b - a < 0.9, tone = R[(P[3] * 4) | 0];
-      const h = deep ? Math.round(Math.min(40, 14 + far * 4.5)) : Math.round(clamp(5 + back * 1.3 + (P[2] - 0.5) * 12, 3, 37)) - (crack ? 2 : 0);
-      const ledge = !deep && !crack && P[2] > 0.74, lip = y - foot < cap + 3;
-      v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
-      if (deep) { v.box(x, y, Math.max(0, h - 5), x + 1, y + 1, h - 1, lip ? MT.snowD : MT.snowB, 3); v.set(x, y, h - 1, lip ? MT.snowB : MT.snow, 3); }
-      else if (ledge) { v.set(x, y, h - 2, MT.snowD, 3); v.set(x, y, h - 1, MT.snowB, 3); }
-      else v.set(x, y, h - 1, crack ? 0x342e40 : shadeCol(tone, 1.12));
+  const footAt = (q) => { const u = q / MT_CRAG * Math.PI; return MT_CRAG_IN + w1 * Math.sin(u * 2) + 2 * Math.sin(u * 6); };
+  const capAt = (q) => { const u = q / MT_CRAG * Math.PI; return 25 + w2 * Math.sin(u * 2 * w3) + 1.5 * Math.sin(u * 10); };
+  for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) {
+    let a = 1e9, b = 1e9, P = null;
+    for (const q of pts) { const d = Math.hypot(x - q[0], (y - q[1]) * 1.15); if (d < a) { b = a; a = d; P = q; } else if (d < b) b = d; }
+    let fr = y - footAt(x), back = P[1] - footAt(x), cap = capAt(x);
+    if (corner) { const fx = x - footAt(y); if (fx < fr) { fr = fx; cap = capAt(y); } back = Math.min(back, P[0] - footAt(y)); }
+    if (fr < -1 || back < -5) continue;
+    if (y > D - 4 - 3 * hashf(x >> 2, seed, 9)) continue; // a ragged back edge
+    if (fr > cap) { // the plateau: a bright rolled lip, then level snow
+      const h = MT_CRAG_H - (fr < cap + 2 ? 1 : 0);
+      v.box(x, y, h - (fr < cap + 4 ? 6 : 1), x + 1, y + 1, h, MT_PLATEAU, 2); // unshaded: a darker underside would draw the back edge on the plateau
+      v.set(x, y, h - 1, fr < cap + 4 ? MT.snow : MT_PLATEAU, 2);
+      continue;
     }
+    const crack = b - a < 0.9, tone = R[(P[3] * 4) | 0], h = Math.round(clamp(5 + back * 1.3 + (P[2] - 0.5) * 12, 3, MT_CRAG_H - 3)) - (crack ? 2 : 0);
+    v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
+    if (fr > cap - 2.5) v.box(x, y, h, x + 1, y + 1, MT_CRAG_H - 2, MT.snowD, 3); // the snow's blue underside over the rock
+    else if (!crack && P[2] > 0.74) { v.set(x, y, h - 2, MT.snowD, 3); v.set(x, y, h - 1, MT.snowB, 3); }
+    else v.set(x, y, h - 1, fr < 0.5 ? MT.ink : crack ? 0x342e40 : shadeCol(tone, 1.12));
   }
   return v;
 }
-for (let k = 0; k < 3; k++) def('mt_crag' + k, { N: 48, col: [33, 28], outline: 'soft' }, () => vMtCrag(11 + k * 7));
+for (let k = 0; k < 3; k++) def('mt_crag' + k, { N: 48, col: [33, 24], outline: false, shadow: false }, () => vMtCrag(11 + k * 7));
+def('mt_crag_turn', { N: 48, col: [33, 33], outline: false, shadow: false }, () => vMtCrag(40, true));

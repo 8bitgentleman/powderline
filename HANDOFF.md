@@ -42,7 +42,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 The blockout below came out far too stretched next to Matt's images, so the mountain is being rebuilt in five phases
 ([plan](docs/courses/mountain/README.md#the-plan-agreed-2026-12-12)). Phase 1: the plaza in plain shapes, in the
 dev lab (`index.html#lab=plaza1` to `plaza5`). Matt found 1 to 3 far too condensed, so `plaza5` puts the features one after
-another with the sides kept full. It now has its real models (phases 2 and 3), cliffs along both edges, and scenery out to a
+another with the sides kept full. It now has its real models (phases 2 and 3), cliffs stepping up to wooded plateaus on both sides, and scenery out to a
 desktop window's edge. **Next: Matt rides plaza5 and judges the pace and the look**, then phase 4 (the other sections at this
 pace). The lift pylon and gondola are modelled but not placed. Bots and `node test/plaza.js` ride them clean; nobody has ridden them by hand or on a phone. Unpublished.
 

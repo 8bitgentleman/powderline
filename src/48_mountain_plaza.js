@@ -161,6 +161,68 @@ function plazaWinding(def) {
 // stretched: the features come one at a time instead of side by side (ridden, plaza1 to plaza3 were gone before you could
 // look at them). A beat is about 600 units, three seconds: truss, boxes, ice bowl, coaster rails, kicker and chasm.
 // The scenery is not stretched: each beat has its own full set on both sides, and the big piece stands by the feature.
+// ---------- cliffs and plateaus ----------
+// The run sits between two steps up. A side's cliff is a list of walls [from, how many lengths, lat of its foot], each tier
+// its own list. Where the next wall stands further in, its near end turns and runs across the screen out to the last one:
+// that face looks straight at the camera, so it is what shows the height. Where the next wall stands further out, the
+// plateau ends and leaves a bay at the run's level, with a chalet or the big screen in it.
+// The raised ground is paint: height only ever lifts things up the screen, and one sheet of level snow lifted looks the
+// same as before. What stands on it is lifted (z in objs), and the paint runs on past a plateau's far end by its height.
+const CLIFF = [
+  { // the step up from the run. Walls of one side follow on without gaps
+    '-1': [[268, 3, 239], [460, 3, 175], [652, 2, 239], [780, 5, 175], [1100, 4, 190], [1356, 2, 254], [1484, 4, 190], [1740, 2, 254], [1868, 4, 190], [2124, 4, 254], [2592, 3, 190]],
+    1: [[268, 2, 239], [396, 5, 175], [716, 2, 239], [844, 4, 175], [1100, 2, 190], [1228, 2, 254], [1356, 3, 190], [1548, 1, 254], [1612, 2, 190], [1740, 3, 254], [1932, 4, 190], [2188, 3, 254], [2592, 3, 190]],
+  },
+  { // a second step, out where only a desktop window sees it
+    '-1': [[350, 5, 470], [670, 2, 534], [798, 4, 470], [1054, 3, 534], [1246, 6, 420], [1630, 3, 484], [1822, 7, 420], [2700, 1, 440]],
+    1: [[420, 4, 430], [676, 3, 494], [868, 6, 430], [1252, 3, 494], [1444, 5, 440], [1764, 2, 504], [1892, 6, 440], [2700, 1, 440]],
+  },
+];
+// zLift squeezes anything over 24, so these are the heights that land MT_CRAG_H and twice that up the screen
+const CLIFF_Z = [0, 53, 126], CLIFF_LIM = 700, CLIFF_FAR = 46;
+// the ground at (d, lat): how many steps up it is, and in cliffAt.near how far it is from the closest wall or far end
+function cliffAt(d, lat) {
+  const sd = lat < 0 ? -1 : 1, a = Math.abs(lat); let up = 0, near = 1e3;
+  for (const T of CLIFF) {
+    let on = false;
+    for (const [d0, n, l0] of T[sd]) {
+      const d1 = d0 + n * MT_CRAG; if (d < d0 - 60 || d > d1 + 60) continue;
+      const dd = Math.max(d0 - d, d - d1), dl = l0 - a;
+      if (dd < 0 && dl < 0) on = true;
+      near = Math.min(near, dl > 0 || dd > 0 ? Math.hypot(Math.max(0, dd), Math.max(0, dl)) : Math.min(-dd, -dl));
+    }
+    if (on) up++;
+  }
+  cliffAt.near = near; return up;
+}
+// every length of wall: [model, d, lat, rot, z]
+function cliffWalls() {
+  const out = []; let q = 0; const crag = () => 'mt_crag' + (q++ * 2 % 3);
+  const X = -MT_CRAG_IN + 33, Y = -MT_CRAG_IN + 25; // from a wall's foot to the middle of the model, along it and back from it
+  CLIFF.forEach((T, t) => { for (const sd of [-1, 1]) {
+    let end = -1, last = CLIFF_LIM;
+    for (const [d0, n, l0] of T[sd]) {
+      const prev = d0 <= end ? last : CLIFF_LIM, turn = l0 < prev, rot = sd < 0 ? PL_L : PL_R, z = CLIFF_Z[t];
+      if (turn) {
+        out.push(['mt_crag_turn', d0 + X, sd * (l0 + X), sd < 0 ? -PL_X : 0, z]);
+        for (let l = l0 + MT_CRAG; l < prev - 8; l += MT_CRAG) out.push([crag(), d0 + Y, sd * (l + X), -PL_X, z]);
+      }
+      for (let k = turn ? 1 : 0; k < n; k++) out.push([crag(), d0 + X + k * MT_CRAG, sd * (l0 + Y), rot, z]);
+      end = d0 + n * MT_CRAG; last = l0;
+    }
+  } });
+  return out;
+}
+// ground paint: a plateau is brighter, cleaner snow than the run; the ground under a wall and past a far end is in its shade
+const PLATEAU_RGB = [MT_PLATEAU >> 16, MT_PLATEAU >> 8 & 255, MT_PLATEAU & 255];
+function cliffPaint(d, lat, cs) {
+  const far = CLIFF_FAR + 6 - vnoise(lat * 0.045, 3, 62) * 18; // the brink of a far end wanders
+  const here = cliffAt(d, lat), near = cliffAt.near, up = Math.max(here, cliffAt(d - far, lat)); // a plateau's far end stands up the screen over the ground behind it
+  if (up) { const f = 1 - 0.03 * Math.max(0, vnoise(d * 0.02, lat * 0.02, 61) - 0.6) / 0.4; for (let k = 0; k < 3; k++) cs[k] = PLATEAU_RGB[k] * f; return; }
+  const past = cliffAt(d - far - 12, lat) ? 0.16 : 0, m = 1 - Math.max(past, near < 16 ? 0.26 * (1 - near / 16) : 0);
+  if (m < 1) { cs[0] *= m; cs[1] *= m * 1.01; cs[2] *= Math.min(1, m * 1.05); }
+}
+
 function plazaLong(def) {
   // the run is narrow through the boxes, so the sides fill more of the screen, and opens up for the bowl and the coaster line
   const HW = 135, HN = 112, hw = (d) => d < 290 ? HW : lerp(HN, HW, clamp((d - 1010) / 90, 0, 1));
@@ -212,34 +274,26 @@ function plazaLong(def) {
   for (const sd of [-1, 1]) put(sd, [['mt_fence', 2404, 2, PL_X], ['mt_fence', 2404, 34, PL_X]]);
   // after the chasm: trees on both banks
   for (const sd of [-1, 1]) { trees(sd, 2600, 3, 16); trees(sd, 2700, 4, 14); rocks(sd, 2670, 2, 18); }
-  // rock walls close behind the stands on both sides, as along the image's edges: [from, to] in lengths of cliff, with
-  // gaps for the chalets and lodges. The trees and stones that would stand inside one are dropped
-  const CRAG = { '-1': [[500, 628], [840, 1096], [1170, 1298], [1440, 1632], [1800, 2056], [2600, 2790]], 1: [[480, 672], [900, 1092], [1200, 1200], [1380, 1508], [1640, 1704], [2040, 2232], [2600, 2790]] };
-  // the near end of a length is a bare cut face: trees and a stone stand in front of it
-  const cragEnd = (sd, d, out) => put(sd, [['snowspruce0', d - 38, out - 20, 1], ['snowrock1', d - 44, out - 6, 2], ['snowspruce1', d - 37, out + 6, 3], ['snowspruce2', d - 42, out + 20, 0]]);
-  for (const sd of [-1, 1]) for (const [a, b] of CRAG[sd]) {
-    for (let k = rows.length - 1; k >= 0; k--) { const [m, d, l] = rows[k]; if (/^snow(spruce|rock)/.test(m) && sd * l > hw(d) + 40 && d > a - 36 && d < b + 36) rows.splice(k, 1); }
-    for (let d = a, k = 0; d <= b; d += 64, k++) put(sd, [['mt_crag' + ((k + (a >> 4)) % 3), d, d < 1000 ? 86 : 78, 'in']]);
-    cragEnd(sd, a, a < 1000 ? 86 : 78);
-  }
-  // what a desktop window shows past the cliffs (a phone sees about 215 to each side, a wide window 650): forest with
-  // clearings, chalets in some of them, and a second ridge further out. Drawn from its own random stream
-  const bg = mulberry32(57), houses = [[-1, 255, 190], [-1, 1010, 235], [-1, 1390, 200], [-1, 2230, 190], [1, 560, 215], [1, 1150, 190], [1, 1560, 230], [1, 1960, 200]];
-  const ridge = { '-1': [[330, 714, 340], [1180, 1500, 400], [1640, 2088, 330]], 1: [[130, 386, 380], [760, 1080, 340], [1300, 1492, 420], [1700, 2148, 350]] };
+  // what a desktop window shows past the stands (a phone sees about 215 to each side, a wide window 650): forest with
+  // clearings and chalets in some of them, up on the plateaus. Drawn from its own random stream
+  const bg = mulberry32(57), houses = [[-1, 560, 215], [-1, 1010, 235], [-1, 1250, 200], [-1, 1620, 215], [-1, 2010, 200], [1, 560, 215], [1, 1010, 190], [1, 1480, 210], [1, 2110, 210]];
   for (const [sd, d, out] of houses) { put(sd, [['chalet', d, out, 'in']]); folk(sd, d + 45, 4, 12, out - 12); }
-  for (const sd of [-1, 1]) for (const [a, b, out] of ridge[sd]) {
-    for (let d = a, k = 0; d <= b; d += 64, k++) put(sd, [['mt_crag' + ((k + (a >> 4)) % 3), d, out, 'in']]);
-    cragEnd(sd, a, out);
-  }
-  for (const sd of [-1, 1]) for (let d = -80; d < 2960; d += 27) for (let out = 132; out < 560; out += 30) {
+  for (const sd of [-1, 1]) for (let d = -80; d < 2960; d += 27) for (let out = 88; out < 560; out += 30) {
     const dd = d + bg() * 22, o = out + bg() * 22, q = bg(), rot = (bg() * 4) | 0;
     if (dd > 2385 && dd < 2585) continue; // the chasm
     if (Math.abs(dd - 155) < 26 && o < 320) continue; // the bridge's footpath into the trees
+    if (o < 132 && !cliffAt(dd, sd * (hw(dd) + o))) continue; // the bays at the run's level are laid by hand, above
     if (houses.some(([s, hd, ho]) => s === sd && Math.abs(dd - hd) < 62 && o > ho - 62 && o < ho + 44)) continue;
-    if (ridge[sd].some(([a, b, ro]) => dd > a - 44 && dd < b + 44 && Math.abs(o - ro - 4) < 48)) continue;
     const n = vnoise(dd * 0.011, o * 0.013 + sd * 40, 91);
-    if (n < 0.4) { if (q < 0.1) put(sd, [['snowrock' + (rot % 3), dd, o, rot]]); continue; }
+    if (n < 0.33) { if (q < 0.1) put(sd, [['snowrock' + (rot % 3), dd, o, rot]]); continue; }
     if (q < 0.85) put(sd, [[q < 0.15 ? 'snowpine' : 'snowspruce' + (rot % 3), dd, o, rot]]);
+  }
+  // stand it all on its own level, and drop the trees and stones that would be in the rock, on its brink or behind a far end
+  const objs = cliffWalls().map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined }));
+  for (const [m, ds, lat, rot] of rows) {
+    const up = cliffAt(ds, lat), near = cliffAt.near;
+    if (/^snow(spruce|rock|pine)/.test(m) && (near < (up ? 36 : 12) || cliffAt(ds - CLIFF_FAR - 10, lat) > up)) continue;
+    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined });
   }
   const ev = [
     [0, 'Zplaza w210'], [150, 'Pbridge@0:200'], [290, `w${HN * 2}`],
@@ -253,6 +307,6 @@ function plazaLong(def) {
     [2640, 'i170@15:24'], [2840, 'c Zout w230'], [3740, ''],
   ];
   return Object.assign({ diff: 'Test', tod: 'day', seed: 61, cap: 8, wide: true,
-    rooms: { top: PLAZA_OUT, plaza: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs: rows.map(([m, ds, lat, rot]) => ({ m, ds, lat, rot, low: m === 'mt_frame_a' })) }, out: PLAZA_OUT },
+    rooms: { top: PLAZA_OUT, plaza: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: cliffPaint }, out: PLAZA_OUT },
     script: 'Ztop w210 g0.15 s520 ' + scriptSeq(ev) }, def);
 }
