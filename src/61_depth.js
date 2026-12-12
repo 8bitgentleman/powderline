@@ -434,7 +434,7 @@ function reliefItems(G, n) {
   const R = G.C.reliefs;
   for (let j = 0; j < R.length; j++) {
     const r = R[j];
-    if (!(r.on = reliefScreen(r))) continue;
+    if (!(r.on = !r.q.hide && reliefScreen(r))) continue; // q.hide: drawn by someone else (an ice cave's piers, 63_cave.js)
     let key = -1e9; for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
     _item[n] = -20000 - j; _dx[n] = 0; _dy[n] = 0; _key[n] = key - 4; _ord[n] = n; n++;
   }

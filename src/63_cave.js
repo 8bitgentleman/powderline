@@ -31,6 +31,8 @@ function caveInit(C) {
     for (const a of K.arches) P.push([a - 24, a + 24, 22, K.ah, 'arch']);
     if (K.window != null) P.push([K.window - 30, K.window + 30, 36, K.wh, 'window']);
     K.parts = P; K.roofEnd = a0;
+    // the piers are solid tors, but the snout's face is what you see of them
+    for (const t of C.F.tor) if (Math.abs(t.s - K.s0) < 12 && K.piers.some(p => Math.abs(p[0] - t.lat) < 4)) t.hide = true;
     // the drips: a seeded lat across the meltwater lane and a phase each
     K.dripAt = K.drips.map((d, j) => ({ s: K.s0 + d, lat: K.melt[0] + 8 + hashf(j, 5, 2) * (K.melt[1] - K.melt[0] - 16), ph: j * 0.83 }));
     return K;
@@ -136,6 +138,12 @@ function caveMouth(x, C, K) {
   const T = [], B = [];
   for (let l = -w; l <= w; l += st) { T.push(at(l, mTop(H, l))); B.push(at(l, 0)); }
   const body = T.concat(B.slice().reverse());
+  // the foot: a skirt of broken ice and old snow slumped off the face, fading into the run's snow
+  { const A = [];
+    for (let l = -w; l <= w; l += st) A.push(caveSP(C, s0 + mBulge(l) - 14 - 8 * hashf(Math.floor(l / 6), 3, 77) - 4 * Math.sin(l * 0.09), l, 0));
+    const mb = B[B.length >> 1], ma = A[A.length >> 1], gs = x.createLinearGradient(0, mb[1] - 2, 0, ma[1]);
+    gs.addColorStop(0, '#8cc4e4'); gs.addColorStop(0.45, '#cfe8f6'); gs.addColorStop(1, 'rgba(240,244,255,0)');
+    cavePoly(x, B.concat(A.slice().reverse())); x.fillStyle = gs; x.fill(); }
   cavePoly(x, body);
   const m = T[T.length >> 1], g = x.createLinearGradient(0, m[1], 0, B[B.length >> 1][1]);
   g.addColorStop(0, '#c4ecfa'); g.addColorStop(0.25, '#7fbde0'); g.addColorStop(0.7, '#3f74b0'); g.addColorStop(1, '#2a4f8c');
@@ -211,9 +219,10 @@ function caveRoofDraw(ctx, G, K) {
   CV.rc = caveCanv(CV.rc); CV.mk = caveCanv(CV.mk); CV.tp = caveCanv(CV.tp);
   const x = CV.rc.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, V.W, V.H);
   // 1. the glacier's top over each piece, crevassed and drifted
-  for (const [a, b, th, h] of parts) {
+  for (const [a, b, th, h, kind] of parts) {
     const L = [], R = [];
-    for (let s = K.s0 + a; s <= K.s0 + b + 0.1; s += 6) { const w = caveHw(C, s) + 420; L.push(caveSP(C, s, -w, h)); R.push(caveSP(C, s, w, h)); }
+    // the snout bulges toward the camera by up to 26: start its roof there so no ground shows between face and roof
+    for (let s = K.s0 + a - (kind === 'mouth' ? 28 : 0); s <= K.s0 + b + 0.1; s += 6) { const w = caveHw(C, s) + 420; L.push(caveSP(C, s, -w, h)); R.push(caveSP(C, s, w, h)); }
     cavePoly(x, L.concat(R.reverse()));
     const p = cavePat(x); p.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(scrX(0, 0)) % 192, Math.round(scrY(0, 0) - zLift(h)) % 192])); x.fillStyle = p; x.fill();
     x.lineWidth = 1;
