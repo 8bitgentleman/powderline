@@ -123,7 +123,7 @@ function cueOverlay(C, s, lat, i, rgb, n1) {
   // crevasses: three rows of red arrows before the lip, following its jagged, skewed edge, only across
   // the span that cracks (a snow bridge between two stays clean); a kicker's own arrows take over in front of it
   for (const c of C.cueCrack) {
-    if (lat < c.l0 + 10 || lat > c.l1 - 10) continue;
+    if (lat < c.l0 + 10 || lat > c.l1 - 10 || !crackNear(c, s, lat, -220, -22)) continue;
     const ds = crackEdge(c, lat) - s;
     if (ds < 22 || ds > 220) continue;
     const v = ((lat % 56) + 84) % 56 - 28;

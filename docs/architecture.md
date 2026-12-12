@@ -89,8 +89,9 @@ COURSES[i] (script string)
 
 ## Rendering (`60_render.js`)
 
-- The ground is painted into 128 px chunks (`paintChunk`, budget about 3 per frame), with cue paint
-  and crevasses mixed in. `trimChunks` evicts old ones.
+- The ground is painted into 128 px chunks (`chunkJob`), a few rows at a time inside a time limit
+  per frame (`paintAhead`, `CHUNK_MS`) and before they come into view, with cue paint and crevasses mixed in. Anything
+  the painter calls runs for every pixel of ground, so keep it cheap. `trimChunks` evicts old ones.
 - Objects are sprite stacks: baked at 32 angles (`drawBaked`), or drawn live (`drawStackLive`) for
   the rider. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
   ground.

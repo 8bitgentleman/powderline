@@ -40,6 +40,10 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Small mountain: the whole run at the plaza's pace, waiting on Matt (2026-12-12)
 
+**Stutter on Pocket Peak fixed, committed, not published** (goes out as v0.12.1 when Matt says). v0.12.0 painted whole
+ground patches inside a frame (frames of 52 to 75 ms); they are now painted ahead in 3 ms slices (`paintAhead`, 60_render).
+The dev overlay canvas is only there while it shows something. Longest frame now 10 ms on Matt's Mac; no phone tried yet.
+
 Built in five phases ([plan and section table](docs/courses/mountain/README.md)), lab only, published in v0.12.0. Phases 1 to 3 settled the
 plaza (`index.html#lab=plaza5`). Phase 4 laid out the other six sections again at its pace and stitched them round it:
 `index.html#lab=mountain`, `src/48_mountain_run.js`. Checked by bots, `node test/mountain.js` and screenshots at phone and desktop

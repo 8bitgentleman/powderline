@@ -26,7 +26,7 @@ const layer = fs.readFileSync(__dirname + '/layer.js', 'utf8');
       while (r.s < sh.s && guard++ < 120 * 300 && !G.run.done) { stepRun(G.run, botInput(G.C, r, 'pro', G.mem)); handleEvents(G); }
       { const P = trackPoint(G.C, r.s, sh.lat || 0); r.x = r.px = P.x; r.y = r.py = P.y; }
       renderFrame = window.renderFrameReal;
-      for (let k = 0; k < 40; k++) { stepParticles(1 / 60); stepEmitters(G.W, r, 1 / 60); interp(G, 1); updateCam(G, 1 / 60, k === 0); renderFrame(G, 1 / 60); }
+      G.chunkBudget = 3; for (let k = 0; k < 40; k++) { stepParticles(1 / 60); stepEmitters(G.W, r, 1 / 60); interp(G, 1); updateCam(G, 1 / 60, k === 0); renderFrame(G, 1 / 60); }
       return V.cv.toDataURL();
     }, { sh, layer });
     fs.writeFileSync(`${outDir}/${sh.name}.png`, Buffer.from(url.split(',')[1], 'base64'));

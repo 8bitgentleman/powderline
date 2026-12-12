@@ -17,15 +17,21 @@
 // zLift squeezes anything over 24, so CLIFF_Z is the heights that land MT_CRAG_H and twice that up the screen
 const CLIFF_Z = [0, 53, 126], CLIFF_LIM = 700, CLIFF_FAR = 46;
 function cliffs(tiers) {
+  // the painter asks about every pixel of ground, so each side's walls are filed by where they are along the run
+  const CELL = 64, file = { '-1': [], 1: [] };
+  tiers.forEach((T, t) => { for (const sd of [-1, 1]) for (const [d0, n, l0] of T[sd]) {
+    const d1 = d0 + n * MT_CRAG;
+    for (let c = Math.floor((d0 - 60) / CELL); c <= Math.floor((d1 + 60) / CELL); c++) { const F = file[sd][c] || (file[sd][c] = tiers.map(() => [])); F[t].push({ d0, d1, l0 }); }
+  } });
   const at = (d, lat) => {
-    const sd = lat < 0 ? -1 : 1, a = Math.abs(lat); let up = 0, near = 1e3;
-    for (const T of tiers) {
+    const a = Math.abs(lat), F = file[lat < 0 ? -1 : 1][Math.floor(d / CELL)]; let up = 0, near = 1e3;
+    if (F) for (let t = 0; t < F.length; t++) {
       let on = false;
-      for (const [d0, n, l0] of T[sd]) {
-        const d1 = d0 + n * MT_CRAG; if (d < d0 - 60 || d > d1 + 60) continue;
+      for (let k = 0; k < F[t].length; k++) {
+        const { d0, d1, l0 } = F[t][k]; if (d < d0 - 60 || d > d1 + 60) continue;
         const dd = Math.max(d0 - d, d - d1), dl = l0 - a;
         if (dd < 0 && dl < 0) on = true;
-        near = Math.min(near, dl > 0 || dd > 0 ? Math.hypot(Math.max(0, dd), Math.max(0, dl)) : Math.min(-dd, -dl));
+        near = Math.min(near, dl > 0 && dd > 0 ? Math.hypot(dd, dl) : dl > 0 || dd > 0 ? Math.max(dd, dl) : Math.min(-dd, -dl));
       }
       if (on) up++;
     }
@@ -55,13 +61,23 @@ function cliffs(tiers) {
   };
   // a plateau is brighter, cleaner snow than the run; the ground under a wall and past a far end is in its shade
   const RGB = [MT_PLATEAU >> 16, MT_PLATEAU >> 8 & 255, MT_PLATEAU & 255];
-  const paint = (d, lat, cs) => {
+  // paint.cover does the plateaus alone and says if it did: it replaces what is under it, so the painter asks it first
+  // and skips working that out. What it found is kept for the paint call that follows on the same spot
+  let cd, cl, cn, cf;
+  const cover = (d, lat, cs) => {
     const far = CLIFF_FAR + 6 - vnoise(lat * 0.045, 3, 62) * 18; // the brink of a far end wanders
-    const here = at(d, lat), near = at.near, up = Math.max(here, at(d - far, lat)); // a plateau's far end stands up the screen over the ground behind it
-    if (up) { const f = 1 - 0.03 * Math.max(0, vnoise(d * 0.02, lat * 0.02, 61) - 0.6) / 0.4; for (let k = 0; k < 3; k++) cs[k] = RGB[k] * f; return; }
+    let up = at(d, lat); cd = d; cl = lat; cn = at.near; cf = far;
+    up = up || at(d - far, lat); // a plateau's far end stands up the screen over the ground behind it
+    if (up) { const f = 1 - 0.03 * Math.max(0, vnoise(d * 0.02, lat * 0.02, 61) - 0.6) / 0.4; for (let k = 0; k < 3; k++) cs[k] = RGB[k] * f; return true; }
+    return false;
+  };
+  const paint = (d, lat, cs) => {
+    if ((d !== cd || lat !== cl) && cover(d, lat, cs)) return;
+    const far = cf, near = cn;
     const past = at(d - far - 12, lat) ? 0.16 : 0, m = 1 - Math.max(past, near < 16 ? 0.26 * (1 - near / 16) : 0);
     if (m < 1) { cs[0] *= m; cs[1] *= m * 1.01; cs[2] *= Math.min(1, m * 1.05); }
   };
+  paint.cover = cover;
   return { at, walls, paint };
 }
 // walls for a stretch, written by rule: each side steps in and out between base and base + 64 in runs of 2 to 5 lengths.
