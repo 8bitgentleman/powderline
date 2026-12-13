@@ -16,6 +16,7 @@ node tools/pl.js help
 | `pl shots <file.json> [--grid f.png]` | Chrome | Many shots in one browser, plus an optional labelled grid |
 | `pl mockcmp <course> <target> --mock <mock.png\|layer.js>` | Chrome | Mock and game side by side at the same frame (Matt's rule for calling a mocked feature done) |
 | `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
+| `pl live <course> --s N [--moment flip\|grab\|air\|stomp\|rail] [--flip back\|front] [--view 390x844]` | Chrome | The real game loop with the HUD (trick names, STOMPED!, hype), the pro bot riding the player and, with `--flip`, flipping on every air. Pauses at the moment and screenshots the page at 2x. For README and hero shots (shoot draws the world only). `--skip n` skips the first n matches |
 | `pl sheet props [--only a,b] [--tod night]` | Chrome | Contact sheet: every prop alone on a flat strip, in the real renderer |
 | `pl audit [--course c]` | node | Unplaced props and prop models, solid prop pieces on the natural line, crossings whose ends stop at the piste edge, what the bots hit |
 | `pl line [--course c] [--no-world]` | node | Clearable-line report: per room, does the pro bot ride it with 0 bails? |

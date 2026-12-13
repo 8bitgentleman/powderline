@@ -7,14 +7,12 @@ kickers and spline rails, chain tricks into a combo multiplier, and race five CP
 
 Works on desktop (keyboard or controller) and on phones (two-thumb touch). No install, no account.
 
-![Grabbing over the neon crevasse at the bottom of Neon Couloir](docs/img/hero_couloir_crevasse_jump.jpg)
+![Big air over the neon crevasse, a stomped Backflip Tail Grab 900, a backflip under the lift line](docs/img/hero.jpg)
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![Indy grab off the first kicker on First Tracks](docs/img/first_tracks_start_grab.jpg) | ![Grinding the conveyor through Mill Row on Neon Couloir](docs/img/couloir_mill_row_rail.jpg) | ![Grab over the icefall crevasse on Glasswing Ridge](docs/img/glasswing_icefall_gap.jpg) | ![Rooftop rail line through the First Tracks village](docs/img/first_tracks_village_rail.jpg) |
-| First Tracks: off the start | Neon Couloir: Mill Row rail | Glasswing Ridge: icefall gap | First Tracks: rooftop rail |
-
-![Clearing the big crevasse on Glasswing Ridge](docs/img/wide_glasswing_crevasse_jump.jpg)
+| ![Frontflip off the wing kicker on Glasswing Ridge](docs/img/glasswing_frontflip.jpg) | ![Stomped landing past the big crevasse on Glasswing Ridge](docs/img/glasswing_stomp.jpg) | ![Rooftop rail through the First Tracks village](docs/img/first_tracks_rooftop_rail.jpg) | ![Grinding the mine rails on Neon Couloir](docs/img/couloir_mine_rail.jpg) |
+| ![Stomped landing on First Tracks](docs/img/first_tracks_stomp.jpg) | ![Backflip in the Neon Couloir pipe](docs/img/couloir_pipe_backflip.jpg) | ![Stomped landing in the Glasswing ice cave](docs/img/glasswing_cave_stomp.jpg) | ![Stomped landing under the Neon Couloir lift](docs/img/couloir_lift_stomp.jpg) |
 
 ## What's in it
 
@@ -22,9 +20,10 @@ Works on desktop (keyboard or controller) and on phones (two-thumb touch). No in
   maze), *Glasswing Ridge* (dusk, ice fins, an icefall and a cave), *Neon Couloir* (night, lantern-lit, a mine, a
   pipe and a sawmill).
 - **Race mode** against five CPU rivals who pick their own lines, and **Time trial** with ghosts and
-  bronze, silver and gold medal times.
-- **Tricks:** spins and flips in the air, grabs, curved spline rails and boxes. Landed tricks fill your hype meter,
-  and hype buys boost.
+  bronze, silver, gold and Pro medal times, with local records.
+- **Tricks:** spins to 1440, flips to triples, grabs, switch, curved spline rails and boxes, all chained into a combo
+  multiplier. Let go early and land square to **stomp** it: a voxel shockwave, extra speed and more hype. Hype buys
+  boost.
 - **Controls for everything:** keyboard, any Gamepad API controller (Xbox, PlayStation, Switch Pro) with rumble,
   or two-thumb touch with haptics on phones.
 - A procedural soundtrack and an announcer who calls your tricks.
