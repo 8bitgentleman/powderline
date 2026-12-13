@@ -150,10 +150,15 @@ def('mt_tent_y', { N: 32, col: 9, outline: 'soft' }, () => vMtTent(MT.violet, MT
 // model is level snow in the plateau's own colour (the ground paint carries on from there: plazaLong), and it has no
 // outline or shadow, which would draw its back edge. Every length starts and ends on the same outline, so set every 64 they
 // join into one wall, turned along the run or across it. corner: rock on two sides (-x and -y), where a wall turns
-const MT_CRAG = 64, MT_CRAG_H = 40, MT_CRAG_IN = 7; // a length, its height, and how far the rock's foot is set in from the edge of the model
+const MT_CRAG = 64, MT_CRAG_H = 72, MT_CRAG_IN = 7; // a length, its height, and how far the rock's foot is set in from the edge of the model
 const MT_PLATEAU = 0xf1f5fd;
-function vMtCrag(seed, corner) {
-  const W = MT_CRAG + 2, D = corner ? W : 50, v = new Vox(W, D, MT_CRAG_H + 2), R = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284];
+// H: its height (a canyon wall's crags are as tall as the wall, 61_depth.js); ice: blue ice in place of rock
+const MT_ROCK = [0x5a5264, 0x4c4556, 0x6b6274, 0x7c7284], MT_ICE = [0x7fb0d6, 0x6a9cc8, 0x96c4e4, 0xb0d6ee];
+// bury: -1 or 1, that end (low x or high x) stands against a plateau that is already there (a wall stepping back out):
+// its cut face would show raw rock through the snow, so it is the plateau's snow (61_depth draws the top in the same flat colour)
+function vMtCrag(seed, corner, H, ice, bury) {
+  H = H || MT_CRAG_H;
+  const W = MT_CRAG + 2, D = corner ? W : 50, v = new Vox(W, D, H + 2), R = ice ? MT_ICE : MT_ROCK, crk = ice ? 0x3c5c8c : 0x342e40;
   const pts = []; // block centres, jittered off a grid
   for (let i = -1; i < 7; i++) for (let j = -1; j < 7; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * 13, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * 11, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
   const w1 = 3 + hashf(seed, 1) * 3, w2 = 2 + hashf(seed, 2) * 2, w3 = hashf(seed, 3) < 0.5 ? 2 : 3;
@@ -167,18 +172,19 @@ function vMtCrag(seed, corner) {
     if (fr < -1 || back < -5) continue;
     if (y > D - 4 - 3 * hashf(x >> 2, seed, 9)) continue; // a ragged back edge
     if (fr > cap) { // the plateau: a bright rolled lip, then level snow
-      const h = MT_CRAG_H - (fr < cap + 2 ? 1 : 0);
+      const h = H - (fr < cap + 2 ? 1 : 0);
       v.box(x, y, h - (fr < cap + 4 ? 6 : 1), x + 1, y + 1, h, MT_PLATEAU, 2); // unshaded: a darker underside would draw the back edge on the plateau
       v.set(x, y, h - 1, fr < cap + 4 ? MT.snow : MT_PLATEAU, 2);
       continue;
     }
-    const crack = b - a < 0.9, tone = R[(P[3] * 4) | 0], h = Math.round(clamp(5 + back * 1.3 + (P[2] - 0.5) * 12, 3, MT_CRAG_H - 3)) - (crack ? 2 : 0);
+    const crack = b - a < 0.9, tone = R[(P[3] * 4) | 0], h = Math.round(clamp(H * (0.3 + 0.024 * back + (P[2] - 0.5) * 0.45), 3, H - 3)) - (crack ? 3 : 0); // tall jagged pillars, each block its own height
+    if (bury && (bury < 0 ? x < 2 : x > W - 3) && fr > 2) { v.box(x, y, 0, x + 1, y + 1, H, MT_PLATEAU, 2); continue; }
     v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
-    if (fr > cap - 2.5) v.box(x, y, h, x + 1, y + 1, MT_CRAG_H - 2, MT.snowD, 3); // the snow's blue underside over the rock
+    if (fr > cap - 2.5) v.box(x, y, h, x + 1, y + 1, H - 2, MT.snowD, 3); // the snow's blue underside over the rock
     else if (!crack && P[2] > 0.74) { v.set(x, y, h - 2, MT.snowD, 3); v.set(x, y, h - 1, MT.snowB, 3); }
-    else v.set(x, y, h - 1, fr < 0.5 ? MT.ink : crack ? 0x342e40 : shadeCol(tone, 1.12));
+    else v.set(x, y, h - 1, fr < 0.5 ? MT.ink : crack ? crk : shadeCol(tone, 1.12));
   }
   return v;
 }
-for (let k = 0; k < 3; k++) def('mt_crag' + k, { N: 48, col: [33, 24], outline: false, shadow: false }, () => vMtCrag(11 + k * 7));
+for (let k = 0; k < 3; k++) for (const b of [0, -1, 1]) def('mt_crag' + k + (b ? (b < 0 ? '_bl' : '_bh') : ''), { N: 48, col: [33, 24], outline: false, shadow: false }, () => vMtCrag(11 + k * 7, false, 0, false, b));
 def('mt_crag_turn', { N: 48, col: [33, 33], outline: false, shadow: false }, () => vMtCrag(40, true));

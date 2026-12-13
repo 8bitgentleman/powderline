@@ -47,7 +47,8 @@ const MTS_SPAN = 300, MTS_CAB = 210;
 function mtGroundZ(C, s, lat) {
   let room = null; for (const z of C.F.room) if (z.s <= s) room = z;
   const def = room && C.def.rooms[room.name];
-  return def && def.cliffAt ? CLIFF_Z[def.cliffAt(s - room.s, lat)] || 0 : 0;
+  const t = def && def.cliffAt ? def.cliffAt(s - room.s, lat) : 0;
+  return t ? dUnlift(dLift(terrainSL(C, s, lat)) + t * MT_CRAG_H) : 0;
 }
 // the top of a gorge wall under (s, lat) (the whole band 61_depth draws, ~220 thick from its face, tapering at its
 // ends), or 0: a tower may stand up there, and a rope must pass over it
@@ -56,8 +57,8 @@ function mtGorgeTop(C, s, lat) {
   for (const q of C.F.gorge) {
     if (s < q.s0 - 10 || s > q.s1 + 10 || Math.sign(lat) !== q.side) continue;
     const e = Math.abs(lat) - gorgeLine(C, q, s); if (e < -10 || e > 250) continue;
-    const u = Math.min(s - q.s0, q.s1 - s), E = Math.min(260, (q.s1 - q.s0) / 4);
-    z = Math.max(z, q.h * 1.12 * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1))));
+    const g = gorgeZ0(C, q); // the top is gorgeLift up the screen from the ground (61_depth.js)
+    z = Math.max(z, dUnlift(dLift(g) + gorgeLift(C, q, clamp(s, q.s0, q.s1), g) + 2));
   }
   return z;
 }
@@ -107,14 +108,14 @@ function mtSkyLifts(C, W, h, verts, o = {}) {
   for (let i = 0; i < W.ox.length; i++) {
     if ((W.ofl[i] & OB_GONE) || !/^mt_(crag|chalet|lodge|screen)/.test(W.models[W.om[i]].name)) continue;
     const t = clamp(((W.ox[i] - cx0) * (cx1 - cx0) + (W.oy[i] - cy0) * (cy1 - cy0)) / cL2, 0, 1);
-    if (Math.hypot(W.ox[i] - cx0 - (cx1 - cx0) * t, W.oy[i] - cy0 - (cy1 - cy0) * t) < MTL_ROPE + 60) crags.push({ x: W.ox[i], y: W.oy[i], top: W.oz[i] + W.models[W.om[i]].h, nm: W.models[W.om[i]].name });
+    if (Math.hypot(W.ox[i] - cx0 - (cx1 - cx0) * t, W.oy[i] - cy0 - (cy1 - cy0) * t) < MTL_ROPE + 60) crags.push({ x: W.ox[i], y: W.oy[i], top: dUnlift(dLift(W.oz[i]) + W.models[W.om[i]].h), nm: W.models[W.om[i]].name });
   }
   // what stands under the line: the plateau, and gorge walls, tors and crags on top of it
   const obst = (x, y) => {
     const q = where(x, y); if (!q) return groundAt(x, y, 0, 0);
     let z = mtGroundZ(C, q.s, q.lat); const out = Math.abs(q.lat) - q.hw;
     const gt = mtGorgeTop(C, q.s, q.lat); if (gt) z = Math.max(z, gt);
-    for (const t of C.F.tor) { const P = trackPoint(C, t.s, t.lat); if (Math.hypot(P.x - x, P.y - y) < t.r * 0.6 + 8) z = Math.max(z, t.h); }
+    for (const t of C.F.tor) { const P = trackPoint(C, t.s, t.lat); if (Math.hypot(P.x - x, P.y - y) < t.r * 0.6 + 8) z = Math.max(z, terrainSL(C, t.s, t.lat) + t.h); }
     for (const k of crags) if (Math.hypot(k.x - x, k.y - y) < 30) z = Math.max(z, k.top);
     return z;
   };

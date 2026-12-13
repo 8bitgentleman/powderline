@@ -2,6 +2,9 @@
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
 const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64, OB_SKY = 128; // OB_SKY: drawn after the rock walls (a lift's ropes and cabins, a tower up on a wall)
 const WG = 96; // grid cell size
+// zLift (60_render) as a world-time helper, and its inverse: the z whose lift is p. Stacked terrain (a plateau's crags on the
+// tier below, things on a gorge's top) is placed by lift above the ground under it, so tiers meet on any slope
+const dLift = (z) => z < 24 ? z : 24 + (z - 24) * 0.55, dUnlift = (p) => p < 24 ? p : 24 + (p - 24) / 0.55;
 // A random stream keyed by numbers: the course seed, which kind of scatter, and the slot (s, side, row...).
 // Scenery draws from these instead of one stream per course, so adding, moving or rejecting one piece never
 // reshuffles the pieces after it: each slot always gets the same numbers. 47_rooms uses it too.
@@ -204,6 +207,7 @@ function buildWorld(C) {
   // rooms: edges, rows and clumps of their own (47_rooms.js)
   roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd: rndKey(seed, 5), clear: liftClear });
   logYardDress(C, W, { add, mi }); // fallen logs (47_logyard.js)
+  voxReliefObjs(C, add, mi, mAdd); // tors and gorge walls as voxel rock (61_depth.js)
   if (def.sky) def.sky(C, W, { add, mi }); // what runs over the whole course in world space: Pocket Peak's gondola (48_mountain_models3_lift.js)
   // the finish corral, on its own stream
   finishCorral(C, W, add, mi, at, hwAt, rndKey(seed, 6));

@@ -237,6 +237,8 @@ function buildCourse(def) {
   canyonRims(C); // snow-capped boulders on canyon lips just off the run (61_depth.js)
   roomPlan(C); // rooms' own features: a grown village's rooftop rails, glass wing ramps (47_rooms.js)
   caveInit(C); // ice caves: roof, arches, icicles (63_cave.js)
+  // rooms whose cliffs must know the course: walls inside a gorge wall or folded by a bend go (48_mountain_cliffs.js prune)
+  for (const z of F.room) { const d = C.def.rooms && C.def.rooms[z.name]; if (d && d.cliffPrep) d.cliffPrep(C, z.s); }
   // prop rails were added at their anchors' places: keep the list in course order (the bots plan by it)
   F.rail.sort((p, q) => p.s - q.s);
   F.rail.forEach((r, j) => { r.idx = j; bakeRail(C, r); });

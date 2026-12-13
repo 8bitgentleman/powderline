@@ -34,7 +34,14 @@ const MT_RELIEF = true;
 function mtDress(o) {
   const tiers = cliffTiers(o.seed, o.spans), cliff = cliffs(tiers);
   // MT_RELIEF: the plateaus are drawn as raised ground with rock faces (61_depth.js plateauReliefs), not rows of crags
-  return { paint: cliff.paint, cliffAt: cliff.at, cliffTiers: tiers, plateauRelief: MT_RELIEF, objs(C, room) {
+  // a length of wall goes where it would stand in a hole (a gorge wall, a canyon) or where the inside of a bend folds the
+  // ground out there to under a third of the run (the crags would pile up), and its plateau with it
+  const cliffPrep = (C, s0) => cliff.prune((t, sd, d, l0) => {
+    const s = s0 + d + MT_CRAG / 2, lat = sd * (l0 + 20), P1 = trackPoint(C, s - 5, lat), P2 = trackPoint(C, s + 5, lat);
+    if (Math.hypot(P2.x - P1.x, P2.y - P1.y) < 3) return false;
+    return ![[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => holeAt(C, s + a, lat + b));
+  });
+  return { paint: cliff.paint, cliffAt: cliff.at, cliffTiers: tiers, cliffPrep, plateauRelief: MT_RELIEF, objs(C, room) {
     const idx = (ds) => clamp(Math.round((room.s0 + ds) / STEP), 0, C.n - 1), hw = (ds) => C.hw[idx(ds)];
     const bend = (ds) => { const i = clamp(idx(ds), 8, C.n - 9); return angDiff(C.a[i + 8], C.a[i - 8]) / (16 * STEP); };
     const S = mtSet(hw, o.seed), len = room.s1 - room.s0, rnd = mulberry32(o.seed + 1);

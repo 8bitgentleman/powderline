@@ -214,7 +214,7 @@ function roomDress(C, W, api) {
       }
     }
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
-    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.z, o.oz0); }
+    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
