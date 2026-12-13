@@ -2,8 +2,10 @@
 // Save data, the HUD and the menus.
 const SAVE_KEY = 'powderline.v1';
 const SAVE = (() => {
-  let d = { best: {}, set: {} };
+  let d = { best: {}, runs: {}, set: {} };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
+  // saves from before the records screen: the best run becomes the first entry of its top five
+  for (const id in d.best) { const b = d.best[id]; if (b.t != null && !d.runs[id]) d.runs[id] = { n: 1, top: [{ t: b.t, mode: '', place: 0, bails: null, score: b.score || 0, d: null }], sec: b.splits ? sectionTimes(b.splits, b.t) : [] }; }
   d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true }, d.set);
   return d;
 })();
@@ -12,9 +14,53 @@ function saveNow() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
 function loadGhost(id) { try { const g = localStorage.getItem('powderline.ghost.' + id); return g ? JSON.parse(g) : null; } catch (e) { return null; } }
 function saveGhost(id, data) { try { localStorage.setItem('powderline.ghost.' + id, JSON.stringify(data)); } catch (e) { /* too big or blocked */ } }
 
-const MEDALS = ['', 'Bronze', 'Silver', 'Gold'];
-const MEDAL_ICON = ['', '●', '●', '★'];
-function medalFor(t, par) { return t == null ? 0 : t <= par[3] ? 3 : t <= par[2] ? 2 : t <= par[1] ? 1 : 0; }
+// four medals: bronze, silver, gold and Pro (the pro bot's own time; GAME.par in 90_main.js)
+const MEDALS = ['', 'Bronze', 'Silver', 'Gold', 'Pro'];
+const MEDAL_ICON = ['', '●', '●', '★', '◆'];
+function medalFor(t, par) { return t == null ? 0 : t <= par[4] ? 4 : t <= par[3] ? 3 : t <= par[2] ? 2 : t <= par[1] ? 1 : 0; }
+
+// ----- local records (SAVE.runs[course id], this device only) -----
+// { n: runs finished, top: [5 fastest {t, mode, place, bails, score, d}], sec: best time of each section,
+//   score, trick {name, pts}, grind (s), air (s), combo (x), races, wins }
+// A section runs from one split gate to the next (the last one to the finish) and is named for the room it starts in.
+function sectionNames(C) {
+  const gs = C.F.gate.filter(g => g.s > C.startS + 50).map(g => g.s), starts = [C.startS, ...gs];
+  const room = (s) => { let n = ''; for (const r of C.F.room) if (r.s <= s + 1) n = r.name; return n; };
+  const names = starts.map((s, k) => { const n = room(s + 60); return n ? n.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase()) : 'Section ' + (k + 1); });
+  return names.map((n, k) => names.filter(m => m === n).length > 1 ? n + ' ' + (names.slice(0, k).filter(m => m === n).length + 1) : n);
+}
+function sectionTimes(splits, time) { const out = []; let a = 0; for (const t of [...splits, time]) { out.push(t - a); a = t; } return out; }
+function recordRun(C, run) {
+  const id = C.def.id, R = SAVE.runs[id] || (SAVE.runs[id] = { n: 0, top: [], sec: [] });
+  const secs = sectionTimes(run.splits, run.time), was = R.sec.length === secs.length ? R.sec.slice() : null;
+  R.n++;
+  R.top.push({ t: run.time, mode: run.mode, place: run.place || 0, bails: run.bails, score: run.score, d: Date.now() });
+  R.top.sort((a, b) => a.t - b.t); R.top.length = Math.min(R.top.length, 5);
+  R.sec = was ? was.map((v, k) => Math.min(v, secs[k])) : secs;
+  if (run.score > (R.score || 0)) R.score = run.score;
+  if (run.trick && run.trick.pts > ((R.trick && R.trick.pts) || 0)) R.trick = run.trick;
+  for (const k of ['grind', 'air', 'combo']) if (run[k] > (R[k] || 0)) R[k] = run[k];
+  if (run.place) { R.races = (R.races || 0) + 1; if (run.place === 1) R.wins = (R.wins || 0) + 1; }
+  saveNow();
+  // where this run lost the most against the best of each section before it
+  let lost = null;
+  if (was) secs.forEach((v, k) => { const d = v - was[k]; if (d > 0.3 && (!lost || d > lost.d)) lost = { k, d }; });
+  return { secs, was, lost };
+}
+// the four medal times as tiles: earned ones lit with a tick, the rest greyed out
+function medalTiles(par, t, big) {
+  return `<div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => { const got = t != null && t <= par[m];
+    return `<div class="ms m${m}${got ? ' got' : ''}"><span class="pix">${got ? '✓' : m > 2 ? MEDAL_ICON[m] : ''} ${MEDALS[m].toUpperCase()}</span><b>${fmtTime(par[m])}</b></div>`; }).join('')}</div>`;
+}
+function medalBadge(md, small) { return `<span class="mdl b${md}${small ? ' sm' : ''}">${MEDAL_ICON[md] || '–'}</span>`; }
+function nextMedalLine(par, t) { const md = medalFor(t, par); return md < 4 ? `${MEDALS[md + 1]} ${fmtTime(par[md + 1])} · ${(t - par[md + 1]).toFixed(1)} s to find` : 'Faster than the pro line'; }
+function whenStr(d) {
+  if (!d) return 'earlier';
+  const a = new Date(d), n = new Date();
+  if (a.toDateString() === n.toDateString()) return 'today';
+  const y = new Date(n); y.setDate(n.getDate() - 1); if (a.toDateString() === y.toDateString()) return 'yesterday';
+  return a.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -180,20 +226,60 @@ const MENU = {
       <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
   },
   courses() {
+    let gold = 0, silver = 0, wins = 0;
     const cards = COURSES.map((c, i) => {
-      const b = SAVE.best[c.id], par = GAME.par(i), md = b ? medalFor(b.t, par) : 0;
+      const b = SAVE.best[c.id], R = SAVE.runs[c.id] || {}, par = GAME.par(i), t = b ? b.t : null, md = medalFor(t, par);
+      if (md >= 3) gold++; if (md >= 2) silver++; wins += R.wins || 0;
+      const chips = (b && b.place ? `<span class="chip on pix">🏁 BEST ${ordinal(b.place).toUpperCase()}</span>` : '') + (b && b.score ? `<span class="chip pix">TRICKS ${b.score.toLocaleString()}</span>` : '');
       return `<div class="card" tabindex="0" data-go="race" data-arg="${i}">
-        <div class="md m${md}">${MEDAL_ICON[md]}</div>
         <h3 class="disp">${c.name}</h3><div class="d pix">${c.diff.toUpperCase()} · ${c.tod.toUpperCase()}</div>
-        <div class="s">${c.blurb}</div>
-        <div class="s" style="margin-top:8px"><span class="m3">★ ${fmtTime(par[3])}</span> · <span class="m2">${fmtTime(par[2])}</span> · <span class="m1">${fmtTime(par[1])}</span></div>
-        <div class="s">Best: ${b ? fmtTime(b.t) : '—'}${b && b.score ? ' · Tricks ' + b.score.toLocaleString() : ''}</div>
+        ${t != null ? `<div class="big">${medalBadge(md)}<span class="t disp m${md}">${fmtTime(t)}</span></div>` : `<div class="s">${c.blurb}</div>`}
+        ${medalTiles(par, t)}
+        ${t != null ? `<div class="gap disp">${nextMedalLine(par, t)}</div>` : ''}
+        ${chips ? `<div class="chips">${chips}</div>` : ''}
       </div>`;
     }).join('');
-    const md = SAVE.set.mode === 'trial' ? 'trial' : 'race';
+    const md = SAVE.set.mode === 'trial' ? 'trial' : 'race', n = COURSES.length;
     const modes = `<div class="modes"><button class="btn${md === 'race' ? '' : ' sec'} disp" data-go="mode" data-arg="race">Race</button><button class="btn${md === 'trial' ? '' : ' sec'} disp" data-go="mode" data-arg="trial">Time trial</button></div>
       <div class="tag" style="font-size:14px">${md === 'race' ? 'Five rivals ride with you: Pip, Bram, Sela, Moz and Dot. Each picks its own lines.' : 'Just you, the clock and your best-run ghost.'}</div>`;
-    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>${modes}<div class="cards">${cards}</div><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
+    const sum = `<div class="sum"><div><b class="m3">★ ${gold} / ${n}</b>Gold</div><div><b class="m2">● ${silver} / ${n}</b>Silver or better</div><div><b style="color:var(--sun)">${wins}</b>Race wins</div></div>`;
+    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>${modes}${sum}<div class="cards">${cards}</div><button class="btn sec disp" data-go="records" data-arg="0">Records</button><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
+    this.el.querySelector('.panel').classList.add('wide');
+  },
+  // per-course records: top five runs, best of each section, medal times, bests
+  records(ci) {
+    ci = +ci || 0;
+    const c = COURSES[ci], C = GAME.course(ci).C, b = SAVE.best[c.id] || {}, R = SAVE.runs[c.id] || { n: 0, top: [], sec: [] }, par = GAME.par(ci);
+    const tabs = COURSES.map((k, i) => `<button class="btn${i === ci ? '' : ' sec'} disp" data-go="records" data-arg="${i}">${k.name}</button>`).join('');
+    const rows = R.top.map((r, j) => { const m = medalFor(r.t, par);
+      return `<tr class="${j === 0 ? 'top' : ''}"><td class="pix">${j + 1}</td><td class="t m${m}">${fmtTime(r.t)}</td><td>${m ? medalBadge(m, true) : ''}</td><td>${!r.mode ? '—' : r.mode === 'trial' ? 'Trial' : 'Race' + (r.place ? ' · ' + ordinal(r.place) : '')}</td><td>${r.bails == null ? '—' : r.bails}</td><td>${(r.score || 0).toLocaleString()}</td><td class="dim">${whenStr(r.d)}</td></tr>`; }).join('');
+    const table = R.top.length ? `<table class="tbl"><tr><th></th><th>TIME</th><th></th><th>MODE</th><th>BAILS</th><th>TRICKS</th><th>WHEN</th></tr>${rows}</table>`
+      : `<div class="s dim" style="padding:8px 0">${b.t != null ? 'Your best so far is ' + fmtTime(b.t) + '. Runs from now on are listed here.' : 'No runs yet. Finish one and it shows up here.'}</div>`;
+    // splits: the best run's sections against the best of each
+    const names = sectionNames(C), bs = b.splits && b.t != null ? sectionTimes(b.splits, b.t) : null;
+    let splits = '';
+    if (bs && bs.length === names.length && R.sec.length === names.length) {
+      const mx = Math.max(...bs), sob = R.sec.reduce((a, v) => a + v, 0);
+      splits = `<h4 style="margin-top:14px">SPLITS · BEST RUN VS YOUR BEST OF EACH</h4><div class="splits">${bs.map((v, k) => { const d = v - R.sec[k];
+        return `<div class="r"><span class="pix">${names[k].toUpperCase()}</span><div class="bar"><i style="width:${(v / mx * 100).toFixed(0)}%"></i></div><span>${v.toFixed(1)}</span><span class="${d > 0.05 ? 'dn' : 'dim'}">${d > 0.05 ? '−' + d.toFixed(1) : '='}</span></div>`; }).join('')}
+        ${b.t - sob > 0.05 ? `<div class="ttl">Best of each stitched together: <b class="m${medalFor(sob, par)}">${fmtTime(sob)}</b>, ${(b.t - sob).toFixed(1)} s faster than your best run.</div>` : ''}</div>`;
+    }
+    const stat = (k, v, sub) => `<div><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const bests = [
+      stat('TRICK SCORE', (b.score || 0).toLocaleString()),
+      stat('BIGGEST TRICK', R.trick ? R.trick.name : '—', R.trick ? R.trick.pts.toLocaleString() + ' pts' : ''),
+      stat('LONGEST GRIND', R.grind ? R.grind.toFixed(1) + ' s' : '—'),
+      stat('BIGGEST COMBO', R.combo ? 'x' + R.combo : '—'),
+      stat('LONGEST AIR', R.air ? R.air.toFixed(1) + ' s' : '—'),
+      stat('RACES', R.races ? (R.wins || 0) + (R.wins === 1 ? ' win' : ' wins') : '—', R.races ? 'of ' + R.races + (b.place ? ' · best ' + ordinal(b.place) : '') : ''),
+    ].join('');
+    this.set(`<div class="logo disp" style="font-size:54px">Your <b>records</b></div><div class="tabs">${tabs}</div>
+      <div class="grid2"><div class="boxx"><h4>TOP RUNS${R.n ? ' · ' + R.n + ' RUNS RIDDEN' : ''}</h4>${table}${splits}</div>
+      <div><div class="boxx"><h4>MEDAL TIMES${b.t != null ? ' · YOUR BEST ' + fmtTime(b.t) : ''}</h4>${medalTiles(par, b.t, true)}${b.t != null ? `<div class="gap disp">${nextMedalLine(par, b.t)}</div>` : ''}</div>
+      <div class="boxx" style="margin-top:12px"><h4>BESTS</h4><div class="stats">${bests}</div></div></div></div>
+      <button class="btn sec disp" data-go="courses" style="margin-top:14px">Back</button>`, 'records');
+    this.el.querySelector('.panel').classList.add('wide');
+    const cur = this.el.querySelector(`.tabs [data-arg="${ci}"]`); if (cur) cur.focus();
   },
   help() {
     this.set(`<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
@@ -245,19 +331,21 @@ const MENU = {
   },
   results(res) {
     const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
-    // the medal the screen shows, then "New record!" for a new best
-    if (md) say([, 'bronze', 'silver', 'gold'][md], true);
+    // the medal the screen shows, then "New record!" for a new best (no Pro clip yet: Pro says gold)
+    if (md) say([, 'bronze', 'silver', 'gold', 'gold'][md], true);
     if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results') say('record', true); }, 1200); else say('record', true); }
     const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
-    const nextMedal = md < 3 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: ${fmtDelta(res.time - par[md + 1])} to find.</div>` : '<div class="tag">Gold. The mountain is yours.</div>';
+    const lost = res.lost ? ` You lost the most in <b>${res.lost.name}</b> (+${res.lost.d.toFixed(1)} s on your best there).` : '';
+    const nextMedal = md < 4 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: <b style="color:var(--sun)">${(res.time - par[md + 1]).toFixed(1)} s</b> to find.${lost}</div>` : `<div class="tag">Faster than the pro line. The mountain is yours.${lost}</div>`;
     const O = res.order, me = O ? O.findIndex(e => e.you) : -1;
     const table = O ? `<div class="stand">${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span><span class="pix">${e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta)}</span></div>`).join('')}</div>` : '';
     this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>${O ? `<div class="disp" style="font-size:44px;color:${me === 0 ? 'var(--sun)' : 'var(--paper)'}">${me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>` : ''}
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>
-      <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TIME</span>${fmtTime(SAVE.best[c.id].t)}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
-      <div class="row">${[3, 2, 1].map((m) => `<div class="m${m}"${md === m ? ' style="outline:2px solid currentColor;outline-offset:4px"' : ''}><span class="pix">${MEDAL_ICON[m]} ${MEDALS[m].toUpperCase()}</span>${fmtTime(par[m])}<br><small>${fmtDelta(res.time - par[m])}</small></div>`).join('')}</div>
-      ${table}${nextMedal}
-      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
+      <div style="max-width:640px">${medalTiles(par, res.time, true)}</div>
+      ${nextMedal}
+      <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">LONGEST GRIND</span>${res.grind ? res.grind.toFixed(1) + ' s' : '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
+      ${table}
+      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
   },
 };

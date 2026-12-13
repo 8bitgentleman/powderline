@@ -151,6 +151,45 @@ body.pad #menu .padbar{display:flex}
 #h-hk .pg{font-size:12px;margin:0}
 #padtoast{position:absolute;left:50%;top:calc(var(--st) + 8px);transform:translate(-50%,-140%);padding:8px 16px;border-radius:6px;background:var(--glass);color:var(--paper);font-size:14px;text-shadow:var(--ol);opacity:0;transition:transform .25s ease,opacity .25s;pointer-events:none;z-index:5}
 #padtoast.on{transform:translate(-50%,0);opacity:1}
+/* medals and records (80_ui.js medalTiles, MENU.courses / records / results) */
+.panel.wide{width:min(96vw,1060px)}
+.m4{color:var(--ice)}
+.dim{opacity:.6}
+.mdl{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--ink);box-shadow:0 3px 0 var(--ink),inset 0 -3px 0 rgba(0,0,0,.25)}
+.mdl.sm{width:22px;height:22px;font-size:12px;box-shadow:0 2px 0 var(--ink)}
+.mdl.b1{background:#c98a4a}.mdl.b2{background:#cfd6e0}.mdl.b3{background:var(--sun)}.mdl.b4{background:var(--ice)}.mdl.b0{background:rgba(255,255,255,.1);color:rgba(255,255,255,.35)}
+.card .big{display:flex;align-items:center;gap:10px;margin:8px 0 2px}.card .big .t{font-size:34px;line-height:1}
+.gap{font-size:16px;color:var(--sun);margin-top:2px}
+.mrow{display:flex;gap:6px;margin:10px 0 6px}
+.mrow .ms{flex:1;min-width:0;border-radius:6px;padding:5px 4px 4px;text-align:center;background:rgba(12,18,32,.88);border:2px solid rgba(255,255,255,.12);filter:saturate(.35) brightness(.75)}
+.mrow .ms span{display:block;font-size:9px;white-space:nowrap}
+.mrow .ms b{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:17px;display:inline-block;transform:skewX(-9deg)}
+.mrow .ms.got{filter:none;background:rgba(22,30,50,.92)}
+.mrow .ms.got.m1{border-color:#c98a4a}.mrow .ms.got.m2{border-color:#cfd6e0}.mrow .ms.got.m3{border-color:var(--sun)}.mrow .ms.got.m4{border-color:var(--ice)}
+.mrow.big .ms{padding:8px 6px 6px}.mrow.big .ms b{font-size:24px}.mrow.big .ms span{font-size:11px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.1)}.chip.on{background:rgba(255,210,63,.18);color:var(--sun)}
+.sum{display:flex;gap:22px;justify-content:center;margin:6px 0 4px;font-size:15px;text-align:center}
+.sum b{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:30px;display:block;transform:skewX(-9deg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}.tabs .btn{font-size:18px;padding:6px 16px}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;text-align:left}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.boxx{background:var(--glass);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:12px}
+.boxx h4{font-family:'Silkscreen',monospace;font-weight:400;font-size:11px;opacity:.7;margin-bottom:8px;letter-spacing:.06em}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font-family:'Silkscreen',monospace;font-size:10px;opacity:.65;text-align:left;font-weight:400;padding:4px 6px}
+.tbl td{padding:5px 6px;border-top:1px solid rgba(255,255,255,.08);font-variant-numeric:tabular-nums}
+.tbl tr.top td{background:rgba(255,210,63,.1)}
+.tbl td.t{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:22px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.stats div span{display:block;font-family:'Silkscreen',monospace;font-size:10px;opacity:.65}
+.stats div b{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:22px;display:inline-block;transform:skewX(-9deg)}
+.stats div small{font-size:11px;opacity:.7;display:block}
+.splits{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.splits .r{display:grid;grid-template-columns:90px 1fr 44px 44px;gap:8px;align-items:center}.splits .r .pix{font-size:10px;overflow:hidden;white-space:nowrap}
+.splits .bar{height:8px;border-radius:2px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}.splits .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ice)}
+.splits .dn{color:var(--good)}
+.ttl{font-size:12px;opacity:.7;margin-top:4px}
 </style>
 </head>
 <body>
