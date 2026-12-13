@@ -4,7 +4,7 @@ const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUN
 const WG = 96; // grid cell size
 
 function buildWorld(C) {
-  const def = C.def, rnd = mulberry32(def.seed * 977 + 5);
+  const def = C.def; let rnd = mulberry32(def.seed * 977 + 5);
   const night = def.tod === 'night';
   // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
   const W = { C, t: 0, emit: [], movers: [], lifts: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
@@ -52,7 +52,11 @@ function buildWorld(C) {
   const liftClear = (s, lat) => liftCor.some(c => s > c.s0 && s < c.s1 && lat > c.l0 && lat < c.l1);
   // forest
   const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
+  // the finish corral past the script's end (C.endS) gets its own random stream, so the rest of the world
+  // keeps the layout it had before the corral existed
+  const rndMain = rnd, rndOut = mulberry32(def.seed * 977 + 6);
   for (let s = -300; s < C.len + 400; s += 12) {
+    rnd = s < C.endS + 400 ? rndMain : rndOut;
     for (const side of [-1, 1]) {
       if (roomClears(C, s)) continue; // the room's own edge replaces the forest (47_rooms.js)
       const hw = hwAt(s), base = hw + 30;
@@ -69,6 +73,7 @@ function buildWorld(C) {
       if (!liftClear(s, side * d)) add(mi(name), P.x + jx, P.y + jy, rot);
     }
   }
+  rnd = rndMain;
   // secret lanes hide behind a screen of trees between them and the piste
   for (const L of C.F.secret) {
     for (let s = L.s0 + L.E * 0.6; s < L.s1 - L.E * 0.6; s += 13) {
@@ -189,6 +194,8 @@ function buildWorld(C) {
 
   // rooms: edges, rows and clumps of their own (47_rooms.js)
   roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd, clear: liftClear });
+  // the finish corral, last and on its own random stream so nothing above moves
+  rnd = rndOut; finishCorral(C, W, add, mi, at, hwAt, rnd); rnd = rndMain;
 
   // grid
   const n = W.ox.length;
@@ -281,6 +288,27 @@ function bannerPostModel(z) {
   const m = v.toModel({}); m.name = k; m.Nang = 8; m.h = z + 10;
   return (_banners[k] = m);
 }
+// ----- the finish corral (FINISH_* in 40_course): a checkered arch over the line, net fences down both sides
+// of the flat run-out and across its far end, fans behind them. A finished rider carves to a stop in here
+// (finishInput in 50_sim). The arch is decor only (no collision): nobody should be smacked by the finish.
+function finishCorral(C, W, add, mi, at, hwAt, rnd) {
+  const F0 = C.finishS, F1 = C.len - 70, ARCH_Z = 34;
+  { const hw = hwAt(F0), half = hw + 16, P0 = at(F0, 0), seg = mi('finish_banner'), post = mi('finish_post');
+    for (let l = -half + 6; l <= half - 6 + 0.1; l += 12) { const P = at(F0, l); add(seg, P.x, P.y, P0.a + Math.PI / 2, OB_NOCOL, 0, terrainSL(C, F0, l), ARCH_Z); }
+    for (const side of [-1, 1]) { const P = at(F0, side * half); add(post, P.x, P.y, P0.a, 0, 3); } }
+  // side fences, a little inside the edge from just past the line, then the end fence across the run
+  for (let s = F0 + 60; s < F1; s += 18) for (const side of [-1, 1]) {
+    const P = at(s, side * (hwAt(s) - 6)); add(mi('netfence'), P.x, P.y, P.a);
+    if (s < F0 + 420 && rnd() < 0.55) { const Q = at(s + rnd() * 12, side * (hwAt(s) + 6 + rnd() * 26)), f = (rnd() * 6) | 0; add(mi('fan' + f), Q.x, Q.y, Q.a + (side > 0 ? Math.PI : 0) + Math.PI / 2, OB_FAN | OB_NOCOL, 2); mi('fanup' + f); }
+  }
+  { const hw = hwAt(F1), P0 = at(F1, 0);
+    for (let l = -hw + 6; l <= hw - 6; l += 18) { const P = at(F1, l); add(mi('netfence'), P.x, P.y, P0.a + Math.PI / 2); }
+    for (let l = -hw + 20; l <= hw - 20; l += 16) if (rnd() < 0.6) { const Q = at(F1 + 12 + rnd() * 20, l + (rnd() - 0.5) * 8), f = (rnd() * 6) | 0; add(mi('fan' + f), Q.x, Q.y, P0.a + Math.PI, OB_FAN | OB_NOCOL, 2); mi('fanup' + f); } }
+}
+// a finish arch: checkered cloth, ink rails top and bottom; tall striped posts
+def('finish_banner', { N: 32, col: 0 }, () => { const v = new Vox(12, 2, 10); v.box(0, 0, 0, 12, 2, 10, (x, y, z) => z === 0 || z === 9 ? 0x0f1420 : z === 1 || z === 8 ? 0xff3d7f : ((x >> 1) + ((z - 2) >> 1)) & 1 ? 0x0f1420 : 0xf4f8fc); return v; });
+def('finish_post', { N: 16, col: 3 }, () => { const v = new Vox(4, 4, 46); v.box(1, 1, 0, 3, 3, 46, (x, y, z) => z > 42 ? 0xffd23f : (z >> 2) & 1 ? 0x0f1420 : 0xf4f8fc); return v; });
+
 // an inflatable pillow: a squat tangerine dome with white gores and a lemon valve on top
 const _infl = {};
 function inflatableModel(r) {

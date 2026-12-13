@@ -287,8 +287,8 @@ function raceStep(G) {
   const me = G.run.rider, play = !G.attract;
   if ((G.raceN++ % 60) === 0) for (const v of L) rivalMood(v, play && G.run.live ? (v.run.rider.s - me.s) / Math.max(200, speedOf(me)) : null);
   for (const v of L) {
-    if (v.run.done) continue;
-    stepRun(v.run, rivalInput(v));
+    // past the line a rival carves to a stop in the finish corral (finishInput) instead of freezing on the line
+    stepRun(v.run, v.run.done ? null : rivalInput(v));
     v.run.rider.events.length = 0;
   }
   raceBump([me].concat(L.map(v => v.run.rider)), play ? me : null);

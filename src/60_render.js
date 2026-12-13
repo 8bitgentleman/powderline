@@ -336,6 +336,11 @@ function chunkJob(G, cx, cy) {
         const near = (gsS) => Math.abs(s - gsS) < 3;
         if (near(C.startS)) { r = 79; g = 216; b = 255; }
         else if (Math.abs(s - C.finishS) < 6) { const ck = ((Math.floor(lat / 6) + Math.floor((s - C.finishS) / 6)) & 1); r = g = b = ck ? 30 : 245; }
+        else if (s > C.finishS + 6) {
+          // the finish corral is freshly groomed: corduroy down the run, in groomer-width passes
+          const u = lat + 600, f = (Math.floor(u / 3) & 1 ? 0.94 : 1) * ((u % 42) < 2 ? 0.92 : 1);
+          r *= f; g *= f; b *= Math.min(1, f + 0.03);
+        }
         else for (let j = 0; j < gates.length; j++) if (near(gates[j].s) && (Math.floor(lat / 8) & 1)) { r = 255; g = 61; b = 127; }
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
       }

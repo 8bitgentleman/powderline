@@ -773,7 +773,10 @@ function stepRun(run, inp) {
   SIM_W = W; // the bot planner reads movers through this
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
   if (!run.live && !run.done) { inp = { steer: 0, up: false, down: false, jump: inp.jump, grab: false, boost: false }; }
+  if (run.done) inp = finishInput(C, r);
   stepRider(C, W, r, inp, run);
+  if (run.done && !r.air && r.bail <= 0 && speedOf(r) < 16) { r.vx *= 0.9; r.vy *= 0.9; } // settle: stand still, don't creep
+  if (run.done && r.s > C.len - 90) { const k = r.s > C.len - 30 ? 0.5 : 0.85; r.vx *= k; r.vy *= k; } // the corral's end: never off the drawn world
   if (!run.live) { if (!run.done) { const P = gridPoint(run); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
   // gates
   if (run.live) {
@@ -793,6 +796,22 @@ function stepRun(run, inp) {
     // ghost: record every 4th step
     if ((run.step & 3) === 0) run.ghostRec.push(Math.round(r.x), Math.round(r.y), Math.round(r.a * 100), Math.round(r.z), r.air ? (r.grab >= 0 ? 2 : 1) : (r.rail ? 3 : r.bail ? 4 : 0), Math.round(r.flip * 100));
   }
+}
+
+// Past the finish line the run drives itself: carve across toward the middle of the corral and stand on the
+// edge (brake) into a hockey stop, linking turns back if it drifts toward a side. The corral is flat
+// (FINISH_FLAT in 40_course), so this always comes to rest on drawn snow.
+function finishInput(C, r) {
+  // in the air (a jump over the line): hands off, land straight; steering there would spin you into a bail
+  if (r.air || r.rail) return { steer: 0, up: false, down: false, jump: false, grab: false, boost: false };
+  const sp = speedOf(r), i = r.i, ta = C.a[i], hw = C.hw[i];
+  if (!r.finSide) r.finSide = r.lat > 0 ? -1 : 1;
+  if (Math.abs(r.lat) > hw * 0.6) r.finSide = -Math.sign(r.lat); // near a fence: always back toward the middle
+  if (r.lat * r.finSide > hw * 0.35) r.finSide = -r.finSide;
+  // the slower, the more across the hill: the last of the speed goes in a sideways skid
+  const want = ta + r.finSide * (sp > 260 ? 0.9 : sp > 80 ? 1.25 : 1.45);
+  const steer = sp < 8 ? 0 : clamp(angDiff(want, r.a) * 2.5, -1, 1);
+  return { steer, up: false, down: true, jump: false, grab: false, boost: false };
 }
 
 // ----- bot driver: sets the medal times and runs the attract mode -----

@@ -117,7 +117,7 @@ function roomDress(C, W, api) {
   if (C.vil) villageDress(C, add, mi, at); // the grown village's houses, roofs and planks
   for (const r of R) {
     rnd = mulberry32((C.def.seed || 1) * 7919 + [...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) + 13); // by name: moving a room keeps its dressing
-    const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.len)];
+    const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.endS || C.len)];
     // edges thin out toward the room line and build back up after it (the first room has nothing before it)
     const fade = (s) => Math.min(1, r.s0 > 0 ? (s - r.s0) / ROOM_FADE + 0.15 : 1, (r.s1 - s) / ROOM_FADE + 0.15);
     if (r.threshold && r.s0 > 0) for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {

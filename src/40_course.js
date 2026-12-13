@@ -60,6 +60,9 @@
 // be at least 30 degrees and keep features (kickers, rails) off the deck and out from under it: the deck
 // brings its own pair of ride-on grind rails, one inside each parapet.
 const STEP = 4;
+// the finish line sits FINISH_IN before the end of a course's script; the corral runs FINISH_OUT past that end,
+// and the slope eases off from FINISH_FLAT past the line
+const FINISH_IN = 520, FINISH_OUT = 700, FINISH_FLAT = 10;
 const BRIDGE_H = 36, BRIDGE_PAD = 14; // deck height; parapet band past the upper piste edge
 const SURF = {
   pack: { grip: 1.0, drag: 0, col: 0xf1f5fa, name: 'packed' },
@@ -187,6 +190,13 @@ function buildCourse(def) {
     else if (c === 'x') F.crowd.push({ s });
     else throw new Error('bad course token ' + tok);
   }
+  // the finish corral: the line sits FINISH_IN before the script's end, and past that end the run carries on
+  // FINISH_OUT more, flattening out (from FINISH_FLAT past the line) so a finished rider carves to a stop on
+  // drawn, groomed snow (finishInput in 50_sim) instead of sliding off the edge of the world
+  const endS = s, finS = endS - FINISH_IN;
+  for (let k = Math.ceil((finS + FINISH_FLAT) / STEP); k < T.gr.length; k++) { const u = clamp((k * STEP - finS - FINISH_FLAT) / 80, 0, 1); T.gr[k] *= 1 - u * u * (3 - 2 * u); }
+  gr = grT = 0; mAT = 0;
+  walk(FINISH_OUT, 0);
   const n = T.x.length;
   const over = findCrossings(T, F);
   const C = {
@@ -194,7 +204,7 @@ function buildCourse(def) {
     x: Float32Array.from(T.x), y: Float32Array.from(T.y), a: Float32Array.from(T.a), hw: Float32Array.from(T.hw),
     gr: Float32Array.from(T.gr), sf: Uint8Array.from(T.sf), F, over,
   };
-  C.finishS = C.len - 520;
+  C.finishS = finS; C.endS = endS;
   C.startS = 120;
   // roller heights along the run, sampled
   C.rz = new Float32Array(n);
