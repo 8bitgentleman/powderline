@@ -6,11 +6,14 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-13)
 
-- **Live artifact:** **v0.13.0**, artifact version `1797137880-4153` (2026-12-13, built from commit `b34ccd2`).
+- **Live artifact:** **v0.39.0**, artifact version `1797202032-6820` (2026-12-13, built from commit `3c0445f`, the merge of PR 11).
+  GitHub Pages deployed from the same commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
+  | v0.38.0 | `1797192399-daad` | | tricks fuel the race (published by another thread; earlier v0.14 to v0.37 publishes not listed here) |
   | v0.13.0 | `1797137880-4153` | `b34ccd2` | Race mode with five CPU rivals (the default), rewind when stuck, finish corral, wires fix |
   | v0.12.2 | `1797132001-583e` | `25472bd` | ground painted on a second thread, sharp sooner after a start |
   | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
