@@ -164,7 +164,7 @@ function handleEvents(G) {
     if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
     switch (e.k) {
       case 'go': SFX.count(true); say('go', true); break;
-      case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
+      case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && e.tag === 'pop') HUD.send(); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
       case 'bounce': SFX.jump(true); if (e.blade) say('groomer', true); else if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
       case 'scrape': haptic('land'); SFX.knock(); cam.shake = Math.max(cam.shake, 0.35); burst(r.x, r.y, r.z, 6, 60); break;
       case 'land':
@@ -175,6 +175,7 @@ function handleEvents(G) {
         break;
       case 'trick': {
         if (!e.sketchy) haptic('trick'); SFX.trick(e.mult);
+        if (e.stomp) { const tier = e.pts >= 2500 ? 3 : e.pts >= 1000 ? 2 : 1; shockStart(G, e.pts); SFX.stomp(tier); haptic(tier > 1 ? 'hard' : 'land'); HUD.stomp(); }
         HUD.trick(e.name, '+' + e.pts.toLocaleString(), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
         if (e.pts > GAME.stats.biggestPts) { GAME.stats.biggestPts = e.pts; GAME.stats.biggest = e.name; }
         say(trickLine(e));

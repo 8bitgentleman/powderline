@@ -90,20 +90,25 @@ const FS_BTN = () => `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exi
 const HUD = {
   el: {}, callT: 0, msgT: 0, stripT: 0, hkGone: false,
   init() {
-    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
+    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk', 'h-stomp', 'h-airL', 'h-airR', 'h-send', 'h-edge', 'h-boost']) this.el[id] = $(id);
     this.callN = this.el['h-call'].querySelector('.n'); this.callP = this.el['h-call'].querySelector('.p');
-    this.fill = this.el['h-hype'].querySelector('.fill'); this.bal = this.el['h-bal'].querySelector('i');
+    this.segs = [...this.el['h-hype'].querySelectorAll('.segs i')];
+    this.segs.forEach((e, i) => e.style.setProperty('--c', `color-mix(in srgb, var(--hot) ${Math.round(i / 9 * 100)}%, var(--ice))`));
+    this.bal = this.el['h-bal'].querySelector('i');
     this.el.place = $('h-place'); this.el.tags = $('h-tags');
   },
   show(on) { this.el.hud.classList.toggle('hide', !on); },
   setCourse(G) {
-    // run strip: one line from start (bottom) to finish (top) with you, your ghost and the forks
-    const P = (s) => (100 * clamp((s - G.C.startS) / (G.C.finishS - G.C.startS), 0, 1)).toFixed(2) + '%';
-    this.el['h-strip'].innerHTML = '<b class="ln"></b><b class="done"></b>' +
-      G.C.F.island.map((f) => `<b class="fk" style="bottom:${P(f.s0)};height:calc(${P(f.s1)} - ${P(f.s0)})"></b>`).join('') +
-      '<b class="fin"></b><i class="gh"></i>' + (G.rivals || []).map(v => `<i class="rv" style="background:${v.P.col}"></i>`).join('') + '<i class="me"></i>';
+    // run strip (HUD v2, Matt 2026-12-13): a line from start (bottom) to finish (top), mostly straight with a few
+    // bends where the course really turns, with you, your ghost, the rivals and the forks on it
+    const S = this.strip = stripShape(G.C);
+    const pt = (f) => S.at(f), pts = (a, b) => { const o = []; for (let k = 0; k <= 60; k++) { const q = pt(a + (b - a) * k / 60); o.push(q[0].toFixed(1) + ',' + (1000 - q[1] * 10).toFixed(1)); } return o.join(' '); };
+    const F = (s) => clamp((s - G.C.startS) / (G.C.finishS - G.C.startS), 0, 1);
+    this.el['h-strip'].innerHTML = `<svg viewBox="0 0 44 1000" preserveAspectRatio="none"><polyline class="ol" points="${pts(0, 1)}"/><polyline class="ln" points="${pts(0, 1)}"/><polyline class="done" points=""/>` +
+      G.C.F.island.map((f) => `<polyline class="fk" points="${pts(F(f.s0), F(f.s1)).split(' ').map(p => { const [x, y] = p.split(','); return (+x - 7).toFixed(1) + ',' + y; }).join(' ')}"/>`).join('') + '</svg>' +
+      `<b class="fin" style="left:${pt(1)[0].toFixed(1)}px"></b><i class="gh"></i>` + (G.rivals || []).map(v => `<i class="rv" style="background:${v.P.col}"></i>`).join('') + '<i class="me"></i>';
     const q = (c) => this.el['h-strip'].querySelector(c);
-    this.strip = { done: q('.done'), gh: q('.gh'), me: q('.me'), rv: [...this.el['h-strip'].querySelectorAll('.rv')] };
+    Object.assign(S, { done: q('.done'), gh: q('.gh'), me: q('.me'), rv: [...this.el['h-strip'].querySelectorAll('.rv')], pts });
     // a race: the place chip and ladder under the clock, a name tag over each rival
     this.el.place.classList.toggle('hide', !G.rivals);
     this.el.tags.innerHTML = (G.rivals || []).map(v => `<div class="tag pix"><i style="background:${v.P.col}"></i>${v.P.name}</div>`).join('');
@@ -148,9 +153,18 @@ const HUD = {
     // key hint: desktop only, until the first boost
     if (r.boosting) this.hkGone = true;
     this.el['h-hk'].classList.toggle('hide', this.hkGone || (TOUCH.used && !PAD.active));
-    this.fill.style.width = (r.hype * 100).toFixed(1) + '%';
+    const lit = Math.round(r.hype * this.segs.length);
+    if (lit !== this.litN) { this.litN = lit; this.segs.forEach((e, i) => e.classList.toggle('on', i < lit)); }
     this.el['h-hype'].classList.toggle('full', r.hype > 0.98);
     this.el['h-hype'].classList.toggle('on', r.boosting);
+    // BOOST BOOST over the bar: shows once there is hype to spend, lit when full, flashing while you boost
+    const bo = this.el['h-boost'];
+    bo.classList.toggle('show', run.live && (r.hype > 0.3 || r.boosting)); bo.classList.toggle('lit', r.hype > 0.98 || r.boosting); bo.classList.toggle('go', r.boosting);
+    // AIR! pops at the sides: one at 0.7 s of air, the other at 1.4 s
+    if (r.air && run.live) {
+      if (!this.airA && r.airT > 0.7) { this.airA = true; this.pop('h-airL'); }
+      if (!this.airB && r.airT > 1.4) { this.airB = true; this.pop('h-airR'); }
+    } else this.airA = this.airB = false;
     this.el['h-sp'].textContent = Math.round((r.speed || 0) * 0.22);
     const bal = this.el['h-bal'];
     bal.classList.toggle('hide', !r.rail);
@@ -174,12 +188,32 @@ const HUD = {
     this.el['h-strip'].classList.toggle('lit', this.stripT > 0);
     if (this.splitT > 0) { this.splitT -= dt; if (this.splitT <= 0) this.split(null); }
     // run strip
-    const S = this.strip, pc = (prog * 100).toFixed(2) + '%';
-    S.me.style.bottom = pc; S.done.style.height = pc;
+    const S = this.strip;
+    this.dot(S.me, prog);
+    const pk = Math.round(prog * 200); if (pk !== S.pk) { S.pk = pk; S.done.setAttribute('points', prog > 0 ? S.pts(0, prog) : ''); }
     if (G.rivals) this.race(G, dt);
-    if (G.ghostPos) { S.gh.style.display = ''; S.gh.style.bottom = (clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100).toFixed(2) + '%'; } else S.gh.style.display = 'none';
+    if (G.ghostPos) { S.gh.style.display = ''; this.dot(S.gh, clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1)); } else S.gh.style.display = 'none';
   },
+  dot(el, f) { const q = this.strip.at(f); el.style.left = q[0].toFixed(1) + 'px'; el.style.bottom = q[1].toFixed(2) + '%'; },
+  // the loud stamps (shell.html .loud): restart the CSS animation
+  pop(id) { const e = this.el[id]; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
+  stomp() { this.pop('h-stomp'); },
+  send() { this.pop('h-send'); },
 };
+// The run strip's shape: the course centre line seen from start to finish, its sideways wander smoothed hard and
+// snapped to a few steps, so it reads as a vertical line with a bend or two where the course really turns.
+// at(f) for f 0..1 (start..finish) gives [x px in the 44 px strip, y % from the bottom].
+function stripShape(C) {
+  const n = 160, xs = [], ys = [], i0 = clamp(Math.round(C.startS / STEP), 0, C.n - 1), i1 = clamp(Math.round(C.finishS / STEP), 0, C.n - 1);
+  for (let k = 0; k <= n; k++) { const i = Math.round(i0 + (i1 - i0) * k / n); xs.push(C.x[i]); ys.push(C.y[i]); }
+  const ax = xs[n] - xs[0], ay = ys[n] - ys[0], L = Math.hypot(ax, ay) || 1, ux = ax / L, uy = ay / L;
+  const lat = xs.map((x, k) => -(x - xs[0]) * uy + (ys[k] - ys[0]) * ux);
+  const w = Math.max(3, Math.round(n / 10)), sm = lat.map((_, k) => { let a = 0, c = 0; for (let j = Math.max(0, k - w); j <= Math.min(n, k + w); j++) { a += lat[j]; c++; } return a / c; });
+  const mx = Math.max(1e-6, ...sm.map(Math.abs));
+  let off = sm.map(v => Math.round(v / mx * 2) / 2 * 11);
+  for (let p = 0; p < 2; p++) off = off.map((v, k) => (off[Math.max(0, k - 1)] + v + off[Math.min(n, k + 1)]) / 3); // short diagonal bends
+  return { at(f) { const u = clamp(f, 0, 1) * n, k = Math.min(n - 1, Math.floor(u)), t = u - k; return [22 + off[k] + (off[k + 1] - off[k]) * t, clamp(f, 0, 1) * 100]; } };
+}
 
 // a race on the HUD: rival dots on the run strip, name tags over the rivals on screen, and (twice a second)
 // the place chip and the ladder: the rider just ahead and just behind, with the gap in seconds
@@ -187,23 +221,31 @@ HUD.race = function (G, dt) {
   const C = G.C, L = G.rivals, me = G.run.rider, a = G.af == null ? 1 : G.af;
   L.forEach((v, k) => {
     const r = v.run.rider, dot = this.strip.rv[k];
-    if (dot) dot.style.bottom = (clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100).toFixed(2) + '%';
+    if (dot) this.dot(dot, clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1));
     const el = this.tagEls[k]; if (!el) return;
     const x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), sx = scrX(x, y), sy = scrY(x, y) - zLift(lerp(r.pz, r.z, a));
     const on = !v.run.done && sx > 8 && sx < V.W - 8 && sy > 20 && sy < V.H - 4;
     el.style.display = on ? '' : 'none';
+    v.onScr = on; v.scrX = sx;
     if (on) el.style.transform = `translate(${Math.round(sx * V.scale)}px,${Math.round((sy - 22) * V.scale)}px) translate(-50%,-100%)`;
   });
+  // the nearest rival you can't see, within 3 s: a tag on the screen edge it's beyond (HUD v2; the ladder of
+  // pills under the place went, Matt: clutter)
+  const spd = Math.max(150, speedOf(me)), eg = this.el['h-edge'];
+  let near = null, nd = 3;
+  for (const v of L) { if (v.run.done || v.onScr) continue; const g = (v.run.rider.s - me.s) / spd; if (Math.abs(g) < nd) { nd = Math.abs(g); near = { v, g }; } }
+  if (near && G.run.live) {
+    const up = near.g > 0, x = clamp(near.v.scrX, 40, V.W - 40) * V.scale;
+    if (eg.dataset.id !== near.v.P.id + up) { eg.dataset.id = near.v.P.id + up; eg.className = 'pix ' + (up ? 'up' : 'dn'); eg.style.setProperty('--c', near.v.P.col);
+      eg.innerHTML = up ? `<span class="ar"></span><span style="color:${near.v.P.col}">${near.v.P.name.toUpperCase()}</span><em></em>` : `<span style="color:${near.v.P.col}">${near.v.P.name.toUpperCase()}</span><em></em><span class="ar"></span>`; }
+    eg.querySelector('em').textContent = (up ? '+' : '\u2212') + Math.abs(near.g).toFixed(1) + 's';
+    eg.style.display = 'block';
+    eg.style.transform = `translate(${Math.round(x)}px, ${up ? 'calc(var(--st) + 150px)' : 'calc(' + Math.round(V.H * V.scale) + 'px - var(--sb) - 120px)'}) translate(-50%, 0)`;
+  } else if (eg.style.display !== 'none') { eg.style.display = 'none'; eg.dataset.id = ''; }
   if ((this.placeT -= dt) > 0) return;
   this.placeT = 0.5;
-  const O = raceOrder(G), k = O.findIndex(e => e.you), sp = Math.max(150, speedOf(me));
-  const gap = (e) => e.done && G.run.done ? e.t - G.run.time : (e.s - me.s) / sp;
-  let h = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>`;
-  for (let j = Math.max(0, k - 1); j <= Math.min(O.length - 1, k + 1); j++) {
-    const e = O[j], g = e.you ? '' : gap(e);
-    h += `<div class="ld pix${e.you ? ' you' : ''}"><i style="background:${e.col}"></i>${j + 1} ${e.name}${e.you ? '' : `<em class="${g > 0 ? 'up' : 'dn'}">${g > 0 ? '+' : '\u2212'}${Math.abs(g).toFixed(1)}</em>`}</div>`;
-  }
-  this.el.place.innerHTML = h;
+  const O = raceOrder(G), k = O.findIndex(e => e.you);
+  this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>`;
 };
 function ordinal(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
 
