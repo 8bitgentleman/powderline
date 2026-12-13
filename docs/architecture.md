@@ -35,6 +35,7 @@ for new files; pick the slot by what the file needs at load time.
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
 | 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
+| 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals |
@@ -89,9 +90,13 @@ COURSES[i] (script string)
 
 ## Rendering (`60_render.js`)
 
-- The ground is painted into 128 px chunks (`chunkJob`), a few rows at a time inside a time limit
-  per frame (`paintAhead`, `CHUNK_MS`) and before they come into view, with cue paint and crevasses mixed in. Anything
-  the painter calls runs for every pixel of ground, so keep it cheap. `trimChunks` evicts old ones.
+- The ground is painted into 128 px chunks (`chunkJob`) before they come into view, with cue paint and
+  crevasses mixed in. A worker does it (`paintAway`, `64_paint_worker.js`): it runs this same script up to the
+  `70_audio.js` banner and builds the course again from its def id and script. So a file the painter or
+  `buildCourse` needs must sort before 70, must not touch the page as it loads, and its result must depend only on
+  the course and the position. Without a worker (starting, broken, not allowed) the page paints a few rows at a time
+  inside a time limit (`paintAhead`, `CHUNK_MS`). Anything the painter calls runs for every pixel of ground, so keep
+  it cheap. `trimChunks` evicts old ones.
 - Objects are sprite stacks: baked at 32 angles (`drawBaked`), or drawn live (`drawStackLive`) for
   the rider. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
   ground.

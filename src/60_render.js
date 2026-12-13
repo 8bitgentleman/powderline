@@ -224,13 +224,12 @@ function locateWide(C, x, y) {
   near(0, C.n, 8); near(Math.max(0, best - 8), Math.min(C.n, best + 9), 1);
   return fillQ(C, best, x, y);
 }
+function chunkMake(cx, cy) { const cv = makeCanvas(CS, CS); return { cv, ctx: cv.getContext('2d'), x0: cx * CS, y0: cy * CS, used: V.frame, job: null }; }
 function paintChunk(G, cx, cy) { return chunkJob(G, cx, cy).run(Infinity); }
 // a patch painted a few rows at a time: run(until) paints until that moment (performance.now()) and returns the finished
 // patch, or null if there is more to do. The game never paints a whole one in a frame: that is what used to drop frames
 function chunkJob(G, cx, cy) {
-  const C = G.C, seed = C.def.seed;
-  const cv = makeCanvas(CS, CS), ctx = cv.getContext('2d');
-  const img = ctx.createImageData(CS, CS), d = img.data;
+  const C = G.C, seed = C.def.seed, d = new Uint8ClampedArray(CS * CS * 4);
   const x0 = cx * CS, y0 = cy * CS, gn = CS / GRID + 1;
   // course coordinates on a coarse grid, interpolated per pixel
   const gs = new Float32Array(gn * gn), gl = new Float32Array(gn * gn);
@@ -362,7 +361,7 @@ function chunkJob(G, cx, cy) {
       }
       // canyons, pits and ledges (61_depth.js): see-through down to the depth layer, snow caps on the lips, plank bridges
       let al = 255;
-      if ((C.holes || depthInit(C)).length && lat < 1e3) { const k = depthPaint(C, s, lat, n1, _col); if (k >= 0) { r = _col[0]; g = _col[1]; b = _col[2]; al = k; } }
+      if ((C.holes || depthInit(C)).length && lat < 1e3) { const k = depthPaint(C, s, lat, n1, _col); if (k > 0) { r = _col[0]; g = _col[1]; b = _col[2]; } else if (k === 0) r = g = b = 0; if (k >= 0) al = k; }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }
       if (lipLine === 1) { r += (80 - r) * lipA; g += (200 - g) * lipA; b += (255 - b) * lipA; } else if (lipLine === 2) { r += (40 - r) * lipA; g += (52 - g) * lipA; b += (84 - b) * lipA; }
@@ -373,13 +372,15 @@ function chunkJob(G, cx, cy) {
   }
   return true;
   };
-  const put = () => { ctx.putImageData(img, 0, 0); return ch || (ch = { cv, ctx, x0, y0, used: V.frame }); };
+  const put = () => { ch = ch || chunkMake(cx, cy); ch.ctx.putImageData(new ImageData(d, CS, CS), 0, 0); return ch; };
   const J = { C, cx, cy };
   // q is settled when a pass starts; J.q is how sharp the patch is so far (0 nothing yet, then 4, 2 and 1 px blocks)
   let pass = 1; J.q = 0;
   J.run = (until, q = 1) => { if (!py) pass = q; if (!rows(until, pass)) return null; py = 0; J.q = pass; put().job = pass > 1 ? J : null; return ch; };
   // a sixteenth of the work: the patch in 4 px blocks, to stand in until run() has finished the same patch
   J.rough = () => { py = 0; rows(Infinity, 4); py = 0; J.q = 4; put().job = J; return ch; };
+  // the whole patch as bare pixels, no canvas: how the worker paints (64_paint_worker.js)
+  J.pixels = () => { py = 0; rows(Infinity, 1); return d; };
   return J;
 }
 function getChunk(G, cx, cy) {
@@ -388,7 +389,8 @@ function getChunk(G, cx, cy) {
   if (!ch) { ch = paintChunk(G, cx, cy); G.chunks.set(k, ch); }
   return ch;
 }
-// Paint the ground within a time limit. show: the patches on screen; ahead: those about to be, nearest first. Ground is
+// Paint the ground on this thread, within a time limit: for when the worker can't (64_paint_worker.js).
+// show: the patches on screen; ahead: those about to be, nearest first. Ground is
 // painted before it comes into view. Where that falls behind (a start, a jump, a slow phone) a patch on screen gets a
 // rough version at once and is finished after, the roughest and then the nearest first, by way of a halfway one if there
 // are many: never a hole, never a frame spent on one patch. A patch once begun is finished, whatever is nearest by then
@@ -534,7 +536,7 @@ function renderFrame(G, dt) {
     (on ? show : ahead).push({ cx, cy, d: on ? Math.abs(sy - V.ay * 0.7) : -sy });
     if (budget && !G.chunks.has(chunkKey(cx, cy))) { budget--; getChunk(G, cx, cy); }
   }
-  if (!G.chunkBudget) paintAhead(G, show, ahead);
+  if (!G.chunkBudget && !paintAway(G, show, ahead)) paintAhead(G, show, ahead); // on the worker if there is one
   for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0); } }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if ((V.frame & 127) === 0) trimChunks(G, 220);
