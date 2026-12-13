@@ -114,8 +114,12 @@ to the script; add a lane name to run just that one.
 | `48_mountain_models4_canyon.js` | `mt_banner_a/b/c`, `mt_chequer`, `mt_dish`, `mt_mast`, `mt_ice_a/b`, `mt_walk`, `mt_stair` | canyon: banner boards along the tops of the banks (`mtBanners`), chequered flags round the pit, the lodge with a dish and mast after the village, a walkway and stair on trestles on the left after the ledge, ice blocks and a banner stack by the last ice bank |
 | `48_mountain_models4_start.js` | `mt_station`, `mt_helipad`, `mt_wirepole` | the top station of the gondola stands right of the start; the helipad is up on the plateau beside it (desktop width); a wire on two poles sags over the top of the chutes (`mtStartLines`, through `mtDress`'s `lines(hw)`) |
 
+Gorge break (2026-12-13, [setpieces_plan.md](setpieces_plan.md)): waterfalls down the far walls of the break and of both slots beside
+the trestle and beside the drop bridge (the course's `falls`, drawn by `drawFalls` in 61_depth.js); the right shelf crosses on a
+200-long plank bridge that drops a level (a partial `D` on its span); heavier trestle bents.
+
 Still to build from the board: the purple steel trestle under the pit rail (it stands in the hole, which `mtDress` keeps
-clear), the waterfalls, the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
+clear), the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
 the big billboard, rock stairs and the wedge with a rail (that one is a ride feature, so it needs a script change).
 
 A thin feature one voxel deep in y can fall between the bake's squashed rows (SQ) and vanish: make braces and rails
