@@ -162,7 +162,7 @@ if (typeof window !== 'undefined' && typeof frame === 'function' && typeof MENU 
     const sa = hexRGB3(A.sky), sb = hexRGB3(B.sky), sky = sa.reduce((acc, v, j) => (acc << 8) | Math.round(lerp(v, sb[j], f)), 0);
     TOD.dev = { amb, sky, shadow: lerp(A.shadow, B.shadow, f), snow: lerp(A.snow, B.snow, f), lights: t > 1.4 };
     C.def.tod = 'dev';
-    for (const ch of G.chunks.values()) ch.cv.width = 0; G.chunks.clear();
+    for (const ch of G.chunks.values()) ch.cv.width = 0; G.chunks.clear(); G.job = null;
   };
 
   // ---------- overlay ----------
@@ -172,9 +172,11 @@ if (typeof window !== 'undefined' && typeof frame === 'function' && typeof MENU 
     if (D.panel && (D._ro = (D._ro || 0) + 1) % 15 === 0) D.readout();
     const any = D.tweak || Object.values(D.ov).some(Boolean);
     const dpr = window.devicePixelRatio || 1, W = Math.round(innerWidth * dpr), Hh = Math.round(innerHeight * dpr);
+    // a full-size canvas over the game costs the browser time every frame, so it is only there while it shows something
+    const on = D.on && any; if (ov._on !== on) { ov._on = on; ov.style.visibility = on ? '' : 'hidden'; if (!on) ov.width = ov.height = 1; }
+    if (!on) return;
     if (ov.width !== W || ov.height !== Hh) { ov.width = W; ov.height = Hh; }
     const c = ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
-    if (!D.on || !any) return;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const C = G.C, Wd = G.W, k = cssK(), inside = (p) => p[0] > -60 && p[1] > -60 && p[0] < innerWidth + 60 && p[1] < innerHeight + 60;
     const label = (t, x, y, col) => { c.font = 'bold 11px monospace'; c.textBaseline = 'middle'; const w = c.measureText(t).width; c.fillStyle = 'rgba(15,18,30,.8)'; c.fillRect(x - 2, y - 8, w + 4, 16); c.fillStyle = col || '#fff'; c.fillText(t, x, y); };

@@ -40,12 +40,13 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
-  // the small mountain's terrain blockout (48_mountain.js, docs/courses/mountain/)
+  // the whole small mountain (48_mountain_run.js, docs/courses/mountain/)
   mountain: MOUNTAIN,
   // its plaza at the image's density, four ways (48_mountain_plaza.js): ride them and pick the scale
   plaza1: plazaCourse({ id: 'lab_plaza1', name: 'Plaza 1: as drawn', blurb: 'Exactly the size of the image, usual speed and camera.' }, { kl: 1, kw: 1, g: 0.24, kick: 2, bw: 0, isl: 60 }),
   plaza2: plazaCourse({ id: 'lab_plaza2', name: 'Plaza 2: slow, wide view', blurb: 'The size of the image on a gentle slope, camera pulled back.', view: 0.7 }, { kl: 1, kw: 1, g: 0.08, kick: 3, bw: 0, isl: 60 }),
   plaza3: plazaCourse({ id: 'lab_plaza3', name: 'Plaza 3: roomier', blurb: 'Twice as long and a third wider, with more in it, camera pulled back.', view: 0.7 }, { kl: 2, kw: 1.35, g: 0.15, kick: 3, bw: 4, chasm: 110, extra: true }),
   plaza4: plazaWinding({ id: 'lab_plaza4', name: 'Plaza 4: winding', blurb: 'The run zigzags through it, the ice bowl as the hairpin, camera pulled back.', view: 0.7 }),
+  plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }

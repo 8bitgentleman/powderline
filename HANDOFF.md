@@ -6,14 +6,17 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-12)
 
-- **Live artifact:** **v0.11.0**, artifact version `1797055344-f59f` (2026-12-12, built from commit `2ea0325`,
-  committed files only): Couloir finished (Ore Line, Mill Row), Glass Caves in Glasswing, every inspo/backlog prop
-  and the Y/E/T/G/J terrain placed on the courses, wind lips, chimney smoke, dev lab. Known: pro bot clips a
+- **Live artifact:** **v0.12.2**, artifact version `1797132001-583e` (2026-12-12, built from commit `25472bd`): ground painted on a second thread, on top of v0.12.1's stutter fix and v0.12.0, the small
+  mountain top to bottom (dev lab only: hold the title logo for a second, then **Dev lab**), curved gold rails on the three
+  courses, rails drawn over holes, exits that don't throw you off the run. Known: pro bot clips a
   Glasswing serac (s 11602), a timber stump (s 21250) and a Mill Row shed (s 35881) with the world on; kept
   (never cut content for bot crashes). Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.12.2 | `1797132001-583e` | `25472bd` | ground painted on a second thread, sharp sooner after a start |
+  | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
+  | v0.12.0 | `1797114808-1cda` | `8b040bb` | small mountain whole run (dev lab), curved gold rails at pitfalls, rails drawn over holes, safer rail and kicker exits |
   | v0.11.0 | `1797055344-f59f` | `2ea0325` | Couloir Ore Line + Mill Row, Glass Caves, inspo/backlog props + terrain placed, wind lips, chimney smoke, dev lab |
   | v0.10.0 | `1797039224-6e9a` | `3e9e813` | all courses rebuilt as play rooms: First Tracks village maze + rooftop line, Couloir play rooms, stilt house |
   | v0.9.1 | `1797027202-dc66` | `1496e43` | Couloir lights, First Tracks rooms + resort props, ride-under props, lifts, playtest-3 fixes |
@@ -40,31 +43,33 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797055344-f59f` (v0.11.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797132001-583e` (v0.12.2). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
 | Mobile controls research | Claude Doc https://claude.ai/artifact/8wjt5w6tzMXmBzZeNSbrDo |
 
-## Small mountain: plaza scale test, waiting on Matt (2026-12-12)
+## Small mountain: the whole run at the plaza's pace, waiting on Matt (2026-12-12)
 
-The blockout below came out far too stretched next to Matt's images, so the mountain is being rebuilt in five phases
-([plan](docs/courses/mountain/README.md#the-plan-agreed-2026-12-12)). Phase 1 is done: the plaza in plain shapes, four
-versions, in the dev lab (`index.html#lab=plaza1` to `plaza4`). **Next: Matt rides them and picks the scale**, then phase 2
-(two real models). Bots and `node test/plaza.js` ride them clean; nobody has ridden them by hand or on a phone. Unpublished.
+**Stutter fixed, published in v0.12.1** (Pocket Peak and, less badly, the three main courses). v0.12.0 painted whole
+ground patches inside a frame (frames of 52 to 75 ms); they are now painted ahead in 3 ms slices (`paintAhead`, 60_render).
+The dev overlay canvas is only there while it shows something. Longest frame now 10 ms on Matt's Mac; no phone tried yet.
 
-## Small mountain: terrain blockout (2026-12-12)
+**Ground painted on a second thread, published in v0.12.2** (`src/64_paint_worker.js`). Same pixels, same
+10 ms longest frame on Matt's Mac, but the ground is sharp sooner after a start (Pocket Peak 1.2 s to 0.6 s) and with painting
+made 3x slower there are still no slow frames. If the worker fails, `paintAhead` takes over. No phone tried.
 
-Matt answered the board's questions and approved the rest, so the terrain is laid out: ten rooms, every lane ridable,
-in the lab only (`index.html#lab=mountain`, `src/48_mountain.js`). Unpublished. What went where, and what is missing:
-[docs/courses/mountain/README.md](docs/courses/mountain/README.md). Checked by bots, `node test/mountain.js` and
-screenshots of the main spots; nobody has ridden it by hand yet.
+Built in five phases ([plan and section table](docs/courses/mountain/README.md)), lab only, published in v0.12.0. Phases 1 to 3 settled the
+plaza (`index.html#lab=plaza5`). Phase 4 laid out the other six sections again at its pace and stitched them round it:
+`index.html#lab=mountain`, `src/48_mountain_run.js`. Checked by bots, `node test/mountain.js` and screenshots at phone and desktop
+size; nobody has ridden it by hand.
 
-Two drawing fixes came with it, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
+**Next: Matt rides the whole run and settles the line and length.** Then phase 5: each section's own models (the start and finish
+gates first), the lift pylon and gondola (modelled, not placed), the purple trestle's boost collectable, medal times.
+
+Two drawing fixes came with the first blockout, and both also show on Neon Couloir: a rail that crosses a hole is now drawn over the
 hole (it was ridable but invisible, also at Couloir s 21532), and the ramp round a partial cliff shades softly
 instead of as a flat blue slab (Couloir s 39396). Bot times on all three courses are unchanged.
-
-**Next:** Matt rides it and settles the line and scale. Then models, then the purple trestle's boost collectable.
 
 ## Hand-crafted courses: split into three threads (2026-12-12)
 

@@ -427,12 +427,15 @@ function underAt(C, s) { for (const o of C.over) if (s > o.sL0 && s < o.sL1) ret
 // ----- crevasses and secret lanes -----
 // a crevasse's uphill edge at lat: skewed, and jagged so it reads as a crack rather than a ditch
 function crackEdge(c, lat) { return c.s + c.sk * lat + 6 * Math.sin(lat * 0.045 + c.s * 0.01) + 3 * Math.sin(lat * 0.13 + 1.7) + 1.2 * Math.sin(lat * 0.41); }
+// could (s, lat) be between a and b down the run from the edge? Cheap (the jags are 10.2 at most), so the painter, which
+// asks for every pixel, only works the edge out where it matters
+function crackNear(c, s, lat, a, b) { const d = s - c.s - c.sk * lat; return d > a - 10.3 && d < b + 10.3; }
 // the crevasse under (s, lat), or null; how far inside it is (for painting) goes in crackAt.d
 function crackAt(C, s, lat) {
   const L = C.F.crack;
   for (let j = 0; j < L.length; j++) {
     const c = L[j];
-    if (lat < c.l0 || lat > c.l1) continue;
+    if (lat < c.l0 || lat > c.l1 || !crackNear(c, s, lat, 0, c.w)) continue;
     const e = crackEdge(c, lat);
     if (s > e && s < e + c.w) { crackAt.d = Math.min(s - e, e + c.w - s, lat - c.l0, c.l1 - lat); crackAt.u = (s - e) / c.w; crackAt.e = Math.min(lat - c.l0, c.l1 - lat); return c; }
   }

@@ -14,18 +14,18 @@ Matt's images have a dozen. It is replaced section by section. Each phase ends w
 
 | Phase | What | Who | Matt checks |
 |---|---|---|---|
-| **1. Scale** (now) | The plaza again in plain shapes at the image's density, in four versions | one thread | rides them, picks the scale |
-| 2. Style | Two real models at that scale, one big and one small, in the plaza | one thread | do they look right? |
-| 3. Finish the plaza | The rest of its models, placed and dressed | 3-4 subagents on models, one thread placing | game next to image: dense enough? |
-| 4. Rest of the terrain | The other sections laid out again at the plaza's scale | one thread | rides the whole run |
+| 1. Scale (done: `plaza5`) | The plaza again in plain shapes at the image's density, in four versions | one thread | rides them, picks the scale |
+| 2. Style (built, not judged yet) | Two real models at that scale, one big and one small, in the plaza | one thread | do they look right? |
+| 3. Finish the plaza (done) | The rest of its models, placed and dressed | 3-4 subagents on models, one thread placing | game next to image: dense enough? |
+| **4. Rest of the terrain** (built, waiting on Matt) | The other sections laid out again at the plaza's scale | one thread | rides the whole run |
 | 5. Rest of the mountain | Models section by section, then the trestle's boost pickup and medal times | 3-4 subagents a section, one thread placing | each section next to its image |
 
 Subagents get a few related models each, the matching crop of the image, the two style models, and a file of their own. They
 never touch the course layout or the game rules. Every model is looked at in the game before it is committed.
 
-## The plaza, four ways (phase 1)
+## The plaza, five ways (phase 1)
 
-`src/48_mountain_plaza.js`, in the dev lab's course list or at `index.html#lab=plaza1` to `#lab=plaza4`. Plain stand-in
+`src/48_mountain_plaza.js`, in the dev lab's course list or at `index.html#lab=plaza1` to `#lab=plaza5`. Plain stand-in
 shapes: judge size, spacing and speed, not looks. Each has the truss bridge, boxes, ice bowl, coaster rails, the middle
 kicker and the chasm with its two plank bridges, in the order approved on the board.
 
@@ -35,43 +35,56 @@ kicker and the chasm with its two plank bridges, in the order approved on the bo
 | `plaza2` slow, wide view | gentle slope, camera pulled back | 1:1 | 2.7 to 4.3 s |
 | `plaza3` roomier | gaps filled with more of the same, camera pulled back | 2x long, 1.35x wide, chasm 1.7x | 4.1 to 5.4 s |
 | `plaza4` winding | zigzag, the bowl as a hairpin, camera pulled back | laid by hand | 11 to 12 s |
+| `plaza5` stretched | features one after another, sides kept full, camera pulled back | about 3000 units long, laid by hand | about 13 s |
+
+**Matt's verdict on 1 to 3 (4 not ridden yet): far too condensed, you miss most of it.** The image sets its features side by
+side, so at riding speed you see one and miss the rest. `plaza5` is the answer: one main feature per 600 units (about three
+seconds), and only the scenery keeps the image's density.
 
 - The layout is one table in image pixels (`PLAZA_OBJS`, `PLAZA_CROWD`, `PLAZA_EXTRA`), so `plaza1` to `plaza3` share it.
-  `plaza4` has its own table.
+  `plaza4` and `plaza5` are laid by hand in world units.
 - The pulled-back camera is a course setting, `view: 0.7` (1 is normal, smaller shows more). Courses without it are unchanged.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
-- `node test/plaza.js` rides both bridges, the middle kicker and the coaster rail in all four. Whichever versions Matt
+- `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
+  Not placed yet: `mt_pylon`, `mt_gondola_a/b`. The cabins hang at 39 and need a cable across the run, which is a new
+  `PROPS` entry modelled on `liftcross`.
+- **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
+  `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
+- The cliffs step up once to a plateau, with a second step further out on desktop. `cliffs()` in `48_mountain_cliffs.js` lists each side's walls
+  (`mt_crag0..2` every 64, `mt_crag_turn` where a wall turns across the screen). The plateau itself is ground paint
+  (its `paint`, the room's `paint` hook), and what stands on it is lifted with `z`. It is scenery only: the ride is unchanged.
+- `node test/plaza.js` rides both bridges, the middle kicker and the coaster rail in all five. Whichever versions Matt
   doesn't pick get deleted.
 
-## The terrain as built
+## The terrain as built (phase 4)
 
-`src/48_mountain.js`, ridden from the dev lab or at `index.html#lab=mountain` (working name Pocket Peak). It is a
-**blockout**: line, levels, holes, walls, rails and kickers are real, and stock props mark the lanes. None of the
-board's own models exist yet. 21,500 long; the bots take 68 s clean and 59 s pro with no bails.
+`src/48_mountain_run.js`, ridden from the dev lab or at `index.html#lab=mountain` (working name Pocket Peak). It replaces the
+first blockout, which had the game's usual pacing. Every section now has `plaza5`'s: one main feature about every 600 units,
+the same pulled-back camera, cliffs and forest out to a desktop window's width. 16,092 long; the bots take 68 s clean and
+51 s pro with no bails. Scenery is the plaza's models used again: each section's own models are phase 5.
 
-Matt answered all 14 questions and approved the rest of the guesses on 2026-12-12. His answers are in `board.json`.
+Matt answered all 14 board questions and approved the rest of the guesses on 2026-12-12. His answers are in `board.json`.
 
-| Room (from s) | Board piece | What is there |
+| Room (from s) | Board piece | What is there, in order |
 |---|---|---|
-| summit (0) | Summit plateau, start bowl | Two rock bands cut the drop-in into three chutes, a small kicker under each |
-| gorge (1408) | Left shelf, start left lane | Cliff at 2208 drops you to the lower shelf and the middle route |
-| | Broken trestle, Big Air ramp | Plank trestle out over the gorge, then the big kicker and a jump over the break at 2758 |
-| | Right shelf, start right lane | Rolls down round everything, no jump needed |
-| | Ice bowl loop | Ice wall on the right of the bend, with a rail inside it |
-| merge (3884) | Bottom of the start | Squeezes into the trees; a rail and a box |
-| plaza (5156) | Plaza | Boxes, footbridge overhead, second ice wall, rails on the left, big kicker in the middle |
-| | Chasm, two bridges | Edge to edge at about 8070. A bridge each side of the pines |
-| | Coaster rail line | One 1250-long rail, the risky third way across |
-| trees (8268) | Far side of the chasm | Both bridge lanes meet below the stand of pines |
-| canyon (9700) | Pit, purple trestle loop | Pit on the right at about 10060. Only the rail crosses it; the left side rides round |
-| | Left gorge | Open ledge on the left at about 11700. Ride off it and you fall |
-| field (13376) | Jump field | Small kicker left, the biggest one in the middle, ice walls right then left |
-| gully (15436) | Join to the finish | Walls close to a slot, then open on the slalom |
-| slalom (16316) | Village slope | Gates, ice berms on the bends, three kickers, log rails |
-| finish (19660) | Finish arena | One last kicker between the stands, at dusk |
+| summit (0) | Summit plateau, ice bowl | Two rock bands cut the drop-in into three chutes, a small kicker under each. Ice wall on the right, a rail swinging across in front of it |
+| gorge (1744) | Left shelf | Its cliff at about 2500 drops you to the level below |
+| | Broken trestle, Big Air ramp | Planks out between two slots, then the big kicker and a jump over the break at about 2950 |
+| | Right shelf | Rolls down and crosses the break on a plank bridge, no jump needed |
+| plaza (3808) | Plaza, chasm, coaster rail | `plaza5` whole: boxes, footbridge, ice bowl, rails, middle kicker, chasm with two bridges |
+| canyon (6664) | Pit, purple trestle | Under the lift, then a bend round a pit at about 7860. Only the rail crosses the pit; the way round is on its left |
+| | Left gorge | Bank, then a bend with an open ledge on the left at about 9200. Ride off it and you fall |
+| | Jump field | Two rails over rollers, small kicker beside the biggest one, ice walls left then right |
+| gully (11708) | Join to the finish | Walls close to a slot with a rail in it, then open on the slalom |
+| slalom (12272) | Village slope | Gates, log rail, small kicker, two ice banks, log rail |
+| finish (14892) | Finish arena | One last kicker between the stands, at dusk. The line is 520 before the end |
 
 Noon at the top, dusk at the gate: each room's `amb` carries the light.
+
+How a section is written: `{ ev, dress }`. `ev` is the script as `[distance, tokens]` (`runSeq` counts a bend's own length);
+`dress` is `mtDress`, which takes the cliff spans and a `lay(S)` that sets pieces by hand, then fills the rest with forest. It
+drops anything that would hang over a hole, or land on another part of the run inside a bend.
 
 **Not built yet**
 
@@ -79,7 +92,8 @@ Noon at the top, dusk at the gate: each room's `amb` carries the light.
 - The boost collectable on the purple trestle. It needs a small new rule in the sim; the rail is there without it.
 - The purple trestle as a U-turn. It is a curved crossing for now, because the run always heads downhill.
 - The village, waterfall, gold trestles, riders and sponsor signs (all scenery, or waiting on the rivals work).
-- Medal times and a place in the course list.
+- The start and finish gates themselves: the painted lines are there, the arches are models.
+- Medal times (the ones shown are the default guess) and a place in the course list.
 
 `node test/mountain.js` steers a rider down every lane above and fails if one stops working. Run it after any change
 to the script; add a lane name to run just that one.

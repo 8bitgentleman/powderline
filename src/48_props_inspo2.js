@@ -316,7 +316,7 @@ function deckSeg(len, z0, z1) {
   const m = v.toModel({}); m.name = 'deck' + k; m.Nang = 32; m.h = Math.max(z0, z1) + 1;
   return (_deckSeg[k] = m);
 }
-def('prop_footpath', { N: 32, outline: false, shadow: false }, () => {
+def('prop_humppath', { N: 32, outline: false, shadow: false }, () => {
   const v = new Vox(40, 14, 1);
   v.box(0, 0, 0, 40, 14, 1, (x, y) => y === 0 || y === 13 ? 0xc8d4e2 : hashf(x >> 1, y >> 1, 263) < 0.3 ? 0xdde6f0 : 0xe8eef6);
   return v;
@@ -343,7 +343,7 @@ PROPS.footbridge = {
     for (const e of [-1, 1]) {
       const f = e * (S.E + 8);
       out.push({ m: prM('prop_footpier'), ds: S.sd * S.slope * f, dl: f, rot, col: 0, sort: 'up' });
-      for (let k = 0; k < 4; k++) { const d = e * (S.E + 30 + k * 38); out.push({ m: prM('prop_footpath'), ds: S.sd * S.slope * d, dl: d, rot, col: 0, sort: 'low' }); }
+      for (let k = 0; k < 4; k++) { const d = e * (S.E + 30 + k * 38); out.push({ m: prM('prop_humppath'), ds: S.sd * S.slope * d, dl: d, rot, col: 0, sort: 'low' }); }
       for (const k of [0, 2]) { const d = e * (S.E + 40 + k * 38); out.push({ m: prM('prop_footlamp'), ds: S.sd * S.slope * d + 10, dl: d, rot: 0, col: 1.5, sort: 'up' }); }
     }
     for (const g of footRails(S)) inRailPieces(out, g.ds, g.len, g.lats, g.hs, 'rope');

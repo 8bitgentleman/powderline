@@ -216,16 +216,26 @@ function moundPaint(C, s, lat, mz, n1, out) {
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);
-function paintChunk(G, cx, cy) {
-  const C = G.C, seed = C.def.seed;
-  const cv = makeCanvas(CS, CS), ctx = cv.getContext('2d');
-  const img = ctx.createImageData(CS, CS), d = img.data;
+// paint only, for a course marked wide: locateAny gives up about 300 from the line, and a desktop window shows twice that
+function locateWide(C, x, y) {
+  const q = locateAny(C, x, y); if (q.i >= 0 && Math.abs(q.lat) < 250) return q;
+  let best = 0, bd = Infinity;
+  const near = (a, b, st) => { for (let i = a; i < b; i += st) { const dx = x - C.x[i], dy = y - C.y[i], d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } };
+  near(0, C.n, 8); near(Math.max(0, best - 8), Math.min(C.n, best + 9), 1);
+  return fillQ(C, best, x, y);
+}
+function chunkMake(cx, cy) { const cv = makeCanvas(CS, CS); return { cv, ctx: cv.getContext('2d'), x0: cx * CS, y0: cy * CS, used: V.frame, job: null }; }
+function paintChunk(G, cx, cy) { return chunkJob(G, cx, cy).run(Infinity); }
+// a patch painted a few rows at a time: run(until) paints until that moment (performance.now()) and returns the finished
+// patch, or null if there is more to do. The game never paints a whole one in a frame: that is what used to drop frames
+function chunkJob(G, cx, cy) {
+  const C = G.C, seed = C.def.seed, d = new Uint8ClampedArray(CS * CS * 4);
   const x0 = cx * CS, y0 = cy * CS, gn = CS / GRID + 1;
   // course coordinates on a coarse grid, interpolated per pixel
   const gs = new Float32Array(gn * gn), gl = new Float32Array(gn * gn);
   let anyNear = false;
   for (let gy = 0; gy < gn; gy++) for (let gx = 0; gx < gn; gx++) {
-    const q = locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
+    const q = C.def.wide ? locateWide(C, x0 + gx * GRID, y0 + gy * GRID) : locateAny(C, x0 + gx * GRID, y0 + gy * GRID), k = gy * gn + gx;
     if (q.i < 0) { gs[k] = -1e4; gl[k] = 1e4; } else { gs[k] = q.s; gl[k] = q.lat; anyNear = true; }
   }
   const isl = C.F.island, gates = C.F.gate, drops = C.F.drop, RM = roomsOf(C);
@@ -236,9 +246,13 @@ function paintChunk(G, cx, cy) {
     const i = clamp(Math.round(gs[k] / STEP), 0, C.n - 1);
     for (let j = Math.max(0, i - 40); j <= Math.min(C.n - 1, i + 40); j += 4) if (C.gz[j] || C.xa[j] || C.dk[j * 2] || C.dk[j * 2 + 1] || (C.mk && C.mk[j])) { anyT = true; break; }
   }
-  for (let py = 0; py < CS; py++) {
+  let py = 0, ch = null;
+  // q: paint every q-th pixel as a q x q block
+  const rows = (until, q) => {
+  for (; py < CS; py += q) {
+    if (!(py & 3) && performance.now() >= until) return false;
     const fy = py / GRID, iy = Math.min(gn - 2, fy | 0), ty = fy - iy;
-    for (let px = 0; px < CS; px++) {
+    for (let px = 0; px < CS; px += q) {
       const fx = px / GRID, ix = Math.min(gn - 2, fx | 0), tx = fx - ix;
       const k00 = iy * gn + ix, k10 = k00 + 1, k01 = k00 + gn, k11 = k01 + 1;
       const wx = x0 + px, wy = y0 + py;
@@ -281,7 +295,12 @@ function paintChunk(G, cx, cy) {
           if (L && e > -L * 0.15 && e < L) shade *= 1 - 0.18 * Math.sin(Math.PI * clamp(e / L, 0, 1));
         }
       }
-      const n1 = vnoise(nx * 0.045, ny * 0.045, seed), n2 = vnoise(nx * 0.011, ny * 0.011, seed + 7);
+      const n1 = vnoise(nx * 0.045, ny * 0.045, seed), R = RM && lat < 1e3 ? roomPaintAt(C, s, lat) : null;
+      let r, g, b;
+      // a room's own ground that hides everything under it (a plateau), well clear of the run: nothing else to work out
+      if (R && R.paint && R.paint.cover && Math.abs(lat) > C.hw[i] + 8 && R.paint.cover(s - R.s0, lat, _cs)) { r = _cs[0]; g = _cs[1]; b = _cs[2]; }
+      else {
+      const n2 = vnoise(nx * 0.011, ny * 0.011, seed + 7);
       let dEdge = Math.abs(lat) - C.hw[i] - (n1 - 0.5) * 10;
       // secret lanes are groomed snow out past the edge
       for (let j = 0; j < C.F.secret.length; j++) {
@@ -298,7 +317,6 @@ function paintChunk(G, cx, cy) {
         const di = I.hw * kk - Math.abs(lat - I.lat) + (n1 - 0.5) * 10;
         if (di > dEdge) dEdge = di;
       }
-      let r, g, b;
       if (dEdge > 0) {
         // powder: soft blue hollows and bright crests
         const f = 0.9 + n2 * 0.1 + n1 * 0.06;
@@ -322,7 +340,8 @@ function paintChunk(G, cx, cy) {
         if (dEdge > -3 && !lipLine) { r -= 30; g -= 26; b -= 10; } // packed edge line
       }
       // rooms: each stretch's own ground tint and pattern (47_rooms.js)
-      if (RM && lat < 1e3) { const R = roomPaintAt(C, s, lat); if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs, i); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
+      if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs, i); r = _cs[0]; g = _cs[1]; b = _cs[2]; }
+      }
       // spoil mounds (U): crushed rock and rust under a skin of snow, the crest worn bare, lit from up the run
       if (C.mb && lat < 1e3) { const mz = moundZ(C, s, lat); if (mz > 0.05) { _cs[0] = r; _cs[1] = g; _cs[2] = b; moundPaint(C, s, lat, mz, n1, _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
       // a crevasse: an icy lip, then blue going to black down the slot
@@ -333,29 +352,76 @@ function paintChunk(G, cx, cy) {
         else if (LK) {
           // a sprayed hazard line on the snow just above the lip, dashed across the run
           for (let j = 0; j < C.F.crack.length; j++) {
-            const c = C.F.crack[j], d = crackEdge(c, lat) - s;
-            if (d > 7 && d < 10 && lat > c.l0 - 4 && lat < c.l1 + 4 && (Math.floor(lat / 7) & 1)) { r = 255; g = 92; b = 40; }
+            const c = C.F.crack[j];
+            if (lat <= c.l0 - 4 || lat >= c.l1 + 4 || !(Math.floor(lat / 7) & 1) || !crackNear(c, s, lat, -10, -7)) continue;
+            const d = crackEdge(c, lat) - s;
+            if (d > 7 && d < 10) { r = 255; g = 92; b = 40; }
           }
         }
       }
       // canyons, pits and ledges (61_depth.js): see-through down to the depth layer, snow caps on the lips, plank bridges
       let al = 255;
-      if ((C.holes || depthInit(C)).length && lat < 1e3) { const k = depthPaint(C, s, lat, n1, _col); if (k >= 0) { r = _col[0]; g = _col[1]; b = _col[2]; al = k; } }
+      if ((C.holes || depthInit(C)).length && lat < 1e3) { const k = depthPaint(C, s, lat, n1, _col); if (k > 0) { r = _col[0]; g = _col[1]; b = _col[2]; } else if (k === 0) r = g = b = 0; if (k >= 0) al = k; }
       if (shade !== 1) { r *= shade; g *= shade; b *= Math.min(1.08, shade + 0.04); }
       if (dropShade) { const t = 0.32 * dropShade; r *= 1 - t; g *= 1 - t * 0.85; b *= 1 - t * 0.45; }
       if (lipLine === 1) { r += (80 - r) * lipA; g += (200 - g) * lipA; b += (255 - b) * lipA; } else if (lipLine === 2) { r += (40 - r) * lipA; g += (52 - g) * lipA; b += (84 - b) * lipA; }
       const p = (py * CS + px) * 4;
       d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = al;
+      if (q > 1) for (let m = 0; m < q; m++) for (let o = 0; o < q; o++) { const e = p + (m * CS + o) * 4; d[e] = d[p]; d[e + 1] = d[p + 1]; d[e + 2] = d[p + 2]; d[e + 3] = al; }
     }
   }
-  ctx.putImageData(img, 0, 0);
-  return { cv, ctx, x0, y0, used: 0 };
+  return true;
+  };
+  const put = () => { ch = ch || chunkMake(cx, cy); ch.ctx.putImageData(new ImageData(d, CS, CS), 0, 0); return ch; };
+  const J = { C, cx, cy };
+  // q is settled when a pass starts; J.q is how sharp the patch is so far (0 nothing yet, then 4, 2 and 1 px blocks)
+  let pass = 1; J.q = 0;
+  J.run = (until, q = 1) => { if (!py) pass = q; if (!rows(until, pass)) return null; py = 0; J.q = pass; put().job = pass > 1 ? J : null; return ch; };
+  // a sixteenth of the work: the patch in 4 px blocks, to stand in until run() has finished the same patch
+  J.rough = () => { py = 0; rows(Infinity, 4); py = 0; J.q = 4; put().job = J; return ch; };
+  // the whole patch as bare pixels, no canvas: how the worker paints (64_paint_worker.js)
+  J.pixels = () => { py = 0; rows(Infinity, 1); return d; };
+  return J;
 }
 function getChunk(G, cx, cy) {
   const k = chunkKey(cx, cy);
   let ch = G.chunks.get(k);
   if (!ch) { ch = paintChunk(G, cx, cy); G.chunks.set(k, ch); }
   return ch;
+}
+// Paint the ground on this thread, within a time limit: for when the worker can't (64_paint_worker.js).
+// show: the patches on screen; ahead: those about to be, nearest first. Ground is
+// painted before it comes into view. Where that falls behind (a start, a jump, a slow phone) a patch on screen gets a
+// rough version at once and is finished after, the roughest and then the nearest first, by way of a halfway one if there
+// are many: never a hole, never a frame spent on one patch. A patch once begun is finished, whatever is nearest by then
+const CHUNK_MS = 3, CHUNK_AHEAD = 260; // per frame; how far past the top of the screen to paint
+function paintAhead(G, show, ahead) {
+  const t0 = performance.now(), key = (p) => chunkKey(p.cx, p.cy), jobAt = (p) => G.job && G.job.C === G.C && G.job.cx === p.cx && G.job.cy === p.cy ? G.job : chunkJob(G, p.cx, p.cy);
+  show.sort((p, q) => p.d - q.d); ahead.sort((p, q) => p.d - q.d);
+  let behind = 0;
+  const rough = (p) => { const J = jobAt(p); if (J === G.job) G.job = null; G.chunks.set(key(p), J.rough()); };
+  for (const p of show) {
+    const ch = G.chunks.get(key(p));
+    if (!ch) { if (performance.now() - t0 > 24) break; rough(p); behind++; } else if (ch.job) behind++;
+  }
+  const until = performance.now() + (behind ? CHUNK_MS * 1.6 : CHUNK_MS);
+  if (behind) {
+    // a whole row comes into view at once: have its rough versions ready, one a frame
+    const next = ahead.find(p => !G.chunks.has(key(p))); if (next) rough(next);
+    const L = show.map(p => G.chunks.get(key(p))).filter(ch => ch && ch.job).map(ch => ch.job);
+    L.sort((a, b) => (b === G.fine) - (a === G.fine) || b.q - a.q); // a stable sort: nearest first within each
+    for (const J of L) while (J.q > 1) { G.fine = J; if (!J.run(until, J.q > 2 && behind > 8 ? 2 : 1)) return; G.fine = null; if (J.q > 1) break; }
+    if (L.some(J => J.q > 1)) return;
+  }
+  for (const p of ahead) {
+    const had = G.chunks.get(key(p));
+    if (had && !had.job) continue;
+    if (performance.now() >= until) return;
+    if (had) { if (!had.job.run(until)) return; continue; }
+    const J = G.job = jobAt(p), ch = J.run(until);
+    if (!ch) return;
+    G.chunks.set(key(p), ch); G.job = null;
+  }
 }
 function trimChunks(G, max) {
   if (G.chunks.size <= max) return;
@@ -456,19 +522,22 @@ function renderFrame(G, dt) {
   const cyS = (H / 2 - V.ay) / SQ;
   const wcx = cam.x + cam.sn * cyS, wcy = cam.y + cam.cs * cyS;
   const vr = Math.hypot(W / 2, H / 2 / SQ) + 4;
-  const c0x = Math.floor((wcx - vr) / CS), c1x = Math.floor((wcx + vr) / CS), c0y = Math.floor((wcy - vr) / CS), c1y = Math.floor((wcy + vr) / CS);
+  const va = vr + (G.chunkBudget ? 0 : CHUNK_AHEAD / SQ); // tools set chunkBudget: whole patches, only what is on screen
+  const c0x = Math.floor((wcx - va) / CS), c1x = Math.floor((wcx + va) / CS), c0y = Math.floor((wcy - va) / CS), c1y = Math.floor((wcy + va) / CS);
   ctx.setTransform(cam.a, cam.b, cam.c, cam.d, cam.e, cam.f);
-  let budget = G.chunkBudget || 3;
+  let budget = G.chunkBudget || 0;
+  const show = [], ahead = [];
   const half = CS / 2, cr = CS * 0.72;
   for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) {
     const mx = cx * CS + half, my = cy * CS + half;
     const sx = scrX(mx, my), sy = scrY(mx, my);
-    if (sx < -cr || sx > W + cr || sy < -cr || sy > H + cr) continue;
-    let ch = G.chunks.get(chunkKey(cx, cy));
-    if (!ch) { if (budget > 0) { budget--; ch = getChunk(G, cx, cy); } else continue; }
-    ch.used = V.frame;
-    ctx.drawImage(ch.cv, ch.x0, ch.y0);
+    const on = sx >= -cr && sx <= W + cr && sy >= -cr && sy <= H + cr;
+    if (!on && (budget || sx < -cr - 60 || sx > W + cr + 60 || sy < -cr - CHUNK_AHEAD || sy > H + cr)) continue;
+    (on ? show : ahead).push({ cx, cy, d: on ? Math.abs(sy - V.ay * 0.7) : -sy });
+    if (budget && !G.chunks.has(chunkKey(cx, cy))) { budget--; getChunk(G, cx, cy); }
   }
+  if (!G.chunkBudget && !paintAway(G, show, ahead)) paintAhead(G, show, ahead); // on the worker if there is one
+  for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0); } }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if ((V.frame & 127) === 0) trimChunks(G, 220);
   // overpasses stand up off the ground: shadow, walls, deck and railings, under the sprites

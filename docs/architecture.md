@@ -27,13 +27,16 @@ for new files; pick the slot by what the file needs at load time.
 | 36 | `src/36_props_more.js` | second batch of 12 props, hanging pieces, `prHazard` bands, the groomer mover |
 | 40 | `src/40_course.js` | the course DSL: `buildCourse(def)`, `COURSES`, `PROP_TOK`, `SURF`, rail splines (`bakeRail`, `railAt`, `railProject`), terrain (`bakeTerrain`, `terrainAt`, `groundAt`), `locate`, `trackPoint`, `crackAt`, `secretAt`. See [course-dsl.md](course-dsl.md) |
 | 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers` |
-| 48 | `src/48_mountain.js` | `MOUNTAIN`: the small mountain's course def (terrain blockout), listed in `LAB` as `mountain` |
-| 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`: its plaza at the image's density in four versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza4`) |
+| 48 | `src/48_mountain_cliffs.js` | `cliffs`, `cliffTiers`, `mtSet`, `mtStand`: the small mountain's cliffs and the helpers that set its scenery |
+| 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, listed in `LAB` as `mountain`. `runSeq`, `mtDress`: how its sections are written |
+| 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`, `plazaLong`: its plaza in five scale versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza5`) |
+| 48 | `src/48_mountain_models.js`, `src/48_mountain_models2_*.js` | the small mountain's real `mt_*` models: lodge, tents, cliffs, stands, chalets, signs, lift and coaster frames |
 | 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, runs, ghosts, bots |
 | 52 | `src/52_rivals.js` | CPU rivals: route map, brain hooks into `botInput`, skill, catch-up, the race (`raceStart`/`raceStep`/`raceBump`/`raceOrder`). See [rivals.md](rivals.md) |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
-| 60 | `src/60_render.js` | camera, chunked ground painting, crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
+| 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
+| 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals |
@@ -88,8 +91,13 @@ COURSES[i] (script string)
 
 ## Rendering (`60_render.js`)
 
-- The ground is painted into 128 px chunks (`paintChunk`, budget about 3 per frame), with cue paint
-  and crevasses mixed in. `trimChunks` evicts old ones.
+- The ground is painted into 128 px chunks (`chunkJob`) before they come into view, with cue paint and
+  crevasses mixed in. A worker does it (`paintAway`, `64_paint_worker.js`): it runs this same script up to the
+  `70_audio.js` banner and builds the course again from its def id and script. So a file the painter or
+  `buildCourse` needs must sort before 70, must not touch the page as it loads, and its result must depend only on
+  the course and the position. Without a worker (starting, broken, not allowed) the page paints a few rows at a time
+  inside a time limit (`paintAhead`, `CHUNK_MS`). Anything the painter calls runs for every pixel of ground, so keep
+  it cheap. `trimChunks` evicts old ones.
 - Objects are sprite stacks: baked at 32 angles (`drawBaked`), or drawn live (`drawStackLive`) for
   the rider. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
   ground.

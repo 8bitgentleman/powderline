@@ -35,7 +35,7 @@ node test/terrain.js       # crevasses jumped, secret lanes found
 node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)
 node test/props_ride.js    # every second-batch prop ridden by both bots
 node test/mountain.js      # small mountain (lab): every lane still works
-node test/plaza.js         # its plaza, four scale versions (lab): every lane still works
+node test/plaza.js         # its plaza, five scale versions (lab): every lane still works
 node test/touch.js         # touch gesture grammar
 node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
@@ -57,6 +57,8 @@ and Playwright: from a cloud thread run `node tools/pl.js pack` on the device, s
 the container and run them there. Don't write a new screenshot harness; extend `pl` if it lacks something.
 In the game itself, `index.html?dev` (or a long press on the title logo) opens the **dev lab**: lab courses, jump,
 slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread can commit ([docs/tools.md](docs/tools.md#in-game-dev-lab-src89_devjs)).
+
+**Testing in a browser? Put `mute` in the link** (`#dev&mute&lab=plaza5`): Matt hears the app's browser pane and doesn't want to.
 
 `index.html` and `build/` are generated and git-ignored. Edit `src/`, never `index.html`.
 
