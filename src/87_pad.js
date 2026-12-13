@@ -90,6 +90,7 @@ function padMode(on) {
   PAD.active = !!on;
   document.body.classList.toggle('pad', PAD.active);
   if (PAD.active) touchReset();
+  inputMode(PAD.active ? 'pad' : TOUCH.used ? 'touch' : 'key'); // 82_teach.js: prompts follow the pad
   padHints();
 }
 function padToast(t) {

@@ -3,13 +3,15 @@
 const KEYS = {};
 const KMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'jump', KeyJ: 'grab', KeyX: 'grab', KeyK: 'boost', KeyC: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost',
+  Space: 'jump', KeyJ: 'grab', KeyK: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost',
+  // direct grabs (v0.36.0): Z nose, X tail, C melon, V indy. X used to grab and C to boost.
+  KeyZ: 'g1', KeyX: 'g2', KeyC: 'g3', KeyV: 'g4',
 };
 const TOUCH = { left: false, right: false, jump: false, grab: false, boost: false, used: false };
 
 function readInput() {
   const k = (n) => Object.keys(KMAP).some((c) => KMAP[c] === n && KEYS[c]);
-  const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost') };
+  const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost'), gk: k('g1') ? 1 : k('g2') ? 2 : k('g3') ? 3 : k('g4') ? 4 : 0 };
   // gamepad: polled once a frame by padPoll (87_pad.js); pause and rewind are handled there
   const g = PAD.inp;
   if (g) {
@@ -82,6 +84,8 @@ const GAME = {
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
     if (where === 'records') { MENU.records(arg); return; }
+    if (where === 'book') { MENU.book(); return; }
+    if (where === 'relearn') { LESSON.reset(); MENU.settings(); return; }
     if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
@@ -162,6 +166,7 @@ function handleEvents(G) {
   const r = G.run.rider, ev = r.events, play = !G.attract;
   for (const e of ev) {
     if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
+    LESSON.ev(e); BOOKS.ev(e); // trick teaching (82_teach.js)
     switch (e.k) {
       case 'go': SFX.count(true); say('go', true); break;
       case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && e.tag === 'pop') HUD.send(); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
@@ -290,7 +295,7 @@ function frame(now) {
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
-  if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
+  if (GAME.state === 'race' || GAME.state === 'paused') { HUD.update(G, dt); LESSON.update(G, dt); }
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
   if (GAME.state === 'race' && (TOUCH.used || PAD.active)) hapticTick(G.run.rider, dt);
@@ -303,14 +308,15 @@ function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resiz
 function boot() {
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
-  HUD.init(); MENU.init();
+  HUD.init(); MENU.init(); LESSON.init();
+  inputMode(matchMedia && matchMedia('(pointer: coarse)').matches ? 'touch' : 'key');
   fitView(); addEventListener('resize', fitView);
   applySettings();
   addEventListener('keydown', (e) => {
     auInit();
     if (KMAP[e.code] && GAME.state === 'race') e.preventDefault();
     if (e.repeat) return;
-    KEYS[e.code] = true;
+    KEYS[e.code] = true; inputMode('key');
     if (e.code === 'Escape' || e.code === 'KeyP') GAME.togglePause();
     if (e.code === 'KeyM') { SAVE.set.mute = !SAVE.set.mute; saveNow(); applySettings(); if (GAME.state === 'race') HUD.msg(SAVE.set.mute ? 'SOUND OFF' : 'SOUND ON', 0.8); if (MENU.screen === 'settings') MENU.settings(); }
     if ((e.code === 'KeyQ' || e.code === 'Backspace') && GAME.state === 'race') { e.preventDefault(); GAME.rewind(); }
@@ -325,7 +331,7 @@ function boot() {
     const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
     el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
   }
-  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('touchstart', () => { auInit(); inputMode('touch'); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
   GAME.start(0, true);
   MENU.title();
