@@ -7,14 +7,14 @@ kickers and spline rails, chain tricks into a combo multiplier, and race five CP
 
 Works on desktop (keyboard or controller) and on phones (two-thumb touch). No install, no account.
 
-![First Tracks: the village at the bottom of the run](docs/img/hero_first_tracks_village.jpg)
+![Grabbing over the neon crevasse at the bottom of Neon Couloir](docs/img/hero_couloir_crevasse_jump.jpg)
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![A big kicker on First Tracks](docs/img/first_tracks_kicker.jpg) | ![The ice cave on Glasswing Ridge](docs/img/glasswing_ice_cave.jpg) | ![Wing kickers on Glasswing Ridge at dusk](docs/img/glasswing_wing.jpg) | ![Mill Row on Neon Couloir at night](docs/img/couloir_mill_row.jpg) |
-| First Tracks | Glasswing Ridge: ice cave | Glasswing Ridge: the wing | Neon Couloir: Mill Row |
+| ![Indy grab off the first kicker on First Tracks](docs/img/first_tracks_start_grab.jpg) | ![Grinding the conveyor through Mill Row on Neon Couloir](docs/img/couloir_mill_row_rail.jpg) | ![Grab over the icefall crevasse on Glasswing Ridge](docs/img/glasswing_icefall_gap.jpg) | ![Rooftop rail line through the First Tracks village](docs/img/first_tracks_village_rail.jpg) |
+| First Tracks: off the start | Neon Couloir: Mill Row rail | Glasswing Ridge: icefall gap | First Tracks: rooftop rail |
 
-![Neon Couloir: the conveyor rail through Mill Row](docs/img/wide_couloir_mill.jpg)
+![Clearing the big crevasse on Glasswing Ridge](docs/img/wide_glasswing_crevasse_jump.jpg)
 
 ## What's in it
 

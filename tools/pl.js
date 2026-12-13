@@ -42,9 +42,11 @@ const replaces = (v) => (v ? String(v).split(';;').map(p => p.split('=>')) : [])
 // shot options from CLI args
 function shotOpts(a, course) {
   const o = { course: course || a.course };
-  for (const k of ['s', 'pct', 'lat', 'zoom', 'ahead', 'px', 'riderLat', 'ang', 'frames', 'at']) if (a[k] != null) o[k] = num(a[k]);
-  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
+  for (const k of ['s', 'pct', 'lat', 'zoom', 'ahead', 'px', 'riderLat', 'ang', 'frames', 'at', 'untilSkip', 'untilDelay']) if (a[k] != null) o[k] = num(a[k]);
+  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script', 'until']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
   if (a['rider-lat'] != null) o.riderLat = num(a['rider-lat']);
+  if (a['until-skip'] != null) o.untilSkip = num(a['until-skip']);
+  if (a['until-delay'] != null) o.untilDelay = num(a['until-delay']);
   if (a.view) o.view = String(a.view).split('x').map(Number);
   if (a.overlay) o.overlay = a.overlay === true ? ['all'] : list(a.overlay);
   if (a.bezel) o.bezel = true;

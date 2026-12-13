@@ -193,6 +193,26 @@ var PLX = (() => {
       const bot = o.bot || 'pro';
       let guard = 0;
       if (bot !== 'none') while (r.s < rs && guard++ < 120 * 400 && !G.run.done) { stepRun(G.run, botInput(C, r, bot, G.mem)); r.events.length = 0; }
+      // --until: keep riding past the spot until a moment worth a screenshot (within ~6 s), for hero shots:
+      //   air (well off the snow), spin (mid-spin), grab (grabbing mid-spin), flip (mid-flip), rail (grinding)
+      if (o.until && bot !== 'none') {
+        const want = {
+          air: () => r.air && r.airT > 0.3 && r.z - terrainSL(C, r.s, r.lat) > 14,
+          spin: () => r.air && r.airT > 0.2 && Math.abs(r.spin) > 1.2 && Math.abs(Math.abs(r.spin) % Math.PI - Math.PI / 2) < 0.9,
+          grab: () => r.air && r.grab >= 0 && Math.abs(r.spin) > 0.8,
+          flip: () => r.air && Math.abs(Math.abs(r.flip) % TAU - Math.PI) < 1.2,
+          rail: () => !!r.rail,
+        }[o.until];
+        if (!want) throw new Error('--until air|spin|grab|flip|rail');
+        let n = 0; const skip = o.untilSkip || 0; let seen = 0, was = false;
+        while (n++ < 120 * 6 && !G.run.done) {
+          const ok = want();
+          if (ok && !was && seen++ >= skip) break;
+          was = ok; stepRun(G.run, botInput(C, r, bot, G.mem)); r.events.length = 0;
+        }
+        if (!want()) throw new Error('--until ' + o.until + ': no such moment within 6 s of s ' + Math.round(rs));
+        if (o.untilDelay) for (let k = 0; k < o.untilDelay * 120; k++) { stepRun(G.run, botInput(C, r, bot, G.mem)); r.events.length = 0; }
+      }
       if (bot === 'none' || o.riderLat != null || r.s < rs - 50) {
         const P = trackPoint(C, rs, o.riderLat != null ? +o.riderLat : (camMode === 'rider' ? tgt.lat : 0));
         r.x = r.px = P.x; r.y = r.py = P.y; r.a = r.pa = P.a; r.s = rs; r.i = clamp(Math.round(rs / STEP), 0, C.n - 1); r.air = false; r.z = r.pz = terrainSL(C, rs, 0); r.bail = 0;
