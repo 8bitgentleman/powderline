@@ -7,6 +7,9 @@
 //   rooster tail spray behind the board scaled by speed and depth (ice throws chips instead)
 //   rails        metal throws sparks, wood throws splinters and dust, snow-capped rails shed snow
 //   contact      powder landings blow up a cloud, ice landings scatter chips, knocked props puff
+//   shockwave    a stomped landing (sim 'stomp') sends a voxel ring across the snow from the rider:
+//                three tiers by trick points, rays stop at kickers, solids and the piste edge, and it
+//                is drawn right after the shadows so every prop and rider sits on top of it
 const FXD = { on: true };
 
 // groove strokes per surface: lateral offset from the board's centre line, width, colour, alpha
@@ -126,4 +129,112 @@ function fxRider(G, dt) {
 function fxRailMat(C, q) {
   q.snow = FXD.on && q.mat !== 'wood' && hashf(q.idx, C.def.seed, 71) < 0.34;
   return q.snow ? (q.mat || 'metal') + '+snow' : q.mat;
+}
+
+// ----- stomp shockwave (Matt 2026-12-13; ideas, not code, from his ShockwaveMod for another game) -----
+// A stomped landing (sim: PH.stomp*, the trick event's stomp flag) throws a ring of little voxel snow blocks out
+// from under the rider. Its size comes from the trick's points: tier 1 a low ring; tier 2 taller blocks with ice
+// tips, a fleck "lead line" that outruns it and a few thrown chunks; tier 3 adds a smaller echo ring and sun tips.
+// The crest is a breaking wave (a step down behind it) broken up by angle-seamless noise that drifts as it grows.
+// It follows the rider (a pinned ring is outrun at once). Matt's rules: voxels like everything else, subtle, and
+// never over a prop: each ray out from the rider stops at the first kicker, solid object or piste edge, and the
+// blocks are drawn right after the shadows, under every sprite.
+const SHOCK = { list: [], m: null };
+const SHOCK_TIERS = [null,
+  { r1: 34, dur: 0.9, bump: 2.2, jag: 0.25, ice: false, lead: false, echo: false, chips: 0 },
+  { r1: 50, dur: 1.1, bump: 3.4, jag: 0.45, ice: true, lead: true, echo: false, chips: 6 },
+  { r1: 68, dur: 1.3, bump: 4.6, jag: 0.7, ice: true, lead: true, echo: true, chips: 12, gold: true }];
+const SHOCK_RAYS = 64, SHOCK_STEP = 6, SHOCK_K = 18; // rays, sample spacing along a ray, samples (reach 102)
+const shockGz = (gzs, b, rr) => gzs[b * SHOCK_K + Math.min(SHOCK_K - 1, Math.round(rr / SHOCK_STEP))];
+function shockModels() {
+  if (SHOCK.m) return SHOCK.m;
+  const SNOW = 0xf7fbff, SNOW2 = 0xe3edf8, ICE = 0xbfe9ff, ICE2 = 0x8fd6f5, SUNC = 0xffe08a;
+  const mk = (name, w, h, tip) => {
+    if (!MODEL_DEFS[name]) def(name, { N: 16, outline: 'soft', shadow: false }, () => {
+      const v = new Vox(w, w, h);
+      v.box(0, 0, 0, w, w, h, (x, y, z) => z === h - 1 ? (tip && hashf(x, y, h) < 0.5 ? tip : SNOW) : hashf(x + z, y, 7) < 0.25 ? SNOW2 : SNOW);
+      if (w > 2 && h > 1) v.del(w - 1, w - 1, h - 1); // a chipped corner: a broken block, not a brick
+      return v;
+    });
+    const m = getModel(name); bakeModel(m, 16); return m;
+  };
+  const M = { snow: [], ice: [], sun: [] };
+  for (let h = 1; h <= 7; h++) { M.snow[h] = mk('shk_s' + h, 3, h); M.ice[h] = mk('shk_i' + h, 3, h, ICE); M.sun[h] = mk('shk_g' + h, 3, h, SUNC); }
+  M.chip = mk('shk_chip', 2, 2); M.fleck = mk('shk_fleck', 1, 1, ICE2);
+  return (SHOCK.m = M);
+}
+function shockStart(G, pts) {
+  if (!FXD.on || FXLEVEL.v <= 0) return;
+  const tier = pts >= 2500 ? 3 : pts >= 1000 ? 2 : 1;
+  shockModels();
+  SHOCK.list.push({ t0: G.time, tier, seed: 3 + (SHOCK.list.length * 17.3 + G.time * 7.1) % 61 });
+  if (SHOCK.list.length > 3) SHOCK.list.shift();
+  cam.shake = Math.max(cam.shake, 0.2 + 0.12 * tier); // the camera punch on the hit
+}
+// the snow height at (x, y), or null where a wave can't pass: off the piste, on a kicker, inside a solid object
+function shockGround(G, x, y) {
+  const C = G.C, W = G.W, r = G.run.rider, q = locate(C, x, y, r.i);
+  if (Math.abs(q.lat) > C.hw[q.i] + 4) return null;
+  const g = groundAt(C, x, y, q.i, r.kicks); if (g.kick) return null;
+  let hit = false;
+  forNear(W, x, y, 40, (o) => { if (hit || W.ofl[o] & (OB_GONE | OB_NOCOL)) return; const rad = W.ocol[o]; if (rad && Math.hypot(x - W.ox[o], y - W.oy[o]) < rad + 2) hit = true; });
+  return hit ? null : g.z;
+}
+function drawShocks(G, ctx) {
+  const L = SHOCK.list;
+  for (let i = L.length - 1; i >= 0; i--) if (G.time - L[i].t0 > SHOCK_TIERS[L[i].tier].dur + 0.4) L.splice(i, 1);
+  if (!L.length) return;
+  const M = shockModels(), cx = G.rx, cy = G.ry, items = [];
+  // rays out from the rider, once per frame for the widest ring: how far each one gets, and the snow height there
+  let rMax = 0;
+  for (const w of L) { const o = SHOCK_TIERS[w.tier]; rMax = Math.max(rMax, 4 + o.r1 * 1.3 * shockEase(Math.min(1, (G.time - w.t0) / o.dur))); }
+  // gzs: the snow height every SHOCK_STEP along each ray, so blocks sit on slopes and raised ground
+  const lim = G.shockLim || (G.shockLim = new Float32Array(SHOCK_RAYS)), gzs = G.shockGz || (G.shockGz = new Float32Array(SHOCK_RAYS * SHOCK_K));
+  for (let b = 0; b < SHOCK_RAYS; b++) {
+    const th = b / SHOCK_RAYS * TAU, c = Math.cos(th), s = Math.sin(th);
+    lim[b] = 1e9; gzs[b * SHOCK_K] = G.rgz;
+    for (let k = 1; k < SHOCK_K; k++) {
+      const rr = k * SHOCK_STEP; if (rr > rMax + SHOCK_STEP) { gzs[b * SHOCK_K + k] = gzs[b * SHOCK_K + k - 1]; continue; }
+      const gz = shockGround(G, cx + c * rr, cy + s * rr);
+      if (gz == null) { lim[b] = rr - 3; for (; k < SHOCK_K; k++) gzs[b * SHOCK_K + k] = gzs[b * SHOCK_K + k - 1]; break; }
+      gzs[b * SHOCK_K + k] = gz;
+    }
+  }
+  for (const w of L) {
+    const o = SHOCK_TIERS[w.tier], t = G.time - w.t0;
+    shockRing(items, M, cx, cy, o, t, w.seed, 'main', lim, gzs);
+    if (o.echo) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 0.7, dur: o.dur * 0.8, bump: o.bump * 0.7 }), t - o.dur * 0.22, w.seed + 36.6, 'echo', lim, gzs);
+    if (o.lead && FXLEVEL.v > 0.5) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 1.3, dur: o.dur * 0.55 }), t, w.seed + 6.2, 'lead', lim, gzs);
+    for (let k = 0; k < o.chips; k++) { // a few chunks thrown out on arcs
+      const th = hashf(k, 2, w.seed | 0) * TAU, v = 50 + hashf(k, 3, 5) * 50, vz = 40 + hashf(k, 4, 5) * 50, tt = t - 0.04;
+      if (tt < 0) continue;
+      const z = vz * tt - 160 * tt * tt, d = 6 + v * tt, b = Math.round(th / TAU * SHOCK_RAYS) % SHOCK_RAYS;
+      if (z < -1 || d >= lim[b]) continue;
+      items.push({ x: cx + Math.cos(th) * d, y: cy + Math.sin(th) * d, z: shockGz(gzs, b, d) + Math.max(0, z), m: M.chip, a: th * 3 + tt * 9 });
+    }
+  }
+  for (const it of items) { it.sx = scrX(it.x, it.y); it.sy = scrY(it.x, it.y) - zLift(it.z); }
+  items.sort((p, q) => p.sy - q.sy);
+  for (const it of items) drawBaked(ctx, it.m, it.sx, it.sy, it.a + cam.phi);
+}
+const shockEase = (f) => 1 - Math.pow(1 - f, 2.2); // fast out, slow settle
+function shockRing(items, M, cx, cy, o, t, seed, kind, lim, gzs) {
+  if (t < 0) return; const f = Math.min(1, t / o.dur); if (f >= 1) return;
+  const R = 4 + (o.r1 - 4) * shockEase(f), drift = t * 0.6, N = Math.max(12, Math.round(TAU * R / (kind === 'lead' ? 3 : 2.4)));
+  for (let i = 0; i < N; i++) {
+    const th = (i + (kind === 'echo' ? 0.5 : 0)) / N * TAU, c = Math.cos(th), s = Math.sin(th);
+    const n = vnoise(seed + drift + c * 2.2, seed * 0.7 + s * 2.2, 9);
+    let sp = vnoise(seed + 31.7 + drift * 1.6 + c * 4.4, seed + 17.3 + s * 4.4, 9); sp = sp * sp * sp;
+    const crest = Math.max(0, o.bump * (1 - f) * (1 + o.jag * (n - 0.5) * 2 + o.jag * 3.5 * sp));
+    const rr = R * (1 + o.jag * 0.1 * (vnoise(seed + 71 + c * 1.5, seed + 54 + s * 1.5, 9) - 0.5) * 2);
+    const b = Math.round(th / TAU * SHOCK_RAYS) % SHOCK_RAYS;
+    if (rr >= lim[b]) continue;
+    const x = cx + c * rr, y = cy + s * rr, gz = shockGz(gzs, b, rr);
+    if (kind === 'lead') { if (!(i & 1) && hashf(i, (t * 10) | 0, 3) >= f) items.push({ x, y, z: gz, m: M.fleck, a: th }); continue; }
+    const h = Math.min(7, Math.round(crest)); if (h < 1) continue;
+    const set = h >= 5 && o.gold ? M.sun : h >= 3 && o.ice ? M.ice : M.snow;
+    items.push({ x, y, z: gz, m: set[h], a: th + hashf(i, 1, seed | 0) });
+    // the breaking wave's long back: a lower block just behind the crest
+    if (h >= 2) items.push({ x: cx + c * (rr - 3), y: cy + s * (rr - 3), z: gz, m: M.snow[Math.max(1, h - 2)], a: th });
+  }
 }
