@@ -393,7 +393,7 @@ function drawTrestle(G, ctx, h, b) {
   };
   const latM = (b.b0 + b.b1) / 2, n = Math.max(1, Math.round((c.w - 16) / 46));
   for (const side of [-1, 1]) {
-    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * 0.1;
+    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * (D > 220 ? 0.16 : 0.1);
     const L = [];
     for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; L.push(leg(s, lat, spread)); }
     // braces first (behind the legs): an X between each pair of legs
@@ -406,6 +406,24 @@ function drawTrestle(G, ctx, h, b) {
     const nG = D > 220 ? 3 : 2;
     ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.6;
     for (let g = 1; g <= nG; g++) { const u = g / (nG + 1); ctx.beginPath(); for (let k = 0; k < L.length; k++) { const P = L[k], x = lerp(P[0], P[2], u), y = lerp(P[1], P[3], u); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // a deep canyon: each bent is a braced frame, a plumb post under the deck's edge beside the splayed leg, an X
+    // between the two in every panel down, so the slot shows timber towers and not lone sticks
+    if (D > 220) {
+      const I = [];
+      for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; I.push(leg(s, lat, side * 3)); }
+      const nP = 4, pt = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
+      for (let k = 0; k < L.length; k++) {
+        const A = L[k], B = I[k];
+        ctx.strokeStyle = rgbS(DC.wood, 0.8); ctx.lineWidth = 1.2;
+        for (let q = 0; q < nP; q++) {
+          const u0 = q / nP, u1 = (q + 1) / nP, a0 = pt(A, u0), a1 = pt(A, u1), b0 = pt(B, u0), b1 = pt(B, u1);
+          ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b1[0], b1[1]); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+        }
+        ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.8;
+        for (let q = 1; q < nP; q++) { const a0 = pt(A, q / nP), b0 = pt(B, q / nP); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke(); }
+        ctx.strokeStyle = rgbS(DC.wood, 0.9); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.stroke();
+      }
+    }
     // the bents: heavy squared timbers, lit on one edge
     for (const P of L) {
       ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = D > 220 ? 3.4 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
