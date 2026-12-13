@@ -63,7 +63,22 @@ for (const def of COURSES) {
       // raceStep, but reading each rival's events before they are cleared
       const Lr = G.rivals;
       if ((G.raceN++ % 60) === 0) for (const v of Lr) rivalMood(v, run.live ? (v.run.rider.s - me.s) / Math.max(200, speedOf(me)) : null);
-      for (const v of Lr) stepRun(v.run, v.run.done ? null : rivalInput(v));
+      for (const v of Lr) {
+        let inp = v.run.done ? null : rivalInput(v);
+        // BAND experiments (not game code): 1 = choice rubber band on every rival (ahead of you by more than DZ s: no
+        // tuck or boost, past 2.5 s carve to your speed); 2 = 1 plus a TM-style pull on the nearest rival only
+        if (inp && process.env.BAND && run.live && !run.done) {
+          const r = v.run.rider, spd = Math.max(200, speedOf(me)), gap = (r.s - me.s) / spd, DZ = +(process.env.DZ || 0.8);
+          if (!r.air && !r.rail && gap > DZ) { inp.up = false; inp.boost = false; if (gap > 2.5 && speedOf(r) > speedOf(me)) inp.down = true; }
+        }
+        if (v.run.done) stepRun(v.run, null); else stepRun(v.run, inp);
+      }
+      if (process.env.BAND === '2' && run.live && !run.done && !me.air && !me.rail) {
+        // TM: one paired rival within 60 units of track, a = clamp(9 gap + 6 dv, -10, 10) per s at 1.5 tuck; scaled to ours
+        let best = null, bd = 1e9; for (const v of Lr) { const r = v.run.rider; const d = Math.abs(r.s - me.s); if (!v.run.done && !r.air && !r.rail && r.bail <= 0 && d < bd) { bd = d; best = r; } }
+        if (best && bd < 240) { const sp = Math.max(1, speedOf(best)), ux = best.vx / sp, uy = best.vy / sp, dv = speedOf(me) - sp;
+          const a = clamp(1.2 * (me.s - best.s) + 1.0 * dv, -+(process.env.PULL || 80), +(process.env.PULL || 80)); best.vx += ux * a * DT; best.vy += uy * a * DT; }
+      }
       raceBump([me].concat(Lr.map(v => v.run.rider)), me);
       for (const [n, R] of riders) {
         const r = R.rider, s = st[n];
@@ -78,7 +93,7 @@ for (const def of COURSES) {
     const fin = riders.filter(x => x[1].done).sort((a, b) => a[1].time - b[1].time);
     for (const [n, R] of riders) { const s = st[n]; if (!R.done) continue; s.t.push(R.time); const p = fin.findIndex(x => x[0] === n) + 1; s.place.push(p); if (p === 1) s.wins++; }
   }
-  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : ''));
+  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.BAND ? ' BAND ' + process.env.BAND : ''));
   console.log('  rider  time   (best-worst)    place  wins  tricks  pts/run  stomps  hype-from-tricks  boost s  tuck%  avg speed  bails');
   for (const n of names) {
     const s = st[n], m = s.t.length || 1, avg = s.t.reduce((a, b) => a + b, 0) / m;
