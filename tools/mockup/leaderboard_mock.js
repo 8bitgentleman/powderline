@@ -50,6 +50,15 @@ const CSS = `
 .sum b{font-family:'Saira Extra Condensed';font-weight:900;font-size:30px;display:block;transform:skewX(-9deg)}
 .secx{font-family:Silkscreen;font-size:11px;opacity:.7;text-align:left;margin:14px 0 6px;letter-spacing:.06em}
 .ttl{font-size:12px;opacity:.6;text-align:left;margin-top:4px}
+
+.mrow{display:flex;gap:6px;margin:10px 0 6px}
+.mrow .ms{flex:1;border-radius:6px;padding:5px 4px 4px;text-align:center;background:rgba(12,18,32,.88);border:2px solid rgba(255,255,255,.12);filter:saturate(.35) brightness(.75)}
+.mrow .ms span{display:block;font-family:Silkscreen;font-size:9px;letter-spacing:.04em}
+.mrow .ms b{font-family:'Saira Extra Condensed';font-weight:900;font-size:17px;display:inline-block;transform:skewX(-9deg)}
+.mrow .ms.got{filter:none;background:rgba(22,30,50,.92)}
+.mrow .ms.got.m1{border-color:#c98a4a}.mrow .ms.got.m2{border-color:#cfd6e0}.mrow .ms.got.m3{border-color:var(--sun)}.mrow .ms.got.m4{border-color:var(--ice)}
+.mrow .ms.next{filter:none;border-style:dashed;border-color:currentColor}
+.mrow.big .ms{padding:8px 6px 6px}.mrow.big .ms b{font-size:24px}.mrow.big .ms span{font-size:11px}
 `;
 const ft = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
 // proposed pars (pro bot x 1.15 / 1.40 / 1.75, pro line = pro bot)
@@ -66,28 +75,29 @@ const ladder = (c, t, pb) => {
   const tk = [4, 3, 2, 1].map(m => `<div class="tk pix m${m}" style="left:${x(c.par[m])}%;top:${m % 2 ? 22 : -4}px">${ft(c.par[m])}</div>`).join('');
   return `<div class="ladder">${tr}${tk}${pb ? `<div class="pb" style="left:${x(pb)}%"></div>` : ''}<div class="you" style="left:${x(t)}%"></div></div>`;
 };
+const medrow = (c, t, big) => `<div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => `<div class="ms m${m}${t <= c.par[m] ? ' got' : ''}${m === c.md + 1 ? ' next' : ''}"><span>${t <= c.par[m] ? '✓' : m === 3 ? '★' : m === 4 ? '◆' : ''} ${m === 4 ? 'PRO' : NM[m].toUpperCase()}</span><b>${ft(c.par[m])}</b></div>`).join('')}</div>`;
 const S = {};
 S.courses = `<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>
 <div class="modes"><button class="btn disp">Race</button><button class="btn sec disp">Time trial</button></div>
-<div class="sum"><div><b class="m3">★ 0 / 3</b>Gold</div><div><b class="m2">● 2 / 3</b>Silver or better</div><div><b>9 / 24</b>Awards</div><div><b style="color:var(--sun)">1st</b>Race wins: 3</div></div>
+<div class="sum"><div><b class="m3">★ 0 / 3</b>Gold</div><div><b class="m2">● 2 / 3</b>Silver or better</div><div><b style="color:var(--sun)">1st</b>Race wins: 3</div></div>
 <div class="cards cards4" style="grid-template-columns:repeat(3,1fr)">${C.map(c => {
   const nxt = c.md + 1;
   return `<div class="card" style="text-align:left${c.n === 'First Tracks' ? ';border-color:var(--ice)' : ''}"><h3 class="disp">${c.n}</h3><div class="d pix">${c.d}</div>
   <div class="big"><span class="mdl b${c.md}">${ICON[c.md]}</span><span class="t disp m${c.md}">${ft(c.best)}</span></div>
-  ${ladder(c, c.best)}
+  ${medrow(c, c.best)}
   <div class="gap disp" style="font-size:16px">${NM[nxt]} ${ft(c.par[nxt])} · ${(c.best - c.par[nxt]).toFixed(1)} s to find</div>
-  <div class="chips"><span class="chip on pix">🏁 BEST ${['', '1ST', '2ND', '3RD', '4TH'][c.place]}</span><span class="chip pix">✦ ${c.aw}/${c.awn} AWARDS</span><span class="chip pix">TRICKS ${c.score.toLocaleString()}</span></div></div>`;
+  <div class="chips"><span class="chip on pix">🏁 BEST ${['', '1ST', '2ND', '3RD', '4TH'][c.place]}</span><span class="chip pix">TRICKS ${c.score.toLocaleString()}</span></div></div>`;
 }).join('')}</div><button class="btn sec disp">Records</button><button class="btn sec disp">Back</button>`;
 
 const runs = [[141.62, 2, 'Race · 1st', 'today', 1, 18450], [143.05, 2, 'Trial', 'today', 2, 12200], [147.90, 2, 'Race · 2nd', 'Dec 12', 2, 15300], [151.33, 2, 'Race · 1st', 'Dec 12', 3, 9900], [158.71, 1, 'Trial', 'Dec 11', 4, 7450]];
 S.records = `<div class="logo disp" style="font-size:54px">Your <b>records</b></div>
-<div class="tabs" style="justify-content:center"><button class="btn disp">First Tracks</button><button class="btn sec disp">Glasswing Ridge</button><button class="btn sec disp">Neon Couloir</button><button class="btn sec disp">Awards</button></div>
+<div class="tabs" style="justify-content:center"><button class="btn disp">First Tracks</button><button class="btn sec disp">Glasswing Ridge</button><button class="btn sec disp">Neon Couloir</button></div>
 <div class="grid2"><div class="boxx"><h4>TOP RUNS · 41 RUNS RIDDEN</h4><table class="tbl"><tr><th></th><th>TIME</th><th></th><th>MODE</th><th>BAILS</th><th>TRICKS</th><th>WHEN</th></tr>
 ${runs.map((r, i) => `<tr class="${i === 0 ? 'top' : ''}"><td class="pix">${i + 1}</td><td class="t m${r[1]}">${ft(r[0])}</td><td><span class="mdl b${r[1]}" style="width:22px;height:22px;font-size:12px">${ICON[r[1]]}</span></td><td>${r[2]}</td><td>${r[4]}</td><td>${r[5].toLocaleString()}</td><td style="opacity:.7">${r[3]}</td></tr>`).join('')}</table>
 <h4 style="margin-top:14px">SPLITS · BEST RUN VS YOUR BEST OF EACH</h4><div class="splits">
 ${[['Village', 31.2, 30.4], ['Rooftops', 34.9, 34.1], ['Log yard', 38.4, 37.0], ['Big air', 37.1, 36.9]].map(s => `<div class="r"><span class="pix" style="font-size:10px">${s[0].toUpperCase()}</span><div class="bar"><i style="width:${(s[1] / 40 * 100).toFixed(0)}%"></i></div><span>${s[1].toFixed(1)}</span><span class="dn">-${(s[1] - s[2]).toFixed(1)}</span></div>`).join('')}
 <div class="ttl">Best of each stitched together: <b class="m2">2:18.40</b>, 3.2 s faster than your best run.</div></div></div>
-<div><div class="boxx"><h4>MEDAL TIMES</h4>${ladder(C[0], 141.62)}<div class="row" style="margin:16px 0 4px;gap:14px;font-size:15px">${[4, 3, 2, 1].map(m => `<div class="m${m}"><span class="pix">${ICON[m]} ${NM[m].toUpperCase()}</span>${ft(C[0].par[m])}</div>`).join('')}</div></div>
+<div><div class="boxx"><h4>MEDAL TIMES · YOUR BEST 2:21.62</h4>${medrow(C[0], 141.62, 1)}<div class="gap disp" style="font-size:16px;color:var(--sun)">Gold 2:09.03 · 12.6 s to find</div></div>
 <div class="boxx" style="margin-top:12px"><h4>BESTS</h4><div class="stats">
 <div><span>TRICK SCORE</span><b>18,450</b><small>today</small></div><div><span>BIGGEST TRICK</span><b>BS 720 MELON</b><small>4,200 pts · Big air</small></div>
 <div><span>LONGEST GRIND</span><b>41 m</b><small>Rooftop rail</small></div><div><span>BIGGEST COMBO</span><b>x6</b><small>village rails</small></div>
@@ -96,11 +106,9 @@ ${[['Village', 31.2, 30.4], ['Rooftops', 34.9, 34.1], ['Log yard', 38.4, 37.0], 
 
 const c0 = C[0], t = 141.62;
 S.results = `<div class="pix" style="opacity:.7">FIRST TRACKS</div><div class="disp" style="font-size:44px;color:var(--sun)">You win!</div>
-<div class="res disp m2">${ft(t)}</div><div class="disp" style="font-size:30px"><span class="m2">● Silver</span> · <span style="color:var(--ice)">New best</span> · <span style="color:var(--paper)">#1 of 41 runs</span></div>
-<div style="max-width:620px;margin:6px auto">${ladder(c0, t, 143.05)}</div>
+<div class="res disp m2">${ft(t)}</div><div class="disp" style="font-size:30px"><span class="m2">● Silver</span> · <span style="color:var(--ice)">New best</span></div>
+<div style="max-width:640px;margin:10px 0">${medrow(c0, t, 1)}</div>
 <div class="tag" style="margin:12px 0 6px">Gold is ${ft(c0.par[3])}: <b style="color:var(--sun)">12.6 s</b> to find. You lost the most in the <b>log yard</b> (+1.4 s on your best).</div>
-<div class="secx" style="text-align:center">AWARDS THIS RUN</div>
-<div class="chips" style="justify-content:center"><span class="chip new disp" style="font-size:16px">✦ NEW · ROOF RUNNER</span><span class="chip new disp" style="font-size:16px">✦ NEW · SILVER LINING</span><span class="chip on disp" style="font-size:16px">✓ CLEAN RUN</span></div>
 <div class="row" style="justify-content:center;margin-top:16px"><div><span class="pix">TRICK SCORE</span>18,450 ★</div><div><span class="pix">BIGGEST TRICK</span>BS 720 Melon</div><div><span class="pix">LONGEST GRIND</span>41 m</div><div><span class="pix">BAILS</span>1</div></div>
 <button class="btn disp">Retry</button><button class="btn sec disp">Next run</button><button class="btn sec disp">Records</button><button class="btn sec disp">Runs</button>`;
 
