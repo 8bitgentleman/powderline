@@ -55,6 +55,11 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Race balance: style is speed (v0.38.0, 2026-12-13, unpublished):** combos fill hype by their multiplier, plain airs
+half, stomps 0.15; FULL HYPE boost nudge; rivals' tricks shown (names over tags, stomp rings in their colour), signature
+grabs; Pro rivals tuck and boost less, per-course pace. Numbers: [docs/race_balance.md](docs/race_balance.md), shots
+project files `race/`. Not checked by eye in a real playthrough yet.
+
 **Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, unpublished):** three-lift chain (MT_LIFTS: valley gondola,
 canyon chair, summit gondola, stations on real ground), the gorge break with waterfalls and a 200-long drop bridge, the
 snapped trestle, set-piece models (big screens, stilt lodge, spine stand, graffiti, timber kickers, grandstand), cliffs 72
