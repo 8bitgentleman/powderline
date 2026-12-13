@@ -210,3 +210,12 @@ Lab courses are not in the build's maps: `node tools/course-map.js --lab plaza5`
 The older pieces still work and are still the right tool for their job: `tools/course-sketch.js` (lint a plan),
 `tools/course-frames.js` (how bare portrait frames are), `tools/beat-ours.js` (pacing), `tools/mockup/` (the
 throwaway mock layer), and the tests in [testing.md](testing.md).
+
+## Play log (`#log`, src/88_playlog.js, tools/playlog.js)
+
+Open the game with `#log` in the link (`index.html#log&mute`, or `?log`): a pink `● LOG` chip sits bottom-right and
+stays on in that browser until `#nolog`. Every real run is recorded (10 samples a second: position, speed, tuck,
+brake, boost, hype, air, rail, bail, inputs, each rival's position, speed and boost; events: tricks, lands, bails,
+grinds, rival tricks) and downloaded at the finish, or when you quit, as `powderline-log-<course>-<time>.json`; the
+chip saves the last 20 kept runs in one file. `node tools/playlog.js <files>` reports boost use (and a full bar left
+unspent), tuck share, bails, tricks, speed against each rival, and where the time went, section by section.
