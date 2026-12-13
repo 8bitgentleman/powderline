@@ -141,16 +141,16 @@ function fxRailMat(C, q) {
 // blocks are drawn right after the shadows, under every sprite.
 const SHOCK = { list: [], m: null };
 const SHOCK_TIERS = [null,
-  { r1: 34, dur: 0.9, bump: 2.2, jag: 0.25, ice: false, lead: false, echo: false, chips: 0 },
-  { r1: 50, dur: 1.1, bump: 3.4, jag: 0.45, ice: true, lead: true, echo: false, chips: 6 },
-  { r1: 68, dur: 1.3, bump: 4.6, jag: 0.7, ice: true, lead: true, echo: true, chips: 12, gold: true }];
+  { r1: 34, dur: 0.9, bump: 1.6, jag: 0.25, ice: false, lead: false, echo: false, chips: 0 },
+  { r1: 50, dur: 1.1, bump: 2.4, jag: 0.4, ice: true, lead: true, echo: false, chips: 6 },
+  { r1: 64, dur: 1.2, bump: 3.2, jag: 0.55, ice: true, lead: true, echo: true, chips: 12, gold: true }];
 const SHOCK_RAYS = 64, SHOCK_STEP = 6, SHOCK_K = 18; // rays, sample spacing along a ray, samples (reach 102)
 const shockGz = (gzs, b, rr) => gzs[b * SHOCK_K + Math.min(SHOCK_K - 1, Math.round(rr / SHOCK_STEP))];
 function shockModels() {
   if (SHOCK.m) return SHOCK.m;
   const SNOW = 0xf7fbff, SNOW2 = 0xe3edf8, ICE = 0xbfe9ff, ICE2 = 0x8fd6f5, SUNC = 0xffe08a;
   const mk = (name, w, h, tip) => {
-    if (!MODEL_DEFS[name]) def(name, { N: 16, outline: 'soft', shadow: false }, () => {
+    if (!MODEL_DEFS[name]) def(name, { N: 16, outline: false, shadow: false }, () => {
       const v = new Vox(w, w, h);
       v.box(0, 0, 0, w, w, h, (x, y, z) => z === h - 1 ? (tip && hashf(x, y, h) < 0.5 ? tip : SNOW) : hashf(x + z, y, 7) < 0.25 ? SNOW2 : SNOW);
       if (w > 2 && h > 1) v.del(w - 1, w - 1, h - 1); // a chipped corner: a broken block, not a brick
@@ -220,7 +220,7 @@ function drawShocks(G, ctx) {
 const shockEase = (f) => 1 - Math.pow(1 - f, 2.2); // fast out, slow settle
 function shockRing(items, M, cx, cy, o, t, seed, kind, lim, gzs) {
   if (t < 0) return; const f = Math.min(1, t / o.dur); if (f >= 1) return;
-  const R = 4 + (o.r1 - 4) * shockEase(f), drift = t * 0.6, N = Math.max(12, Math.round(TAU * R / (kind === 'lead' ? 3 : 2.4)));
+  const R = 4 + (o.r1 - 4) * shockEase(f), drift = t * 0.6, N = Math.max(12, Math.round(TAU * R / (kind === 'lead' ? 3.5 : 3)));
   for (let i = 0; i < N; i++) {
     const th = (i + (kind === 'echo' ? 0.5 : 0)) / N * TAU, c = Math.cos(th), s = Math.sin(th);
     const n = vnoise(seed + drift + c * 2.2, seed * 0.7 + s * 2.2, 9);
@@ -232,9 +232,9 @@ function shockRing(items, M, cx, cy, o, t, seed, kind, lim, gzs) {
     const x = cx + c * rr, y = cy + s * rr, gz = shockGz(gzs, b, rr);
     if (kind === 'lead') { if (!(i & 1) && hashf(i, (t * 10) | 0, 3) >= f) items.push({ x, y, z: gz, m: M.fleck, a: th }); continue; }
     const h = Math.min(7, Math.round(crest)); if (h < 1) continue;
-    const set = h >= 5 && o.gold ? M.sun : h >= 3 && o.ice ? M.ice : M.snow;
+    const set = h >= 4 && o.gold ? M.sun : h >= 3 && o.ice ? M.ice : M.snow;
     items.push({ x, y, z: gz, m: set[h], a: th + hashf(i, 1, seed | 0) });
     // the breaking wave's long back: a lower block just behind the crest
-    if (h >= 2) items.push({ x: cx + c * (rr - 3), y: cy + s * (rr - 3), z: gz, m: M.snow[Math.max(1, h - 2)], a: th });
+    if (h >= 3) items.push({ x: cx + c * (rr - 3), y: cy + s * (rr - 3), z: gz, m: M.snow[Math.max(1, h - 2)], a: th });
   }
 }
