@@ -8,7 +8,8 @@
 //   * every fork has an easy way: a way over or round each hole that needs no jump and no grind
 //   * lanes are spans of lat, set by the holes between them. The lats are in the comments above each room
 //   * rails are curved, in the plaza's gold (logs on the slalom), and none ends at the lip of a hole
-//   * the light is the course clock: each room's amb goes from white noon at the top to dusk at the finish
+//   * the light is the course clock: each room's amb goes from white noon at the top to dusk at the finish. The dusk
+//     colour is mostly in the snow (col, tint); amb stays light, because it tints rock and props as well
 //
 // A section is { ev, dress }: ev is its script as [ds, tokens], dress its cliffs and what stands along it.
 
@@ -108,10 +109,11 @@ const MT_SUMMIT = {
   ev: [
     [0, 'Zsummit w360 g0.17 x'],
     [330, 'T36@-66^64 T36@66^64'], [406, 'T32@-68^54 T32@68^54'], [476, 'T26@-66^40 T26@66^40'], [640, 'K1 K1@-140 K1@140'],
-    [900, 'w300'], [1000, 'Q480r:45'], [1080, 'R260@50,44,20,-15,-45,-60^b:gold'], [1520, 'K1@-40'],
+    // out of the chutes the run swings right, then hard left round the ice wall (on the outside of the bend, as in the image)
+    [720, 'w300 b20r36:500'], [1040, 'Q480r:45 R260@50,44,20,-15,-45,-60^b:gold b25l70:520'], [1700, 'K1@-40'],
   ],
-  len: 1740,
-  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]],
+  len: 1880,
+  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1840, 250, 480], [1, 60, 1840, 250, 480]],
   // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
   // chutes (48_mountain_models4_start.js)
   lines: (hw) => mtStartLines(0, 0, 0, 0, null, 318, hw(318) + 12), // the gondola itself is mtSkyLifts
@@ -134,13 +136,14 @@ const MT_SUMMIT = {
 // off a big kicker over the break; the right shelf (90..190) rolls down and crosses the break on a plank bridge (90..170)
 const MT_GORGE = {
   ev: [
-    [0, 'Zgorge w380'], [300, 'Pchev@-66:-1 Pchev@66:1'],
-    [380, 'Y600:170@-90,-42 Y600:170@42,90'], [760, 'D50@-600,-90'], [1060, 'K3'],
-    [1210, 'Y90:170@-90,90 Y90:170@175,600'],
-    [1480, 'w260'], [1600, 'R230@-70,-62,-35,0,20,20^b:gold'], [1860, 'w210'],
+    [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
+    [280, 'Y600:170@-90,-42 Y600:170@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
+    [1110, 'Y90:170@-90,90 Y90:170@175,600'],
+    // below the break the run swings left, then back right into the plaza
+    [1260, 'w260 b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
-  len: 2060,
-  dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 700, 255, 480], [-1, 1400, 2030, 200, 440], [1, 40, 1180, 255, 480], [1, 1400, 2030, 200, 440]], lay(S) {
+  len: 2290,
+  dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
     S.flags(60, 360, 100); S.flags(1460, 1980, 130);
     mtRow(S, 1, 420, ['chalet', 'o', 'b', 'stand'], 26); mtRow(S, -1, 900, ['snowman'], 24); S.folk(1, 1180, 8, 40, 14); S.folk(-1, 1180, 6, 40, 14);
     mtRow(S, -1, 1500, ['stand', 'r', 'o', 'board']); mtRow(S, 1, 1560, ['b', 'y', 'roof', 'floodmast']);
@@ -154,15 +157,16 @@ const MT_GORGE = {
 // the right; two rails over rollers; the small kicker beside the big one; ice on both sides
 const MT_CANYON = {
   ev: [
-    [0, 'c Zcanyon w260 g0.17'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
+    [0, 'c Zcanyon w260 g0.17'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
     [740, 'l26:700'], [1140, 'R560@60,86,86,86,86,60^4,13,20,20,13,4'], [1200, 'Y420:160@50,600 b30r46:560'],
     [1880, 'b34l56:560'],
     [2540, 'E440l:180:260'], [2560, 'r10:700'], [2683, 'R210@55,40,30,40,60^b:gold r20:700'],
-    [3120, 'o7'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
-    [3740, 'K1@-75 K3@20'], [4240, 'Q340l:45'], [4540, 'Q340r:45'], [4840, 'w150'],
+    [3120, 'o7 G600l^70~40'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
+    // the two ice walls stand on the outsides of an S
+    [3740, 'K1@-75 K3@20'], [4240, 'Q340l:45 b25r40:480'], [4580, 'Q340r:45 b25l40:480'], [4930, 'w150'],
   ],
-  len: 5040,
-  dress: mtDress({ seed: 73, wood: 0.5, pine: 0.35, spans: [[-1, 80, 2440, 190, 430], [1, 80, 1080, 190, 430], [1, 1670, 4140, 190, 430], [-1, 3120, 4980, 190, 430], [1, 4140, 4980, 190, 430]], lay(S) {
+  len: 5130,
+  dress: mtDress({ seed: 73, wood: 0.5, pine: 0.35, spans: [[-1, 80, 2440, 190, 430], [1, 80, 1080, 190, 430], [1, 1670, 4140, 190, 430], [-1, 3120, 5070, 190, 430], [1, 4140, 5070, 190, 430]], lay(S) {
     S.flags(60, 700, 160); S.flags(1690, 1860, 80); S.flags(3120, 4780, 190);
     mtRow(S, -1, 120, ['o', 'r', 'stand', 'chalet']); mtRow(S, 1, 380, ['stand', 'b', 'board']);
     S.rocks(-1, 800, 6, 20); S.rocks(1, 760, 5, 24); S.folk(1, 1130, 7, 30, 12); S.put(-1, [['floodmast', 1230, 34], ['board', 1420, 40, 'sign'], ['floodmast', 1600, 34]]); S.folk(-1, 1320, 9, 60, 26); S.folk(-1, 1520, 8, 50, 26);
@@ -191,10 +195,10 @@ const MT_GULLY = {
 const MT_SLALOM = {
   ev: [
     [0, 'c Zslalom w240'], [140, 'Pslalom@0:5'], [560, 'R240@-55,-60,-35,5,40,50^b:wood'],
-    [940, 'K1@40'], [1120, 'b28l36:600'], [1640, 'b28r36:600'], [2160, 'R300@50,56,30,-5,-40,-55^b:wood'],
+    [940, 'K1@40'], [1120, 'b28l50:600'], [1660, 'b28r56:600 G560l^80~50'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
   ],
-  len: 2620,
-  dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2580, 180, 420], [1, 20, 2580, 180, 420]], lay(S) {
+  len: 2720,
+  dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
     S.flags(60, 1000, 150); S.flags(1560, 1640, 100); S.flags(2140, 2580, 140);
     mtRow(S, -1, 120, ['stand', 'r', 'board']); mtRow(S, 1, 180, ['o', 'stand', 'chalet']);
     mtRow(S, -1, 560, ['chalet', 'b', 'y']); mtRow(S, 1, 620, ['stand', 'stand', 'r']);
@@ -225,7 +229,7 @@ const MOUNTAIN = (() => {
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
-    id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
+    id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.5, wide: true, ownGates: true,
     // the gondola snakes down the whole mountain, crossing the run on a slant every leg: [s, lat] of its stations and turns
     sky: (C, W, h) => mtSkyLifts(C, W, h, [[40, 300], [1150, -330], [2300, 330], [3400, -330], [4500, 330], [5650, -330], [7600, 330], [8700, -330], [9800, 330], [10900, -330], [12000, 330], [13100, -330], [14300, 330]]),
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
@@ -233,10 +237,10 @@ const MOUNTAIN = (() => {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
-      canyon: room(MT_CANYON, { col: '#fbeedc', tint: 0.4, pat: 'cord', wallPat: 'ice', amb: '#ffe6c8' }),
-      gully: room(MT_GULLY, { col: '#ecdde4', tint: 0.4, pat: 'ice', amb: '#f9cfba' }),
-      slalom: room(MT_SLALOM, { col: '#f6e2e0', tint: 0.4, pat: 'race', wallPat: 'ice', amb: '#f8c0b0' }),
-      finish: room(MT_FINISH, { col: '#f0d4dc', tint: 0.45, pat: 'cord', amb: '#eeb0b4' }),
+      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', amb: '#fff4ea' }),
+      gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
+      slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
+      finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
     script: [script(MT_SUMMIT), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_GULLY), script(MT_SLALOM), script(MT_FINISH)].join('\n'),
   };
