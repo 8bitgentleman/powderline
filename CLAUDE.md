@@ -1,8 +1,8 @@
 # Powderline
 
 Matt's original top-down voxel snowboard racer. One HTML file, Canvas 2D sprite stacks, no
-framework, no dependencies at runtime. Three courses (First Tracks, Glasswing Ridge, Neon
-Couloir), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
+framework, no dependencies at runtime. Four courses (First Tracks, Glasswing Ridge, Neon
+Couloir, Pocket Peak), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
 times, a procedural soundtrack and an AI-voiced announcer.
 
 **Read [HANDOFF.md](HANDOFF.md) next.** It is the living status page: what is published, what is
@@ -75,7 +75,7 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Topic | Doc |
 |---|---|
 | Build, file order, module map, globals, the sim loop | [docs/architecture.md](docs/architecture.md) |
-| Course script DSL: every token, the three courses, gotchas | [docs/course-dsl.md](docs/course-dsl.md) |
+| Course script DSL: every token, the four courses, gotchas | [docs/course-dsl.md](docs/course-dsl.md) |
 | Terrain shapes, surfaces, crevasses, out of bounds, painted cues, FX | [docs/terrain.md](docs/terrain.md) |
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
 | Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
