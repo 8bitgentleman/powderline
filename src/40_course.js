@@ -878,11 +878,11 @@ const COURSES = [
         // the log yard (identity/mill_row_crazy.png): roof line, floor line and flume line swap sides at log bridges every ~1300 u
         logs: { per: 44, w: 0.9, ds1: 5600, jib: 0.4 }, // fallen logs: solid across the run, grindable down it (47_logyard.js)
         scatter: [{ m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [[0, 36], [-118, 26], [118, 26], [-60, 12], [60, 12]] }],
-        edge: [{ m: ['prop_sawmill', 'prop_millshed', 'roofshed2', 'prop_logpile', 'prop_millshed', 'roofshed'], d0: 34, rows: 1, gap: 80, skip: 0.1, jit: 14, ds0: 240, ds1: 5600 },
+        edge: [{ m: ['prop_sawmill', 'prop_millbarn', 'prop_logpile', 'prop_millbarn', 'prop_millshed', 'prop_logstack'], d0: 44, rows: 1, gap: 100, skip: 0.1, jit: 14, ds0: 240, ds1: 5600 },
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],
         lamps: [{ m: ['lamppost_s'], step: 320, d: 22, both: true }],
         // the floor line's crib decks (U...:log in the script) and, beside them, trunks crossed and stacked three high
-        objs: [{ m: 'prop_logstack', ds: 1044, lat: 45, rot: 0.3 }, { m: 'prop_logstack', ds: 1864, lat: -60, rot: 1.2 }, { m: 'prop_logstack', ds: 2524, lat: -45, rot: 2.1 },
+        objs: [{ m: 'prop_logstack', ds: 1044, lat: 45, rot: 0.3 }, { m: 'prop_logstack', ds: 720, lat: -30, rot: 1.9 }, { m: 'prop_logstack', ds: 2200, lat: 50, rot: 0.6 }, { m: 'prop_logstack', ds: 3080, lat: -40, rot: 2.4 }, { m: 'prop_logstack', ds: 1864, lat: -60, rot: 1.2 }, { m: 'prop_logstack', ds: 2524, lat: -45, rot: 2.1 },
           { m: 'prop_logstack', ds: 3404, lat: 60, rot: 0.8 }, { m: 'prop_logstack', ds: 4044, lat: 40, rot: 2.6 }] },
       icefall: { col: '#a8c4ec', tint: 0.45, pat: 'ice', amb: '#48528e', crackLights: 'beacon_t', edge: [{ m: ['seracglow', 'serac', 'serac'], d0: 16, rows: 1, gap: 70, skip: 0.3, jit: 20 }],
         // spruce stands on the canyon rims beyond the bridge, so the chasm reads as cut through a forest

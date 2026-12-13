@@ -215,23 +215,22 @@ function moundPaint(C, s, lat, mz, n1, out) {
   out[0] *= k; out[1] *= k; out[2] *= Math.min(1.3, k + 0.04);
   if (u > 0.85) { const d = (u - 0.85) / 0.15, f = s > q.s ? 0.62 : 0.82; out[0] *= f + (1 - f) * d; out[1] *= f + (1 - f) * d; out[2] *= f + 0.1 + (0.9 - f) * d; } // a dark rim where it meets the snow, deepest on the downhill foot
 }
-// a crib log deck (U...:log): logs laid across the run in 7-wide rows, snow lying on their tops, dark gaps between,
-// bark showing where the snow thins; on the flanks the crib's long logs run down the run; pale cut ends round the rim
+// a crib log deck (U...:log): logs laid across the run in 7-wide rows, snow lying thick on their crowns, dark seams
+// between them; pale cut ends at the left and right rims, the bark of the end logs on the uphill and downhill rims
 function logDeckPaint(q, s, lat, u, out) {
-  const ds = s - q.s, dl = lat - q.lat, side = Math.abs(dl) > Math.abs(ds); // on a flank the crib logs run along s
-  const along = side ? ds : dl, across = side ? dl : ds, row = Math.floor((across + 400) / 7), v = ((across + 400) % 7 + 7) % 7;
-  const hb = hashf(row, side ? 7 : 3, Math.round(q.s));
-  const bark = hb < 0.33 ? [122, 78, 50] : hb < 0.66 ? [108, 68, 44] : [136, 90, 58];
+  const ds = s - q.s, dl = lat - q.lat, row = Math.floor((ds + 400) / 7), v = ((ds + 400) % 7 + 7) % 7;
+  const hb = hashf(row, 3, Math.round(q.s)), R = q.r / 2;
+  const bark = hb < 0.33 ? [122, 78, 50] : hb < 0.66 ? [104, 66, 42] : [136, 90, 58];
   let c;
-  if (v < 1 || v > 6.2) c = [44, 30, 30]; // the gap between two logs
-  else if (u > 0.86) { const e = (u - 0.86) / 0.14; c = e > 0.55 ? (hashf(row, Math.round(along / 3), 5) < 0.5 ? [218, 178, 122] : [196, 152, 98]) : bark; } // cut ends
+  if (Math.abs(dl) > R * 0.86 && Math.abs(dl) > Math.abs(ds)) c = (v > 1 && v < 6) ? (v > 2 && v < 5 ? [226, 190, 136] : [194, 150, 96]) : [70, 46, 34]; // cut ends
+  else if (v < 0.7) c = [58, 40, 38]; // the seam between two logs
   else {
-    const snow = clamp((vnoise(along * 0.12, row * 0.7, 61) - 0.3 + (v > 1.6 && v < 5.6 ? 0.35 : -0.2)) * 2.2, 0, 1); // snow sits on the crown of each log
-    c = bark.map((b, k) => b + ([238, 242, 252][k] - b) * snow);
-    if (v < 1.8) c = c.map(x => x * 0.78); // the shaded side of each log, toward the uphill gap
+    const snow = clamp((vnoise(dl * 0.1, row * 0.9, 61) + hashf(Math.round(dl / 2), row, 62) * 0.5 - 0.35 + (v > 1.3 ? 0.5 : -0.2)) * 2.2, 0, 1);
+    c = bark.map((b, k) => b + ([236, 240, 250][k] - b) * snow);
+    if (v < 1.3) c = c.map(x => x * 0.75); // the shaded side of each log
   }
-  const k = side ? 0.86 : 1;
-  out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
+  if (u > 0.9 && Math.abs(ds) >= Math.abs(dl)) c = bark.map(x => x * 0.8); // the end logs' bark, up and down the run
+  out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);

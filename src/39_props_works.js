@@ -256,3 +256,16 @@ def('prop_logstack', { N: 48, col: 15, outline: 'soft' }, () => {
   log(0.05, 0, 10, 2.4, 38, 4);                                     // one on top, down the middle
   return v.snow(0.55, 102);
 });
+
+// ===== Mill barn: the big dark-red blocks along Mill Row's edges (the mock's sheds are twice a run shed's size) =====
+// deep crimson boards, a near-flat roof of the same red with snow lying on it, a row of small lit windows, the hazard
+// band at its foot. 70 x 48 x 20
+def('prop_millbarn', { N: 48, col: [33, 22], outline: 'soft', night: true }, (n) => {
+  const W = 70, D = 48, v = new Vox(W, D, 20);
+  v.box(0, 0, 0, W, D, 14, (x, y, z) => ((x + y + z) % 5 === 0 ? MS_REDD : (x >> 2) % 3 === 0 ? MS_RED2 : MS_RED));
+  for (let x = 6; x < W - 6; x += 9) for (const y of [0, D - 1]) v.box(x, y, 7, x + 4, y + 1, 10, n && hashf(x, y, 98) < 0.4 ? PW_WIN : 0x22222e, n && hashf(x, y, 98) < 0.4 ? 2 : 1);
+  for (const y of [0, D - 1]) v.box(28, y, 0, 42, y + 1, 11, 0x3a1a1c); // big doors on both long sides
+  for (let z = 14; z < 18; z++) { const i = (z - 14) * 5; v.box(0, i, z, W, D - i, z + 1, (x, y) => z === 14 && (y === 0 || y === D - 1) ? MS_REDD : (x % 6 === 0 ? MS_REDD : MS_TIN)); }
+  v.box(2, 22, 18, W - 2, 26, 19, MS_REDD);
+  return prHazard(v.snow(0.35, 103), 2);
+});
