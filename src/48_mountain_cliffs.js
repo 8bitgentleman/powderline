@@ -125,13 +125,13 @@ function mtSet(hw, seed) {
 // rows -> a room's objs: stand it all on its own level, and drop the trees and stones that would be in the rock, on its
 // brink or behind a far end
 function mtStand(rows, cliff, bend) {
-  // (with relief plateaus, 61_depth.js draws the raised top; the crags (its faces) and what stands up top draw after it: OB_SKY)
+  // (with relief plateaus, 61_depth.js draws the raised top; it sorts so its crags and what stands on it draw after it)
   const relief = typeof MT_RELIEF !== 'undefined' && MT_RELIEF;
-  const objs = cliff.walls(bend).map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined, fl: relief ? OB_SKY : 0 }));
+  const objs = cliff.walls(bend).map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined }));
   for (const [m, ds, lat, rot] of rows) {
     const up = cliff.at(ds, lat), near = cliff.at.near;
     if (/^snow(spruce|rock|pine)/.test(m) && (near < (up ? 36 : 12) || cliff.at(ds - CLIFF_FAR - 10, lat) > up)) continue;
-    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined, fl: up && relief ? OB_SKY : 0 });
+    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined });
   }
   return objs;
 }

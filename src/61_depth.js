@@ -457,8 +457,9 @@ function plateauReliefs(C, R) {
       for (const w of tier[sd]) { if (!g || w[0] > g[g.length - 1][0] + g[g.length - 1][1] * MT_CRAG + 1) groups.push(g = []); g.push(w); }
       for (const grp of groups) {
         const ga = grp[0][0], gb = grp[grp.length - 1][0] + grp[grp.length - 1][1] * MT_CRAG;
-        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0; return grp[0][2]; };
-        const z0 = CLIFF_Z[t], h = CLIFF_Z[t + 1] - z0, PIECE = 150;
+        // the top starts behind the crags (their foot plus most of their depth), so it never paints over them
+        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 34; return grp[0][2] + 34; };
+        const z0 = CLIFF_Z[t], h = CLIFF_Z[t + 1] - z0, PIECE = 60;
         for (let a = ga; a < gb - 1; a += PIECE) {
           // pieces overlap a little at the cuts, so no seam of ground shows between their tops
           const b = Math.min(gb, a + PIECE + (a + PIECE < gb ? 4 : 0)), pts = [], hs = [], open = [];
@@ -548,7 +549,10 @@ function reliefItems(G, n) {
   for (let j = 0; j < R.length; j++) {
     const r = R[j];
     if (!(r.on = !r.q.hide && reliefScreen(r))) continue; // q.hide: drawn by someone else (an ice cave's piers, 63_cave.js)
-    let key = -1e9; for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
+    // (a plateau's top sorts by its uphill-most foot: its own crags and what stands on it come after it, a wall
+    // further up the screen comes before and its foot goes under the raised top)
+    let key = -1e9; if (r.kind === 'plateau') { key = 1e9; for (let k = 0; k < r.by.length; k++) key = Math.min(key, r.by[k]); }
+    else for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
     _item[n] = -20000 - j; _dx[n] = 0; _dy[n] = 0; _key[n] = key - 4; _ord[n] = n; n++;
   }
   return n;
@@ -556,7 +560,7 @@ function reliefItems(G, n) {
 function reliefShadows(G, sx) {
   sx.fillStyle = '#000';
   for (const r of G.C.reliefs) {
-    if (!r.on) continue;
+    if (!r.on || r.kind === 'plateau') continue; // (a plateau's crags cast its shadow)
     const m = r.wx.length, ox = (k) => r.hs[k] * SH_DX * 0.8, oy = (k) => r.hs[k] * SH_DY * 0.8;
     sx.beginPath();
     for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; sx.moveTo(r.bx[k], r.by[k]); sx.lineTo(r.bx[k2], r.by[k2]); sx.lineTo(r.bx[k2] + ox(k2), r.by[k2] + oy(k2)); sx.lineTo(r.bx[k] + ox(k), r.by[k] + oy(k)); sx.closePath(); }
