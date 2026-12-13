@@ -75,7 +75,7 @@ const ladder = (c, t, pb) => {
   const tk = [4, 3, 2, 1].map(m => `<div class="tk pix m${m}" style="left:${x(c.par[m])}%;top:${m % 2 ? 22 : -4}px">${ft(c.par[m])}</div>`).join('');
   return `<div class="ladder">${tr}${tk}${pb ? `<div class="pb" style="left:${x(pb)}%"></div>` : ''}<div class="you" style="left:${x(t)}%"></div></div>`;
 };
-const medrow = (c, t, big) => `<div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => `<div class="ms m${m}${t <= c.par[m] ? ' got' : ''}${m === c.md + 1 ? ' next' : ''}"><span>${t <= c.par[m] ? '✓' : m === 3 ? '★' : m === 4 ? '◆' : ''} ${m === 4 ? 'PRO' : NM[m].toUpperCase()}</span><b>${ft(c.par[m])}</b></div>`).join('')}</div>`;
+const medrow = (c, t, big) => `<div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => `<div class="ms m${m}${t <= c.par[m] ? ' got' : ''}"><span>${t <= c.par[m] ? '✓' : m === 3 ? '★' : m === 4 ? '◆' : ''} ${m === 4 ? 'PRO' : NM[m].toUpperCase()}</span><b>${ft(c.par[m])}</b></div>`).join('')}</div>`;
 const S = {};
 S.courses = `<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>
 <div class="modes"><button class="btn disp">Race</button><button class="btn sec disp">Time trial</button></div>
