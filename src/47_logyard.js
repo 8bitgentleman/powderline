@@ -48,6 +48,7 @@ function logClear(C, s, lat, pad) {
   if (Math.abs(lat) > C.hw[i] - pad) return false;
   if (C.F.crack.length && crackAt(C, s, lat)) return false;
   if (typeof holeAt === 'function' && holeAt(C, s, lat)) return false;
+  if (C.mb && moundZ(C, s, lat) > 0) return false; // not on a heap or a crib deck
   return !roomBusyLoose(C, s, lat);
 }
 // the smallest gap between a planned log's points and a placed one's

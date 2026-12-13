@@ -202,6 +202,7 @@ function crackPaint(c, u, ed, lat, n1, out, L) {
 // shaded by its slope (the uphill face toward the camera bright, the back and the right flank in shade)
 function moundPaint(C, s, lat, mz, n1, out) {
   const q = moundZ.q, u = moundZ.u;
+  if (q.log) return logDeckPaint(q, s, lat, u, out);
   const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;
   // blotches of bare rock (bigger toward the top), rusty patches in them, a few ore glints
   const b1 = vnoise(s * 0.09 + q.lat, lat * 0.09, 93), b2 = vnoise(s * 0.05, lat * 0.05 + q.s, 94), h = hashf(Math.round(s / 2), Math.round(lat / 2), 92);
@@ -213,6 +214,24 @@ function moundPaint(C, s, lat, mz, n1, out) {
   const k = clamp(1 + 0.9 * ga - 0.5 * Math.max(0, gl) + 0.2 * Math.max(0, -gl), 0.45, 1.3);
   out[0] *= k; out[1] *= k; out[2] *= Math.min(1.3, k + 0.04);
   if (u > 0.85) { const d = (u - 0.85) / 0.15, f = s > q.s ? 0.62 : 0.82; out[0] *= f + (1 - f) * d; out[1] *= f + (1 - f) * d; out[2] *= f + 0.1 + (0.9 - f) * d; } // a dark rim where it meets the snow, deepest on the downhill foot
+}
+// a crib log deck (U...:log): logs laid across the run in 7-wide rows, snow lying on their tops, dark gaps between,
+// bark showing where the snow thins; on the flanks the crib's long logs run down the run; pale cut ends round the rim
+function logDeckPaint(q, s, lat, u, out) {
+  const ds = s - q.s, dl = lat - q.lat, side = Math.abs(dl) > Math.abs(ds); // on a flank the crib logs run along s
+  const along = side ? ds : dl, across = side ? dl : ds, row = Math.floor((across + 400) / 7), v = ((across + 400) % 7 + 7) % 7;
+  const hb = hashf(row, side ? 7 : 3, Math.round(q.s));
+  const bark = hb < 0.33 ? [122, 78, 50] : hb < 0.66 ? [108, 68, 44] : [136, 90, 58];
+  let c;
+  if (v < 1 || v > 6.2) c = [44, 30, 30]; // the gap between two logs
+  else if (u > 0.86) { const e = (u - 0.86) / 0.14; c = e > 0.55 ? (hashf(row, Math.round(along / 3), 5) < 0.5 ? [218, 178, 122] : [196, 152, 98]) : bark; } // cut ends
+  else {
+    const snow = clamp((vnoise(along * 0.12, row * 0.7, 61) - 0.3 + (v > 1.6 && v < 5.6 ? 0.35 : -0.2)) * 2.2, 0, 1); // snow sits on the crown of each log
+    c = bark.map((b, k) => b + ([238, 242, 252][k] - b) * snow);
+    if (v < 1.8) c = c.map(x => x * 0.78); // the shaded side of each log, toward the uphill gap
+  }
+  const k = side ? 0.86 : 1;
+  out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
 const _col = new Float32Array(3);

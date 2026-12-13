@@ -153,14 +153,17 @@ PROPS.cartbridge = {
 };
 
 // ===== Mill shed standing in the run =====
+// dark crimson boards, not the brighter red of the mine's engine house: under the mill's lamps the brighter red read
+// orange (Matt's mock, identity/mill_row_crazy.png, has deep red blocks); only a few windows lit
+const MS_RED = 0x6a1c24, MS_RED2 = 0x7a2228, MS_REDD = 0x461218, MS_TIN = 0x52182a;
 // red board walls, a strip of lit windows, a low tin roof along x, snow on it. 36 x 22 x 17
 def('prop_millshed', { N: 48, col: 12, outline: 'soft', night: true }, (n) => {
   const v = new Vox(36, 22, 17);
-  v.box(0, 0, 0, 36, 22, 11, (x, y, z) => ((x + y) % 3 === 0 ? PW_REDD : (x + y) % 3 === 1 ? PW_RED : PW_RED2));
-  for (let x = 3; x < 34; x += 5) for (const y of [0, 21]) v.box(x, y, 5, x + 3, y + 1, 8, n && hashf(x, y, 99) < 0.8 ? PW_WIN : 0x22222e, n ? 2 : 1);
+  v.box(0, 0, 0, 36, 22, 11, (x, y, z) => ((x + y) % 3 === 0 ? MS_REDD : (x + y) % 3 === 1 ? MS_RED : MS_RED2));
+  for (let x = 3; x < 34; x += 5) for (const y of [0, 21]) v.box(x, y, 5, x + 3, y + 1, 8, n && hashf(x, y, 99) < 0.35 ? PW_WIN : 0x22222e, n ? 2 : 1);
   v.box(14, 0, 0, 22, 1, 9, 0x3a2a24);                                                     // sliding door
   // a low tin roof, a lemon dashed trim round its eaves and a skylight strip, so from above it reads as a red block
-  for (let z = 11; z < 15; z++) { const i = (z - 11) * 3; v.box(0, i, z, 36, 22 - i, z + 1, (x, y) => z === 11 && (y === 0 || y === 21) ? (x % 4 < 2 ? PR_LEMON : PR_INK) : x % 3 === 0 ? PW_REDD : PW_TIN); }
+  for (let z = 11; z < 15; z++) { const i = (z - 11) * 3; v.box(0, i, z, 36, 22 - i, z + 1, (x, y) => z === 11 && (y === 0 || y === 21) ? (x % 4 < 2 ? PR_LEMON : PR_INK) : x % 3 === 0 ? MS_REDD : MS_TIN); }
   for (let x = 4; x < 32; x += 6) v.box(x, 10, 15, x + 3, 12, 16, n ? PW_WIN : 0x3a3a48, n ? 2 : 1);
   return prHazard(v.snow(0.12, 100), 2);
 });
@@ -234,3 +237,22 @@ PROPS.gantry = {
   },
   line(o) { return gantrySpec(o); },
 };
+
+// ===== Log stack: trunks crossed and stacked three high (Mill Row's floor line, mock identity/mill_row_crazy.png) =====
+// three layers of trunks, each at its own angle, so from above it reads as a jackstraw X; snow on the top layer, pale
+// cut ends. Solid: ride round it or over it. 44 x 44 x 16
+def('prop_logstack', { N: 48, col: 15, outline: 'soft' }, () => {
+  const S = 44, c = S / 2, v = new Vox(S, S, 16);
+  const log = (a, off, z0, r, len, k) => {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    for (let t = -len / 2; t <= len / 2; t += 0.5) for (let u = -r; u <= r; u += 0.5) for (let w = -r; w <= r; w += 0.5) {
+      if (u * u + w * w > r * r) continue;
+      const x = c + ca * t - sa * (u + off), y = c + sa * t + ca * (u + off), z = z0 + r + w, end = Math.abs(t) > len / 2 - 1.2;
+      v.set(x, y, z, end ? (u * u + w * w < r * r * 0.4 ? 0xe2bc84 : 0xc89a62) : (Math.floor(t / 4) + k) % 5 === 0 ? 0x5a3a24 : [0x8a5a38, 0x7a4e30, 0x96643e][k % 3]);
+    }
+  };
+  log(0.6, -7, 0, 2.6, 40, 0); log(0.6, 7, 0, 2.6, 38, 1);          // bottom: two side by side
+  log(-0.7, -5, 5, 2.4, 40, 2); log(-0.7, 6, 5, 2.4, 36, 3);        // across them
+  log(0.05, 0, 10, 2.4, 38, 4);                                     // one on top, down the middle
+  return v.snow(0.55, 102);
+});
