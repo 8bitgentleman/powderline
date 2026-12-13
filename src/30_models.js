@@ -100,20 +100,34 @@ const KICK = [
 const kickProfile = (u, k) => u <= 0 ? 0 : u >= k.L ? 0 : k.H * Math.pow(u / k.L, 1.35);
 const kickSlope = (u, k) => u <= 0 || u >= k.L ? 0 : 1.35 * k.H / k.L * Math.pow(u / k.L, 0.35);
 const SNOW_T = (x, y, z) => hashf(x, y, z + 11) < 0.18 ? 0xdde8f4 : 0xf6faff;
-function vKicker(size) {
+// a timber kicker (K<n>w): the same shape, so it rides the same, but steeper off the lip: it pops harder
+const KICK_WOOD_POP = 0.1, _kickWood = {};
+function kickWood(size) { return _kickWood[size] || (_kickWood[size] = Object.assign({}, KICK[size], { pop: KICK[size].pop + KICK_WOOD_POP, name: 'timber kicker' })); }
+const KW_PLANK = [0xb98a5e, 0xa97a4e, 0xc49668], KW_DARK = 0x5e3a24, KW_POST = 0x7d5233;
+function vKicker(size, wood) {
   const k = KICK[size], v = new Vox(k.L + 2, k.W, k.H + 6);
   for (let x = 0; x < k.L; x++) {
     const h = Math.max(1, Math.round(kickProfile(x + 1, k)));
     for (let y = 0; y < k.W; y++) {
       const edge = y < 2 || y >= k.W - 2;
-      v.box(x, y, 0, x + 1, y + 1, h, edge ? 0xc9d8ea : SNOW_T);
+      if (!wood) { v.box(x, y, 0, x + 1, y + 1, h, edge ? 0xc9d8ea : SNOW_T); continue; }
+      // timber: a deck of planks across the ramp (a dark gap every fourth), two deep, on an open frame
+      const gap = x % 4 === 3, pl = KW_PLANK[(hashf(x >> 2, 0, 13) * 3) | 0];
+      v.box(x, y, Math.max(0, h - 2), x + 1, y + 1, h, edge || gap ? KW_DARK : pl);
+      // the frame under it: posts every 8 along each side and down the middle, a brace between each two
+      if (h > 3 && (y === 1 || y === k.W - 2 || y === k.W >> 1)) {
+        if (x % 8 === 4) v.box(x, y, 0, x + 1, y + 1, h - 2, KW_POST);
+        else { const z = Math.round((x % 8) / 8 * (h - 3)); if (z < h - 2) v.set(x, y, z, KW_DARK); }
+      }
+      if (h > 3 && x % 8 === 4 && y > 1 && y < k.W - 2 && y % 6 === 0) v.set(x, y, 0, KW_DARK); // sill along the snow
     }
   }
+  if (wood) for (let y = 2; y < k.W - 2; y++) if (hashf(y >> 2, 5, 19) < 0.55) v.set(k.L - 2, y, Math.round(kickProfile(k.L - 1, k)), 0xf6faff, 3); // snow caught on the lip
   // the lip: a blue line so you can read where it ends; big airs get a hot stripe
   const lipC = size === 3 ? 0xff3d7f : 0x4fd8ff;
   for (let y = 2; y < k.W - 2; y++) v.set(k.L - 1, y, Math.round(kickProfile(k.L, k)) - 1 || k.H - 1, lipC, 2);
   for (let y = 2; y < k.W - 2; y++) v.set(k.L - 1, y, k.H - 1, lipC, 2);
-  cueKicker(v, k, size); // red chevrons on the ramp (58_cues)
+  cueKicker(v, k, size, wood); // red chevrons on the ramp (58_cues)
   // marker sticks at the lip corners
   for (const y of [0, k.W - 1]) v.box(k.L - 1, y, k.H - 1, k.L, y + 1, k.H + 5, (x, yy, z) => z > k.H + 2 ? 0xff3d7f : 0x1b1b20);
   return v;
@@ -134,9 +148,10 @@ function railModel(len, mat) {
   return _rails[k];
 }
 const _kickers = {};
-function kickerModel(size) {
-  if (!_kickers[size]) { const m = vKicker(size).toModel({ grain: 0.03 }); m.name = 'kick' + size; m.Nang = 64; m.outline = 'soft'; _kickers[size] = m; }
-  return _kickers[size];
+function kickerModel(size, wood) {
+  const key = wood ? size + 'w' : size;
+  if (!_kickers[key]) { const m = vKicker(size, wood).toModel({ grain: 0.03 }); m.name = 'kick' + key; m.Nang = 64; m.outline = 'soft'; _kickers[key] = m; }
+  return _kickers[key];
 }
 
 // ----- furniture -----

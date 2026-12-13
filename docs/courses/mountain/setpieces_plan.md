@@ -52,6 +52,21 @@ Big lit jumbotron on a truss (summit ice wall, plaza bowl, finish), lodge on sti
 the gate), concrete berm with our own graffiti before the canyon village (paint plus a coping wall: raised walls are a
 separate, unapproved engine change), timber kickers on the slalom, a grandstand on a spine. Each gets a mock-vs-game sheet.
 
+**Built (2026-12-13, branch claude/project-thread-mq6wjn, waiting on Matt's look).** Sheet: project files
+`pocket/setpieces/I_models_ref_vs_game.png` (reference idea next to the game at the default camera).
+
+| Piece | What | Where (s, side) | Play |
+|---|---|---|---|
+| Jumbotron `mt_bigscreen` | Screen twice `mt_screen`'s size in two box-truss towers, a row of lit floods on the top truss, ballast feet in the hazard band. Our own picture: a rider over a striped sun, a scoreboard strip | summit ice wall (1200 R), plaza (ds 1288 R), canyon over the graffiti bank (ds 2230 R). The finish keeps `mt_screen`: the valley gondola's base is right there | scenery |
+| Lodge on stilts `mt_stiltlodge` | Two storeys of logs up on braced stilts, a deck with three rows of fans at the rail, a stair down its left end, a pop-up canopy | right of the start gate (165 R), canyon village (ds 3170 R, in place of `mt_lodge`) | scenery |
+| Grandstand on a spine `mt_spinestand` | A rock spine with craggy ends, two stands back to back on it, a commentary booth and flood masts | gorge, below the break: `i156+356@0:34:s` (abs ~3504..3660) | splits the run in two; the left line rides the gold rail past it. Bots and rivals round it (C.F.botSolid) |
+| Graffiti | Room `wallPats: [[ds0, ds1, 'graffiti', pieces]]`: concrete panels with pieces from `MT_GRAFF` painted on the wall face, lip boards and blue lip kept. Words (Matt 2026-12-13): PWDR LN, FRSH, KIKO, STOMP, and the rivals' tags in their colours (SELA, DOT, MOZ#1, BRAM, PIP crossed out in Bram's red). Letters' tops point over the lip, so they are turned, never mirrored | canyon bank before the village (ds 1860..2460); both walls of the S before the gully (ds 4240..4920, the rivals) | the walls ride as before |
+| Timber kickers `K<n>w` | Planks on an open braced frame, full red chevrons; pop + `KICK_WOOD_POP` (0.1) | slalom: `K1w@40` (ds 940), `K2w@-45` (ds 1120) | more air than snow kickers |
+| Trestle bents | `drawTrestle` (61_depth): in a deep canyon each bent is a braced frame (a plumb post beside the splayed leg, X braces, girts) | the slots under the gorge trestle; also the drop bridge | render only |
+
+Not done: the trestle's snapped end at the break. A standing graffiti wall model was tried and dropped: from our camera
+(downhill up the screen) its painted face is edge on and only its top shows.
+
 ## Order
 
 1. Lifts. 2. Gorge break (waterfall, bents, drop bridge). 3. Side loop. 4. Split start. 5. The models.

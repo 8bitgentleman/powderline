@@ -15,6 +15,9 @@
 //    frozen creek, boulders, small trees (the depth ruler), drifting mist.
 //  - bridges (the gap between two Y at the same spot): planks painted in the ground, trestle legs splaying
 //    down to the floor, the deck's shadow on the floor.
+//  - snapped trestles (a course's snapped: [[s, lat0, lat1]]): a deck that broke, its planks and stringers sticking out
+//    over the hole from both lips and sagging, splintered at the ends, planks dangling, broken bents leaning in the
+//    hole and a heap of fallen timber on the floor. Render only: the hole is still a hole to the sim.
 //  - waterfalls (a course's falls: [[s, lat0, lat1]]): a curtain of water down a canyon's far wall, the face the camera
 //    sees all the way in, foam and spray at its foot, the creek running as open water; depthFx sends spray up past the lip.
 // Render only: the sim knows these holes through crackAt (Y) and ledgeAt (E) in 40_course.js.
@@ -39,7 +42,9 @@ function depthInit(C) {
     for (let k = n; k >= 0; k--) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat) + c.w, lat]); }
     // a waterfall down the far wall (the face our camera sees): the course's falls [[s, lat0, lat1]] that land in this canyon
     const falls = (C.def.falls || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
-    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, n }));
+    // a trestle that once crossed here and broke (the course's snapped [[s, lat0, lat1]]): ends sticking out over the hole
+    const snaps = (C.def.snapped || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n }));
   }
   for (const q of C.F.ledge) {
     const pts = [], n = Math.max(2, Math.ceil((q.s1 - q.s0) / 8));
@@ -324,6 +329,69 @@ function drawHole(G, ctx, h, tod) {
   if (h.falls && h.falls.length) drawFalls(G, ctx, h, PX, PY, N, t);
   // --- bridges: trestle legs splaying down to the floor, cross braces, the deck's edge beam ---
   for (const b of h.bridges) drawTrestle(G, ctx, h, b);
+  if (h.snaps && h.snaps.length) drawSnapped(G, ctx, h);
+}
+
+// A trestle that broke over this hole: everything from the bottom up, so the deck ends sit on top. All flat-coloured
+// quads on whole pixels (timber like the bents), no strokes, to keep the pixel look.
+function drawSnapped(G, ctx, h) {
+  const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0];
+  const TOP = [176, 128, 84], SIDE = [118, 82, 54], DARK = [72, 50, 38], END = [236, 206, 160];
+  const P = (s, lat, dd) => { const T = trackPoint(C, s, lat), p = depthProj(T.x, T.y, z0, dd); return [Math.round(p.x), Math.round(p.y)]; };
+  const quad = (pts, col) => { ctx.fillStyle = rgbS(col, 1); ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); };
+  // a timber from (s0, lat0, dd0) to (s1, lat1, dd1), w wide across the run, lit on top with a dark underside
+  const beam = (s0, a0, d0, s1, a1, d1, w, col) => {
+    const A = P(s0, a0 - w / 2, d0), B = P(s0, a0 + w / 2, d0), E = P(s1, a1 + w / 2, d1), F = P(s1, a1 - w / 2, d1);
+    quad([A, B, [B[0], B[1] + 2], [E[0], E[1] + 2], E, F], DARK); quad([A, B, E, F], col);
+  };
+  for (const f of h.snaps) {
+    const W = f.l1 - f.l0, lm = (f.l0 + f.l1) / 2, seed = (c.s | 0) + 31;
+    // fallen timber in a heap on the floor, toward the near wall (where it fell from)
+    for (let k = 0; k < 14; k++) {
+      const s = crackEdge(c, lm) + c.w * (0.25 + 0.3 * hsh(k, seed)), lat = lm + (hsh(k, seed + 1) - 0.5) * W * 0.9, a = (hsh(k, seed + 2) - 0.5) * 2.4, L = 14 + 22 * hsh(k, seed + 3);
+      beam(s - Math.cos(a) * L / 2, lat - Math.sin(a) * L / 2, D, s + Math.cos(a) * L / 2, lat + Math.sin(a) * L / 2, D, 5, k % 3 ? SIDE : TOP);
+    }
+    // the broken bents: two posts from the floor that stop short in splinters, leaning toward each other
+    for (let k = 0; k < 2; k++) {
+      const lat = lerp(f.l0 + 10, f.l1 - 10, k), s = crackEdge(c, lat) + c.w * 0.3, top = D * (0.45 + 0.15 * hsh(k, seed + 6)), lean = k ? -16 : 16;
+      beam(s, lat, D, s - 4, lat + lean, top, 6, DARK);
+      const t = P(s - 4, lat + lean, top); quad([[t[0] - 3, t[1] + 1], [t[0] - 1, t[1] - 4], [t[0] + 1, t[1] - 1], [t[0] + 3, t[1] - 3], [t[0] + 3, t[1] + 1]], END);
+    }
+    for (const [from, dir, len] of [[0, 1, 1], [1, -1, 0.5]]) { // the near lip's end (long) and the far lip's stub (short)
+      const at = (lat) => crackEdge(c, lat) + from * c.w, sagAt = (u) => 1 + 7 * u * u;
+      // the stringers under the deck, along the run: they run out past the planks, the outer two droop
+      const SL = [];
+      for (const [k, lat] of [[0, f.l0 + 5], [1, lm - 14], [2, lm + 14], [3, f.l1 - 5]]) {
+        const L = (36 + 18 * hsh(k, seed + 9 + from)) * len, sag = (k % 3 ? 6 : 16 + 10 * hsh(k, seed + 10)) * len, s0 = at(lat);
+        SL.push(L);
+        beam(s0, lat, 7, s0 + dir * L * 0.55, lat, 7 + sag * 0.3, 6, SIDE); beam(s0 + dir * L * 0.55, lat, 7 + sag * 0.3, s0 + dir * L, lat, 7 + sag, 6, SIDE);
+        const e = P(s0 + dir * L, lat, 7 + sag); quad([[e[0] - 3, e[1]], [e[0], e[1] - 3 * dir], [e[0] + 3, e[1]], [e[0] + 3, e[1] + 2], [e[0] - 3, e[1] + 2]], END);
+      }
+      // the deck: planks across the run in rows, like the bridges' planks. The deck tore along a ragged line, so each
+      // stretch across keeps a different number of rows; a few rows are gone in the middle and a few planks hang down
+      const segW = 10, nS = Math.max(1, Math.round(W / segW)), rowL = 6;
+      for (let g = 0; g < nS; g++) {
+        const a0 = f.l0 + W * g / nS, a1 = f.l0 + W * (g + 1) / nS, am = (a0 + a1) / 2, r = hsh(g, seed + 20 + from);
+        const rows = Math.max(1, Math.round((3 + 5 * r * (0.6 + 0.4 * Math.sin(g * 1.3 + from))) * len));
+        for (let q = 0; q < rows; q++) {
+          if (q > 0 && q < rows - 1 && hsh(g * 7 + q, seed + 24 + from) < 0.12) continue;
+          const d0 = q * rowL + 0.5, d1 = d0 + rowL - 1.2, u0 = d0 / (rowL * 8), u1 = d1 / (rowL * 8), last = q === rows - 1;
+          const A = P(at(a0) + dir * d0, a0 + 0.4, sagAt(u0)), B = P(at(a1) + dir * d0, a1 - 0.4, sagAt(u0));
+          // the last row splinters: its outer edge zigzags in pale fresh wood
+          const C1 = P(at(a1) + dir * d1, a1 - 0.4, sagAt(u1)), D1 = P(at(a0) + dir * d1, a0 + 0.4, sagAt(u1));
+          quad([A, B, [B[0], B[1] + 2], [C1[0], C1[1] + 2], C1, D1], DARK);
+          quad([A, B, C1, D1], (q + g) % 2 ? TOP : [160, 114, 74]);
+          if (last) {
+            const zz = [];
+            for (let z = 0; z <= 4; z++) { const lat = lerp(a0, a1, z / 4), dd = d1 + (z % 2 ? 2.5 : -1) * (0.5 + hsh(z + g * 5, seed + 26)); zz.push(P(at(lat) + dir * dd, lat, sagAt(u1))); }
+            ctx.fillStyle = rgbS(END, 1); ctx.beginPath(); ctx.moveTo(D1[0], D1[1]); zz.forEach(z => ctx.lineTo(z[0], z[1])); ctx.lineTo(C1[0], C1[1]); ctx.closePath(); ctx.fill();
+          }
+        }
+        // one stretch in three has a plank hanging off its torn edge by a nail, straight down
+        if (r > 0.62) { const d = rows * rowL; beam(at(am) + dir * d, am, sagAt(d / (rowL * 7)), at(am) + dir * (d + 2), am + 2, sagAt(d / (rowL * 7)) + 20 + 18 * r, 8, r > 0.8 ? TOP : SIDE); }
+      }
+    }
+  }
 }
 
 // A waterfall down a canyon's far wall: the far lip's points (the second half of the outline) between the fall's lats.
@@ -392,8 +460,9 @@ function drawTrestle(G, ctx, h, b) {
     return [ax, ay, f.x, f.y];
   };
   const latM = (b.b0 + b.b1) / 2, n = Math.max(1, Math.round((c.w - 16) / 46));
+  const TW = [150, 104, 64]; // a deep canyon's bents: paler, fresher timber, so they stand out against the shaded rock
   for (const side of [-1, 1]) {
-    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * 0.1;
+    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * (D > 220 ? 0.16 : 0.1);
     const L = [];
     for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; L.push(leg(s, lat, spread)); }
     // braces first (behind the legs): an X between each pair of legs
@@ -406,9 +475,27 @@ function drawTrestle(G, ctx, h, b) {
     const nG = D > 220 ? 3 : 2;
     ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.6;
     for (let g = 1; g <= nG; g++) { const u = g / (nG + 1); ctx.beginPath(); for (let k = 0; k < L.length; k++) { const P = L[k], x = lerp(P[0], P[2], u), y = lerp(P[1], P[3], u); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // a deep canyon: each bent is a braced frame, a plumb post under the deck's edge beside the splayed leg, an X
+    // between the two in every panel down, so the slot shows timber towers and not lone sticks
+    if (D > 220) {
+      const I = [];
+      for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; I.push(leg(s, lat, side * 3)); }
+      const nP = 4, pt = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
+      for (let k = 0; k < L.length; k++) {
+        const A = L[k], B = I[k];
+        ctx.strokeStyle = rgbS(TW, 0.8); ctx.lineWidth = 2;
+        for (let q = 0; q < nP; q++) {
+          const u0 = q / nP, u1 = (q + 1) / nP, a0 = pt(A, u0), a1 = pt(A, u1), b0 = pt(B, u0), b1 = pt(B, u1);
+          ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b1[0], b1[1]); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+        }
+        ctx.strokeStyle = rgbS(TW, 0.95); ctx.lineWidth = 2.6;
+        for (let q = 1; q < nP; q++) { const a0 = pt(A, q / nP), b0 = pt(B, q / nP); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke(); }
+        ctx.strokeStyle = rgbS(TW, 0.9); ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.stroke();
+      }
+    }
     // the bents: heavy squared timbers, lit on one edge
     for (const P of L) {
-      ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = D > 220 ? 3.4 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
+      ctx.strokeStyle = rgbS(D > 220 ? TW : DC.wood, 1); ctx.lineWidth = D > 220 ? 5 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
       ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 1.2, P[1]); ctx.lineTo(P[2] - 1.2, P[3]); ctx.stroke();
     }
     // the deck's edge beam, a few units deep, seen past the deck's side

@@ -191,7 +191,7 @@ function plazaBeats() {
   folk(-1, 400, 8, 50); folk(-1, 495, 7, 14, 24); folk(-1, 585, 4, 40); folk(-1, 715, 7, 30); folk(-1, 910, 8, 30); folk(1, 345, 6, 30); folk(1, 516, 6, 12); folk(1, 765, 10, 55); folk(1, 900, 5, 20); folk(1, 1030, 7, 26);
   trees(-1, 470, 3); trees(-1, 800, 4); trees(-1, 925, 4, 66); trees(1, 440, 3); trees(1, 530, 3); trees(1, 850, 5, 70); rocks(-1, 320, 3, 64); rocks(1, 835, 2, 58); rocks(-1, 950, 2, 64);
   // ice bowl on the right: the lit screen and light masts over it, people along its rim, rock behind
-  put(1, [['floodmast', 1120, 34], ['mt_screen', 1288, 40, -0.9], ['floodmast', 1420, 34], ['board', 1540, 44, 'sign'], ['floodmast', 1690, 34]]);
+  put(1, [['floodmast', 1120, 34], ['mt_bigscreen', 1288, 66, -0.9], ['floodmast', 1420, 34], ['board', 1540, 44, 'sign'], ['floodmast', 1690, 34]]);
   folk(1, 1180, 8, 40, 24); folk(1, 1255, 7, 30, 24); folk(1, 1375, 7, 34, 24); folk(1, 1475, 8, 34, 24); folk(1, 1610, 10, 44, 24);
   trees(1, 1150, 3, 50); trees(1, 1440, 4, 48); trees(1, 1590, 5, 48); rocks(1, 1215, 3, 46); rocks(1, 1370, 3, 50); rocks(1, 1660, 2, 52);
   // facing it and on down the coaster line: a wall of stands, broken up by the market

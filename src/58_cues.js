@@ -175,10 +175,11 @@ function cueOffPiste(C, s, lat, i, dEdge, nx, ny, rgb, seed, dropF) {
 
 // kicker ramps: red chevrons painted along the ramp, pointing off the lip. Small kickers get one
 // soft chevron, big airs a bold stack.
-function cueKicker(v, k, size) {
+function cueKicker(v, k, size, wood) {
   if (!CUE.on) return;
   const cy = (k.W - 1) / 2, big = size >= 3;
-  const col = big ? 0xff4a3d : 0xff9a8c, half = k.W * (big ? 0.4 : 0.28), th = big ? 6 : 2;
+  // on timber the pale small-kicker pink gets lost in the planks: full signal red, a stroke thicker
+  const col = big || wood ? 0xff4a3d : 0xff9a8c, half = k.W * (big ? 0.4 : 0.28), th = big ? 6 : wood ? 3 : 2;
   const at = big ? [0.4, 0.72] : [0.62];
   for (let x = 0; x < k.L; x++) {
     const h = Math.max(1, Math.round(kickProfile(x + 1, k)));

@@ -108,6 +108,13 @@ function buildWorld(C) {
   for (const isl of C.F.island) {
     rnd = rndKey(seed, 3, isl.s0, isl.lat);
     if (isl.v) { villageBlock(C, isl, { add, mi, at, rnd }); continue; } // a block of chalets (47_rooms.js)
+    if (isl.stand) { // a rock spine with a grandstand on it, long side along the run (48_mountain_models5_setpieces.js)
+      // the model's own collider is one circle; a hidden rock in each craggy end makes the spine solid along its length
+      const sm = (isl.s0 + isl.s1) / 2, P = at(sm, isl.lat), a = C.a[clamp(Math.round(sm / STEP), 0, C.n - 1)];
+      add(mi('mt_spinestand'), P.x, P.y, a, 0, isl.hw);
+      for (const d of [-50, 50]) { const Q = at(sm + d, isl.lat); add(mi('snowrock0'), Q.x, Q.y, a, 0, isl.hw * 0.65); }
+      continue;
+    }
     for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
       const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
       const w = isl.hw * k;
@@ -122,7 +129,7 @@ function buildWorld(C) {
   // park features: drawn as objects, ridden through groundAt / rails
   for (const k of C.F.kick) {
     if (k.lip) continue; // J: a wind lip is drawn as a drift with the rock and ice (61_depth.js), not as a kicker model
-    const m = mAdd(kickerModel(k.size));
+    const m = mAdd(kickerModel(k.size, k.wood));
     add(m, k.x + k.cs * (k.k.L / 2 + 1), k.y + k.sn * (k.k.L / 2 + 1), k.a, OB_NOCOL, 0, k.z0);
   }
   // rails: a chain of short straight pieces along the baked spline, each sloped end to end

@@ -9,6 +9,7 @@
 //   g<grade>          steepness 0.05..0.6, eased in over the next 300 units
 //   t:<surf>          surface from here: pack, pow, ice
 //   K<size>[@lat]     kicker (1 small, 2 medium, 3 big air), lat = offset right of centre
+//   K<size>w[@lat]    the same built of timber: planks on an open braced frame, and it pops harder (KICK_WOOD_POP)
 //   J<1|2>[@lat]      wind lip: a natural kicker (size 1 or 2) drifted in the lee of a rock or tree; rides like K, looks like a drift
 //   o<h>              roller across the whole piste, h units tall
 //   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood|:gold|:belt]
@@ -16,6 +17,8 @@
 //                     joined smoothly; height presets: b box, m medium ride-on (default), t tall,
 //                     k kink, d down-rail. Rails starting low (z <= 5) can be ridden straight onto.
 //   i<len>@<lat>:<hw> tree island over the next len units (splits the run into two lines)
+//   i<len>@<lat>:<hw>:s  the same, but a rock spine with a grandstand on it (mt_spinestand, Pocket Peak) instead of trees
+//   i<len>+<ds>@...  an island that starts ds further on (so it can sit part way round the bend it is written with)
 //   H<len>[:<deg>]    half-pipe over the next len units (walls default 35 deg; lips launch you)
 //   Q<len><l|r>[:<deg>] quarter-pipe wall on one side over the next len units
 //   V<len>[:<deg>]    V-shaped chute over the next len units (sides default 12 deg)
@@ -162,7 +165,7 @@ function buildCourse(def) {
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
     else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
     else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
-    else if ((m = tok.match(/^K(\d)(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0) });
+    else if ((m = tok.match(/^K(\d)(w)?(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[3] || 0), wood: !!m[2] });
     else if ((m = tok.match(/^J([12])(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0), lip: true });
     else if ((m = tok.match(/^o(\d+)$/))) F.roll.push({ s, h: +m[1], L: 90 + +m[1] * 6 });
     else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?$/))) {
@@ -170,7 +173,7 @@ function buildCourse(def) {
       const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
       F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal' });
     }
-    else if ((m = tok.match(/^i(\d+)@(-?\d+):(\d+)(:v)?$/))) F.island.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3], v: !!m[4] });
+    else if ((m = tok.match(/^i(\d+)(?:\+(\d+))?@(-?\d+):(\d+)(:v|:s)?$/))) F.island.push({ s0: s + +(m[2] || 0), s1: s + +(m[2] || 0) + +m[1], lat: +m[3], hw: +m[4], v: m[5] === ':v', stand: m[5] === ':s' });
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
       const pt = PROP_TOK[m[1]];
       if (!pt || typeof PROPS === 'undefined' || !PROPS[pt[0]]) throw new Error('bad prop ' + tok);
@@ -230,7 +233,7 @@ function buildCourse(def) {
   F.kick.sort((p, q) => p.s - q.s);
   for (const k of F.kick) {
     const i = clamp(Math.round(k.s / STEP), 0, n - 1), P = trackPoint(C, k.s, k.lat);
-    k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
+    k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = k.wood ? kickWood(k.size) : KICK[k.size];
     k.z0 = terrainSL(C, k.s, k.lat);
   }
   bridgeRails(C); // plank bridges over canyons carry a rope rail along each edge (Y gaps)
