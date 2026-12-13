@@ -9,6 +9,7 @@
 //   g<grade>          steepness 0.05..0.6, eased in over the next 300 units
 //   t:<surf>          surface from here: pack, pow, ice
 //   K<size>[@lat]     kicker (1 small, 2 medium, 3 big air), lat = offset right of centre
+//   K<size>w[@lat]    the same built of timber: planks on an open braced frame, and it pops harder (KICK_WOOD_POP)
 //   J<1|2>[@lat]      wind lip: a natural kicker (size 1 or 2) drifted in the lee of a rock or tree; rides like K, looks like a drift
 //   o<h>              roller across the whole piste, h units tall
 //   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood|:gold|:belt]
@@ -164,7 +165,7 @@ function buildCourse(def) {
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
     else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
     else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
-    else if ((m = tok.match(/^K(\d)(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0) });
+    else if ((m = tok.match(/^K(\d)(w)?(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[3] || 0), wood: !!m[2] });
     else if ((m = tok.match(/^J([12])(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0), lip: true });
     else if ((m = tok.match(/^o(\d+)$/))) F.roll.push({ s, h: +m[1], L: 90 + +m[1] * 6 });
     else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?$/))) {
@@ -232,7 +233,7 @@ function buildCourse(def) {
   F.kick.sort((p, q) => p.s - q.s);
   for (const k of F.kick) {
     const i = clamp(Math.round(k.s / STEP), 0, n - 1), P = trackPoint(C, k.s, k.lat);
-    k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = KICK[k.size];
+    k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = k.wood ? kickWood(k.size) : KICK[k.size];
     k.z0 = terrainSL(C, k.s, k.lat);
   }
   bridgeRails(C); // plank bridges over canyons carry a rope rail along each edge (Y gaps)
