@@ -17,20 +17,6 @@ const LAB = {
       g0.34 K4 s260 Y130:240 s1100 w280 Y100:160@-600,-96 Y100:160@-48,48 Y100:160@96,600 s900
       w180 E1400l:220 s1500 w260 s600`,
   },
-  // setpiece props from the inspiration board (48_props_inspo.js, docs/props_inspo.md), mirrored on the way down
-  props: {
-    id: 'lab_props', name: 'Props Lab', diff: 'Test', tod: 'day', seed: 43, cap: 8,
-    blurb: 'Test course: stair set, stone wall, wrap rail, ice festival, overhang stand.',
-    script: `w260 g0.25 s500 Pstairs@0 s700 Pwall@0 s700 Pwrap@0 s700 Pfest@0 s700 Pover@0 s800
-      Pwall@0:-1 s700 Pwrap@0:-1 s700 Pover@0:-1 s900`,
-  },
-  // the backlog props (48_props_inspo2.js), then the ones with a side mirrored
-  props2: {
-    id: 'lab_props2', name: 'Props Lab 2', diff: 'Test', tod: 'day', seed: 47, cap: 8,
-    blurb: 'Test course: tram, rope-cone tree, hoop tunnel, footbridge, leaning deadfall, icicles, wires, buried houses.',
-    script: `w260 g0.25 s500 Ptram@0 s700 Pyuki@0 s700 Phoops@0 s800 Pfoot@0 s700 Plean@0 s700 Picicle@0 s700 Pwires@0 s800 Pburied@0 s1000
-      Pfoot@0:-1 s700 Plean@0:-1 s700 Picicle@0:-1 s700 Pwires@0:-1 s800 Pburied@0:-1 s1000`,
-  },
   // Glasswing's ice caves (63_cave.js, docs/courses/glass_caves.md): the room as approved, on its own
   ice: {
     id: 'lab_ice', name: 'Ice Cave Lab', diff: 'Test', tod: 'dusk', seed: 47, cap: 8,
@@ -42,11 +28,7 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
-  // its plaza at the image's density, four ways (48_mountain_plaza.js): ride them and pick the scale
-  plaza1: plazaCourse({ id: 'lab_plaza1', name: 'Plaza 1: as drawn', blurb: 'Exactly the size of the image, usual speed and camera.' }, { kl: 1, kw: 1, g: 0.24, kick: 2, bw: 0, isl: 60 }),
-  plaza2: plazaCourse({ id: 'lab_plaza2', name: 'Plaza 2: slow, wide view', blurb: 'The size of the image on a gentle slope, camera pulled back.', view: 0.7 }, { kl: 1, kw: 1, g: 0.08, kick: 3, bw: 0, isl: 60 }),
-  plaza3: plazaCourse({ id: 'lab_plaza3', name: 'Plaza 3: roomier', blurb: 'Twice as long and a third wider, with more in it, camera pulled back.', view: 0.7 }, { kl: 2, kw: 1.35, g: 0.15, kick: 3, bw: 4, chasm: 110, extra: true }),
-  plaza4: plazaWinding({ id: 'lab_plaza4', name: 'Plaza 4: winding', blurb: 'The run zigzags through it, the ice bowl as the hairpin, camera pulled back.', view: 0.7 }),
+  // Pocket Peak's plaza on its own, at the scale Matt picked (48_mountain_plaza.js)
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
