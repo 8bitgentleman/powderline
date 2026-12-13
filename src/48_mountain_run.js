@@ -228,7 +228,7 @@ const MOUNTAIN = (() => {
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
-    id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.5, wide: true, ownGates: true,
+    id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
     // the gondola snakes down the whole mountain, crossing the run on a slant every leg: [s, lat] of its stations and turns
     sky: (C, W, h) => mtSkyLifts(C, W, h, [[40, 300], [1150, -330], [2300, 330], [3400, -330], [4500, 330], [5650, -330], [7600, 330], [8700, -330], [9800, 330], [10900, -330], [12000, 330], [13100, -330], [14300, 330]]),
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
