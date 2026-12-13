@@ -13,11 +13,14 @@
 // Left out: the time of day's light (every map is daylit, so layouts read the same), riders, lift cars and cables,
 // movers, particles, and the side walls of rock and ice reliefs (61_depth.js; their footprint shows).
 // ./build.sh runs this after the bundle; PL_MAPS=0 ./build.sh skips it.
+// --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab mountain for Pocket Peak) and draw it with the rest
+// (alone if no ids are given). The build never draws lab courses.
 const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), path = require('path'), crypto = require('crypto'), os = require('os');
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const OUT = arg('--out', 'build/maps'), K = Math.max(1, Math.round(+arg('--units', 2))), FORCE = argv.includes('--force');
 const GQ = Math.max(K, Math.round(+arg('--ground', Math.max(K, 4))));
-const ids = argv.filter((a, i) => !a.startsWith('-') && !(i > 0 && /^--(out|units|ground|cols)$/.test(argv[i - 1])));
+const ids = argv.filter((a, i) => !a.startsWith('-') && !(i > 0 && /^--(out|units|ground|cols|lab)$/.test(argv[i - 1])));
+const LABN = arg('--lab', '');
 const TMP = path.join(OUT, '.parts-' + (process.env.PL_MAP_RUN || process.pid)), VER = process.env.PL_VER || '';
 const noop = () => {};
 // the worker's script: everything up to the sound (course building, models, world, the painter)
@@ -47,6 +50,7 @@ function loadGame() {
   const sb = { console, Math, performance, ImageData, document: { createElement: fakeCanvas }, API: null };
   vm.createContext(sb);
   vm.runInContext(files.map(f => fs.readFileSync(f, 'utf8')).join('\n') +
+    '\nif (' + JSON.stringify(LABN) + ' && LAB[' + JSON.stringify(LABN) + ']) COURSES.push(LAB[' + JSON.stringify(LABN) + ']);' +
     '\nAPI = { COURSES, buildCourse, buildWorld, depthInit, chunkJob, trackPoint, locateAny, CS, SH_DX, SH_DY, OUTLINE, OB_NOCOL, OB_HANG, STEP };', sb);
   return sb.API;
 }
@@ -238,7 +242,8 @@ const t0 = Date.now();
 const code = crypto.createHash('sha1').update('units ' + K + ' ground ' + GQ);
 for (const f of files.concat([__filename])) if (!/\/(40_course|50_sim|52_rivals)\.js$/.test(f)) code.update(f).update(fs.readFileSync(f));
 const codeKey = code.digest('hex');
-const all = A.COURSES.map(d => d.id), want = ids.length ? ids : all, bad = want.filter(id => !all.includes(id));
+if (LABN && !A.COURSES.some(d => d.id === 'lab_' + LABN)) { console.error('course-map: no lab course ' + LABN); process.exit(1); }
+const all = A.COURSES.map(d => d.id), want = ids.length ? ids : LABN ? ['lab_' + LABN] : all, bad = want.filter(id => !all.includes(id));
 if (bad.length) { console.error('course-map: no course ' + bad.join(', ') + ' (have ' + all.join(', ') + ')'); process.exit(1); }
 const keyFile = path.join(OUT, '.keys.json');
 let keys = {}; try { keys = JSON.parse(fs.readFileSync(keyFile, 'utf8')); } catch (e) {}
@@ -267,7 +272,7 @@ let running = 0, failed = 0;
 const next = () => {
   if (!jobs.length) { if (!running) finish(); return; }
   const { L, cs } = jobs.shift(); running++;
-  const p = spawn(process.execPath, [__filename, L.def.id, '--out', OUT, '--units', String(K), '--ground', String(GQ), '--cols', cs.join(',')],
+  const p = spawn(process.execPath, [__filename, L.def.id, '--out', OUT, '--units', String(K), '--ground', String(GQ), '--cols', cs.join(',')].concat(LABN ? ['--lab', LABN] : []),
     { env: Object.assign({}, process.env, { PL_MAP_CHILD: '1', PL_MAP_RUN: String(process.pid) }), stdio: 'inherit' });
   p.on('exit', (code) => {
     running--;
