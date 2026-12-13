@@ -176,9 +176,9 @@ const MT_CANYON = {
     S.flags(60, 700, 160); S.flags(1690, 1860, 80); S.flags(3640, 4100, 120);
     mtRow(S, -1, 120, ['o', 'r', 'stand', 'chalet']); mtRow(S, 1, 380, ['stand', 'b', 'board']);
     S.rocks(-1, 800, 6, 20); S.rocks(1, 760, 5, 24); S.folk(1, 1130, 7, 30, 12); S.put(-1, [['floodmast', 1230, 34], ['board', 1420, 40, 'sign'], ['floodmast', 1600, 34]]); S.folk(-1, 1320, 9, 60, 26); S.folk(-1, 1520, 8, 50, 26);
-    // the bank before the village is concrete with our own graffiti (wallPats below), a graffiti wall along its top and the
-    // jumbotron over its far end (48_mountain_models5_setpieces.js)
-    S.put(1, [['mt_graffwall_a', 1912, 30, 'in'], ['mt_graffwall_b', 1978, 30, 'in'], ['mt_graffwall_c', 2044, 30, 'in'], ['mt_bigscreen', 2230, 74, -0.9], ['floodmast', 2370, 34]]); S.folk(1, 2120, 9, 40, 22); S.folk(1, 2330, 7, 40, 22);
+    // the bank before the village is concrete with our own graffiti (wallPats below: paint, since a wall model along the lip
+    // only shows its top from our camera), banners along its top and the jumbotron over its far end (48_mountain_models5_setpieces.js)
+    mtBanners(S, 1, 1950, 2090, 14); S.put(1, [['mt_bigscreen', 2230, 74, -0.9], ['floodmast', 2370, 34]]); S.folk(1, 2120, 9, 40, 22); S.folk(1, 2330, 7, 40, 22);
     mtRow(S, 1, 2460, ['chalet', 'o', 'b', 'roof', 'r', 'y', 'stand', 'chalet', 'o']); S.lights(1, 2560, 8); S.lights(1, 2740, 7);
     mtRow(S, -1, 3640, ['roof', 'r', 'o', 'stand', 'board']); mtRow(S, 1, 3680, ['stand', 'stand', 'y', 'roof', 'b']);
     S.put(-1, [['floodmast', 4260, 34], ['floodmast', 4540, 34]]); S.folk(-1, 4400, 10, 80, 24); S.put(1, [['floodmast', 4560, 34], ['board', 4720, 42, 'sign']]); S.folk(1, 4680, 10, 80, 24);

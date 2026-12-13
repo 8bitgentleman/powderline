@@ -7,9 +7,9 @@
 //                       a stair down the left end, a pop-up canopy on the deck. 100 x 76 x 98
 //   mt_spinestand       a rock spine with a grandstand on it, two stands back to back so each faces one lane:
 //                       laid in the MIDDLE of the run, it splits it into two lines. 156 x 72 x 66
-//   mt_graffwall_a|b|c  a length of concrete wall with our own graffiti on its run side, coping and flags on top. 64 x 12 x 30
-// The graffiti itself (mtGraffiti) is shared with the ground painter: a room's wallPat 'graffiti' paints the same pieces
-// on its banks and quarter-pipes (47_rooms.js roomPaint).
+// The graffiti (mtGraffiti, mtGraffPaint) is ground paint: a room's wallPat 'graffiti' paints concrete and our own pieces on
+// its banks and quarter-pipes (47_rooms.js roomPaint). A standing wall model was tried and dropped (2026-12-13): from our
+// camera it only shows its top, so the paint is what reads (sheet: project files pocket/setpieces/I_models_ref_vs_game.png).
 // Ideas only: no sign, letter or look comes from the reference games. The words are Powderline's own.
 
 // ---------- graffiti ----------
@@ -311,27 +311,6 @@ function vMtSpineStand() {
   return v;
 }
 def('mt_spinestand', { N: 48, col: [74, 30], outline: 'soft' }, () => vMtSpineStand());
-
-// ---------- concrete graffiti wall ----------
-function vMtGraffWall(p) {
-  const W = 64, D = 12, H = 26, v = new Vox(W, D, 30);
-  // the wall: poured panels with dark seams, a little stained at the foot, thicker at the base
-  v.box(0, 2, 0, W, D - 2, H, (x, y, z) => x % 16 === 0 ? MT_CONCD : z < 3 ? mixCol(mtPick(MT_CONC, x >> 4, p), 0x6a6878, 0.3) : mtPick(MT_CONC, (x >> 4) + (z >> 3) * 3, p));
-  v.box(0, 0, 0, W, 2, 4, MT_CONC[1]); v.box(0, D - 2, 0, W, D, 4, MT_CONC[1]);
-  // the piece on the run side, two deep so it shows at the steps, with bits round it
-  for (let x = 0; x < W; x++) for (let z = 3; z < H - 1; z++) {
-    const u = W - 1 - x, w = z - 3;
-    let c = mtGraffiti(p, u - 3, w, W - 6, H - 5);
-    if (c < 0 && (p === 1 ? u < 6 : u > W - 7)) c = mtGraffBits(u - (p === 1 ? 2.5 : W - 3.5), w - 15, p);
-    if (c < 0 && hashf(u >> 1, w >> 1, 50 + p) < 0.025) c = 0xd8d6e0; // old tags, buffed grey
-    if (c >= 0) v.box(x, 1, z, x + 1, 3, z + 1, c, 1);
-  }
-  // steel coping along the top, snow on it, and two flags
-  v.box(0, 1, H, W, D - 1, H + 2, (x, y, z) => z === H + 1 && y === 1 ? 0x8d889c : vMtSteel[1]);
-  for (let x = 0; x < W; x++) v.box(x, 2, H + 2, x + 1, D - 2, H + 3 + (hashf(x >> 3, p, 9) < 0.4 ? 1 : 0), MT.snow, 3);
-  return prHazard(v, 3);
-}
-for (let p = 0; p < 3; p++) def('mt_graffwall_' + 'abc'[p], { N: 48, col: [32, 6], outline: 'soft' }, () => vMtGraffWall(p));
 
 // the ground painter's version: graffiti on the face of a bank or quarter-pipe (47_rooms.js wallPat 'graffiti'). s along the
 // run, d from the foot of the wall (0) to its lip (1). Concrete in panels, a piece every PER units reading up the screen,
