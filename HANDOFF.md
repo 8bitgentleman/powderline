@@ -7,13 +7,16 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 ## Status (2026-12-13)
 
 - **Live artifact:** **v0.39.0**, artifact version `1797202032-6820` (2026-12-13, built from commit `3c0445f`, the merge of PR 11).
-  GitHub Pages deployed from the same commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
+  GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
+  commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
   | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
-  | v0.38.0 | `1797192399-daad` | | tricks fuel the race (published by another thread; earlier v0.14 to v0.37 publishes not listed here) |
+  | v0.38.0 | `1797192399-daad` | `4b295bc` | tricks fuel the race, trick teaching, stomp + HUD v2, Pocket Peak set pieces and voxel terrain |
+  | v0.34.0 | `1797182137-abea` | `ec12a2d` | medal retune and records, Mill Row log jams and mock passes, sim split, per-slot scatter seeds, rival fixes, Pocket Peak lab work so far (lifts/gorge branch not included) |
+  | (v0.14 to v0.33) | | | other publishes in that range not listed here |
   | v0.13.0 | `1797137880-4153` | `b34ccd2` | Race mode with five CPU rivals (the default), rewind when stuck, finish corral, wires fix |
   | v0.12.2 | `1797132001-583e` | `25472bd` | ground painted on a second thread, sharp sooner after a start |
   | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
@@ -34,8 +37,6 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
-- [ ] GitHub Pages: turn it on (Settings > Pages > Source: GitHub Actions, plus a `v*` tag rule on the github-pages
-  environment), choose public repo or Pro, then say when to deploy. Steps: [docs/publishing.md](docs/publishing.md#github-pages-the-public-page)
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
@@ -63,7 +64,7 @@ scales, their `pl_*` grey-box models, `plazaCourse`, `plazaWinding`) and the two
 every one of those props is on a real course) are gone. Left in `LAB`: terrain (test/lab.js ledge check), ice (test/cave.js,
 the cave mock shot) and plaza5 (test/plaza.js). The build is 16 KB smaller; Pocket Peak and rivals ride identically.
 
-**Pocket Peak is the fourth course, Pick a run fixed (v0.39.0, 2026-12-13, unpublished):** Pocket Peak left the lab
+**Pocket Peak is the fourth course, Pick a run fixed (v0.39.0, 2026-12-13, published in v0.39.0):** Pocket Peak left the lab
 (id `pocket`, Advanced): on the course list with medal times, Race mode with rivals and the grid, records and its own map.
 Pro bot 54.7 s; rivals 56-76 s, 4/4 distinct lines; rivals hit a spruce at s 6800 now and then. A crash beside the gorge
 slots now puts you back on the middle lane instead of a narrow shelf beside a hole (`respawnSpot`). Pick a run reworked for
@@ -71,25 +72,25 @@ four cards (4 / 2 / 1 across), logo no longer clipped when the panel scrolls, to
 two by two when narrow. Sheet: project files `ui/pick_a_run_before_after.png`. By hand: the screen on a phone; a race on
 Pocket Peak; its medal times (no groomer there, so test/playtest3.js skips that check).
 
-**Race balance: style is speed (v0.38.0, 2026-12-13, unpublished):** combos fill hype by their multiplier, plain airs
+**Race balance: style is speed (v0.38.0, 2026-12-13, published in v0.38.0):** combos fill hype by their multiplier, plain airs
 half, stomps 0.15; FULL HYPE boost nudge; rivals' tricks shown (names over tags, stomp rings in their colour), signature
 grabs; Pro rivals tuck and boost less, per-course pace. Numbers: [docs/race_balance.md](docs/race_balance.md), shots
 project files `race/`. Not checked by eye in a real playthrough yet.
 
-**Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, unpublished):** three-lift chain (MT_LIFTS: valley gondola,
+**Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, published in v0.38.0):** three-lift chain (MT_LIFTS: valley gondola,
 canyon chair, summit gondola, stations on real ground), the gorge break with waterfalls and a 200-long drop bridge, the
 snapped trestle, set-piece models (big screens, stilt lodge, spine stand, graffiti, timber kickers, grandstand), cliffs 72
 high stacked from the ground under them, and canyon walls (G) and tors (T) built from voxel rock on every course
 (61_depth voxReliefObjs). Plan and sheets: docs/courses/mountain/setpieces_plan.md, project files pocket/setpieces/.
 Still open: the side loop; small dark slivers at sharp cliff bends.
 
-**Trick teaching (v0.36.0, 2026-12-13, unpublished):** Matt asked how to teach tricks per platform. Built the three
+**Trick teaching (v0.36.0, 2026-12-13, published in v0.38.0):** Matt asked how to teach tricks per platform. Built the three
 mocked pieces: the How to ride card by moment, first-run lessons on kickers (pop, spin, flip, grab, stomp) and the
 trick book in the pause menu, all in the wording of the input you're using (keys, pad glyphs or thumb gestures), plus
 Z X C V direct grabs (X no longer grabs, C no longer boosts). Sheets: project files `tricks/teach/`. By hand: are
 the lessons clear on a phone, are they too chatty, should the book live on the title screen too?
 
-**Tricks: stomp + HUD v2 (v0.35.0, unpublished, 2026-12-13):** clean, square, long-air landings are *stomped*
+**Tricks: stomp + HUD v2 (v0.35.0, published in v0.38.0, 2026-12-13):** clean, square, long-air landings are *stomped*
 (4% speed, a bit of hype) and send a voxel shockwave over the snow, always under props (`62_fx.js`); HUD v2 per
 Matt's picks from the arcade mock: STOMPED under the combo callout, AIR! pops, SEND IT, BOOST stack, segmented hype,
 bent progress line with rival dots, edge tag for the nearest off-screen rival, place pills dropped. Pro bot stomps
@@ -147,7 +148,7 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797137880-4153` (v0.13.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797202032-6820` (v0.39.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
