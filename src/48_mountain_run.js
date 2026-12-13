@@ -118,15 +118,15 @@ const MT_SUMMIT = {
   // chutes (48_mountain_models4_start.js)
   lines: (hw) => mtStartLines(0, 0, 0, 0, null, 318, hw(318) + 12), // the gondola itself is mtSkyLifts
   lay(S) {
-    S.flags(40, 300, 85); S.flags(760, 1680, 170);
+    S.flags(40, 300, 85); S.flags(1040, 1520, 160);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
     // the timing tower on the left above the chutes (models: 48_mountain_models3_summit.js)
     S.put(-1, [['mt_dj', 60, 42, 'in'], ['mt_popup_c', 8, 40], ['speaker', 100, 14, PL_X], ['mt_timing', 560, 28]]);
     S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X], ['mt_helipad', 110, 200, 0]]);
     S.folk(-1, 20, 6, 20, 22); S.folk(1, 50, 6, 24, 24);
     for (const sd of [-1, 1]) { mtRow(S, sd, 150, ['stand', 'stand', 'board'], 26); S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
-    mtRow(S, -1, 690, ['floodmast', 'chalet', 'o']); mtRow(S, 1, 720, ['b', 'chalet']);
-    mtRow(S, -1, 990, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_screen', 1200, 40, -0.9], ['floodmast', 1400, 34]]);
+    // then the crowd only where there is something to watch: round the ice wall (right), and below the bend (left)
+    mtRow(S, -1, 1620, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_screen', 1200, 40, -0.9], ['floodmast', 1400, 34]]);
     S.folk(1, 1090, 8, 50, 24); S.folk(1, 1320, 8, 50, 24); S.lights(-1, 1080, 8);
   } }),
 };
@@ -147,7 +147,7 @@ const MT_GORGE = {
     S.flags(60, 360, 100); S.flags(1460, 1980, 130);
     mtRow(S, 1, 420, ['chalet', 'o', 'b', 'stand'], 26); mtRow(S, -1, 900, ['snowman'], 24); S.folk(1, 1180, 8, 40, 14); S.folk(-1, 1180, 6, 40, 14);
     mtRow(S, -1, 1500, ['stand', 'r', 'o', 'board']); mtRow(S, 1, 1560, ['b', 'y', 'roof', 'floodmast']);
-    mtRow(S, 1, 1840, ['stand', 'r']); mtRow(S, -1, 1780, ['chalet', 'b', 'y']); S.lights(1, 1570, 7);
+    S.lights(-1, 1570, 7);
   } }),
 };
 
@@ -167,12 +167,11 @@ const MT_CANYON = {
   ],
   len: 5130,
   dress: mtDress({ seed: 73, wood: 0.5, pine: 0.35, spans: [[-1, 80, 2440, 190, 430], [1, 80, 1080, 190, 430], [1, 1670, 4140, 190, 430], [-1, 3120, 5070, 190, 430], [1, 4140, 5070, 190, 430]], lay(S) {
-    S.flags(60, 700, 160); S.flags(1690, 1860, 80); S.flags(3120, 4780, 190);
+    S.flags(60, 700, 160); S.flags(1690, 1860, 80); S.flags(3640, 4100, 120);
     mtRow(S, -1, 120, ['o', 'r', 'stand', 'chalet']); mtRow(S, 1, 380, ['stand', 'b', 'board']);
     S.rocks(-1, 800, 6, 20); S.rocks(1, 760, 5, 24); S.folk(1, 1130, 7, 30, 12); S.put(-1, [['floodmast', 1230, 34], ['board', 1420, 40, 'sign'], ['floodmast', 1600, 34]]); S.folk(-1, 1320, 9, 60, 26); S.folk(-1, 1520, 8, 50, 26);
-    mtRow(S, 1, 1680, ['roof', 'r', 'y']); S.put(1, [['floodmast', 1920, 34], ['mt_screen', 2140, 40, -0.9], ['floodmast', 2370, 34]]); S.folk(1, 2030, 9, 60, 26); S.folk(1, 2260, 9, 60, 26);
+    S.put(1, [['floodmast', 1920, 34], ['mt_screen', 2140, 40, -0.9], ['floodmast', 2370, 34]]); S.folk(1, 2030, 9, 60, 26); S.folk(1, 2260, 9, 60, 26);
     mtRow(S, 1, 2460, ['chalet', 'o', 'b', 'roof', 'r', 'y', 'stand', 'chalet', 'o']); S.lights(1, 2560, 8); S.lights(1, 2740, 7);
-    mtRow(S, -1, 3140, ['stand', 'stand', 'b']); mtRow(S, 1, 3300, ['stand', 'board']);
     mtRow(S, -1, 3640, ['roof', 'r', 'o', 'stand', 'board']); mtRow(S, 1, 3680, ['stand', 'stand', 'y', 'roof', 'b']);
     S.put(-1, [['floodmast', 4260, 34], ['floodmast', 4540, 34]]); S.folk(-1, 4400, 10, 80, 24); S.put(1, [['floodmast', 4560, 34], ['board', 4720, 42, 'sign']]); S.folk(1, 4680, 10, 80, 24);
     // canyon models (48_mountain_models4_canyon.js): banner boards along the tops of the banks, chequered flags round
@@ -199,12 +198,12 @@ const MT_SLALOM = {
   ],
   len: 2720,
   dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
-    S.flags(60, 1000, 150); S.flags(1560, 1640, 100); S.flags(2140, 2580, 140);
-    mtRow(S, -1, 120, ['stand', 'r', 'board']); mtRow(S, 1, 180, ['o', 'stand', 'chalet']);
-    mtRow(S, -1, 560, ['chalet', 'b', 'y']); mtRow(S, 1, 620, ['stand', 'stand', 'r']);
-    S.put(1, [['floodmast', 1140, 34], ['board', 1300, 42, 'sign'], ['floodmast', 1460, 34]]); S.folk(1, 1220, 8, 50, 26); S.folk(1, 1390, 8, 50, 26); mtRow(S, -1, 1140, ['o', 'r', 'stand']);
+    S.flags(60, 400, 150); S.flags(2240, 2680, 140);
+    // the village slope: chalets in two clusters, open snow between, the crowd only round the big screen and the end
+    mtRow(S, -1, 160, ['chalet', 'b', 'chalet', 'chalet'], 40); mtRow(S, 1, 560, ['chalet', 'chalet', 'o', 'chalet'], 40);
+    S.put(1, [['floodmast', 1140, 34], ['board', 1300, 42, 'sign'], ['floodmast', 1460, 34]]); S.folk(1, 1220, 8, 50, 26); S.folk(1, 1390, 8, 50, 26); 
     S.put(-1, [['floodmast', 1660, 34], ['mt_screen', 1830, 42, -2.2], ['floodmast', 1990, 34]]); S.folk(-1, 1740, 8, 50, 26); S.folk(-1, 1920, 8, 50, 26); mtRow(S, 1, 1670, ['b', 'y', 'stand']);
-    mtRow(S, -1, 2160, ['stand', 'o', 'b', 'stand']); mtRow(S, 1, 2180, ['roof', 'r', 'y', 'board']); S.lights(1, 2270, 7);
+    mtRow(S, 1, 2280, ['roof', 'r', 'y', 'board']); S.lights(1, 2370, 7);
   } }),
 };
 // one last hit between the stands. The line is 520 before the end of the course
