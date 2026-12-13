@@ -407,15 +407,15 @@ PROPS.jumplane = {
 // ===== Slalom gates: knock-down poles in pairs, a zig-zag down the run =====
 // a pole with its panel flying toward +y (turn it PI for the other pole of the pair). 4 x 10 x 20.
 // Even box sizes and 2-voxel poles: a 1-voxel post at a half-pixel offset drops out of the bake
-function vGatePole(c) {
+function vSlalomPole(c) {
   const v = new Vox(4, 10, 20);
   v.box(1, 1, 0, 3, 3, 20, (x, y, z) => (z >> 2) % 2 ? c : PR_WHITE);
   v.box(1, 1, 19, 3, 3, 20, c);
   v.box(1, 3, 11, 3, 10, 18, (x, y, z) => (y + z) % 6 < 2 ? PR_WHITE : PR_LEMON);
   return v;
 }
-def('prop_gatepole_r', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vGatePole(PR_PINK));
-def('prop_gatepole_b', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vGatePole(PR_VIO));
+def('prop_gatepole_r', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vSlalomPole(PR_PINK));
+def('prop_gatepole_b', { N: 16, col: 0.8, knock: true, outline: 'soft' }, () => vSlalomPole(PR_VIO));
 PROPS.gateflags = {
   name: 'Slalom gates', what: 'five pairs of pink and violet poles with lemon panels, zig-zagging down the run; the poles knock over',
   role: ['line', 'decor'], size: [4, 10, 20], token: 'Pslalom[@lat][:n]',
