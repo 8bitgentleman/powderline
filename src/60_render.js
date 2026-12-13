@@ -560,7 +560,9 @@ function renderFrame(G, dt) {
     if (budget && !G.chunks.has(chunkKey(cx, cy))) { budget--; getChunk(G, cx, cy); }
   }
   if (!G.chunkBudget && !paintAway(G, show, ahead)) paintAhead(G, show, ahead); // on the worker if there is one
-  for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0); } }
+  // each patch drawn one unit bigger, so it overlaps the next: drawn turned with the camera, patches that only met edge to edge
+  // left hairline seams between them (pale diagonal lines across the snow)
+  for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0, CS + 1, CS + 1); } }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if ((V.frame & 127) === 0) trimChunks(G, 220);
   // overpasses stand up off the ground: shadow, walls, deck and railings, under the sprites
@@ -580,8 +582,8 @@ function renderFrame(G, dt) {
       if (sx < -b.ax || sx > W + b.ax || sy < -20 - world.oz0[o] || sy > H + b.ay) continue;
       if (n >= 7000) break;
       // kickers and rails are low and long: sort them by their near end so the rider stands on them;
-      // banners hang over the rider. Sorting uses the unlifted foot so raised ground keeps its order
-      _item[n] = o; _dx[n] = sx; _dy[n] = sy; _key[n] = sy0 - (ofl[o] & OB_NOCOL ? 40 : 0) + (ofl[o] & OB_HANG ? 40 : 0); _ord[n] = n; n++;
+      // banners hang over the rider; lift ropes in the sky (OB_SKY) over everything. Sorting uses the unlifted foot so raised ground keeps its order
+      _item[n] = o; _dx[n] = sx; _dy[n] = sy; _key[n] = sy0 - (ofl[o] & OB_NOCOL ? 40 : 0) + (ofl[o] & OB_HANG ? 40 : 0) + (ofl[o] & OB_SKY ? 1e5 : 0); _ord[n] = n; n++;
     }
   }
   const nObj = n;

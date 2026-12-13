@@ -1,7 +1,10 @@
 // ==== 45_world.js ====
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
-const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64;
+const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64, OB_SKY = 128; // OB_SKY: drawn after the rock walls (a lift's ropes and cabins, a tower up on a wall)
 const WG = 96; // grid cell size
+// zLift (60_render) as a world-time helper, and its inverse: the z whose lift is p. Stacked terrain (a plateau's crags on the
+// tier below, things on a gorge's top) is placed by lift above the ground under it, so tiers meet on any slope
+const dLift = (z) => z < 24 ? z : 24 + (z - 24) * 0.55, dUnlift = (p) => p < 24 ? p : 24 + (p - 24) / 0.55;
 // A random stream keyed by numbers: the course seed, which kind of scatter, and the slot (s, side, row...).
 // Scenery draws from these instead of one stream per course, so adding, moving or rejecting one piece never
 // reshuffles the pieces after it: each slot always gets the same numbers. 47_rooms uses it too.
@@ -105,6 +108,13 @@ function buildWorld(C) {
   for (const isl of C.F.island) {
     rnd = rndKey(seed, 3, isl.s0, isl.lat);
     if (isl.v) { villageBlock(C, isl, { add, mi, at, rnd }); continue; } // a block of chalets (47_rooms.js)
+    if (isl.stand) { // a rock spine with a grandstand on it, long side along the run (48_mountain_models5_setpieces.js)
+      // the model's own collider is one circle; a hidden rock in each craggy end makes the spine solid along its length
+      const sm = (isl.s0 + isl.s1) / 2, P = at(sm, isl.lat), a = C.a[clamp(Math.round(sm / STEP), 0, C.n - 1)];
+      add(mi('mt_spinestand'), P.x, P.y, a, 0, isl.hw);
+      for (const d of [-50, 50]) { const Q = at(sm + d, isl.lat); add(mi('snowrock0'), Q.x, Q.y, a, 0, isl.hw * 0.65); }
+      continue;
+    }
     for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
       const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
       const w = isl.hw * k;
@@ -119,7 +129,7 @@ function buildWorld(C) {
   // park features: drawn as objects, ridden through groundAt / rails
   for (const k of C.F.kick) {
     if (k.lip) continue; // J: a wind lip is drawn as a drift with the rock and ice (61_depth.js), not as a kicker model
-    const m = mAdd(kickerModel(k.size));
+    const m = mAdd(kickerModel(k.size, k.wood));
     add(m, k.x + k.cs * (k.k.L / 2 + 1), k.y + k.sn * (k.k.L / 2 + 1), k.a, OB_NOCOL, 0, k.z0);
   }
   // rails: a chain of short straight pieces along the baked spline, each sloped end to end
@@ -204,6 +214,7 @@ function buildWorld(C) {
   // rooms: edges, rows and clumps of their own (47_rooms.js)
   roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd: rndKey(seed, 5), clear: liftClear });
   logYardDress(C, W, { add, mi }); // fallen logs (47_logyard.js)
+  voxReliefObjs(C, add, mi, mAdd); // tors and gorge walls as voxel rock (61_depth.js)
   if (def.sky) def.sky(C, W, { add, mi }); // what runs over the whole course in world space: Pocket Peak's gondola (48_mountain_models3_lift.js)
   // the finish corral, on its own stream
   finishCorral(C, W, add, mi, at, hwAt, rndKey(seed, 6));

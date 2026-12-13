@@ -3,7 +3,9 @@
 // as places rather than one long strip (method and reasons: docs/course_method.md).
 //
 // The script marks where a room starts with `Z<name>`; def.rooms[name] says what the room is:
-//   wallPat             pattern for the room's walls (quarter-pipes, berm faces), e.g. glass
+//   wallPat             pattern for the room's walls (quarter-pipes, berm faces), e.g. glass, graffiti (concrete with pieces)
+//   wallPats            [[ds0, ds1, pat, pieces], ...]: a wall pattern for just those stretches of the room ('graffiti':
+//                       pieces lists which MT_GRAFF pieces, in order along the stretch)
 //   col, tint, pat      ground tint over the piste (hex, 0..1) and a pattern: cord, half, sastrugi, ice, glass, powder, race
 //   offTint, offPat     the same for the snow beside the piste (default a lighter tint, no pattern)
 //   amb                 ambient light (hex) at dusk or night; eased in over the room's first 400 units
@@ -69,10 +71,16 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   const t = on ? (R.tint != null ? R.tint : 0.5) : (R.offTint != null ? R.offTint : 0.3);
   if (R.rgb) { r = r * (1 - t) + r * R.rgb[0] / 255 * t; g = g * (1 - t) + g * R.rgb[1] / 255 * t; b = b * (1 - t) + b * R.rgb[2] / 255 * t; }
   // a room can dress its walls (quarter-pipes, berms) in their own surface: Glasswing's wing walls are glass
-  const wall = on && R.wallPat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
+  // wallPats [[ds0, ds1, pat], ...] dress only those stretches of the room's walls (Pocket Peak's graffiti bank)
+  const wp = R.wallPats && R.wallPats.find(q => s - R.s0 >= q[0] && s - R.s0 < q[1]), wpat = wp ? wp[2] : R.wallPat;
+  const wall = on && wpat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
+  if (wall && wpat === 'graffiti') { // concrete with our own pieces on it (48_mountain_models5_setpieces.js mtGraffPaint)
+    const ww = hw * (C.xw[i] || 1), g = mtGraffPaint(s, (Math.abs(lat) - (hw - ww)) / ww, ww, R.s0 + wp[0], R.s0 + wp[1], wp[3] || [0, 1, 2, 3], Math.sign(lat));
+    if (g) { const e = clamp(Math.abs(C.xa[i]) * ww / 22 - 0.15, 0, 1); for (let j = 0; j < 3; j++) cs[j] += (g[j] - cs[j]) * e; if (R.paint) R.paint(s - R.s0, lat, cs); return; }
+  }
   // a lane of its own surface (the Trident's bare-ice lane): painted here, run fast in roomRider
   const ln = on && R.lanes && R.lanes.find(q => lat >= q.l0 && lat <= q.l1);
-  const pat = wall ? R.wallPat : ln && ln.pat ? ln.pat : on ? R.pat : R.offPat;
+  const pat = wall ? wpat : ln && ln.pat ? ln.pat : on ? R.pat : R.offPat;
   // the cornice lip: brighter wind-slab, a hairline crack along its inner edge
   if (R.cornice && on) { const K = R.cornice, d = K.side * lat - (hw - K.w); if (d > 0) { r = r * 0.7 + 255 * 0.3; g = g * 0.7 + 255 * 0.3; b = b * 0.7 + 255 * 0.3; if (d < 1.6 && (Math.floor(s / 3) % 5)) { r *= 0.62; g *= 0.68; b *= 0.82; } } }
   let f = 1;
@@ -237,7 +245,7 @@ function roomDress(C, W, api) {
       }
     }
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
-    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.z, o.oz0); }
+    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
