@@ -228,9 +228,9 @@ const MT_FINISH = {
 
 // [base [s, lat], top [s, lat], car]: each lift runs straight from its base station up to its top station
 const MT_LIFTS = [
-  [[16300, 220], [10110, -260], 'gondola'], // valley gondola: crosses the run once, over the slalom
-  [[10030, -200], [4280, -185], 'chair'],   // canyon chair: climbs along the left, never over the run
-  [[4400, -185], [90, 150], 'gondola'],     // summit gondola: crosses the run once, below the chutes
+  [[16300, 300], [10380, -300], 'gondola'], // valley gondola: crosses the run once, over the slalom
+  [[10250, -270], [4280, -240], 'chair'],   // canyon chair: climbs along the left, never over the run
+  [[4400, -235], [380, 195], 'gondola'],    // summit gondola: crosses the run once, below the chutes; its top station beside the chutes
 ];
 const MOUNTAIN = (() => {
   const P = plazaBeats();
@@ -239,7 +239,7 @@ const MOUNTAIN = (() => {
   return {
     id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
     // three straight lifts in a chain, every rope end a station seen from the run (docs/courses/mountain/setpieces_plan.md):
-    // the valley gondola from the finish base up to the village hub (left, past the ledge), the canyon chair from there up to
+    // the valley gondola from the finish base up to the village hub (left, up on the canyon wall by the chalets), the canyon chair from there up to
     // the plaza hub (the left lodge by the footbridge), the summit gondola from there to the summit station by the start
     sky: (C, W, h) => { for (const [a, b, car] of MT_LIFTS) mtSkyLifts(C, W, h, [a, b], { car }); },
     // waterfalls down the far walls the camera sees all the way in (61_depth.js drawFalls): a broad one down the gorge break

@@ -1,6 +1,6 @@
 // ==== 45_world.js ====
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
-const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64;
+const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64, OB_SKY = 128; // OB_SKY: drawn after the rock walls (a lift's ropes and cabins, a tower up on a wall)
 const WG = 96; // grid cell size
 // A random stream keyed by numbers: the course seed, which kind of scatter, and the slot (s, side, row...).
 // Scenery draws from these instead of one stream per course, so adding, moving or rejecting one piece never

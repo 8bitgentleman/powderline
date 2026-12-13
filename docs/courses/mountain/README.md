@@ -49,10 +49,13 @@ seconds), and only the scenery keeps the image's density.
 - `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
   The lifts (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_chair`, `mt_cable`) are three straight lines in a chain,
   `MT_LIFTS` in 48_mountain_run.js, each laid by `mtSkyLifts` (48_mountain_models3_lift.js) through the course's `sky` hook:
-  valley gondola (finish base to the village hub, left past the ledge), canyon chair (village hub to the plaza hub by the
+  valley gondola (finish base to the village hub, up on the left canyon wall by the chalets), canyon chair (village hub to the plaza hub by the
   footbridge), summit gondola (plaza hub to the summit station). Matt (2026-12-13): every line starts and ends at a real
-  station and they connect; a crossing is on a slant. Pylons stand only on open ground; wherever the ground, a gorge wall or
-  a tor comes within a cabin of the rope another pylon goes in on top of it. The cabins hang still. Plan and map:
+  station and they connect; a crossing is on a slant. Pylons stand only on open ground or up on a gorge wall; wherever the
+  ground, a gorge wall, a tor, a crag, a chalet, a lodge or a screen comes within a cabin of the rope another pylon goes in
+  (140 apart, 90 if it must) or a tower is raised on a rock plinth (up to 120). Stalls, stairs and the like in a lift's lane
+  are cleared. Ropes, cabins and wall-top towers carry `OB_SKY` so the rock walls never paint over them. The cabins hang
+  still. `PL_LIFTDBG=1` prints spans that still can't clear (two small ones at stations, 11 and less). Plan and map:
   [setpieces_plan.md](setpieces_plan.md).
 - **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
   `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
