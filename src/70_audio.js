@@ -245,6 +245,13 @@ const SFX = {
     }
     if (sketchy) noiseHit(0.3, 0.1, { ft: 'bandpass', f: 3200, f1: 1800, q: 1, a: 0.02 });
   },
+  // a stomped landing: a deep punch under the land thud and a bright snow shimmer rising after it
+  stomp: (tier) => {
+    if (!auGate('stomp', 0.2)) return;
+    tone(70, 0.35, 0.3 + 0.08 * tier, { f1: 34, a: 0.002 });
+    noiseHit(0.35 + 0.1 * tier, 0.08 + 0.03 * tier, { buf: AU.pink, ft: 'bandpass', f: 900, f1: 4200, q: 0.7, a: 0.02, when: 0.03 });
+    if (tier > 1) bell(1175, 0.35, 0.05 * tier, 0.08);
+  },
   // edge digging in on a hard carve or a brake
   edge: (v, surf) => {
     if (!auGate('edge', 0.3)) return;

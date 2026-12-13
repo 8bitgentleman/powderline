@@ -94,6 +94,13 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
       const h2 = hashf(Math.floor(s / 5), Math.floor(L / 5), 17); r *= 0.9; g *= 0.9; b *= 0.94;
       if (h < 0.02) { r = r * 0.6 + 20; g = g * 0.6 + 18; b = b * 0.6 + 26; } else if (h2 < 0.05 && h < 0.08) { r = r * 0.8 + 40; g = g * 0.8 + 16; b *= 0.8; }
     }
+    else if (pat === 'yard') { // the log yard: corduroy churned by skid trails and dragged trunks, sawdust, bark chips
+      f = (L % 5) < 2.2 ? 0.93 : 1.02;
+      const sd = vnoise(s * 0.012, L * 0.02, 41), h3 = hashf(Math.floor(s / 3), Math.floor(L / 3), 43);
+      if (sd > 0.66) { const k = Math.min(1, (sd - 0.66) * 6) * 0.35; r += (214 - r) * k; g += (176 - g) * k; b += (150 - b) * k; } // sawdust drifts
+      if (h3 < 0.009) { r *= 0.55; g *= 0.48; b *= 0.5; } else if (h3 < 0.02 && sd > 0.55) { r = r * 0.7 + 50; g = g * 0.7 + 28; b *= 0.66; } // bark chips
+      const tr = yardRut(s, lat); if (tr) f *= tr;
+    }
     else if (pat === 'race') { const m = Math.abs(Math.abs(lat) - hw * 0.55); if (m < 1.6 && (Math.floor(s / 14) & 1)) { r = 70; g = 140; b = 255; } }
   }
   // the grown village's streets: packed grey-brown snow with a dark kerb, a little shade along their edges
@@ -105,6 +112,22 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   }
   cs[0] = r * f; cs[1] = g * f; cs[2] = b * f;
   if (R.paint) R.paint(s - R.s0, lat, cs);
+}
+
+// the log yard's skid trails: long double ruts crossing the floor at a slant, each 800 long, a few to every
+// 400 of run, and the single drag scar a trunk leaves. A shade factor, or 0 off them. Paint only
+function yardRut(s, lat) {
+  const c0 = Math.floor(s / 400);
+  for (let c = c0 - 1; c <= c0; c++) for (let k = 0; k < 3; k++) {
+    const h = hashf(c, k, 47), h2 = hashf(c, k, 48), u = s - c * 400 - h * 400;
+    if (u < 0 || u > 800) continue;
+    const sl = (h2 - 0.5) * 1.3, l0 = (hashf(c, k, 49) - 0.5) * 300, l = l0 + sl * u + 18 * Math.sin(u * 0.006 + h * 6);
+    const d = Math.abs(lat - l), fade = Math.min(1, u / 60, (800 - u) / 60);
+    if (k === 2) { if (d < 2.2) return 1 - 0.14 * fade; continue; } // drag scar
+    if (Math.abs(d - 5) < 1.4) return 1 - 0.16 * fade; // a pair of runner ruts
+    if (d < 3.4) return 1 + 0.05 * fade; // the packed strip between them
+  }
+  return 0;
 }
 
 // ---------- scenery ----------
