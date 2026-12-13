@@ -47,10 +47,16 @@ seconds), and only the scenery keeps the image's density.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
 - `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
-  The gondola (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_cable`) is one line that snakes down the whole mountain
-  (`mtSkyLifts`, `48_mountain_models3_lift.js`, laid by the course's `sky` hook in 45_world). Matt: lift lines run
-  diagonally and cross the piste again and again, never straight across it. The turns are `[s, lat]` in `MOUNTAIN.sky`;
-  pylons stand only on open ground, heights follow the plateaus. The cabins hang still (moving ones would be a game rule).
+  The lifts (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_chair`, `mt_cable`) are three straight lines in a chain,
+  `MT_LIFTS` in 48_mountain_run.js, each laid by `mtSkyLifts` (48_mountain_models3_lift.js) through the course's `sky` hook:
+  valley gondola (finish base to the village hub, up on the left canyon wall by the chalets), canyon chair (village hub to the plaza hub, out in the trees left of the
+  footbridge), summit gondola (plaza hub to the summit station). Matt (2026-12-13): every line starts and ends at a real
+  station and they connect; a crossing is on a slant. Pylons stand only on open ground or up on a gorge wall; wherever the
+  ground, a gorge wall, a tor, a crag, a chalet, a lodge or a screen comes within a cabin of the rope another pylon goes in
+  (140 apart, 90 if it must) or a tower is raised on a rock plinth (up to 120). Stalls, stairs and the like in a lift's lane
+  are cleared. Ropes, cabins and wall-top towers carry `OB_SKY` so the rock walls never paint over them. The cabins hang
+  still. `PL_LIFTDBG=1` prints spans that still can't clear (two small ones at stations, 11 and less). Plan and map:
+  [setpieces_plan.md](setpieces_plan.md).
 - **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
   `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
 - The cliffs step up once to a plateau, with a second step further out on desktop. `cliffs()` in `48_mountain_cliffs.js` lists each side's walls
@@ -106,13 +112,17 @@ to the script; add a lane name to run just that one.
 | `48_mountain_models3_gates.js` | `mt_tower(_f)`, `mt_truss`, `mt_start_sign`, `mt_fin_sign`, `mt_wand`, `mt_spot` | `mtGate` (48_mountain_run.js) lays a truss gate across the run at the start and finish lines: legs just past the edge, the beam level at 40 (riders pass under), wands across the start, light towers beside the finish. `ownGates: true` drops the stock poles and checkered banner |
 | `48_mountain_models3_summit.js` | `mt_dj`, `mt_popup_c/o`, `mt_cairn`, `mt_timing` | round the start gate; the timing tower above the chutes on the left |
 | `48_mountain_models3_finish.js` | `mt_flame_t/v`, `mt_arch_r/c` | flames just past the finish gate, an inflatable arch in a gap in each row of stands |
-| `48_mountain_models3_lift.js` | `mt_cable` (+ `mt_pylon`, `mt_gondola_a/b`, `mt_station`) | the gondola snaking down the whole run (`mtSkyLifts`) |
+| `48_mountain_models3_lift.js` | `mt_cable`, `mt_chair` (+ `mt_pylon`, `mt_gondola_a/b`, `mt_station`) | the three lifts (`mtSkyLifts`, `MT_LIFTS`) |
 | `48_mountain_models3_finish.js` (end) | `mt_packed_a/b` | packed stands, two each side just past the finish gate (`'packed'` in `mtRow`) |
 | `48_mountain_models4_canyon.js` | `mt_banner_a/b/c`, `mt_chequer`, `mt_dish`, `mt_mast`, `mt_ice_a/b`, `mt_walk`, `mt_stair` | canyon: banner boards along the tops of the banks (`mtBanners`), chequered flags round the pit, the lodge with a dish and mast after the village, a walkway and stair on trestles on the left after the ledge, ice blocks and a banner stack by the last ice bank |
 | `48_mountain_models4_start.js` | `mt_station`, `mt_helipad`, `mt_wirepole` | the top station of the gondola stands right of the start; the helipad is up on the plateau beside it (desktop width); a wire on two poles sags over the top of the chutes (`mtStartLines`, through `mtDress`'s `lines(hw)`) |
 
+Gorge break (2026-12-13, [setpieces_plan.md](setpieces_plan.md)): waterfalls down the far walls of the break and of both slots beside
+the trestle and beside the drop bridge (the course's `falls`, drawn by `drawFalls` in 61_depth.js); the right shelf crosses on a
+200-long plank bridge that drops a level (a partial `D` on its span); heavier trestle bents.
+
 Still to build from the board: the purple steel trestle under the pit rail (it stands in the hole, which `mtDress` keeps
-clear), the waterfalls, the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
+clear), the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
 the big billboard, rock stairs and the wedge with a rail (that one is a ride feature, so it needs a script change).
 
 A thin feature one voxel deep in y can fall between the bake's squashed rows (SQ) and vanish: make braces and rails

@@ -14,15 +14,29 @@
 //   .walls(bend)         every length of wall: [model, d, lat, rot, z]. bend(d) is the run's curvature there: round a bend the
 //                        outside is longer than the run and the inside shorter, so the lengths close up or spread to still join
 //   .paint(d, lat, cs)   the ground, for a room's paint hook
-// zLift squeezes anything over 24, so CLIFF_Z is the heights that land MT_CRAG_H and twice that up the screen
-const CLIFF_Z = [0, 53, 126], CLIFF_LIM = 700, CLIFF_FAR = 46;
+// a tier stands MT_CRAG_H up the screen above the one below it, measured from the ground under it (objs' zl), so the
+// crags of the second tier stand right on the first one's top wherever the ground slopes
+const CLIFF_LIM = 700, CLIFF_FAR = 46;
 function cliffs(tiers) {
   // the painter asks about every pixel of ground, so each side's walls are filed by where they are along the run
-  const CELL = 64, file = { '-1': [], 1: [] };
-  tiers.forEach((T, t) => { for (const sd of [-1, 1]) for (const [d0, n, l0] of T[sd]) {
+  const CELL = 64; let file;
+  const refile = () => { file = { '-1': [], 1: [] }; tiers.forEach((T, t) => { for (const sd of [-1, 1]) for (const [d0, n, l0] of T[sd]) {
     const d1 = d0 + n * MT_CRAG;
     for (let c = Math.floor((d0 - 60) / CELL); c <= Math.floor((d1 + 60) / CELL); c++) { const F = file[sd][c] || (file[sd][c] = tiers.map(() => [])); F[t].push({ d0, d1, l0 }); }
-  } });
+  } }); };
+  refile();
+  // ok(t, sd, d, l0): may the length of wall from d to d + 64 stand? The walls keep only their runs of lengths that may (in
+  // place, so the plateau tops in 61_depth.js and the ground paint follow), once per course
+  let pruned = false;
+  const prune = (ok) => {
+    if (pruned) return; pruned = true;
+    tiers.forEach((T, t) => { for (const sd of [-1, 1]) {
+      const out = [];
+      for (const [d0, n, l0] of T[sd]) { let a = -1; for (let k = 0; k <= n; k++) { const good = k < n && ok(t, sd, d0 + k * MT_CRAG, l0); if (good && a < 0) a = k; if (!good && a >= 0) { out.push([d0 + a * MT_CRAG, k - a, l0]); a = -1; } } }
+      T[sd] = out;
+    } });
+    refile();
+  };
   const at = (d, lat) => {
     const a = Math.abs(lat), F = file[lat < 0 ? -1 : 1][Math.floor(d / CELL)]; let up = 0, near = 1e3;
     if (F) for (let t = 0; t < F.length; t++) {
@@ -44,14 +58,17 @@ function cliffs(tiers) {
     tiers.forEach((T, t) => { for (const sd of [-1, 1]) {
       let end = -1, last = CLIFF_LIM;
       for (const [d0, n, l0] of T[sd]) {
-        const prev = d0 <= end ? last : CLIFF_LIM, turn = l0 < prev, rot = sd < 0 ? PL_L : PL_R, z = CLIFF_Z[t], d1 = d0 + n * MT_CRAG;
+        const prev = d0 <= end ? last : CLIFF_LIM, turn = l0 < prev, rot = sd < 0 ? PL_L : PL_R, z = t * MT_CRAG_H, d1 = d0 + n * MT_CRAG;
         if (turn) {
           out.push(['mt_crag_turn', d0 + X, sd * (l0 + X), sd < 0 ? -PL_X : 0, z]);
-          for (let l = l0 + MT_CRAG; l < prev - 8; l += MT_CRAG) if (long(d0, sd * l) > 0.3) out.push([crag(), d0 + Y, sd * (l + X), -PL_X, z]);
+          // (the last length across meets the wall before at its outer end, inside that plateau: vMtCrag bury)
+          for (let l = l0 + MT_CRAG; l < prev - 8; l += MT_CRAG) if (long(d0, sd * l) > 0.3) out.push([crag() + (l + MT_CRAG >= prev - 8 ? (sd < 0 ? '_bh' : '_bl') : ''), d0 + Y, sd * (l + X), -PL_X, z]);
         }
+        // stepping back out from a wall just before: the first length's near end stands against that plateau (vMtCrag bury)
+        let bury = d0 <= end && l0 > last ? (sd > 0 ? '_bl' : '_bh') : '';
         for (let d = turn ? d0 + MT_CRAG / Math.max(0.3, long(d0, sd * l0)) : d0; d < d1 - 1;) {
           const k = long(d, sd * l0); if (k < 0.3) { d += MT_CRAG; continue; }
-          out.push([crag(), Math.min(d, d1 - MT_CRAG / k) + X / k, sd * (l0 + Y), rot, z]);
+          out.push([crag() + bury, Math.min(d, d1 - MT_CRAG / k) + X / k, sd * (l0 + Y), rot, z]); bury = '';
           d += MT_CRAG / k;
         }
         end = d1; last = l0;
@@ -68,17 +85,27 @@ function cliffs(tiers) {
     const far = CLIFF_FAR + 6 - vnoise(lat * 0.045, 3, 62) * 18; // the brink of a far end wanders
     let up = at(d, lat); cd = d; cl = lat; cn = at.near; cf = far;
     up = up || at(d - far, lat); // a plateau's far end stands up the screen over the ground behind it
-    if (up) { const f = 1 - 0.03 * Math.max(0, vnoise(d * 0.02, lat * 0.02, 61) - 0.6) / 0.4; for (let k = 0; k < 3; k++) cs[k] = RGB[k] * f; return true; }
+    if (up) {
+      // the top: lit powder (soft hollows like the snow below, a shade brighter the higher the tier), a bright cornice
+      // along the brink over a dark rim right at the edge, so the top reads as ground up there and the edge as a drop
+      const tier = at(d, lat) || at(d - far, lat), n1 = vnoise(d * 0.045, lat * 0.045, 63), n2 = vnoise(d * 0.011, lat * 0.011, 64);
+      let f = 0.95 + n2 * 0.06 + n1 * 0.04 + (tier - 1) * 0.02;
+      const nr = at.near; at(d, lat); const ne = at.near; at.near = nr;
+      if (ne < 3) f *= 0.82; else if (ne < 12) f = Math.max(f, 1.04 - (ne - 3) * 0.006);
+      for (let k = 0; k < 3; k++) cs[k] = Math.min(255, RGB[k] * f * (k === 2 ? 1 : 0.995));
+      return true;
+    }
     return false;
   };
   const paint = (d, lat, cs) => {
     if ((d !== cd || lat !== cl) && cover(d, lat, cs)) return;
     const far = cf, near = cn;
-    const past = at(d - far - 12, lat) ? 0.16 : 0, m = 1 - Math.max(past, near < 16 ? 0.26 * (1 - near / 16) : 0);
-    if (m < 1) { cs[0] *= m; cs[1] *= m * 1.01; cs[2] *= Math.min(1, m * 1.05); }
+    // below a wall: its shadow, deep at the foot and fading over 46, cool blue, so the ground reads as lower
+    const past = at(d - far - 12, lat) ? 0.2 : 0, m = 1 - Math.max(past, near < 46 ? 0.34 * Math.pow(1 - near / 46, 1.6) : 0);
+    if (m < 1) { cs[0] *= m * 0.97; cs[1] *= m; cs[2] *= Math.min(1, m * 1.07); }
   };
   paint.cover = cover;
-  return { at, walls, paint };
+  return { at, walls, paint, prune };
 }
 // walls for a stretch, written by rule: each side steps in and out between base and base + 64 in runs of 2 to 5 lengths.
 // spans: [[side, from, to, base of the first tier, base of the second]]; nothing stands between two spans
@@ -115,11 +142,13 @@ function mtSet(hw, seed) {
 // rows -> a room's objs: stand it all on its own level, and drop the trees and stones that would be in the rock, on its
 // brink or behind a far end
 function mtStand(rows, cliff, bend) {
-  const objs = cliff.walls(bend).map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined }));
+  // (with relief plateaus, 61_depth.js draws the raised top; it sorts so its crags and what stands on it draw after it)
+  const relief = typeof MT_RELIEF !== 'undefined' && MT_RELIEF;
+  const objs = cliff.walls(bend).map(([m, ds, lat, rot, zl]) => ({ m, ds, lat, rot, zl }));
   for (const [m, ds, lat, rot] of rows) {
     const up = cliff.at(ds, lat), near = cliff.at.near;
     if (/^snow(spruce|rock|pine)/.test(m) && (near < (up ? 36 : 12) || cliff.at(ds - CLIFF_FAR - 10, lat) > up)) continue;
-    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined });
+    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', zl: up * MT_CRAG_H });
   }
   return objs;
 }

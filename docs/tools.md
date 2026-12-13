@@ -183,7 +183,8 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
   `GAME.G` after `domcontentloaded`, sets `G.chunkBudget` high so every chunk paints in the first frame, drives
   the bot with `stepRun`/`botInput` with `renderFrame` stubbed, sets the canvas size directly (`setView`, one
   canvas pixel per world unit), then renders 12 frames and reads `V.cv.toDataURL()`. After a `--mock` shot it
-  reloads the page, since mock layers monkey-patch the game.
+  reloads the page, since mock layers monkey-patch the game. Speed lines are left out of a shot (frozen, they read as
+  pink scratches); pass `speedLines: true` in a shots file to keep them.
 - Course edits (`--replace`, `--tod`) are undone after each shot and the cached course is dropped.
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.

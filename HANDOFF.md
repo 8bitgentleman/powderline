@@ -55,6 +55,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, unpublished):** three-lift chain (MT_LIFTS: valley gondola,
+canyon chair, summit gondola, stations on real ground), the gorge break with waterfalls and a 200-long drop bridge, the
+snapped trestle, set-piece models (big screens, stilt lodge, spine stand, graffiti, timber kickers, grandstand), cliffs 72
+high stacked from the ground under them, and canyon walls (G) and tors (T) built from voxel rock on every course
+(61_depth voxReliefObjs). Plan and sheets: docs/courses/mountain/setpieces_plan.md, project files pocket/setpieces/.
+Still open: the side loop; small dark slivers at sharp cliff bends.
+
 **Trick teaching (v0.36.0, 2026-12-13, unpublished):** Matt asked how to teach tricks per platform. Built the three
 mocked pieces: the How to ride card by moment, first-run lessons on kickers (pop, spin, flip, grab, stomp) and the
 trick book in the pause menu, all in the wording of the input you're using (keys, pad glyphs or thumb gestures), plus

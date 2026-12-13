@@ -15,6 +15,11 @@
 //    frozen creek, boulders, small trees (the depth ruler), drifting mist.
 //  - bridges (the gap between two Y at the same spot): planks painted in the ground, trestle legs splaying
 //    down to the floor, the deck's shadow on the floor.
+//  - snapped trestles (a course's snapped: [[s, lat0, lat1]]): a deck that broke, its planks and stringers sticking out
+//    over the hole from both lips and sagging, splintered at the ends, planks dangling, broken bents leaning in the
+//    hole and a heap of fallen timber on the floor. Render only: the hole is still a hole to the sim.
+//  - waterfalls (a course's falls: [[s, lat0, lat1]]): a curtain of water down a canyon's far wall, the face the camera
+//    sees all the way in, foam and spray at its foot, the creek running as open water; depthFx sends spray up past the lip.
 // Render only: the sim knows these holes through crackAt (Y) and ledgeAt (E) in 40_course.js.
 const DEPTH = { on: true, camH: 560, drop: 0.42, bands: 12 };
 
@@ -35,7 +40,11 @@ function depthInit(C) {
     const pts = [], n = Math.max(2, Math.ceil((L1 - L0) / 6));
     for (let k = 0; k <= n; k++) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat), lat]); }
     for (let k = n; k >= 0; k--) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat) + c.w, lat]); }
-    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s) }));
+    // a waterfall down the far wall (the face our camera sees): the course's falls [[s, lat0, lat1]] that land in this canyon
+    const falls = (C.def.falls || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    // a trestle that once crossed here and broke (the course's snapped [[s, lat0, lat1]]): ends sticking out over the hole
+    const snaps = (C.def.snapped || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n }));
   }
   for (const q of C.F.ledge) {
     const pts = [], n = Math.max(2, Math.ceil((q.s1 - q.s0) / 8));
@@ -152,7 +161,7 @@ const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 6
 // colours, by time of day (the scene's ambient multiply darkens dusk and night on top of these)
 const DEPTH_COL = {
   rock: [134, 114, 124], rockLo: [92, 78, 98], rockHi: [178, 158, 162], snow: [238, 243, 252],
-  lit: [214, 224, 242], shade: [124, 140, 182], haze: [178, 196, 228], creek: [58, 92, 128], ice: [150, 198, 226], wood: [92, 64, 46],
+  lit: [214, 224, 242], shade: [124, 140, 182], haze: [178, 196, 228], creek: [58, 92, 128], ice: [150, 198, 226], wood: [92, 64, 46], river: [70, 150, 214],
 };
 
 function drawDepth(G, ctx, tod) {
@@ -199,10 +208,12 @@ function drawHole(G, ctx, h, tod) {
   // the frozen creek: dark water under clear ice, a bright edge where the light catches it
   const cr = h.creek;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [w, col] of [[5.5, 'rgba(240,246,255,0.55)'], [3.6, rgbS(DC.creek, 1)], [1.2, rgbS(DC.ice, 1)]]) {
+  const water = h.falls && h.falls.length;
+  for (const [w, col, dash] of water ? [[13, 'rgba(240,248,255,0.7)'], [10, rgbS(DC.river, 1)], [3, 'rgba(225,245,255,0.85)', 1]] : [[5.5, 'rgba(240,246,255,0.55)'], [3.6, rgbS(DC.creek, 1)], [1.2, rgbS(DC.ice, 1)]]) {
     ctx.strokeStyle = col; ctx.lineWidth = w * kD; ctx.beginPath();
+    if (dash) { ctx.setLineDash([6 * kD, 14 * kD]); ctx.lineDashOffset = -t * 40 * kD; } // ripples running downstream
     for (let k = 0; k < cr.length; k++) { const p = fl(cr[k][0], cr[k][1]); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
-    ctx.stroke();
+    ctx.stroke(); ctx.setLineDash([]);
   }
   // bridges' shadows on the floor
   for (const b of h.bridges) {
@@ -315,8 +326,127 @@ function drawHole(G, ctx, h, tod) {
   ctx.strokeStyle = 'rgba(30,36,64,0.45)'; ctx.lineWidth = 7; ctx.beginPath();
   for (let k = 0; k < m; k++) { if (vis[k]) continue; const k2 = (k + 1) % m; ctx.moveTo(PX[0][k], PY[0][k] - 2); ctx.lineTo(PX[0][k2], PY[0][k2] - 2); }
   ctx.stroke();
+  if (h.falls && h.falls.length) drawFalls(G, ctx, h, PX, PY, N, t);
   // --- bridges: trestle legs splaying down to the floor, cross braces, the deck's edge beam ---
   for (const b of h.bridges) drawTrestle(G, ctx, h, b);
+  if (h.snaps && h.snaps.length) drawSnapped(G, ctx, h);
+}
+
+// A trestle that broke over this hole: everything from the bottom up, so the deck ends sit on top. All flat-coloured
+// quads on whole pixels (timber like the bents), no strokes, to keep the pixel look.
+function drawSnapped(G, ctx, h) {
+  const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0];
+  const TOP = [176, 128, 84], SIDE = [118, 82, 54], DARK = [72, 50, 38], END = [236, 206, 160];
+  const P = (s, lat, dd) => { const T = trackPoint(C, s, lat), p = depthProj(T.x, T.y, z0, dd); return [Math.round(p.x), Math.round(p.y)]; };
+  const quad = (pts, col) => { ctx.fillStyle = rgbS(col, 1); ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); };
+  // a timber from (s0, lat0, dd0) to (s1, lat1, dd1), w wide across the run, lit on top with a dark underside
+  const beam = (s0, a0, d0, s1, a1, d1, w, col) => {
+    const A = P(s0, a0 - w / 2, d0), B = P(s0, a0 + w / 2, d0), E = P(s1, a1 + w / 2, d1), F = P(s1, a1 - w / 2, d1);
+    quad([A, B, [B[0], B[1] + 2], [E[0], E[1] + 2], E, F], DARK); quad([A, B, E, F], col);
+  };
+  for (const f of h.snaps) {
+    const W = f.l1 - f.l0, lm = (f.l0 + f.l1) / 2, seed = (c.s | 0) + 31;
+    // fallen timber in a heap on the floor, toward the near wall (where it fell from)
+    for (let k = 0; k < 14; k++) {
+      const s = crackEdge(c, lm) + c.w * (0.25 + 0.3 * hsh(k, seed)), lat = lm + (hsh(k, seed + 1) - 0.5) * W * 0.9, a = (hsh(k, seed + 2) - 0.5) * 2.4, L = 14 + 22 * hsh(k, seed + 3);
+      beam(s - Math.cos(a) * L / 2, lat - Math.sin(a) * L / 2, D, s + Math.cos(a) * L / 2, lat + Math.sin(a) * L / 2, D, 5, k % 3 ? SIDE : TOP);
+    }
+    // the broken bents: two posts from the floor that stop short in splinters, leaning toward each other
+    for (let k = 0; k < 2; k++) {
+      const lat = lerp(f.l0 + 10, f.l1 - 10, k), s = crackEdge(c, lat) + c.w * 0.3, top = D * (0.45 + 0.15 * hsh(k, seed + 6)), lean = k ? -16 : 16;
+      beam(s, lat, D, s - 4, lat + lean, top, 6, DARK);
+      const t = P(s - 4, lat + lean, top); quad([[t[0] - 3, t[1] + 1], [t[0] - 1, t[1] - 4], [t[0] + 1, t[1] - 1], [t[0] + 3, t[1] - 3], [t[0] + 3, t[1] + 1]], END);
+    }
+    for (const [from, dir, len] of [[0, 1, 1], [1, -1, 0.5]]) { // the near lip's end (long) and the far lip's stub (short)
+      const at = (lat) => crackEdge(c, lat) + from * c.w, sagAt = (u) => 1 + 7 * u * u;
+      // the stringers under the deck, along the run: they run out past the planks, the outer two droop
+      const SL = [];
+      for (const [k, lat] of [[0, f.l0 + 5], [1, lm - 14], [2, lm + 14], [3, f.l1 - 5]]) {
+        const L = (36 + 18 * hsh(k, seed + 9 + from)) * len, sag = (k % 3 ? 6 : 16 + 10 * hsh(k, seed + 10)) * len, s0 = at(lat);
+        SL.push(L);
+        beam(s0, lat, 7, s0 + dir * L * 0.55, lat, 7 + sag * 0.3, 6, SIDE); beam(s0 + dir * L * 0.55, lat, 7 + sag * 0.3, s0 + dir * L, lat, 7 + sag, 6, SIDE);
+        const e = P(s0 + dir * L, lat, 7 + sag); quad([[e[0] - 3, e[1]], [e[0], e[1] - 3 * dir], [e[0] + 3, e[1]], [e[0] + 3, e[1] + 2], [e[0] - 3, e[1] + 2]], END);
+      }
+      // the deck: planks across the run in rows, like the bridges' planks. The deck tore along a ragged line, so each
+      // stretch across keeps a different number of rows; a few rows are gone in the middle and a few planks hang down
+      const segW = 10, nS = Math.max(1, Math.round(W / segW)), rowL = 6;
+      for (let g = 0; g < nS; g++) {
+        const a0 = f.l0 + W * g / nS, a1 = f.l0 + W * (g + 1) / nS, am = (a0 + a1) / 2, r = hsh(g, seed + 20 + from);
+        const rows = Math.max(1, Math.round((3 + 5 * r * (0.6 + 0.4 * Math.sin(g * 1.3 + from))) * len));
+        for (let q = 0; q < rows; q++) {
+          if (q > 0 && q < rows - 1 && hsh(g * 7 + q, seed + 24 + from) < 0.12) continue;
+          const d0 = q * rowL + 0.5, d1 = d0 + rowL - 1.2, u0 = d0 / (rowL * 8), u1 = d1 / (rowL * 8), last = q === rows - 1;
+          const A = P(at(a0) + dir * d0, a0 + 0.4, sagAt(u0)), B = P(at(a1) + dir * d0, a1 - 0.4, sagAt(u0));
+          // the last row splinters: its outer edge zigzags in pale fresh wood
+          const C1 = P(at(a1) + dir * d1, a1 - 0.4, sagAt(u1)), D1 = P(at(a0) + dir * d1, a0 + 0.4, sagAt(u1));
+          quad([A, B, [B[0], B[1] + 2], [C1[0], C1[1] + 2], C1, D1], DARK);
+          quad([A, B, C1, D1], (q + g) % 2 ? TOP : [160, 114, 74]);
+          if (last) {
+            const zz = [];
+            for (let z = 0; z <= 4; z++) { const lat = lerp(a0, a1, z / 4), dd = d1 + (z % 2 ? 2.5 : -1) * (0.5 + hsh(z + g * 5, seed + 26)); zz.push(P(at(lat) + dir * dd, lat, sagAt(u1))); }
+            ctx.fillStyle = rgbS(END, 1); ctx.beginPath(); ctx.moveTo(D1[0], D1[1]); zz.forEach(z => ctx.lineTo(z[0], z[1])); ctx.lineTo(C1[0], C1[1]); ctx.closePath(); ctx.fill();
+          }
+        }
+        // one stretch in three has a plank hanging off its torn edge by a nail, straight down
+        if (r > 0.62) { const d = rows * rowL; beam(at(am) + dir * d, am, sagAt(d / (rowL * 7)), at(am) + dir * (d + 2), am + 2, sagAt(d / (rowL * 7)) + 20 + 18 * r, 8, r > 0.8 ? TOP : SIDE); }
+      }
+    }
+  }
+}
+
+// A waterfall down a canyon's far wall: the far lip's points (the second half of the outline) between the fall's lats.
+// The curtain is a glassy blue-white sheet with streaks pouring down it, thicker where it leaves the lip, foam boiling at
+// the foot with a mist cloud, and a bright rim of water on the lip itself
+function drawFalls(G, ctx, h, PX, PY, N, t) {
+  const n = h.n, m = h.wx.length, vis = h.vis, J = Math.round(N * 0.2); // the meltwater bursts out of the wall a fifth of the way down
+  for (const f of h.falls) {
+    // far lip runs from k = n + 1 (lat L1) back to 2n + 1 (lat L0)
+    const ks = [];
+    for (let k = n + 1; k < m; k++) { const lat = h.pts[k][1]; if (lat >= f.l0 - 0.1 && lat <= f.l1 + 0.1) ks.push(k); }
+    if (ks.length < 2 || !ks.some(k => vis[k])) continue;
+    const k0 = ks[0], k1 = ks[ks.length - 1];
+    // the outlets: a dark band of caves under the snowpack where the stream comes out of the rock
+    ctx.fillStyle = 'rgba(48,40,66,0.75)'; ctx.beginPath();
+    for (let k = k0; k <= k1; k++) { const y = lerp(PY[J - 1][k], PY[J][k], 0.3 + 0.4 * hsh(k, 61)); k === k0 ? ctx.moveTo(PX[J - 1][k], y) : ctx.lineTo(PX[J - 1][k], y); }
+    for (let k = k1; k >= k0; k--) ctx.lineTo(PX[J][k], PY[J][k] + 1);
+    ctx.closePath(); ctx.fill();
+    // the sheet: from the outlets to the floor
+    ctx.save();
+    ctx.beginPath();
+    for (let k = k0; k <= k1; k++) k === k0 ? ctx.moveTo(PX[J][k], PY[J][k] - 1) : ctx.lineTo(PX[J][k], PY[J][k] - 1);
+    for (let k = k1; k >= k0; k--) ctx.lineTo(PX[N][k], PY[N][k] + 3);
+    ctx.closePath();
+    const top = Math.min(PY[J][k0], PY[J][k1]), bot = Math.max(PY[N][k0], PY[N][k1]);
+    const g = ctx.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, 'rgba(250,255,255,1)'); g.addColorStop(0.18, 'rgba(96,206,222,0.96)'); g.addColorStop(0.7, 'rgba(46,150,196,0.95)'); g.addColorStop(0.92, 'rgba(200,240,250,0.97)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+    ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    // streaks: columns across the fall, dashes pouring down at different speeds
+    const cols = Math.max(10, Math.round((f.l1 - f.l0) / 1.8));
+    ctx.lineCap = 'round';
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols, kf = k0 + (k1 - k0) * u, k = Math.min(k1 - 1, Math.floor(kf)), a = kf - k;
+      const r = hsh(i, 41), sp = 90 + r * 70, wl = 1.2 + hsh(i, 43) * 2.2;
+      ctx.strokeStyle = r < 0.5 ? 'rgba(255,255,255,0.9)' : r < 0.8 ? 'rgba(190,240,250,0.75)' : 'rgba(20,96,150,0.5)';
+      ctx.lineWidth = wl; ctx.setLineDash([14 + r * 22, 5 + hsh(i, 47) * 10]); ctx.lineDashOffset = -t * sp - r * 60;
+      ctx.beginPath();
+      for (let j = J; j <= N; j++) { const x = lerp(PX[j][k], PX[j][k + 1], a), y = lerp(PY[j][k], PY[j][k + 1], a); j > J ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+    // where it bursts out: a lumpy white lip of spouting water
+    for (let k = k0; k <= k1; k++) {
+      const x = PX[J][k], y = PY[J][k] + Math.sin(k * 1.7 + t * 7) * 0.8, r = 2.2 + hsh(k, 63) * 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.8, 0, 0, TAU); ctx.fill();
+    }
+    // foam at the foot: overlapping white puffs, churning, and a mist cloud rolling up the sheet
+    const gs = snowSprite(), kD = depthK(h.deep);
+    for (let k = k0; k <= k1; k++) {
+      const x = PX[N][k], y = PY[N][k], w = 1 + Math.sin(t * 3 + k * 2.3) * 0.25;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 7 * kD * w, 4 * kD * w, 0, 0, TAU); ctx.fill();
+      if (k % 2 === 0) { const r = (34 + 12 * Math.sin(t * 0.9 + k)) * kD, yy = y - r * (0.4 + 0.3 * Math.sin(t * 0.5 + k * 0.7)); ctx.globalAlpha = 0.4; ctx.drawImage(gs, x - r, yy - r * 0.7, r * 2, r * 1.4); ctx.globalAlpha = 1; }
+    }
+  }
 }
 
 // A plank bridge's trestles: pairs of legs under each edge of the deck every ~30 units, splaying outward as
@@ -324,13 +454,15 @@ function drawHole(G, ctx, h, tod) {
 function drawTrestle(G, ctx, h, b) {
   const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0], DC = DEPTH_COL;
   const leg = (s, lat, spread) => {
+    // the deck may slope (a drop across the bridge): the legs start under it wherever it is
     const P = trackPoint(C, s, lat), F = trackPoint(C, s, lat + spread);
-    const a = depthProj(P.x, P.y, z0, 0), ax = a.x, ay = a.y, f = depthProj(F.x, F.y, z0, D);
+    const a = depthProj(P.x, P.y, z0, z0 - terrainSL(C, s, lat)), ax = a.x, ay = a.y, f = depthProj(F.x, F.y, z0, D);
     return [ax, ay, f.x, f.y];
   };
   const latM = (b.b0 + b.b1) / 2, n = Math.max(1, Math.round((c.w - 16) / 46));
+  const TW = [150, 104, 64]; // a deep canyon's bents: paler, fresher timber, so they stand out against the shaded rock
   for (const side of [-1, 1]) {
-    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * 0.1;
+    const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * (D > 220 ? 0.16 : 0.1);
     const L = [];
     for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; L.push(leg(s, lat, spread)); }
     // braces first (behind the legs): an X between each pair of legs
@@ -339,15 +471,39 @@ function drawTrestle(G, ctx, h, b) {
       const A = L[k], B = L[k + 1], at = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
       for (const [u0, u1] of [[0.1, 0.5], [0.5, 0.1], [0.5, 0.9], [0.9, 0.5]]) { const p = at(A, u0), q = at(B, u1); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
     }
+    // girts: level timbers tying the bents together a third and two thirds of the way down (a deep canyon gets more)
+    const nG = D > 220 ? 3 : 2;
+    ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.6;
+    for (let g = 1; g <= nG; g++) { const u = g / (nG + 1); ctx.beginPath(); for (let k = 0; k < L.length; k++) { const P = L[k], x = lerp(P[0], P[2], u), y = lerp(P[1], P[3], u); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // a deep canyon: each bent is a braced frame, a plumb post under the deck's edge beside the splayed leg, an X
+    // between the two in every panel down, so the slot shows timber towers and not lone sticks
+    if (D > 220) {
+      const I = [];
+      for (let k = 0; k <= n; k++) { const s = crackEdge(c, latM) + 8 + (c.w - 16) * k / n; I.push(leg(s, lat, side * 3)); }
+      const nP = 4, pt = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
+      for (let k = 0; k < L.length; k++) {
+        const A = L[k], B = I[k];
+        ctx.strokeStyle = rgbS(TW, 0.8); ctx.lineWidth = 2;
+        for (let q = 0; q < nP; q++) {
+          const u0 = q / nP, u1 = (q + 1) / nP, a0 = pt(A, u0), a1 = pt(A, u1), b0 = pt(B, u0), b1 = pt(B, u1);
+          ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b1[0], b1[1]); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+        }
+        ctx.strokeStyle = rgbS(TW, 0.95); ctx.lineWidth = 2.6;
+        for (let q = 1; q < nP; q++) { const a0 = pt(A, q / nP), b0 = pt(B, q / nP); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke(); }
+        ctx.strokeStyle = rgbS(TW, 0.9); ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.stroke();
+      }
+    }
+    // the bents: heavy squared timbers, lit on one edge
     for (const P of L) {
-      ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
-      ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 0.8, P[1]); ctx.lineTo(P[2] - 0.8, P[3]); ctx.stroke();
+      ctx.strokeStyle = rgbS(D > 220 ? TW : DC.wood, 1); ctx.lineWidth = D > 220 ? 5 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
+      ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 1.2, P[1]); ctx.lineTo(P[2] - 1.2, P[3]); ctx.stroke();
     }
     // the deck's edge beam, a few units deep, seen past the deck's side
     ctx.fillStyle = rgbS(DC.wood, 1.05); ctx.beginPath();
     const nb = 10;
-    for (let k = 0; k <= nb; k++) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, 0); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
-    for (let k = nb; k >= 0; k--) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, 6); ctx.lineTo(p.x, p.y); }
+    const dk = (s) => z0 - terrainSL(C, s, lat);
+    for (let k = 0; k <= nb; k++) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, dk(s)); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+    for (let k = nb; k >= 0; k--) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, dk(s) + 6); ctx.lineTo(p.x, p.y); }
     ctx.closePath(); ctx.fill();
   }
 }
@@ -373,30 +529,153 @@ function depthShadowAt(G) {
 // Drawn like the canyons turned inside out: the top sits higher up the screen (zLift) and a little further
 // from the vanishing point than the foot, so the faces toward the camera show, banded like the canyon walls,
 // and the top carries its snow. They sort with the sprites by their front foot, so a rider behind one is hidden.
-// A gorge wall is cut into pieces along the run, each sorted on its own; the cuts draw no face.
+// Plateaus (a room's cliffTiers, 48_mountain_cliffs.js): each run of walls on a side becomes raised ground with a real
+// rock face along its foot and across its ends, cut into pieces along the run like a gorge wall. The outer edge and the
+// cuts draw no face. A tier stands on the one below it.
+function plateauReliefs(C, R) {
+  if (!C.def.rooms) return;
+  const rooms = C.F.room;
+  for (let j = 0; j < rooms.length; j++) {
+    const def = C.def.rooms[rooms[j].name], T = def && def.cliffTiers; if (!T || !def.plateauRelief) continue;
+    const s0 = rooms[j].s, OUT = CLIFF_LIM + 160;
+    T.forEach((tier, t) => { for (const sd of [-1, 1]) {
+      // contiguous groups of walls
+      const groups = []; let g = null;
+      for (const w of tier[sd]) { if (!g || w[0] > g[g.length - 1][0] + g[g.length - 1][1] * MT_CRAG + 1) groups.push(g = []); g.push(w); }
+      for (const grp of groups) {
+        const ga = grp[0][0], gb = grp[grp.length - 1][0] + grp[grp.length - 1][1] * MT_CRAG;
+        // the top starts behind the crags (their foot plus most of their depth), so it never paints over them
+        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 34; return grp[0][2] + 34; };
+        const lift = (t + 1) * MT_CRAG_H, PIECE = 60; // as far up the screen from the ground as the crags' tops
+        for (let a = ga; a < gb - 1; a += PIECE) {
+          // pieces overlap a little at the cuts, so no seam of ground shows between their tops
+          const b = Math.min(gb, a + PIECE + (a + PIECE < gb ? 4 : 0)), pts = [], hs = [], open = [];
+          // the foot, uphill to downhill, with a step wherever the wall moves in or out
+          let prev = null;
+          for (let d = a; d <= b + 0.01; d += 10) {
+            const dd = Math.min(d, b), l = latAt(dd);
+            if (prev != null && l !== prev) { pts.push([s0 + dd, sd * prev]); open.push(0); }
+            pts.push([s0 + dd, sd * l]); open.push(0); prev = l;
+          }
+          const nIn = pts.length;
+          pts.push([s0 + b, sd * OUT]); pts.push([s0 + a, sd * OUT]);
+          // edges: foot..., (end across: a face only at the group's far end), outer (none), (start across: only at its start)
+          open[nIn - 1] = b < gb - 0.01 ? 1 : 0; open.push(1); open.push(a > ga ? 1 : 0);
+          // a wall inside a gorge wall has no crags (45_world drops what stands in a hole), so it has no top either
+          if (gorgeAt(C, s0 + (a + b) / 2, sd * (latAt((a + b) / 2) - 30))) continue;
+          // nor where the inside of a bend squeezes the run out there to under a third (cliffs' walls() skips those lengths)
+          { const sm = s0 + (a + b) / 2, l = sd * (latAt((a + b) / 2) - 34), P1 = trackPoint(C, sm - 5, l), P2 = trackPoint(C, sm + 5, l);
+            if (Math.hypot(P2.x - P1.x, P2.y - P1.y) < 3) continue; }
+          const z0 = terrainSL(C, s0 + (a + b) / 2, sd * latAt((a + b) / 2)), L = [];
+          for (let k = 0; k < pts.length; k++) { hs.push(0); L.push(lift); } // flat: the top stands exactly where the models on it do
+          // keep the outline wound the same way on both sides (open flags follow their edges)
+          let P = pts, O = open, Hh = hs;
+          if (sd < 0) { P = pts.slice().reverse(); Hh = hs.slice().reverse(); const m = pts.length; O = new Array(m); for (let k = 0; k < m; k++) O[k] = open[(m - 2 - k + m) % m]; }
+          R.push(reliefMake(C, { kind: 'plateau', q: { s: s0 + a, lat: sd * latAt(a) }, ice: false, pts: P, hs: Hh, lift: L, open: O, z0 }));
+        }
+      }
+    } });
+  }
+}
+// ---------- voxel tors and gorge walls ----------
+// A gorge wall is a row of crags (vMtCrag, as tall as the wall) along its foot, facing the run, and a raised snow top behind
+// them out to the wall's far side; a tor is one jagged voxel stack of its own. Both are plain world objects (span: they stand in
+// their own hole, which keeps the sim's collision); 61_depth only draws the gorge's top.
+const GORGE_TOP = 46; // the raised top starts this far behind the foot: past the crags' rock, inside their own snow
+// one ground height for a whole wall, its crags and its top: the ground under its face, halfway along
+function gorgeZ0(C, q) { return terrainSL(C, (q.s0 + q.s1) / 2, q.side * gorgeLine(C, q, (q.s0 + q.s1) / 2)); }
+function gorgeThick(s) { return 210 + 30 * Math.sin(s * 0.011 + 1) + 12 * Math.sin(s * 0.05); }
+// the wall's height on screen at s, in voxels: tapering at the two ends, in steps of 6 so the crags share models
+function gorgeLift(C, q, s, z0) {
+  const E = Math.min(260, (q.s1 - q.s0) / 4), u = Math.min(s - q.s0, q.s1 - s);
+  const h = q.h * (0.92 + 0.05 * Math.sin(s * 0.019)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1)));
+  return Math.max(12, Math.round((dLift(z0 + h) - dLift(z0)) / 6) * 6);
+}
+function vTor(q, H) {
+  // the outline in the tor's own frame (x down the run, y across it), blocks jittered off a grid like a crag's
+  const rmax = q.r * 0.5 * 1.32, S = Math.ceil(rmax * 2) + 4, c = S / 2, v = new Vox(S, S, H + 2);
+  const R = q.ice ? MT_ICE : MT_ROCK, seed = (q.s | 0) * 7 + (q.lat | 0), pts = [], G = 7;
+  for (let i = -1; i <= S / G + 1; i++) for (let j = -1; j <= S / G + 1; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * G, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * G, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
+  for (let x = 0; x < S; x++) for (let y = 0; y < S; y++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, rr = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), Rr = torR(q, ang);
+    if (rr > Rr) continue;
+    let a = 1e9, b = 1e9, P = null;
+    for (const p of pts) { const d = Math.hypot(x - p[0], y - p[1]); if (d < a) { b = a; a = d; P = p; } else if (d < b) b = d; }
+    // high in the middle, stepping down to the rim in blocks: each block its own height
+    const pr = Math.hypot(P[0] - c, P[1] - c) / Math.max(4, torR(q, Math.atan2(P[1] - c, P[0] - c))), crack = b - a < 0.9;
+    const h = Math.round(clamp(H * (1.05 - 0.55 * pr * pr + (P[2] - 0.5) * 0.4), 3, H)) - (crack ? 3 : 0), tone = R[(P[3] * 4) | 0];
+    v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
+    // snow lies on the higher, flatter blocks; the rest show a lit rock top
+    if (!crack && (P[2] > 0.45 || pr < 0.45)) { v.set(x, y, h, MT.snowD, 3); v.set(x, y, h + 1, MT.snow, 3); }
+    else v.set(x, y, h - 1, crack ? (q.ice ? 0x3c5c8c : 0x342e40) : shadeCol(tone, 1.12));
+  }
+  return v;
+}
+function voxReliefObjs(C, add, mi, mAdd) {
+  const mods = {}, crag = (H, k, ice) => {
+    const name = 'gorge_crag' + H + '_' + k + (ice ? 'i' : '');
+    if (!MODEL_DEFS[name]) def(name, { N: 48, col: 0, outline: false, shadow: false }, () => vMtCrag(13 + k * 7, false, H, ice));
+    return mods[name] != null ? mods[name] : (mods[name] = mi(name));
+  };
+  for (const q of C.F.tor) {
+    if (q.hide) continue;
+    const z0 = terrainSL(C, q.s, q.lat), H = Math.max(8, Math.round(dLift(z0 + q.h) - dLift(z0)));
+    const m = vTor(q, H).toModel(); m.name = 'tor'; m.outline = false; m.shadow = true; m.h = m.n; m.col = 0; m.Nang = 48;
+    const P = trackPoint(C, q.s, q.lat); add(mAdd(m), P.x, P.y, P.a, OB_NOCOL, 0, undefined, 0, true);
+  }
+  // a row of crags along a line of ground points (s, lat), their rock facing fs (+1: the way lat grows, -1: the other way;
+  // across: 's' faces down the run's -s end), stepped by length on the ground (longer out on the outside of a bend)
+  let kk = 0;
+  const row = (q, z0, pt, u0, u1, face) => {
+    let u = u0, A = pt(u);
+    while (u < u1 - 8) {
+      let u2 = u, B = A;
+      while (u2 < u1 && Math.hypot(B.x - A.x, B.y - A.y) < MT_CRAG - 3) { u2 += 2; B = pt(u2); }
+      const dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, um = (u + u2) / 2, M = pt(um);
+      // the facing on the ground: away from the line toward the side it faces
+      let fx = -dy / l, fy = dx / l; const T = trackPoint(C, M.s, M.lat + 1);
+      if ((fx * (T.x - M.x) + fy * (T.y - M.y)) * face.lat + (face.s ? -(fx * Math.cos(T.a) + fy * Math.sin(T.a)) : 0) < 0) { fx = -fx; fy = -fy; }
+      let rot = Math.atan2(dy, dx); if (Math.sin(rot) * fx - Math.cos(rot) * fy < 0) rot += Math.PI; // the model's rock is its -y side
+      const Y = -MT_CRAG_IN + 25, H = gorgeLift(C, q, clamp(M.s, q.s0, q.s1), z0);
+      add(crag(H, kk++ * 2 % 3, q.ice), (A.x + B.x) / 2 - fx * Y, (A.y + B.y) / 2 - fy * Y, rot, OB_NOCOL, 0, z0, 0, true);
+      u = u2; A = B;
+    }
+  };
+  for (const q of C.F.gorge) {
+    const z0 = gorgeZ0(C, q);
+    const P = (s, lat) => { const p = trackPoint(C, s, lat); return { x: p.x, y: p.y, s, lat }; };
+    row(q, z0, (s) => P(s, q.side * gorgeLine(C, q, s)), q.s0 + 2, q.s1, { lat: -q.side }); // the face toward the run
+    row(q, z0, (s) => P(s, q.side * (gorgeLine(C, q, s) + gorgeThick(s))), q.s0 + 2, q.s1, { lat: q.side }); // the far side
+    const g0 = gorgeLine(C, q, q.s0 + 2);
+    row(q, z0, (l) => P(q.s0 + 2, q.side * l), g0, g0 + gorgeThick(q.s0), { lat: 0, s: 1 }); // its uphill end, toward the camera
+    // trees and now and then a hut up on the top
+    const rnd = mulberry32((q.s0 | 0) * 3 + (q.side > 0 ? 1 : 0));
+    for (let s3 = q.s0 + 40; s3 < q.s1 - 40; s3 += 26) for (let j = 0; j < 3; j++) { // dense: the bench reads as forest
+      const g = gorgeLine(C, q, s3), w = gorgeThick(s3) - 2 * GORGE_TOP - 50, d3 = s3 + rnd() * 20, lat = q.side * (g + GORGE_TOP + 25 + (j + rnd()) / 3 * w), P = trackPoint(C, d3, lat);
+      const oz = dUnlift(dLift(z0) + gorgeLift(C, q, d3, z0)), v = rnd();
+      if (v < 0.2) continue;
+      add(mi(v > 0.95 && !q.ice ? 'lodge' : v < 0.3 ? 'snowrock' + ((v * 31) | 0) % 3 : 'snowspruce' + ((v * 37) | 0) % 3), P.x, P.y, rnd() * TAU, OB_NOCOL, 0, oz, 0, true);
+    }
+  }
+}
+// A gorge's top is cut into pieces along the run, each sorted on its own.
 function reliefInit(C) {
   const R = C.reliefs = [];
-  for (const q of C.F.tor) {
-    const n = Math.max(16, Math.round(q.r * 0.7)), pts = [], hs = [], ph = q.s * 0.013 + q.lat * 0.02;
-    for (let k = 0; k < n; k++) {
-      const a = k / n * TAU, rr = torR(q, a) * (0.97 + 0.07 * hsh(k + (q.s | 0), 71));
-      pts.push([q.s + Math.cos(a) * rr, q.lat + Math.sin(a) * rr]);
-      hs.push(q.h * (0.8 + 0.12 * Math.sin(2 * a + ph) + 0.06 * Math.sin(5 * a + ph * 3) + 0.3 * (hsh((k >> 1) + (q.s | 0), 73) - 0.5)));
-    }
-    R.push(reliefMake(C, { kind: 'tor', q, ice: q.ice, pts, hs, open: null, z0: terrainSL(C, q.s, q.lat) }));
-  }
+  plateauReliefs(C, R);
+  // tors and gorge walls are voxel models (voxReliefObjs, placed by the world): a tor needs no relief, a gorge keeps only
+  // its raised top, flat like a plateau's (Matt: extruded terrain stays pixel art). An ice cave's piers (q.hide) are the cave's
   for (const q of C.F.gorge) {
-    const PIECE = 120, E = Math.min(260, (q.s1 - q.s0) / 4);
-    for (let sa = q.s0; sa < q.s1 - 1; sa += PIECE) {
-      const sb = Math.min(q.s1, sa + PIECE), pts = [], hs = [], open = [];
-      const thick = (s) => 210 + 30 * Math.sin(s * 0.011 + 1) + 12 * Math.sin(s * 0.05);
-      const hAt = (s, out) => { const u = Math.min(s - q.s0, q.s1 - s); return q.h * (out ? 1.12 : 1) * (0.86 + 0.1 * Math.sin(s * 0.019 + (out ? 2 : 0)) + 0.05 * Math.sin(s * 0.08)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1))); };
-      const ns = Math.max(2, Math.round((sb - sa) / 10));
-      for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * gorgeLine(C, q, s)]); hs.push(hAt(s, false)); }
-      for (let k = ns; k >= 0; k--) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + thick(s))]); hs.push(hAt(s, true)); }
-      // edge k joins point k to k+1: the cut ends (inner end -> outer end, outer start -> inner start) draw no face
-      for (let k = 0; k < pts.length; k++) open.push((k === ns && sb < q.s1) || (k === pts.length - 1 && sa > q.s0) ? 1 : 0);
-      R.push(reliefMake(C, { kind: 'gorge', q, ice: q.ice, pts, hs, open, z0: terrainSL(C, (sa + sb) / 2, q.side * gorgeLine(C, q, (sa + sb) / 2)) }));
+    const PIECE = 120;
+    for (let sa = q.s0 + GORGE_TOP; sa < q.s1 - 1; sa += PIECE) {
+      const sb = Math.min(q.s1, sa + PIECE + 4), pts = [], hs = [], open = [], lift = [];
+      const ns = Math.max(2, Math.round((sb - sa) / 10)), z0 = gorgeZ0(C, q);
+      for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + GORGE_TOP)]); lift.push(gorgeLift(C, q, s, z0)); }
+      for (let k = ns; k >= 0; k--) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + gorgeThick(s) - GORGE_TOP)]); lift.push(gorgeLift(C, q, s, z0)); }
+      // edge k joins point k to k+1: the cut ends and the outer edge draw nothing; a top piece overlaps the next by a little
+      for (let k = 0; k < pts.length; k++) { open.push(1); hs.push(0); }
+      let P = pts, L = lift;
+      if (q.side < 0) { P = pts.slice().reverse(); L = lift.slice().reverse(); }
+      R.push(reliefMake(C, { kind: 'plateau', q, ice: q.ice, pts: P, hs, lift: L, open, z0 }));
     }
   }
   lipReliefs(C, R);
@@ -410,7 +689,7 @@ function reliefMake(C, r) {
   for (let k = 0; k < m; k++) { const P = trackPoint(C, r.pts[k][0], r.pts[k][1]); r.wx[k] = P.x; r.wy[k] = P.y; cx += P.x; cy += P.y; }
   r.cx = cx / m; r.cy = cy / m; r.rad = 0;
   for (let k = 0; k < m; k++) r.rad = Math.max(r.rad, Math.hypot(r.wx[k] - r.cx, r.wy[k] - r.cy));
-  r.hmax = Math.max(...r.hs);
+  r.hmax = r.lift ? Math.max(...r.lift) * 1.6 : Math.max(...r.hs);
   return r;
 }
 // screen point of world (x, y) hh above ground at z0: lifted, and pushed a little away from the vanishing point
@@ -426,6 +705,8 @@ function reliefScreen(r) {
   const m = r.wx.length;
   for (let k = 0; k < m; k++) {
     let p = reliefProj(r.wx[k], r.wy[k], r.z0, 0); r.bx[k] = p.x; r.by[k] = p.y;
+    // (a plateau's top is lifted like the models on it, with no parallax, so it meets its crags and what stands on it)
+    if (r.kind === 'plateau') { r.tx[k] = r.bx[k]; r.ty[k] = r.by[k] - (r.lift ? r.lift[k] : zLift(r.z0 + r.hs[k]) - zLift(r.z0)); continue; }
     p = reliefProj(r.wx[k], r.wy[k], r.z0, r.hs[k]); r.tx[k] = p.x; r.ty[k] = p.y;
   }
   return true;
@@ -435,7 +716,10 @@ function reliefItems(G, n) {
   for (let j = 0; j < R.length; j++) {
     const r = R[j];
     if (!(r.on = !r.q.hide && reliefScreen(r))) continue; // q.hide: drawn by someone else (an ice cave's piers, 63_cave.js)
-    let key = -1e9; for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
+    // (a plateau's top sorts by its uphill-most foot: its own crags and what stands on it come after it, a wall
+    // further up the screen comes before and its foot goes under the raised top)
+    let key = -1e9; if (r.kind === 'plateau') { key = 1e9; for (let k = 0; k < r.by.length; k++) key = Math.min(key, r.by[k]); }
+    else for (let k = 0; k < r.by.length; k++) key = Math.max(key, r.by[k]);
     _item[n] = -20000 - j; _dx[n] = 0; _dy[n] = 0; _key[n] = key - 4; _ord[n] = n; n++;
   }
   return n;
@@ -443,7 +727,7 @@ function reliefItems(G, n) {
 function reliefShadows(G, sx) {
   sx.fillStyle = '#000';
   for (const r of G.C.reliefs) {
-    if (!r.on) continue;
+    if (!r.on || r.kind === 'plateau') continue; // (a plateau's crags cast its shadow)
     const m = r.wx.length, ox = (k) => r.hs[k] * SH_DX * 0.8, oy = (k) => r.hs[k] * SH_DY * 0.8;
     sx.beginPath();
     for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; sx.moveTo(r.bx[k], r.by[k]); sx.lineTo(r.bx[k2], r.by[k2]); sx.lineTo(r.bx[k2] + ox(k2), r.by[k2] + oy(k2)); sx.lineTo(r.bx[k] + ox(k), r.by[k] + oy(k)); sx.closePath(); }
@@ -456,6 +740,15 @@ const RELIEF_COL = {
 function drawRelief(G, ctx, r) {
   if (!r.on) return;
   if (r.kind === 'lip') { ctx.setTransform(1, 0, 0, 1, 0, 0); drawLip(G, ctx, r); return; }
+  // a plateau is only its top here: the raised snow, flat like the ground's paint. Its faces are voxel crags (the room's
+  // walls, drawn after it), so the rock stays pixel art like every other model (Matt)
+  if (r.kind === 'plateau') {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const m = r.wx.length; ctx.beginPath(); ctx.moveTo(Math.round(r.tx[0]), Math.round(r.ty[0]));
+    for (let k = 1; k < m; k++) ctx.lineTo(Math.round(r.tx[k]), Math.round(r.ty[k]));
+    ctx.closePath(); ctx.fillStyle = r.col || (r.col = '#' + MT_PLATEAU.toString(16).padStart(6, '0')); ctx.fill();
+    return;
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const m = r.wx.length, N = 8, BX = r.bx, BY = r.by, TX = r.tx, TY = r.ty;
   let area = 0;
@@ -630,6 +923,15 @@ function depthFx(G, dt) {
       const k = (Math.random() * m) | 0;
       if (X[k] < -10 || X[k] > V.W + 10 || Y[k] < -10 || Y[k] > V.H + 10 || !(h.vis && h.vis[k])) continue;
       spawnP(2, h.wx[k], h.wy[k], h.wz[k] + 1, wx * 1.6, wy * 1.6, -30, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', h.wz[k] - h.deep);
+    }
+    // waterfall spray: puffs boiling up from the foot of the fall, past the lip and over the run
+    for (const f of h.falls || []) {
+      const ks = []; for (let k = h.n + 1; k < m; k++) { const lat = h.pts[k][1]; if (lat >= f.l0 && lat <= f.l1) ks.push(k); }
+      if (!ks.length || !ks.some(k => h.vis && h.vis[k])) continue;
+      for (let n = fxCount(G, 'wf' + j, (f.l1 - f.l0) * 0.06 * FXLEVEL.v, dt); n > 0; n--) {
+        const k = ks[(Math.random() * ks.length) | 0], fx = h.wx[k] + h.bx[k] * 0.9, fy = h.wy[k] + h.by[k] * 0.9;
+        spawnP(0, fx, fy, h.wz[k] - h.deep * 0.9, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 120 + Math.random() * 120, 1.6 + Math.random() * 1.4, 3 + Math.random() * 3, 5, '#eef8ff', h.wz[k] - h.deep);
+      }
     }
   }
 }
