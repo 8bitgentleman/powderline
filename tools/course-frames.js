@@ -9,13 +9,9 @@
 const fs = require('fs'), vm = require('vm');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const SKILL = arg('--skill', 'pro'), JSON_OUT = arg('--json', null);
-const noop = () => {};
-const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
-const sb = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) }, OUT: null, SKILL };
-vm.createContext(sb);
-const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f)
-  .concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
-vm.runInContext(files.map(f => fs.readFileSync(f, 'utf8')).join('\n') + `
+const LOAD = require('../test/_load.js');
+const sb = LOAD.sandbox({ OUT: null, SKILL });
+vm.runInContext(LOAD.simCode() + `
 const VIEWS = { portrait: { w: 236, h: 506 }, landscape: { w: 633, h: 293 } };
 const FILL = new Set(['snowpole']); // edge poles: present everywhere, don't count as dressing
 OUT = COURSES.map(def => {

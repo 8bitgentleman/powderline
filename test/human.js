@@ -4,12 +4,9 @@
 //   node test/human.js            (average player, 8 runs per course, world on)
 //   LEVEL=novice|average|good RUNS=12 COURSE=0 SKILL=clean|pro node test/human.js
 const fs = require('fs'), vm = require('vm');
-const noop = () => {};
-const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
-const sandbox = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
-vm.createContext(sandbox);
-const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
-let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
+const LOAD = require('./_load.js');
+const sandbox = LOAD.sandbox();
+let code = LOAD.simCode();
 // GAME.par copied from 90_main.js (keep in step)
 const main = fs.readFileSync('src/90_main.js', 'utf8');
 const parSrc = main.match(/par\(i\) \{[\s\S]*?\n  \},/)[0];
