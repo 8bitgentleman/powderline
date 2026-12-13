@@ -473,7 +473,7 @@ function plateauReliefs(C, R) {
           pts.push([s0 + b, sd * OUT]); pts.push([s0 + a, sd * OUT]);
           // edges: foot..., (end across: a face only at the group's far end), outer (none), (start across: only at its start)
           open[nIn - 1] = b < gb - 0.01 ? 1 : 0; open.push(1); open.push(a > ga ? 1 : 0);
-          for (let k = 0; k < pts.length; k++) hs.push(h * (k < nIn ? 0.94 + 0.12 * hsh(k + (a | 0), 57 + t) : 1));
+          for (let k = 0; k < pts.length; k++) hs.push(h); // flat: the top stands exactly where the models on it do
           // keep the outline wound the same way on both sides (open flags follow their edges)
           let P = pts, O = open, Hh = hs;
           if (sd < 0) { P = pts.slice().reverse(); Hh = hs.slice().reverse(); const m = pts.length; O = new Array(m); for (let k = 0; k < m; k++) O[k] = open[(m - 2 - k + m) % m]; }
@@ -537,6 +537,8 @@ function reliefScreen(r) {
   const m = r.wx.length;
   for (let k = 0; k < m; k++) {
     let p = reliefProj(r.wx[k], r.wy[k], r.z0, 0); r.bx[k] = p.x; r.by[k] = p.y;
+    // (a plateau's top is lifted like the models on it, with no parallax, so it meets its crags and what stands on it)
+    if (r.kind === 'plateau') { r.tx[k] = r.bx[k]; r.ty[k] = r.by[k] - zLift(r.z0 + r.hs[k]) + zLift(r.z0); continue; }
     p = reliefProj(r.wx[k], r.wy[k], r.z0, r.hs[k]); r.tx[k] = p.x; r.ty[k] = p.y;
   }
   return true;
@@ -567,6 +569,15 @@ const RELIEF_COL = {
 function drawRelief(G, ctx, r) {
   if (!r.on) return;
   if (r.kind === 'lip') { ctx.setTransform(1, 0, 0, 1, 0, 0); drawLip(G, ctx, r); return; }
+  // a plateau is only its top here: the raised snow, flat like the ground's paint. Its faces are voxel crags (the room's
+  // walls, drawn after it), so the rock stays pixel art like every other model (Matt)
+  if (r.kind === 'plateau') {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const m = r.wx.length; ctx.beginPath(); ctx.moveTo(Math.round(r.tx[0]), Math.round(r.ty[0]));
+    for (let k = 1; k < m; k++) ctx.lineTo(Math.round(r.tx[k]), Math.round(r.ty[k]));
+    ctx.closePath(); ctx.fillStyle = r.col || (r.col = '#' + MT_PLATEAU.toString(16).padStart(6, '0')); ctx.fill();
+    return;
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const m = r.wx.length, N = 8, BX = r.bx, BY = r.by, TX = r.tx, TY = r.ty;
   let area = 0;
