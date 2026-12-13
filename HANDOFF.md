@@ -46,17 +46,18 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
   at speed wipes out, slower trips you over), down the run a low wood grind; none on the banked corner. Pro bot CLEAR;
   rivals bail ~0.5/run more, hotspot s 36800. Image: project files couloir/mill_logs_before_after.png
 
-**Pocket Peak phase 5 (after Matt settles the line):** each section's own models (start and finish gates
-first); place the lift pylon and gondola (modelled); the purple trestle's boost collectable; medal times; delete
-plaza1-4. Plan: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+**Pocket Peak phase 5:** done so far (unpublished, 2026-12-13): start and finish gates (Matt: "bang on"), summit DJ booth,
+tents, cairn, timing tower, top station, helipad; canyon banners, flags, dish and mast, ice blocks, walkway; finish
+flames, inflatable arches, packed stands; one gondola snaking diagonally down the whole run (`mtSkyLifts`, the course
+`sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
+cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
+Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Rivals:** Dot can loop REWIND into the trees at Couloir s 27400-27600 (1 DNF in 12 races; that spot is the
-worst rival crash spot, 45 bails); tune per course (`node test/rivals.js`); announcer lines for passes (new clips).
+**Rivals:** tune per course (`node test/rivals.js`); announcer lines for passes (new clips). Fixed 2026-12-13: the
+Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and rewind loops (no DNF).
 
 **Courses:**
 - Couloir Mill Row is thinner than its mock: crib log decks, three-high stacks, darker red sheds, cooler lights.
-- First Tracks `yuki#1` (s 12848) stops dead 12 short of the piste edge (`pl audit` FIX).
-- Finish corral: a rider can come to rest on or outside the side fence (seen on First Tracks and Couloir).
 - Bots clip, kept on purpose (never cut content for bot crashes): First Tracks wallrun (s 15308), Glasswing
   stump (s 21254), the clean bot on Couloir's cart-bridge pier.
 - Optional terrain ideas: [docs/inspo_terrain.md](docs/inspo_terrain.md).
