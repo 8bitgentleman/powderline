@@ -256,8 +256,11 @@ function rivalMood(v, gap) {
 }
 
 // a field of rivals on one course, each a run of its own. ids: which rivals (default all)
-// grid: give each its slot on a race grid (the player takes the middle, RACE_GRID[0])
-const RACE_GRID = [{ lat: 0, back: 0 }, { lat: -34, back: 14 }, { lat: 34, back: 14 }, { lat: -68, back: 28 }, { lat: 68, back: 28 }, { lat: 0, back: 42 }];
+// grid: give each its slot on a race grid. The grid is one row across the start line, RACE_GAP apart and centred,
+// so six riders sit at lat +-17, +-51, +-85: the player just left of the middle (RACE_GRID[0]), the rivals out from
+// there. A start gate's wands (mtGate, 48_mountain_run.js) stand on the multiples of RACE_GAP, one rider per gap
+const RACE_GAP = 34;
+const RACE_GRID = [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5].map(k => ({ lat: k * RACE_GAP, back: 0 }));
 function makeRivals(C, W, seed, ids, level, grid) {
   return (ids || RIVALS.map(p => p.id)).map((id, k) => {
     const P = RIVALS.find(q => q.id === id), run = makeRun(C, W, grid ? { grid: RACE_GRID[1 + k] } : {}), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level) };
@@ -313,8 +316,10 @@ function raceBump(rs, me) {
 // standings: finished riders by time, then the rest by how far down they are
 function raceOrder(G) {
   const me = G.run, all = [{ you: true, name: 'You', col: '#ff3d7f', run: me }].concat((G.rivals || []).map(v => ({ id: v.P.id, name: v.P.name, col: v.P.col, run: v.run, v })));
-  for (const e of all) { e.done = e.run.done; e.t = e.run.done ? e.run.time : null; e.s = e.run.rider.s; }
-  all.sort((a, b) => (a.done && b.done ? a.t - b.t : a.done ? -1 : b.done ? 1 : b.s - a.s));
+  // on the start line (the countdown) the row is level: everyone ties and the stable sort keeps you on top, rather
+  // than ranking the row by how a bend at the start skews each slot's s
+  for (const e of all) { e.done = e.run.done; e.t = e.run.done ? e.run.time : null; e.s = e.run.rider.s; e.k = e.run.live || e.done ? e.s : 0; }
+  all.sort((a, b) => (a.done && b.done ? a.t - b.t : a.done ? -1 : b.done ? 1 : b.k - a.k));
   return all;
 }
 // a rider still out on the course when the player finishes: a time from its pace so far (shown with ~)

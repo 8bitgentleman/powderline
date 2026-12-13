@@ -1,7 +1,7 @@
 # CPU rivals (`src/52_rivals.js`)
 
-Race mode puts five CPU rivals on a staggered grid with you. Each one is a full rider stepped by the same
-sim as the player: same physics, tricks, bails and respawns. Nothing about them cheats: no extra speed,
+Race mode puts five CPU rivals on the start line with you, all six in one row (`RACE_GRID`, `RACE_GAP` 34
+apart, one per gap between a start gate's wands). Each one is a full rider stepped by the same sim as the player: same physics, tricks, bails and respawns. Nothing about them cheats: no extra speed,
 grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8GsvttrV1U2CJzjr.
 
 | Rival | Style | Tastes |
