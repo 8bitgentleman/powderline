@@ -24,7 +24,9 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 - **Decisions already made, don't relitigate:** top-down voxel Canvas 2D look; race mode with
   trick boost; CPU rivals in Race mode (Matt, 2026-12-12) with ghosts and medal times kept for Time trial; no cars, garage or co-driver from
   the Dustline engine this came from. Pacing follows [docs/beat_findings.md](docs/beat_findings.md).
-- No git remote. Don't push or add one unless Matt asks.
+- **Push your commits** to `origin` (private GitHub repo `8bitgentleman/powderline`) without asking (Matt, 2026-12-13).
+  `git fetch` first; if `origin/main` has moved, merge it, rerun the tests, then push. Never force-push. Pushing is not
+  publishing: the artifact still needs Matt's yes.
 
 ## Quick start
 
