@@ -1,1 +1,4 @@
-{ "version": "0.0.1", "configurations": [ { "name": "powderline", "runtimeExecutable": "python3", "runtimeArgs": ["-m","http.server","8765"], "port": 8765 } ] }
+{ "version": "0.0.1", "configurations": [
+    {"name": "powderline", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8765"], "port": 8765},
+    {"name": "mountain-board", "runtimeExecutable": "node", "runtimeArgs": ["tools/mountain/serve.js"], "port": 8766}
+] }

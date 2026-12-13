@@ -1,0 +1,63 @@
+# CPU rivals (`src/52_rivals.js`)
+
+Race mode puts five CPU rivals on a staggered grid with you. Each one is a full rider stepped by the same
+sim as the player: same physics, tricks, bails and respawns. Nothing about them cheats: no extra speed,
+grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8GsvttrV1U2CJzjr.
+
+| Rival | Style | Tastes |
+|---|---|---|
+| Pip (lemon/teal) | rail rat | nearly every rail, the rooftop line; passes most kickers |
+| Bram (red/black) | big air | every kicker, big spins, flips; few rails; crashes more |
+| Sela (black/cyan) | racer | short lines, tucks and boosts the most, few tricks |
+| Moz (green/tan) | explorer | secret lanes, side streets, the far side of islands |
+| Dot (pink/lilac) | rookie | late on the steering, wobbles, a nervous chooser |
+
+## How it works
+
+- **HOW vs WHERE.** A rival drives with `botInput(C, r, 'pro', mem)`, which already knows every feature
+  (kickers, rails, rail hops, crevasses, icicles, groomers, trains). `mem.R` (the brain) answers the bot's
+  choice points through hooks: `home` (its lane on open snow), `skipKick`, `skipRail`, `side` (tree island),
+  `secret` (secret lanes, village side streets, a room's `botLanes`), `air` (flips) and `aim` (the last word
+  on the line). Without `mem.R` the bots ride exactly as before, so pars and tests don't move.
+- **Route map** `rivalForks(C)` (cached on `C.F.forks`): every kicker and rail (take or pass), the rooftop
+  line (one choice for the chain), each tree island (left or right; forced to the gate's side when a wall or
+  weir sits at its end), secret lanes, village side streets, room lanes. Ratings: style, speed, risk.
+- **Decide once.** A fork is decided when it first comes within about two seconds, from the rival's tastes,
+  its nerve against the risk, the catch-up mood and a seeded roll, and never changed inside it. A rail beside
+  an island on the side it didn't pick is passed up. A secret lane it missed the way into is dropped.
+- **Eyes.** `clear` checks the straight line to the aim point for solids (posts, woodpiles, house corners,
+  trees) and shifts sideways to the nearest clear line. `rivalLowAhead` keeps it tucked under low hangers.
+  Beside a tree island it never aims through the trees: a line pulled across (by a gate past the end) is
+  aimed at the island's end corner instead.
+- **After a crash** it rides the plain pro line, with the bot's own hands, for 700 units: out of the trap it
+  chose. No progress for 3 s: it rewinds itself (`bail(r, 'REWIND', true)`).
+- **Skill** `K`: lag (steering delay), wob (line wobble), tuck share, boost use, nerve; `RIVAL_LEVELS`
+  scales them. Chill also holds a cruising speed (`cap`, carving off the rest).
+- **Catch-up** (`RIVAL.catchup`, Settings "Rivals keep the race close"): `rivalMood` from the gap to the player
+  in seconds, only past 3 s. Behind: faster choices, tuck and boost more, a higher Chill cap. Ahead: showier.
+
+## The race (`90_main.js`, `60_render.js`, `80_ui.js`)
+
+- `SAVE.set.mode` `'race'` (default) or `'trial'` (the ghost, no rivals): the toggle is on the run picker.
+  `SAVE.set.rivals` (`chill`/`pro`/`legend`) and `SAVE.set.catchup` are in Settings. The attract demo races too.
+- `GAME.start` calls `raceStart(G, seed)` (a fresh random seed per race) and puts the player on `RACE_GRID[0]`
+  (`makeRun(C, W, { grid })`, `gridPoint` in 50_sim). `raceStep(G)` after each player step: moods twice a
+  second, the rivals' steps, `raceBump` (riders closer than 11 on the snow are pushed apart, trade a little
+  speed, nobody bails; rails and crashes pass through; the player gets a `bump` event).
+- Drawn like the player (`renderFrame` items `-4000 - k`, shadows, in-between interpolation `G.af`).
+- HUD (`HUD.race`): place chip and ladder under the clock (gap in seconds by distance / your speed), rival
+  dots on the run strip, DOM name tags over rivals on screen. Results: standings, `~` for riders still out
+  (`raceEta`, from their pace so far). Best place is saved as `SAVE.best[id].place`.
+
+## Checking it
+
+```sh
+node test/rivals.js 12            # 12 seeded races per course: times, places, bails/run, distinct lines, bail hotspots
+LEVEL=chill node test/rivals.js 6 first
+node tools/pl.js shoot first --room village --zoom 0.42 --bot none --mock tools/mockup/rivals_layer.js --mockdata f.json
+#   f.json: { "seed": 3, "trails": true, "legend": "race 3" }  (riders/tags/hud/ahead for a race moment)
+```
+
+As built (2026-12-12, Pro, 6 races): First Tracks 118-133 s (pro bot 113), Glasswing 144-159 (140),
+Couloir 145-160 (141); 1-4 bails a run, a different line set every race. Chill on First Tracks: 140-149 s.
+Known: the odd lamppost at the ski-jump lane, the stone-wall right side, a Couloir cable when standing tall.

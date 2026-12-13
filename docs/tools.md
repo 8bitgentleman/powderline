@@ -155,7 +155,8 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
   ticks, edges); a time-of-day slider blending day, dusk and night; no-bail (landing, rail and hit bails are skipped,
   crevasses and off-course still reset); the pro bot as a ghost; a readout (fps, frame ms, chunks, objects,
   particles, view size, s, lat, speed, room); **copy spot**, which gives the matching `pl shoot` command and a deep link.
-- **Deep links:** `#dev&course=<id>&s=<n>[&lat=<n>][&zoom=<z>]`, plus `&lab=terrain` for a lab course.
+- **Deep links:** `#dev&course=<id>&s=<n>[&lat=<n>][&zoom=<z>]`, plus `&lab=terrain` for a lab course. Add `&mute` to silence
+  that page only (your saved sound setting is left alone). **Claude threads: always use it when testing in the browser.**
 - **Tweak mode** (light, not an editor): pauses and frees the camera, then shows handles. Yellow squares are
   point features (props, kickers, rails, inflatables, banners, crevasses, islands, terrain tokens): drag along to
   move them in `s` (the script's `s` or arc token is split around the new spot) and across to change `@lat`. Cyan

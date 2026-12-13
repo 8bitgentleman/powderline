@@ -59,16 +59,20 @@ const GAME = {
     // knocked-over props stand back up for a new run
     for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
     W.knocked.length = 0;
+    const view = C.def.view || 1; if (V.view !== view) { V.view = view; fitView(); } // a course can pull the camera back
     const old = this.G;
     const G = this.G = { C, W, run: makeRun(C, W), chunks: old && old.C === C ? old.chunks : new Map(), time: 0, attract: !!attract, mem: {}, rx: 0, ry: 0, rz: 0, rgz: 0, ra: 0, rflip: 0, ghostPos: null };
     if (old && old.C !== C) for (const ch of old.chunks.values()) ch.cv.width = 0;
-    G.ghost = !attract && SAVE.set.ghost ? loadGhost(C.def.id) : null;
+    // Race: five rivals on a grid with you (the attract demo races them too); Time trial: the ghost
+    const race = attract || SAVE.set.mode !== 'trial';
+    if (race) { raceStart(G, (Math.random() * 1e9) >>> 0); G.run = makeRun(C, W, { grid: RACE_GRID[0] }); }
+    G.ghost = !attract && !race && SAVE.set.ghost ? loadGhost(C.def.id) : null;
     P.n = 0;
     this.stats = { bails: 0, biggest: '', biggestPts: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
     stuckShow(false);
-    if (!attract) { HUD.setCourse(G); HUD.targets(this.par(i)); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
+    if (!attract) { HUD.setCourse(G); if (race) HUD.call('RACE', G.rivals.length + ' RIVALS', 0, false, 3.4); else HUD.targets(this.par(i)); HUD.show(true); TOUCH_EL.classList.toggle('hide', !TOUCH.used); touchReset(); if (TOUCH.used) touchRun(); }
     this.acc = 0;
   },
   go(where, arg) {
@@ -76,6 +80,7 @@ const GAME = {
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
+    if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
       if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
@@ -102,7 +107,9 @@ const GAME = {
     if (pbScore) b.score = r.score;
     SAVE.best[id] = b; saveNow();
     this.state = 'results'; HUD.show(false); TOUCH_EL.classList.add('hide');
-    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: this.stats.bails, biggest: this.stats.biggest });
+    const order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C) })) : null;
+    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); const pl = order.findIndex(e => e.you) + 1; if (!b.place || pl < b.place) b.place = pl; saveNow(); }
+    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: this.stats.bails, biggest: this.stats.biggest, order });
   },
 };
 
@@ -112,6 +119,7 @@ function interp(G, a) {
   G.rx = lerp(r.px, r.x, a); G.ry = lerp(r.py, r.y, a); G.rz = lerp(r.pz, r.z, a);
   G.ra = r.pa + angDiff(r.a, r.pa) * a; G.rflip = r.flip;
   G.rgz = r.air || r.rail ? groundAt(G.C, G.rx, G.ry, r.i, r.kicks).z : G.rz;
+  G.af = a; // rivals are drawn at the same in-between point
 }
 function ghostAt(G) {
   const g = G.ghost; if (!g || !G.run.live && !G.run.done) return null;
@@ -189,6 +197,7 @@ function handleEvents(G) {
       case 'recover': if (e.respawn && e.why !== 'REWIND' && Math.random() < 0.5) say('recover', false, 1500); break;
       case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
       case 'knock': SFX.knock(); break;
+      case 'bump': SFX.knock(); haptic('land'); break;
       case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
       case 'split': {
         SFX.gate();
@@ -247,6 +256,7 @@ function frame(now) {
       const inp = G.attract ? botInput(G.C, G.run.rider, 'pro', G.mem) : live ? readInput() : { steer: 0, up: false, down: true, jump: false, grab: false, boost: false };
       stepRun(G.run, inp);
       if (live && !G.attract) stuckStep(G);
+      if (G.rivals) raceStep(G);
       if (live && !G.run.live && !G.run.done && Math.floor(G.run.t) !== prevCount && G.run.t < 0) { SFX.count(false); say([, 'one', 'two', 'three'][-Math.floor(G.run.t)], true); }
       if (live && !wasBoost && G.run.rider.boosting) { SFX.boost(); haptic('boost'); if (G.hypeFull) say('boost'); }
       // the hype bar fills (the HUD lights it at 0.98): say so once per fill
@@ -274,12 +284,13 @@ function frame(now) {
   auTick(); sayTick();
 }
 
+function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); }
+
 function boot() {
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
   HUD.init(); MENU.init();
-  const rs = () => { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); };
-  rs(); addEventListener('resize', rs);
+  fitView(); addEventListener('resize', fitView);
   applySettings();
   addEventListener('keydown', (e) => {
     auInit();

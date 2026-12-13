@@ -14,6 +14,8 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `DBG=1 node test/bots.js` | also lists the rails each bot missed |
 | `BEATS=1 node test/bots.js` | also dumps every beat time |
 | `node test/terrain.js` | each crevasse: jumped (air), snow bridge, or hit (GROUND); each secret lane: found and scored, time in deep snow |
+| `node test/mountain.js [lane]` | the small mountain (lab): a steered rider takes each lane, bridge, cliff and crossing rail in turn, and one rides off the ledge. Exits 1 on failure |
+| `node test/plaza.js [plaza1..plaza5]` | the small mountain's plaza versions (lab): a steered rider takes both bridges, the middle kicker and the coaster rail. Exits 1 on failure |
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
@@ -21,6 +23,7 @@ audio, voice, UI, touch, main loop); a new file in another slot is picked up aut
 | `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
 | `node test/pad.js` | the controller mapping, pad detection and glyphs (asserts) |
+| `node test/rivals.js [seeds] [course]` | the five CPU rivals raced over seeded races: time, place, bails per run, grinds, tricks, distinct lines, DNFs, bail hotspots by 200 u. `LEVEL=chill\|pro\|legend`, `WORLD=0`, `HOT=n` |
 | `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |
 
 **Bail causes.** Every `bail` event carries `why`: `land-spin-held` / `-free` (still steering at

@@ -155,7 +155,9 @@ function stepRider(C, W, r, inp, run) {
   if (wasKick && !gnd.kick && wasU > wasKick.k.L * 0.7) {
     const k = wasKick.k, along = r.vx * wasKick.cs + r.vy * wasKick.sn;
     const timing = (inp.jump && r.load > 0.25) || r.jumpRelT < 0.22 ? 1.22 : 1;
-    launch(r, Math.max(60, along * k.pop * timing), timing > 1 ? 'pop' : '');
+    const vz = Math.max(60, along * k.pop * timing);
+    r.z = wasKick.z0 + k.H; throwAssist(C, r, vz); // a kicker must not throw you off the run either
+    launch(r, vz, timing > 1 ? 'pop' : '');
     r.z = wasKick.z0 + k.H; r.jumpWas = inp.jump; r.load = 0;
     return;
   }
@@ -499,7 +501,50 @@ function stepGrind(C, r, inp, run) {
     // leave along the rail, keeping whichever end was leading
     r.a = r.airA = ta + r.grindFlip;
     if (!jumpOff && R.z < 4) return; // off the end of a box: back on the snow
-    launch(r, Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40)), '');
+    const vz = Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40));
+    throwAssist(C, r, vz);
+    launch(r, vz, '');
+  }
+}
+
+// Matt: a rail (or a kicker) must never throw you off the course when you leave it. If the exit heading would
+// carry you past the piste edge before you land and settle, bend it toward the fall line (same speed).
+// Secret lanes are left alone: riding out to them is the point.
+function throwAssist(C, r, vz) {
+  const q0 = locate(C, r.x, r.y, r.i), i = q0.i;
+  if (C.F.secret.length && secretAt(C, q0.s, q0.lat)) return;
+  const a = C.a[i], ca = Math.cos(a), sa = Math.sin(a);
+  const sp = Math.hypot(r.vx, r.vy); if (sp < 1) return;
+  const va = r.vx * ca + r.vy * sa, vl = -r.vx * sa + r.vy * ca;
+  const g = PH.grav, z = Math.max(0, r.z);
+  const T = clamp((vz + Math.sqrt(vz * vz + 2 * g * z)) / g, 0.4, 2.6) + 0.6; // air time off this height, plus a moment to settle
+  // where a heading with lateral speed nl ends up, in the run's own frame there (the run bends under you)
+  const land = nl => {
+    const na = Math.sqrt(Math.max(0, sp * sp - nl * nl)) * (va < 0 ? -1 : 1);
+    let worst = -1e9;
+    for (const f of [0.3, 0.55, 0.8, 1]) {
+      const q = locate(C, r.x + (na * ca - nl * sa) * T * f, r.y + (na * sa + nl * ca) * T * f, clamp(i + Math.round(na * T * f / STEP), 0, C.n - 1));
+      worst = Math.max(worst, Math.abs(q.lat) - C.hw[q.i] + 40);
+    }
+    return worst;
+  };
+  if (land(vl) <= 0) return;
+  // bend toward the fall line, and a little back in, only as far as it takes
+  const side = Math.sign(locate(C, r.x + r.vx * T, r.y + r.vy * T, clamp(i + Math.round(va * T / STEP), 0, C.n - 1)).lat) || 1, nIn = -side * sp * 0.35;
+  // first heading from the rail's own toward that which stays on the run; none: the one that strays least
+  let best = nIn, bw = Infinity;
+  for (let k = 1; k <= 24; k++) {
+    const nl = vl + (nIn - vl) * k / 24, w = land(nl);
+    if (w <= 0) { best = nl; break; }
+    if (w < bw) { bw = w; best = nl; }
+  }
+  setV(best);
+  function setV(nl) {
+    const na = Math.sqrt(Math.max(0, sp * sp - nl * nl)) * (va < 0 ? -1 : 1);
+    const d = angDiff(Math.atan2(na * sa + nl * ca, na * ca - nl * sa), Math.atan2(r.vy, r.vx));
+    r.vx = na * ca - nl * sa; r.vy = na * sa + nl * ca;
+    r.a += d; r.airA = r.a; // the board turns with you
+    r.railAssist = (r.railAssist || 0) + 1;
   }
 }
 
@@ -711,9 +756,13 @@ function collideMovers(W, r, sp, air) {
 function makeRun(C, W, opts) {
   opts = opts || {};
   const run = { C, W, step: 0, t: -3.2, live: false, done: false, rider: makeRider(C, 'player'), splits: [], ghostRec: [], opts };
+  if (opts.grid) { const P = gridPoint(run); Object.assign(run.rider, { x: P.x, y: P.y, px: P.x, py: P.y }); } // a race: a staggered grid (52_rivals.js)
   refreshNear(C, run.rider);
   return run;
 }
+
+// where a rider waits through the countdown: the start line, or its slot on a race grid (opts.grid: { lat, back })
+function gridPoint(run) { const g = run.opts.grid; return trackPoint(run.C, run.C.startS - 30 - (g ? g.back : 0), g ? g.lat : 0); }
 
 function stepRun(run, inp) {
   const { C, W } = run, r = run.rider;
@@ -724,7 +773,7 @@ function stepRun(run, inp) {
   if (!run.live && !run.done && run.t >= 0) { run.live = true; const a = C.a[r.i]; r.vx = Math.cos(a) * 110; r.vy = Math.sin(a) * 110; emit(r, { k: 'go' }); }
   if (!run.live && !run.done) { inp = { steer: 0, up: false, down: false, jump: inp.jump, grab: false, boost: false }; }
   stepRider(C, W, r, inp, run);
-  if (!run.live) { if (!run.done) { const P = trackPoint(C, C.startS - 30, 0); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
+  if (!run.live) { if (!run.done) { const P = gridPoint(run); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
   // gates
   if (run.live) {
     const g = C.F.gate[r.nextGate];
@@ -752,9 +801,9 @@ function botInput(C, r, skill, mem) {
   const look = 90 + sp * 0.45;
   const j = clamp(Math.round((r.s + look) / STEP), 0, C.n - 1);
   // where to aim: centre by default, line up with the next kicker, avoid islands
-  let lat = 0, kickS = Infinity;
+  let lat = mem.R ? mem.R.home(C, r, mem) : 0, kickS = Infinity; // a rival keeps a lane of its own (52_rivals.js)
   // (kickers and rails out in a secret lane are not on the bots' line)
-  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700 && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)]) { lat = k.lat; kickS = k.s; break; }
+  for (const k of C.F.kick) if (k.s > r.s - 20 && k.s < r.s + 700 && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)] && !(mem.R && mem.R.skipKick(C, r, k, mem))) { lat = k.lat; kickS = k.s; break; }
   // pro in a halfpipe, past the last kicker's landing and with the next one still well ahead:
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
@@ -762,6 +811,7 @@ function botInput(C, r, skill, mem) {
   for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
     let side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
     // already beside it (put back there after a crash): stay on this side, never cut through the trees
+    if (mem.R) side = mem.R.side(C, r, isl, side, mem);
     if (r.s > isl.s0 - (skill === 'pro' ? 20 : 300) && Math.abs(r.lat - isl.lat) > isl.hw) side = Math.sign(r.lat - isl.lat);
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
     if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
@@ -771,6 +821,7 @@ function botInput(C, r, skill, mem) {
   const outer = C.F.island.find(isl => r.s > isl.s0 && r.s < isl.s1 && isl.lat && Math.sign(r.lat - isl.lat) === Math.sign(isl.lat));
   if (outer) lat = (outer.lat + Math.sign(outer.lat) * (outer.hw + C.hw[j])) / 2;
   { const vl = roomBotLat(C, r, look, mem); if (vl != null) lat = vl; } // a grown village: ride the main street (47_rooms.js)
+  if (mem.R) { const sl2 = mem.R.secret(C, r, look, mem); if (sl2 != null) lat = sl2; } // a rival: secret lanes, side streets
   // pro: follow the line into the next rail it can still reach
   const rq = skill === 'pro' && !r.rail ? botRailPlan(C, r, mem) : null;
   let sl = r.s + look, gain = 2.6;
@@ -818,6 +869,7 @@ function botInput(C, r, skill, mem) {
     break;
   }
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
+  if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
@@ -829,7 +881,8 @@ function botInput(C, r, skill, mem) {
       const hz = r.z - Math.min(terrainSL(C, r.s, r.lat), terrainSL(C, r.s + sp * 0.3, r.lat));
       const tLeft = (r.vz + Math.sqrt(Math.max(0, r.vz * r.vz + 2 * PH.grav * hz))) / PH.grav;
       const total = r.airT + tLeft;
-      if (mem.plan == null) mem.plan = mem.railHop ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8)) * Math.PI;
+      if (mem.plan == null) mem.plan = mem.railHop ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8 * (mem.R ? mem.R.spinK : 1))) * Math.PI;
+      if (mem.R) mem.R.air(C, r, inp, total, tLeft, mem);
       if (r.spin < mem.plan - 0.6) inp.steer = 1;
       inp.grab = total > 0.9 && r.airT > 0.15 && tLeft > 0.25;
     }
@@ -895,6 +948,7 @@ function botRailPlan(C, r, mem) {
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)
+    if (mem.R && mem.R.skipRail(C, r, c, mem)) continue; // a rival passes this one up
     // a tree island in the way: only rails on our side of it
     // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
     if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;

@@ -4,10 +4,10 @@ const SAVE_KEY = 'powderline.v1';
 const SAVE = (() => {
   let d = { best: {}, set: {} };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
-  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1 }, d.set);
+  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true }, d.set);
   return d;
 })();
-function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); }
+function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); RIVAL.level = SAVE.set.rivals; RIVAL.catchup = SAVE.set.catchup ? 'light' : 'off'; }
 function saveNow() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
 function loadGhost(id) { try { const g = localStorage.getItem('powderline.ghost.' + id); return g ? JSON.parse(g) : null; } catch (e) { return null; } }
 function saveGhost(id, data) { try { localStorage.setItem('powderline.ghost.' + id, JSON.stringify(data)); } catch (e) { /* too big or blocked */ } }
@@ -47,6 +47,7 @@ const HUD = {
     for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk']) this.el[id] = $(id);
     this.callN = this.el['h-call'].querySelector('.n'); this.callP = this.el['h-call'].querySelector('.p');
     this.fill = this.el['h-hype'].querySelector('.fill'); this.bal = this.el['h-bal'].querySelector('i');
+    this.el.place = $('h-place'); this.el.tags = $('h-tags');
   },
   show(on) { this.el.hud.classList.toggle('hide', !on); },
   setCourse(G) {
@@ -54,9 +55,13 @@ const HUD = {
     const P = (s) => (100 * clamp((s - G.C.startS) / (G.C.finishS - G.C.startS), 0, 1)).toFixed(2) + '%';
     this.el['h-strip'].innerHTML = '<b class="ln"></b><b class="done"></b>' +
       G.C.F.island.map((f) => `<b class="fk" style="bottom:${P(f.s0)};height:calc(${P(f.s1)} - ${P(f.s0)})"></b>`).join('') +
-      '<b class="fin"></b><i class="gh"></i><i class="me"></i>';
+      '<b class="fin"></b><i class="gh"></i>' + (G.rivals || []).map(v => `<i class="rv" style="background:${v.P.col}"></i>`).join('') + '<i class="me"></i>';
     const q = (c) => this.el['h-strip'].querySelector(c);
-    this.strip = { done: q('.done'), gh: q('.gh'), me: q('.me') };
+    this.strip = { done: q('.done'), gh: q('.gh'), me: q('.me'), rv: [...this.el['h-strip'].querySelectorAll('.rv')] };
+    // a race: the place chip and ladder under the clock, a name tag over each rival
+    this.el.place.classList.toggle('hide', !G.rivals);
+    this.el.tags.innerHTML = (G.rivals || []).map(v => `<div class="tag pix"><i style="background:${v.P.col}"></i>${v.P.name}</div>`).join('');
+    this.tagEls = [...this.el.tags.children]; this.placeT = 0;
     this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
     this.trick('', '', ''); this.msg('');
   },
@@ -125,9 +130,36 @@ const HUD = {
     // run strip
     const S = this.strip, pc = (prog * 100).toFixed(2) + '%';
     S.me.style.bottom = pc; S.done.style.height = pc;
+    if (G.rivals) this.race(G, dt);
     if (G.ghostPos) { S.gh.style.display = ''; S.gh.style.bottom = (clamp((G.ghostPos.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100).toFixed(2) + '%'; } else S.gh.style.display = 'none';
   },
 };
+
+// a race on the HUD: rival dots on the run strip, name tags over the rivals on screen, and (twice a second)
+// the place chip and the ladder: the rider just ahead and just behind, with the gap in seconds
+HUD.race = function (G, dt) {
+  const C = G.C, L = G.rivals, me = G.run.rider, a = G.af == null ? 1 : G.af;
+  L.forEach((v, k) => {
+    const r = v.run.rider, dot = this.strip.rv[k];
+    if (dot) dot.style.bottom = (clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1) * 100).toFixed(2) + '%';
+    const el = this.tagEls[k]; if (!el) return;
+    const x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), sx = scrX(x, y), sy = scrY(x, y) - zLift(lerp(r.pz, r.z, a));
+    const on = !v.run.done && sx > 8 && sx < V.W - 8 && sy > 20 && sy < V.H - 4;
+    el.style.display = on ? '' : 'none';
+    if (on) el.style.transform = `translate(${Math.round(sx * V.scale)}px,${Math.round((sy - 22) * V.scale)}px) translate(-50%,-100%)`;
+  });
+  if ((this.placeT -= dt) > 0) return;
+  this.placeT = 0.5;
+  const O = raceOrder(G), k = O.findIndex(e => e.you), sp = Math.max(150, speedOf(me));
+  const gap = (e) => e.done && G.run.done ? e.t - G.run.time : (e.s - me.s) / sp;
+  let h = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>`;
+  for (let j = Math.max(0, k - 1); j <= Math.min(O.length - 1, k + 1); j++) {
+    const e = O[j], g = e.you ? '' : gap(e);
+    h += `<div class="ld pix${e.you ? ' you' : ''}"><i style="background:${e.col}"></i>${j + 1} ${e.name}${e.you ? '' : `<em class="${g > 0 ? 'up' : 'dn'}">${g > 0 ? '+' : '\u2212'}${Math.abs(g).toFixed(1)}</em>`}</div>`;
+  }
+  this.el.place.innerHTML = h;
+};
+function ordinal(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
 
 // ----- menus -----
 // Game version: VERSION file + git short hash, stamped in by build.sh. Shown bottom-right on title and pause.
@@ -158,7 +190,10 @@ const MENU = {
         <div class="s">Best: ${b ? fmtTime(b.t) : '—'}${b && b.score ? ' · Tricks ' + b.score.toLocaleString() : ''}</div>
       </div>`;
     }).join('');
-    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div><div class="cards">${cards}</div><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
+    const md = SAVE.set.mode === 'trial' ? 'trial' : 'race';
+    const modes = `<div class="modes"><button class="btn${md === 'race' ? '' : ' sec'} disp" data-go="mode" data-arg="race">Race</button><button class="btn${md === 'trial' ? '' : ' sec'} disp" data-go="mode" data-arg="trial">Time trial</button></div>
+      <div class="tag" style="font-size:14px">${md === 'race' ? 'Five rivals ride with you: Pip, Bram, Sela, Moz and Dot. Each picks its own lines.' : 'Just you, the clock and your best-run ghost.'}</div>`;
+    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>${modes}<div class="cards">${cards}</div><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
   },
   help() {
     this.set(`<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
@@ -188,12 +223,15 @@ const MENU = {
       ${[['sfx', 'Sound effects'], ['music', 'Music'], ['voice', 'Announcer voice'], ['fx', 'Screen FX (shake, speed lines)']].map(([k, n]) =>
         `<label class="sld"><span>${n}</span><input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(s[k] * 100)}"><b>${Math.round(s[k] * 100)}</b></label>`).join('')}
       <label class="chk"><input type="checkbox" id="o-gh" ${s.ghost ? 'checked' : ''}> Race my best-run ghost</label>
+      <label class="sld"><span>Rivals</span><select id="o-rv">${[['chill', 'Chill'], ['pro', 'Pro'], ['legend', 'Legend']].map(([k, n]) => `<option value="${k}"${s.rivals === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="o-cu" ${s.catchup ? 'checked' : ''}> Rivals keep the race close <span class="pix" style="opacity:.6">(light catch-up)</span></label>
       <label class="sld"><span>Thumb sensitivity</span><input type="range" min="50" max="150" step="10" data-k="touchSens" value="${Math.round(s.touchSens * 100)}"><b>${Math.round(s.touchSens * 100)}</b></label>
       <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration and controller rumble <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
       <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
-    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
+    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-cu', 'catchup');
+    $('o-rv').addEventListener('change', (e) => { s.rivals = e.target.value; saveNow(); applySettings(); }); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
       s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();
       if (inp.dataset.k === 'sfx') SFX.ui(); if (inp.dataset.k === 'voice') say('clean', true);
@@ -212,12 +250,14 @@ const MENU = {
     if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results') say('record', true); }, 1200); else say('record', true); }
     const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
     const nextMedal = md < 3 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: ${fmtDelta(res.time - par[md + 1])} to find.</div>` : '<div class="tag">Gold. The mountain is yours.</div>';
-    this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>
+    const O = res.order, me = O ? O.findIndex(e => e.you) : -1;
+    const table = O ? `<div class="stand">${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span><span class="pix">${e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta)}</span></div>`).join('')}</div>` : '';
+    this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>${O ? `<div class="disp" style="font-size:44px;color:${me === 0 ? 'var(--sun)' : 'var(--paper)'}">${me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>` : ''}
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>
       <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TIME</span>${fmtTime(SAVE.best[c.id].t)}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
       <div class="row">${[3, 2, 1].map((m) => `<div class="m${m}"${md === m ? ' style="outline:2px solid currentColor;outline-offset:4px"' : ''}><span class="pix">${MEDAL_ICON[m]} ${MEDALS[m].toUpperCase()}</span>${fmtTime(par[m])}<br><small>${fmtDelta(res.time - par[m])}</small></div>`).join('')}</div>
-      ${nextMedal}
+      ${table}${nextMedal}
       <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
   },
 };
