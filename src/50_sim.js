@@ -778,6 +778,7 @@ function stepRun(run, inp) {
   if (run.done) inp = finishInput(C, r);
   stepRider(C, W, r, inp, run);
   if (run.done && !r.air && r.bail <= 0 && speedOf(r) < 16) { r.vx *= 0.9; r.vy *= 0.9; } // settle: stand still, don't creep
+  if (run.done) corralFence(C, r);
   if (run.done && r.s > C.len - 90) { const k = r.s > C.len - 30 ? 0.5 : 0.85; r.vx *= k; r.vy *= k; } // the corral's end: never off the drawn world
   if (!run.live) { if (!run.done) { const P = gridPoint(run); r.x = r.px = P.x; r.y = r.py = P.y; r.vx = r.vy = 0; } }
   // gates
@@ -803,6 +804,17 @@ function stepRun(run, inp) {
 // Past the finish line the run drives itself: carve across toward the middle of the corral and stand on the
 // edge (brake) into a hockey stop, linking turns back if it drifts toward a side. The corral is flat
 // (FINISH_FLAT in 40_course), so this always comes to rest on drawn snow.
+// past the line the corral's side fences hold: they are knock-over net, so a finished rider carving across used to flatten
+// them and come to rest on or outside the fence. Within 16 of the edge the outward part of the speed goes, and a rider
+// further out is eased back in. Only for finished riders, so no race time changes
+function corralFence(C, r) {
+  if (r.s < C.finishS) return;
+  const a = C.a[r.i], nx = -Math.sin(a), ny = Math.cos(a), sg = Math.sign(r.lat), over = Math.abs(r.lat) - (C.hw[r.i] - 16);
+  if (over <= 0) return;
+  const vo = (r.vx * nx + r.vy * ny) * sg;
+  if (vo > 0) { r.vx -= nx * sg * vo; r.vy -= ny * sg * vo; }
+  if (over > 2) { const k = Math.min(over - 2, 1.5); r.x -= nx * sg * k; r.y -= ny * sg * k; r.px -= nx * sg * k; r.py -= ny * sg * k; }
+}
 function finishInput(C, r) {
   // in the air (a jump over the line): hands off, land straight; steering there would spin you into a bail
   if (r.air || r.rail) return { steer: 0, up: false, down: false, jump: false, grab: false, boost: false };

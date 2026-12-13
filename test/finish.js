@@ -1,6 +1,6 @@
 // Headless: cross every course's finish line at 300/750/1000, from edge to edge, on the snow and in the air,
 // and check the rider carves to a stop inside the finish corral (finishInput, FINISH_* in 40_course) with no
-// crash and never off the drawn world. node test/finish.js
+// crash, never off the drawn world, and at rest at least 14 inside the edge (the side fences stand at 6). node test/finish.js
 // where does the rider stop after the finish line? bot to the line, then player-ish input for 1.6 s, then brake (results)
 const fs = require('fs'), vm = require('vm');
 const noop = () => {};
@@ -19,7 +19,7 @@ for (const def of COURSES) {
     refreshNear(C, r); if (air) launch(r, 200, 'pop');
     let maxS = 0, maxLat = 0, bails = 0, t = 0;
     for (; t < 14; t += DT) { stepRun(run, { steer: 0, up: false, down: false, jump: false, grab: false, boost: false }); if (run.done) { maxS = Math.max(maxS, r.s - C.finishS); maxLat = Math.max(maxLat, Math.abs(r.lat)); } for (const e of r.events) if (e.k === 'bail' && run.done) bails = e.why + '@' + (r.s - C.finishS | 0); r.events.length = 0; if (run.done && speedOf(r) < 1) break; }
-    if (bails || speedOf(r) > 2 || r.s > C.len - 10 || (!air && maxLat > C.hw[r.i] + 10)) { fail++; out.push('FAIL'); }
+    const endLat = Math.abs(r.lat); if (endLat > C.hw[r.i] - 14) { fail++; out.push("ONFENCE end lat " + (endLat|0) + "/" + (C.hw[r.i]|0)); } if (bails || speedOf(r) > 2 || r.s > C.len - 10 || (!air && maxLat > C.hw[r.i] + 10)) { fail++; out.push('FAIL'); }
     out.push(sp + '/' + lf + (air ? 'A' : '') + ': ' + (maxS | 0) + ' lat' + (maxLat | 0) + '/' + (C.hw[r.i] | 0) + (bails ? ' BAIL ' + bails : '') + ' ' + t.toFixed(1) + 's v' + speedOf(r).toFixed(1));
   }
   console.log(def.id, 'corral ends', C.len - C.finishS, '\\n  ' + out.join('\\n  '));
