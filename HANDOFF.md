@@ -22,8 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   | v0.8.0 | `1797005071-cad2` | `a65eae5` | HUD director pass, rail fixes, versioning |
   | (unversioned) | `1797002397-fd56` | `f1b2c7d` | touch controls, haptics, rewind, run strip, terrain pass, course pass A-F |
   | (unversioned) | `1796998217-1f27` and earlier | | see notes below |
-- **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
-  without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
+- **Bots** (pro): 112 / 138 / 139 s on First Tracks / Glasswing / Couloir with scenery (v0.13.0), 1 / 1 / 0 bails. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
   10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
 - **Not yet played by hand** since playtest 3: nearly everything after it. See Open work.
 
