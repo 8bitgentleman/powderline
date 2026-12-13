@@ -29,7 +29,7 @@ for new files; pick the slot by what the file needs at load time.
 | 35 | `src/35_props.js` | `PROPS` registry and the first 12 setpiece props; the contract comment at the top. See [props.md](props.md) |
 | 36 | `src/36_props_more.js` | second batch of 12 props, hanging pieces, `prHazard` bands, the groomer mover |
 | 40 | `src/40_course.js` | the course DSL: `buildCourse(def)`, `COURSES`, `PROP_TOK`, `SURF`, rail splines (`bakeRail`, `railAt`, `railProject`), terrain (`bakeTerrain`, `terrainAt`, `groundAt`), `locate`, `trackPoint`, `crackAt`, `secretAt`. See [course-dsl.md](course-dsl.md) |
-| 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers` |
+| 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers`. Scatter draws from `rndKey(seed, kind, slot...)`, one random stream per slot (forest step and side, room scatter candidate, edge row), so adding or rejecting a piece never moves the others |
 | 48 | `src/48_mountain_cliffs.js` | `cliffs`, `cliffTiers`, `mtSet`, `mtStand`: the small mountain's cliffs and the helpers that set its scenery |
 | 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, listed in `LAB` as `mountain`. `runSeq`, `mtDress`: how its sections are written |
 | 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`, `plazaLong`: its plaza in five scale versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza5`) |

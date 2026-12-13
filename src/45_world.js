@@ -2,9 +2,17 @@
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
 const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64;
 const WG = 96; // grid cell size
+// A random stream keyed by numbers: the course seed, which kind of scatter, and the slot (s, side, row...).
+// Scenery draws from these instead of one stream per course, so adding, moving or rejecting one piece never
+// reshuffles the pieces after it: each slot always gets the same numbers. 47_rooms uses it too.
+function rndKey(...k) {
+  let h = 0x2545f491;
+  for (const v of k) h = hash2(h, Math.round(v * 16), 0x9e3779b1);
+  return mulberry32(h);
+}
 
 function buildWorld(C) {
-  const def = C.def; let rnd = mulberry32(def.seed * 977 + 5);
+  const def = C.def, seed = def.seed || 1; let rnd = rndKey(seed, 0);
   const night = def.tod === 'night';
   // oz: the terrain height the object stands on; oz0: how far above that it hangs (banners)
   const W = { C, t: 0, emit: [], movers: [], lifts: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
@@ -15,7 +23,7 @@ function buildWorld(C) {
   };
   const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
   // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there). A rail may cross one:
-  // span = true keeps it, with its phase off the seeded stream so the scatter after it stays where it was
+  // span = true keeps it (phase 0)
   const holes = C.F.ledge.length || C.F.tor.length || C.F.gorge.length || C.F.crack.some(c => c.deep);
   const inHole = (x, y) => { const q = locateAny(C, x, y); return q.i >= 0 && !!holeAt(C, q.s, q.lat); };
   const add = (m, x, y, rot, fl, col, oz, oz0, span) => {
@@ -24,7 +32,7 @@ function buildWorld(C) {
     W.oz.push(oz != null ? oz : terrainAt(C, x, y)); W.oz0.push(oz0 || 0);
     W.ox.push(x); W.oy.push(y); W.orot.push(rot); W.om.push(m); W.ofl.push(fl || (md.knock ? OB_KNOCK : 0));
     W.ocol.push(col != null ? col : (typeof md.col === 'number' ? md.col : md.col ? Math.max(md.col[0], md.col[1]) * 0.7 : 0));
-    W.oh.push(md.h); W.oph.push(span ? 0 : (rnd() * 64) | 0);
+    W.oh.push(md.h); W.oph.push(span ? 0 : (hash2(Math.round(x * 4), Math.round(y * 4), seed) & 63)); // phase from the spot, not a stream
     roomLightAdd(W, md, x, y, W.oz[W.oz.length - 1] + (oz0 || 0)); // lamps, floods, neon (47_rooms.js)
   };
   const at = (s, lat) => trackPoint(C, s, lat);
@@ -52,12 +60,9 @@ function buildWorld(C) {
   const liftClear = (s, lat) => liftCor.some(c => s > c.s0 && s < c.s1 && lat > c.l0 && lat < c.l1);
   // forest
   const TREES = ['snowspruce0', 'snowspruce1', 'snowspruce2', 'snowspruce1', 'snowpine', 'snowspruce0'];
-  // the finish corral past the script's end (C.endS) gets its own random stream, so the rest of the world
-  // keeps the layout it had before the corral existed
-  const rndMain = rnd, rndOut = mulberry32(def.seed * 977 + 6);
   for (let s = -300; s < C.len + 400; s += 12) {
-    rnd = s < C.endS + 400 ? rndMain : rndOut;
     for (const side of [-1, 1]) {
+      rnd = rndKey(seed, 1, s, side); // one stream per slot
       if (roomClears(C, s)) continue; // the room's own edge replaces the forest (47_rooms.js)
       const hw = hwAt(s), base = hw + 30;
       const d = base + Math.pow(rnd(), 0.75) * 560;
@@ -69,14 +74,14 @@ function buildWorld(C) {
       const r = rnd();
       const name = d < base + 50 ? (r < 0.45 ? 'snowdrift' : r < 0.75 ? 'snowrock' + ((rnd() * 3) | 0) : TREES[(rnd() * 6) | 0])
         : r < 0.08 ? 'snowrock' + ((rnd() * 3) | 0) : r < 0.12 ? 'barebirch' + ((rnd() * 2) | 0) : TREES[(rnd() * 6) | 0];
-      const jx = (rnd() - 0.5) * 8, jy = (rnd() - 0.5) * 8, rot = rnd() * TAU; // same draws either way, so the rest of the forest keeps its layout
+      const jx = (rnd() - 0.5) * 8, jy = (rnd() - 0.5) * 8, rot = rnd() * TAU;
       if (!liftClear(s, side * d)) add(mi(name), P.x + jx, P.y + jy, rot);
     }
   }
-  rnd = rndMain;
   // secret lanes hide behind a screen of trees between them and the piste
   for (const L of C.F.secret) {
     for (let s = L.s0 + L.E * 0.6; s < L.s1 - L.E * 0.6; s += 13) {
+      rnd = rndKey(seed, 2, s, L.lat);
       const ml = secretLat(L, s), sg = Math.sign(ml), a = hwAt(s) + 48, b = Math.abs(ml) - L.hw - 18;
       for (let j = 0; j < 2; j++) {
         if (b <= a || rnd() < 0.15) continue;
@@ -98,10 +103,12 @@ function buildWorld(C) {
   }
   // tree islands that split the run
   for (const isl of C.F.island) {
+    rnd = rndKey(seed, 3, isl.s0, isl.lat);
     if (isl.v) { villageBlock(C, isl, { add, mi, at, rnd }); continue; } // a block of chalets (47_rooms.js)
     for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
       const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
       const w = isl.hw * k;
+      rnd = rndKey(seed, 3, s, isl.lat);
       for (let j = 0; j < 2; j++) {
         if (rnd() < 0.25) continue;
         const P = at(s + rnd() * 10, isl.lat + (rnd() * 2 - 1) * w * 0.8);
@@ -177,6 +184,7 @@ function buildWorld(C) {
       for (let s = cr.s - 140; s < cr.s + 160; s += 18) {
         const hw = hwAt(s), P = at(s, side * (hw + 22));
         if (onPiste(P.x, P.y)) continue;
+        rnd = rndKey(seed, 4, s, side);
         add(mi('netfence'), P.x, P.y, P.a);
         for (let j = 0; j < 2; j++) {
           if (rnd() < 0.3) continue;
@@ -194,11 +202,11 @@ function buildWorld(C) {
   { const P = at(C.finishS + 220, hwAt(C.finishS) + 150); add(mi('cottage_snow'), P.x, P.y, P.a + Math.PI / 2); }
 
   // rooms: edges, rows and clumps of their own (47_rooms.js)
-  roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd, clear: liftClear });
+  roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd: rndKey(seed, 5), clear: liftClear });
   logYardDress(C, W, { add, mi }); // fallen logs (47_logyard.js)
   if (def.sky) def.sky(C, W, { add, mi }); // what runs over the whole course in world space: Pocket Peak's gondola (48_mountain_models3_lift.js)
-  // the finish corral, last and on its own random stream so nothing above moves
-  rnd = rndOut; finishCorral(C, W, add, mi, at, hwAt, rnd); rnd = rndMain;
+  // the finish corral, on its own stream
+  finishCorral(C, W, add, mi, at, hwAt, rndKey(seed, 6));
 
   // grid
   const n = W.ox.length;

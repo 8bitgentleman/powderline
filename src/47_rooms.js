@@ -118,7 +118,8 @@ function roomDress(C, W, api) {
   const put = (name, s, lat, rot) => { const P = at(clamp(s, 0, C.len), lat); add(mi(name), P.x, P.y, P.a + (rot || 0)); };
   if (C.vil) villageDress(C, add, mi, at); // the grown village's houses, roofs and planks
   for (const r of R) {
-    rnd = mulberry32((C.def.seed || 1) * 7919 + [...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) + 13); // by name: moving a room keeps its dressing
+    const rs = [...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7); // keyed by name: moving a room keeps its dressing
+    rnd = rndKey(C.def.seed || 1, 7, rs);
     const span = (e) => [r.s0 + (e.ds0 || 0), e.ds1 != null ? r.s0 + e.ds1 : Math.min(r.s1, C.endS || C.len)];
     // edges thin out toward the room line and build back up after it (the first room has nothing before it)
     const fade = (s) => Math.min(1, r.s0 > 0 ? (s - r.s0) / ROOM_FADE + 0.15 : 1, (r.s1 - s) / ROOM_FADE + 0.15);
@@ -126,24 +127,29 @@ function roomDress(C, W, api) {
       const P = at(r.s0 + 20 + k * 26 + rnd() * 10, sd * (hwAt(r.s0) + 18 + k * 14 + rnd() * 8));
       if (!onPiste(P.x, P.y)) add(mi(k ? pick(['snowdrift', r.threshold]) : r.threshold), P.x, P.y, P.a + (sd > 0 ? Math.PI : 0));
     }
-    for (const e of r.scatter || []) {
+    // scatter and edges: one stream per candidate slot, so a piece rejected (a busy spot, a kept lane) or a new
+    // prop in the room never moves the other pieces
+    for (const [ei, e] of (r.scatter || []).entries()) {
       const [a, b] = span(e), n = Math.round((b - a) / 1000 * (e.per || 6));
       for (let k = 0; k < n; k++) {
+        rnd = rndKey(C.def.seed || 1, 8, rs, ei, k);
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
         if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
         if (e.keep && (Array.isArray(e.keep[0]) ? e.keep : [e.keep]).some(q => Math.abs(lat - q[0]) < q[1])) continue; // lanes kept clear: the clean lines
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }
-    for (const e of r.edge || []) {
+    for (const [ei, e] of (r.edge || []).entries()) {
       const [a, b] = span(e);
       for (let s = a; s < b; s += e.gap || 9) for (const sd of e.sides || [-1, 1]) for (let row = 0; row < (e.rows || 2); row++) {
+        rnd = rndKey(C.def.seed || 1, 9, rs, ei, s, sd, row);
         if (rnd() < (e.skip != null ? e.skip : 0.1) || rnd() > fade(s)) continue;
         const d = hwAt(s) + (e.d0 != null ? e.d0 : 4) + row * (e.rowGap || 14) + rnd() * (e.jit || 10);
         const P = at(clamp(s + rnd() * 6, 0, C.len), sd * d), m = pick(e.m), rot = rnd() * TAU;
         if (!onPiste(P.x, P.y) && !(api.clear && api.clear(s, sd * d))) add(mi(m), P.x, P.y, rot); // a crossing's clearing (road, creek, lift line) stays open
       }
     }
+    rnd = rndKey(C.def.seed || 1, 10, rs);
     for (const e of r.rows || []) {
       const [a, b] = span(e);
       for (let s = a; s < b; s += e.step) for (const l of e.lats) {
