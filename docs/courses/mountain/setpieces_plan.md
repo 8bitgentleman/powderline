@@ -32,7 +32,7 @@ mean more, shorter lifts. Geometry checked with a throwaway script (crossing ang
 
 ## Routes (B_routes_plan.png)
 
-1. **Split start.** Two rock spines (trees, a stand on them) split the summit into three lanes from the gate to the gorge
+1. **Split start.** (Prototype built 2026-12-13: `N` spine token, summit w400, botLanes -140/0/140, sheet I_split_start.png.) Two rock spines (trees, a stand on them) split the summit into three lanes from the gate to the gorge
    break, about 2,800 units: left the crowd line (stands, DJ, curved rail, then the shelf cliff down a level), middle the
    big-air line (chute kicker, trestle, BIG AIR over the waterfall), right the ice line (ice wall and rail, then the drop
    bridge). They rejoin below the break. Engine: a spine token (a long rock ridge drawn like the tors) and rivals choosing a
