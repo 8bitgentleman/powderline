@@ -101,6 +101,11 @@ const MT_SUMMIT = {
   len: 1740,
   dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]], lay(S) {
     S.flags(40, 300, 85); S.flags(760, 1680, 170);
+    // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
+    // the timing tower on the left above the chutes (models: 48_mountain_models3_summit.js)
+    S.put(-1, [['mt_dj', 60, 42, 'in'], ['mt_popup_c', 8, 40], ['speaker', 100, 14, PL_X], ['mt_timing', 560, 28]]);
+    S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X]]);
+    S.folk(-1, 20, 6, 20, 22); S.folk(1, 50, 6, 24, 24);
     for (const sd of [-1, 1]) { mtRow(S, sd, 150, ['stand', 'stand', 'board'], 26); S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
     mtRow(S, -1, 690, ['floodmast', 'chalet', 'o']); mtRow(S, 1, 720, ['b', 'chalet']);
     mtRow(S, -1, 990, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_screen', 1200, 40, -0.9], ['floodmast', 1400, 34]]);
