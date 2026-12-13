@@ -560,7 +560,9 @@ function renderFrame(G, dt) {
     if (budget && !G.chunks.has(chunkKey(cx, cy))) { budget--; getChunk(G, cx, cy); }
   }
   if (!G.chunkBudget && !paintAway(G, show, ahead)) paintAhead(G, show, ahead); // on the worker if there is one
-  for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0); } }
+  // each patch drawn one unit bigger, so it overlaps the next: drawn turned with the camera, patches that only met edge to edge
+  // left hairline seams between them (pale diagonal lines across the snow)
+  for (const p of show) { const ch = G.chunks.get(chunkKey(p.cx, p.cy)); if (ch) { ch.used = V.frame; ctx.drawImage(ch.cv, ch.x0, ch.y0, CS + 1, CS + 1); } }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if ((V.frame & 127) === 0) trimChunks(G, 220);
   // overpasses stand up off the ground: shadow, walls, deck and railings, under the sprites

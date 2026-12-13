@@ -177,7 +177,7 @@ var PLX = (() => {
   //   cam: 'rider' | 'target', ahead, bot: 'pro'|'clean'|'none', overlay: [...], px, caption, mockSrc }
   X.shoot = (o) => {
     const ci = X.courseIndex(o.course);
-    const undo = X.patch(ci, o);
+    const undo = X.patch(ci, o); let undoSL = () => {};
     try {
       if (o.mockSrc) { window.SHOT = Object.assign({ after: true }, o.mockData || {}, o); (0, eval)(o.mockSrc); }
       GAME._courses[ci] = null; GAME.pars && (GAME.pars[ci] = null);
@@ -202,6 +202,10 @@ var PLX = (() => {
       const base = Array.isArray(o.view) ? o.view : X.FRAMES[o.frame || 'phone'] || X.FRAMES.phone, z = +(o.zoom || 1);
       X.setView(base[0] / z, base[1] / z);
       G.chunkBudget = 1e9;
+      // speed lines are motion: frozen in a still they read as scratches across the frame, so a shot leaves them out
+      // unless asked (speedLines: true)
+      const _sl = drawSpeedLines; if (!o.speedLines) drawSpeedLines = () => {};
+      undoSL = () => { drawSpeedLines = _sl; };
       renderFrame = _orig.render;
       const P0 = trackPoint(C, tgt.s, tgt.lat);
       const aimCam = () => {
@@ -226,7 +230,7 @@ var PLX = (() => {
       if (o.bezel) fin = X.bezel(fin);
       if (o.caption !== false) fin = X.caption(fin, o.title || [C.def.id, tgt.label, 's ' + meta.s + (tgt.lat ? ' lat ' + meta.lat : ''), meta.room && 'room ' + meta.room, 'zoom ' + z, C.def.tod, o.mock ? 'MOCK' : ''].filter(Boolean).join(' · '));
       return { url: fin.toDataURL('image/png'), meta };
-    } finally { undo(); GAME._courses[ci] = null; }
+    } finally { undo(); undoSL(); GAME._courses[ci] = null; }
   };
   // overlay layers: line (pro bot green, clean bot blue), edge, props, solids, s (ticks), rooms, inview
   X.overlay = (ctx, G, sc, layers, tgt, o) => {
