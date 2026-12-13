@@ -105,9 +105,20 @@ to the script; add a lane name to run just that one.
 | `48_mountain_models3_summit.js` | `mt_dj`, `mt_popup_c/o`, `mt_cairn`, `mt_timing` | round the start gate; the timing tower above the chutes on the left |
 | `48_mountain_models3_finish.js` | `mt_flame_t/v`, `mt_arch_r/c` | flames just past the finish gate, an inflatable arch in a gap in each row of stands |
 | `48_mountain_models3_lift.js` | `mt_cable` (+ `mt_pylon`, `mt_gondola_a/b`) | the plaza's gondola line |
+| `48_mountain_models3_finish.js` (end) | `mt_packed_a/b` | packed stands, two each side just past the finish gate (`'packed'` in `mtRow`) |
+| `48_mountain_models4_canyon.js` | `mt_banner_a/b/c`, `mt_chequer`, `mt_dish`, `mt_mast`, `mt_ice_a/b`, `mt_walk`, `mt_stair` | canyon: banner boards along the tops of the banks (`mtBanners`), chequered flags round the pit, the lodge with a dish and mast after the village, a walkway and stair on trestles on the left after the ledge, ice blocks and a banner stack by the last ice bank |
+| `48_mountain_models4_start.js` | `mt_station`, `mt_helipad`, `mt_wirepole` | the gondola line behind the start ends at the top station on the right; the helipad is up on the plateau beside it (desktop width); a wire on two poles sags over the top of the chutes (`mtStartLines`, through `mtDress`'s `lines(hw)`) |
 
-Room objs take `fl` (world flags, e.g. `OB_NOCOL`) and `oz0` (hung above the ground) as well as `low` and `z`.
-Side-by-sides (reference crop next to the game) are in the project files under `pocket/`.
+Still to build from the board: the purple steel trestle under the pit rail (it stands in the hole, which `mtDress` keeps
+clear), the waterfalls, the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
+the big billboard, rock stairs and the wedge with a rail (that one is a ride feature, so it needs a script change).
+
+A thin feature one voxel deep in y can fall between the bake's squashed rows (SQ) and vanish: make braces and rails
+across the camera two deep.
+
+Room objs take `fl` (world flags, e.g. `OB_NOCOL`) and `oz0` (hung above the ground) as well as `low` and `z`. A
+section's `mtDress` takes `lines(hw)` for such objs, laid as they are.
+Side-by-sides (reference crop next to the game) are in the project files under `pocket/` (the second batch: `batch2_*.png`).
 
 ## Open the board
 
