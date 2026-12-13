@@ -458,8 +458,8 @@ function plateauReliefs(C, R) {
       for (const grp of groups) {
         const ga = grp[0][0], gb = grp[grp.length - 1][0] + grp[grp.length - 1][1] * MT_CRAG;
         // the top starts behind the crags (their foot plus most of their depth), so it never paints over them
-        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 52; return grp[0][2] + 52; };
-        const z0 = CLIFF_Z[t], h = CLIFF_Z[t + 1] - z0, PIECE = 60;
+        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 34; return grp[0][2] + 34; };
+        const lift = (t + 1) * MT_CRAG_H, PIECE = 60; // as far up the screen from the ground as the crags' tops
         for (let a = ga; a < gb - 1; a += PIECE) {
           // pieces overlap a little at the cuts, so no seam of ground shows between their tops
           const b = Math.min(gb, a + PIECE + (a + PIECE < gb ? 4 : 0)), pts = [], hs = [], open = [];
@@ -474,41 +474,121 @@ function plateauReliefs(C, R) {
           pts.push([s0 + b, sd * OUT]); pts.push([s0 + a, sd * OUT]);
           // edges: foot..., (end across: a face only at the group's far end), outer (none), (start across: only at its start)
           open[nIn - 1] = b < gb - 0.01 ? 1 : 0; open.push(1); open.push(a > ga ? 1 : 0);
-          for (let k = 0; k < pts.length; k++) hs.push(h); // flat: the top stands exactly where the models on it do
+          // a wall inside a gorge wall has no crags (45_world drops what stands in a hole), so it has no top either
+          if (gorgeAt(C, s0 + (a + b) / 2, sd * (latAt((a + b) / 2) - 30))) continue;
+          // nor where the inside of a bend squeezes the run out there to under a third (cliffs' walls() skips those lengths)
+          { const sm = s0 + (a + b) / 2, l = sd * (latAt((a + b) / 2) - 34), P1 = trackPoint(C, sm - 5, l), P2 = trackPoint(C, sm + 5, l);
+            if (Math.hypot(P2.x - P1.x, P2.y - P1.y) < 3) continue; }
+          const z0 = terrainSL(C, s0 + (a + b) / 2, sd * latAt((a + b) / 2)), L = [];
+          for (let k = 0; k < pts.length; k++) { hs.push(0); L.push(lift); } // flat: the top stands exactly where the models on it do
           // keep the outline wound the same way on both sides (open flags follow their edges)
           let P = pts, O = open, Hh = hs;
           if (sd < 0) { P = pts.slice().reverse(); Hh = hs.slice().reverse(); const m = pts.length; O = new Array(m); for (let k = 0; k < m; k++) O[k] = open[(m - 2 - k + m) % m]; }
-          R.push(reliefMake(C, { kind: 'plateau', q: { s: s0 + a, lat: sd * latAt(a) }, ice: false, pts: P, hs: Hh, open: O, z0 }));
+          R.push(reliefMake(C, { kind: 'plateau', q: { s: s0 + a, lat: sd * latAt(a) }, ice: false, pts: P, hs: Hh, lift: L, open: O, z0 }));
         }
       }
     } });
   }
 }
-// A gorge wall is cut into pieces along the run, each sorted on its own; the cuts draw no face.
+// ---------- voxel tors and gorge walls ----------
+// A gorge wall is a row of crags (vMtCrag, as tall as the wall) along its foot, facing the run, and a raised snow top behind
+// them out to the wall's far side; a tor is one jagged voxel stack of its own. Both are plain world objects (span: they stand in
+// their own hole, which keeps the sim's collision); 61_depth only draws the gorge's top.
+const GORGE_TOP = 46; // the raised top starts this far behind the foot: past the crags' rock, inside their own snow
+// one ground height for a whole wall, its crags and its top: the ground under its face, halfway along
+function gorgeZ0(C, q) { return terrainSL(C, (q.s0 + q.s1) / 2, q.side * gorgeLine(C, q, (q.s0 + q.s1) / 2)); }
+function gorgeThick(s) { return 210 + 30 * Math.sin(s * 0.011 + 1) + 12 * Math.sin(s * 0.05); }
+// the wall's height on screen at s, in voxels: tapering at the two ends, in steps of 6 so the crags share models
+function gorgeLift(C, q, s, z0) {
+  const E = Math.min(260, (q.s1 - q.s0) / 4), u = Math.min(s - q.s0, q.s1 - s);
+  const h = q.h * (0.92 + 0.05 * Math.sin(s * 0.019)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1)));
+  return Math.max(12, Math.round((dLift(z0 + h) - dLift(z0)) / 6) * 6);
+}
+function vTor(q, H) {
+  // the outline in the tor's own frame (x down the run, y across it), blocks jittered off a grid like a crag's
+  const rmax = q.r * 0.5 * 1.32, S = Math.ceil(rmax * 2) + 4, c = S / 2, v = new Vox(S, S, H + 2);
+  const R = q.ice ? MT_ICE : MT_ROCK, seed = (q.s | 0) * 7 + (q.lat | 0), pts = [], G = 7;
+  for (let i = -1; i <= S / G + 1; i++) for (let j = -1; j <= S / G + 1; j++) pts.push([(i + 0.5 + (hashf(i, j, seed) - 0.5) * 0.8) * G, (j + 0.5 + (hashf(j, i, seed + 1) - 0.5) * 0.8) * G, hashf(i, j, seed + 2), hashf(i, j, seed + 3)]);
+  for (let x = 0; x < S; x++) for (let y = 0; y < S; y++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, rr = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), Rr = torR(q, ang);
+    if (rr > Rr) continue;
+    let a = 1e9, b = 1e9, P = null;
+    for (const p of pts) { const d = Math.hypot(x - p[0], y - p[1]); if (d < a) { b = a; a = d; P = p; } else if (d < b) b = d; }
+    // high in the middle, stepping down to the rim in blocks: each block its own height
+    const pr = Math.hypot(P[0] - c, P[1] - c) / Math.max(4, torR(q, Math.atan2(P[1] - c, P[0] - c))), crack = b - a < 0.9;
+    const h = Math.round(clamp(H * (1.05 - 0.55 * pr * pr + (P[2] - 0.5) * 0.4), 3, H)) - (crack ? 3 : 0), tone = R[(P[3] * 4) | 0];
+    v.box(x, y, 0, x + 1, y + 1, h, (i, j, z) => (z + ((x / 5) | 0)) % 9 === 0 ? shadeCol(tone, 0.84) : tone);
+    // snow lies on the higher, flatter blocks; the rest show a lit rock top
+    if (!crack && (P[2] > 0.45 || pr < 0.45)) { v.set(x, y, h, MT.snowD, 3); v.set(x, y, h + 1, MT.snow, 3); }
+    else v.set(x, y, h - 1, crack ? (q.ice ? 0x3c5c8c : 0x342e40) : shadeCol(tone, 1.12));
+  }
+  return v;
+}
+function voxReliefObjs(C, add, mi, mAdd) {
+  const mods = {}, crag = (H, k, ice) => {
+    const name = 'gorge_crag' + H + '_' + k + (ice ? 'i' : '');
+    if (!MODEL_DEFS[name]) def(name, { N: 48, col: 0, outline: false, shadow: false }, () => vMtCrag(13 + k * 7, false, H, ice));
+    return mods[name] != null ? mods[name] : (mods[name] = mi(name));
+  };
+  for (const q of C.F.tor) {
+    if (q.hide) continue;
+    const z0 = terrainSL(C, q.s, q.lat), H = Math.max(8, Math.round(dLift(z0 + q.h) - dLift(z0)));
+    const m = vTor(q, H).toModel(); m.name = 'tor'; m.outline = false; m.shadow = true; m.h = m.n; m.col = 0; m.Nang = 48;
+    const P = trackPoint(C, q.s, q.lat); add(mAdd(m), P.x, P.y, P.a, OB_NOCOL, 0, undefined, 0, true);
+  }
+  // a row of crags along a line of ground points (s, lat), their rock facing fs (+1: the way lat grows, -1: the other way;
+  // across: 's' faces down the run's -s end), stepped by length on the ground (longer out on the outside of a bend)
+  let kk = 0;
+  const row = (q, z0, pt, u0, u1, face) => {
+    let u = u0, A = pt(u);
+    while (u < u1 - 8) {
+      let u2 = u, B = A;
+      while (u2 < u1 && Math.hypot(B.x - A.x, B.y - A.y) < MT_CRAG - 3) { u2 += 2; B = pt(u2); }
+      const dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, um = (u + u2) / 2, M = pt(um);
+      // the facing on the ground: away from the line toward the side it faces
+      let fx = -dy / l, fy = dx / l; const T = trackPoint(C, M.s, M.lat + 1);
+      if ((fx * (T.x - M.x) + fy * (T.y - M.y)) * face.lat + (face.s ? -(fx * Math.cos(T.a) + fy * Math.sin(T.a)) : 0) < 0) { fx = -fx; fy = -fy; }
+      let rot = Math.atan2(dy, dx); if (Math.sin(rot) * fx - Math.cos(rot) * fy < 0) rot += Math.PI; // the model's rock is its -y side
+      const Y = -MT_CRAG_IN + 25, H = gorgeLift(C, q, clamp(M.s, q.s0, q.s1), z0);
+      add(crag(H, kk++ * 2 % 3, q.ice), (A.x + B.x) / 2 - fx * Y, (A.y + B.y) / 2 - fy * Y, rot, OB_NOCOL, 0, z0, 0, true);
+      u = u2; A = B;
+    }
+  };
+  for (const q of C.F.gorge) {
+    const z0 = gorgeZ0(C, q);
+    const P = (s, lat) => { const p = trackPoint(C, s, lat); return { x: p.x, y: p.y, s, lat }; };
+    row(q, z0, (s) => P(s, q.side * gorgeLine(C, q, s)), q.s0 + 2, q.s1, { lat: -q.side }); // the face toward the run
+    row(q, z0, (s) => P(s, q.side * (gorgeLine(C, q, s) + gorgeThick(s))), q.s0 + 2, q.s1, { lat: q.side }); // the far side
+    const g0 = gorgeLine(C, q, q.s0 + 2);
+    row(q, z0, (l) => P(q.s0 + 2, q.side * l), g0, g0 + gorgeThick(q.s0), { lat: 0, s: 1 }); // its uphill end, toward the camera
+    // trees and now and then a hut up on the top
+    const rnd = mulberry32((q.s0 | 0) * 3 + (q.side > 0 ? 1 : 0));
+    for (let s3 = q.s0 + 40; s3 < q.s1 - 40; s3 += 26) for (let j = 0; j < 3; j++) { // dense: the bench reads as forest
+      const g = gorgeLine(C, q, s3), w = gorgeThick(s3) - 2 * GORGE_TOP - 50, d3 = s3 + rnd() * 20, lat = q.side * (g + GORGE_TOP + 25 + (j + rnd()) / 3 * w), P = trackPoint(C, d3, lat);
+      const oz = dUnlift(dLift(z0) + gorgeLift(C, q, d3, z0)), v = rnd();
+      if (v < 0.2) continue;
+      add(mi(v > 0.95 && !q.ice ? 'lodge' : v < 0.3 ? 'snowrock' + ((v * 31) | 0) % 3 : 'snowspruce' + ((v * 37) | 0) % 3), P.x, P.y, rnd() * TAU, OB_NOCOL, 0, oz, 0, true);
+    }
+  }
+}
+// A gorge's top is cut into pieces along the run, each sorted on its own.
 function reliefInit(C) {
   const R = C.reliefs = [];
   plateauReliefs(C, R);
-  for (const q of C.F.tor) {
-    const n = Math.max(16, Math.round(q.r * 0.7)), pts = [], hs = [], ph = q.s * 0.013 + q.lat * 0.02;
-    for (let k = 0; k < n; k++) {
-      const a = k / n * TAU, rr = torR(q, a) * (0.97 + 0.07 * hsh(k + (q.s | 0), 71));
-      pts.push([q.s + Math.cos(a) * rr, q.lat + Math.sin(a) * rr]);
-      hs.push(q.h * (0.8 + 0.12 * Math.sin(2 * a + ph) + 0.06 * Math.sin(5 * a + ph * 3) + 0.3 * (hsh((k >> 1) + (q.s | 0), 73) - 0.5)));
-    }
-    R.push(reliefMake(C, { kind: 'tor', q, ice: q.ice, pts, hs, open: null, z0: terrainSL(C, q.s, q.lat) }));
-  }
+  // tors and gorge walls are voxel models (voxReliefObjs, placed by the world): a tor needs no relief, a gorge keeps only
+  // its raised top, flat like a plateau's (Matt: extruded terrain stays pixel art). An ice cave's piers (q.hide) are the cave's
   for (const q of C.F.gorge) {
-    const PIECE = 120, E = Math.min(260, (q.s1 - q.s0) / 4);
-    for (let sa = q.s0; sa < q.s1 - 1; sa += PIECE) {
-      const sb = Math.min(q.s1, sa + PIECE), pts = [], hs = [], open = [];
-      const thick = (s) => 210 + 30 * Math.sin(s * 0.011 + 1) + 12 * Math.sin(s * 0.05);
-      const hAt = (s, out) => { const u = Math.min(s - q.s0, q.s1 - s); return q.h * (out ? 1.12 : 1) * (0.86 + 0.1 * Math.sin(s * 0.019 + (out ? 2 : 0)) + 0.05 * Math.sin(s * 0.08)) * (0.3 + 0.7 * smooth(clamp(u / E, 0, 1))); };
-      const ns = Math.max(2, Math.round((sb - sa) / 10));
-      for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * gorgeLine(C, q, s)]); hs.push(hAt(s, false)); }
-      for (let k = ns; k >= 0; k--) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + thick(s))]); hs.push(hAt(s, true)); }
-      // edge k joins point k to k+1: the cut ends (inner end -> outer end, outer start -> inner start) draw no face
-      for (let k = 0; k < pts.length; k++) open.push((k === ns && sb < q.s1) || (k === pts.length - 1 && sa > q.s0) ? 1 : 0);
-      R.push(reliefMake(C, { kind: 'gorge', q, ice: q.ice, pts, hs, open, z0: terrainSL(C, (sa + sb) / 2, q.side * gorgeLine(C, q, (sa + sb) / 2)) }));
+    const PIECE = 120;
+    for (let sa = q.s0 + GORGE_TOP; sa < q.s1 - 1; sa += PIECE) {
+      const sb = Math.min(q.s1, sa + PIECE + 4), pts = [], hs = [], open = [], lift = [];
+      const ns = Math.max(2, Math.round((sb - sa) / 10)), z0 = gorgeZ0(C, q);
+      for (let k = 0; k <= ns; k++) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + GORGE_TOP)]); lift.push(gorgeLift(C, q, s, z0)); }
+      for (let k = ns; k >= 0; k--) { const s = lerp(sa, sb, k / ns); pts.push([s, q.side * (gorgeLine(C, q, s) + gorgeThick(s) - GORGE_TOP)]); lift.push(gorgeLift(C, q, s, z0)); }
+      // edge k joins point k to k+1: the cut ends and the outer edge draw nothing; a top piece overlaps the next by a little
+      for (let k = 0; k < pts.length; k++) { open.push(1); hs.push(0); }
+      let P = pts, L = lift;
+      if (q.side < 0) { P = pts.slice().reverse(); L = lift.slice().reverse(); }
+      R.push(reliefMake(C, { kind: 'plateau', q, ice: q.ice, pts: P, hs, lift: L, open, z0 }));
     }
   }
   lipReliefs(C, R);
@@ -522,7 +602,7 @@ function reliefMake(C, r) {
   for (let k = 0; k < m; k++) { const P = trackPoint(C, r.pts[k][0], r.pts[k][1]); r.wx[k] = P.x; r.wy[k] = P.y; cx += P.x; cy += P.y; }
   r.cx = cx / m; r.cy = cy / m; r.rad = 0;
   for (let k = 0; k < m; k++) r.rad = Math.max(r.rad, Math.hypot(r.wx[k] - r.cx, r.wy[k] - r.cy));
-  r.hmax = Math.max(...r.hs);
+  r.hmax = r.lift ? Math.max(...r.lift) * 1.6 : Math.max(...r.hs);
   return r;
 }
 // screen point of world (x, y) hh above ground at z0: lifted, and pushed a little away from the vanishing point
@@ -539,7 +619,7 @@ function reliefScreen(r) {
   for (let k = 0; k < m; k++) {
     let p = reliefProj(r.wx[k], r.wy[k], r.z0, 0); r.bx[k] = p.x; r.by[k] = p.y;
     // (a plateau's top is lifted like the models on it, with no parallax, so it meets its crags and what stands on it)
-    if (r.kind === 'plateau') { r.tx[k] = r.bx[k]; r.ty[k] = r.by[k] - zLift(r.z0 + r.hs[k]) + zLift(r.z0); continue; }
+    if (r.kind === 'plateau') { r.tx[k] = r.bx[k]; r.ty[k] = r.by[k] - (r.lift ? r.lift[k] : zLift(r.z0 + r.hs[k]) - zLift(r.z0)); continue; }
     p = reliefProj(r.wx[k], r.wy[k], r.z0, r.hs[k]); r.tx[k] = p.x; r.ty[k] = p.y;
   }
   return true;
