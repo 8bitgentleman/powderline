@@ -53,6 +53,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Tricks: stomp + HUD v2 (v0.35.0, unpublished, 2026-12-13):** clean, square, long-air landings are *stomped*
+(4% speed, a bit of hype) and send a voxel shockwave over the snow, always under props (`62_fx.js`); HUD v2 per
+Matt's picks from the arcade mock: STOMPED under the combo callout, AIR! pops, SEND IT, BOOST stack, segmented hype,
+bent progress line with rival dots, edge tag for the nearest off-screen rival, place pills dropped. Pro bot stomps
+about a third of its tricks. By hand: does the stomp feel earned, is the ring subtle enough, is the HUD too loud on a
+phone? The edge tag was not seen in a screenshot yet. Mocks: project files `tricks/`. Next trick ideas there too.
+
 **Rivals:** tune per course (`node test/rivals.js`); announcer lines for passes (new clips). Fixed 2026-12-13: the
 Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and rewind loops (no DNF).
 

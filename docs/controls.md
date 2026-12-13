@@ -84,6 +84,12 @@ already held when you leave the snow (a carve off the lip) waits `spinCarry` 0.2
 you. Over a crevasse you get `crackGrace` 0.1 s to pop. A solid prop or tree only wipes you out
 head-on (`headOn`: more than 55% of your speed into it); a glancing hit shoulders you off with a scrape.
 
+**Stomped landings** (v0.35.0). A clean landing is *stomped* when you were airborne at least
+`stompAir` 0.55 s, let go of spin and flip at least `stompFree` 0.1 s before touchdown, and land
+within `stompSpin` 0.25 / `stompFlip` 0.3 rad of square. A stomp adds `stompKick` 4% speed and
+`stompHype` 0.05 hype, shows STOMPED under the trick callout, and sends the voxel shockwave across
+the snow (`62_fx.js`, three tiers by points: under 1,000, 1,000+, 2,500+).
+
 - Tuning: `THUMB = { R: 58, DEAD: 10, LEAN, RAIL, VERT }` (px). The origin follows a thumb past the
   rim, so pulling back answers at once.
 - **Look:** each half glows faintly at its edge and turns pink while held; a dashed divider marks the middle; two small pads carry a custom SVG lean icon (tilted board + carve arc). The pads are hints only: the whole half is the hit area (an `elementFromPoint` grid found ~98% of the screen live; only pause/rewind are not). Pads and divider fade to 30% after 8 s (`#tz.quiet`).
