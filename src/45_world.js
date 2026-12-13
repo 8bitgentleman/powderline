@@ -105,6 +105,13 @@ function buildWorld(C) {
   for (const isl of C.F.island) {
     rnd = rndKey(seed, 3, isl.s0, isl.lat);
     if (isl.v) { villageBlock(C, isl, { add, mi, at, rnd }); continue; } // a block of chalets (47_rooms.js)
+    if (isl.stand) { // a rock spine with a grandstand on it, long side along the run (48_mountain_models5_setpieces.js)
+      // the model's own collider is one circle; a hidden rock in each craggy end makes the spine solid along its length
+      const sm = (isl.s0 + isl.s1) / 2, P = at(sm, isl.lat), a = C.a[clamp(Math.round(sm / STEP), 0, C.n - 1)];
+      add(mi('mt_spinestand'), P.x, P.y, a, 0, isl.hw);
+      for (const d of [-50, 50]) { const Q = at(sm + d, isl.lat); add(mi('snowrock0'), Q.x, Q.y, a, 0, isl.hw * 0.65); }
+      continue;
+    }
     for (let s = isl.s0 + 60; s < isl.s1 - 40; s += 16) {
       const k = 1 - Math.pow(Math.abs((s - isl.s0) / (isl.s1 - isl.s0) * 2 - 1), 4); // taper the ends
       const w = isl.hw * k;

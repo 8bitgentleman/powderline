@@ -16,6 +16,8 @@
 //                     joined smoothly; height presets: b box, m medium ride-on (default), t tall,
 //                     k kink, d down-rail. Rails starting low (z <= 5) can be ridden straight onto.
 //   i<len>@<lat>:<hw> tree island over the next len units (splits the run into two lines)
+//   i<len>@<lat>:<hw>:s  the same, but a rock spine with a grandstand on it (mt_spinestand, Pocket Peak) instead of trees
+//   i<len>+<ds>@...  an island that starts ds further on (so it can sit part way round the bend it is written with)
 //   H<len>[:<deg>]    half-pipe over the next len units (walls default 35 deg; lips launch you)
 //   Q<len><l|r>[:<deg>] quarter-pipe wall on one side over the next len units
 //   V<len>[:<deg>]    V-shaped chute over the next len units (sides default 12 deg)
@@ -170,7 +172,7 @@ function buildCourse(def) {
       const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
       F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal' });
     }
-    else if ((m = tok.match(/^i(\d+)@(-?\d+):(\d+)(:v)?$/))) F.island.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3], v: !!m[4] });
+    else if ((m = tok.match(/^i(\d+)(?:\+(\d+))?@(-?\d+):(\d+)(:v|:s)?$/))) F.island.push({ s0: s + +(m[2] || 0), s1: s + +(m[2] || 0) + +m[1], lat: +m[3], hw: +m[4], v: m[5] === ':v', stand: m[5] === ':s' });
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
       const pt = PROP_TOK[m[1]];
       if (!pt || typeof PROPS === 'undefined' || !PROPS[pt[0]]) throw new Error('bad prop ' + tok);
