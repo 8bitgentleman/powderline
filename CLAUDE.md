@@ -17,7 +17,10 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 - **Ideas only, never assets.** Grand Mountain 2 and SSX (On Tour, Tricky, 3) are references for
   genre, pacing and control ideas. Never copy their names, characters, tracks, layouts, art, music,
   logos or look. Every model, course and sound here is made fresh in Powderline's own palette.
-- **Several Claude threads often share this working tree at once.** Commit only your own files by
+- **One clone per thread.** A code thread works in its own clone of the GitHub repo (cloud) or its own
+  `git worktree` (`git worktree add .worktrees/<name> -b <branch>`), commits there, merges `origin/main` and
+  pushes. Don't edit the shared Mac folder from several threads at once.
+- **If you do share a working tree** (the Mac folder), commit only your own files by
   path (`git add <paths>`), never `git add -A`, and never `git stash` (it takes other threads'
   uncommitted edits). Read `git log --oneline -15` before you start and before you edit a shared
   file. To commit only your hunks of a shared file, see [docs/testing.md](docs/testing.md#git-in-a-shared-tree).
