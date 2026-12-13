@@ -39,6 +39,12 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
 - **Catch-up** (`RIVAL.catchup`, Settings "Rivals keep the race close"): `rivalMood` from the gap to the player
   in seconds, only past 3 s. Behind: faster choices, tuck and boost more, a higher Chill cap. Ahead: showier.
 
+- **Style.** Each has a signature grab (`grab`: Pip Nose Grab, Bram Indy, Moz Melon, Dot Tail Grab). Their tricks
+  show on screen: `raceStep` collects trick events into `G.rvShow`, `rivalShow` (90_main) pops the name over the
+  tag and starts a smaller stomp ring in the rival's colour (62_fx). Display only.
+- **Pace** (v0.38.0): Pro tucks and boosts less (`RIVAL_LEVELS.pro`), tuned per course (`RIVAL_COURSE`) with
+  `test/race_human.js`. Extra lag was tried and rejected (more crashes, no stomps). See docs/race_balance.md.
+
 ## The race (`90_main.js`, `60_render.js`, `80_ui.js`)
 
 - `SAVE.set.mode` `'race'` (default) or `'trial'` (the ghost, no rivals): the toggle is on the run picker.

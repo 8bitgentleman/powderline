@@ -136,7 +136,8 @@ function fxRailMat(C, q) {
 // from under the rider. Its size comes from the trick's points: tier 1 a low ring; tier 2 taller blocks with ice
 // tips, a fleck "lead line" that outruns it and a few thrown chunks; tier 3 adds a smaller echo ring and sun tips.
 // The crest is a breaking wave (a step down behind it) broken up by angle-seamless noise that drifts as it grows.
-// It follows the rider (a pinned ring is outrun at once). Matt's rules: voxels like everything else, subtle, and
+// It follows the rider (a pinned ring is outrun at once). Rivals' stomps get one too (90_main rivalShow): 72% size,
+// at most tier 2, no camera punch, crest tips in the rival's jacket colour. Matt's rules: voxels like everything else, subtle, and
 // never over a prop: each ray out from the rider stops at the first kicker, solid object or piste edge, and the
 // blocks are drawn right after the shadows, under every sprite.
 const SHOCK = { list: [], m: null };
@@ -158,59 +159,84 @@ function shockModels() {
     });
     const m = getModel(name); bakeModel(m, 16); return m;
   };
-  const M = { snow: [], ice: [], sun: [] };
+  const M = { snow: [], ice: [], sun: [], rv: {} };
   for (let h = 1; h <= 7; h++) { M.snow[h] = mk('shk_s' + h, 3, h); M.ice[h] = mk('shk_i' + h, 3, h, ICE); M.sun[h] = mk('shk_g' + h, 3, h, SUNC); }
   M.chip = mk('shk_chip', 2, 2); M.fleck = mk('shk_fleck', 1, 1, ICE2);
   return (SHOCK.m = M);
 }
-function shockStart(G, pts) {
+// who: a rival's index in G.rivals (its ring follows it, smaller, tipped in its jacket colour); none = the player
+function shockStart(G, pts, who) {
   if (!FXD.on || FXLEVEL.v <= 0) return;
-  const tier = pts >= 2500 ? 3 : pts >= 1000 ? 2 : 1;
+  const rv = who != null && who >= 0, tier = Math.min(rv ? 2 : 3, pts >= 2500 ? 3 : pts >= 1000 ? 2 : 1);
   shockModels();
-  SHOCK.list.push({ t0: G.time, tier, seed: 3 + (SHOCK.list.length * 17.3 + G.time * 7.1) % 61 });
-  if (SHOCK.list.length > 3) SHOCK.list.shift();
-  cam.shake = Math.max(cam.shake, 0.2 + 0.12 * tier); // the camera punch on the hit
+  SHOCK.list.push({ t0: G.time, tier, who: rv ? who : -1, seed: 3 + (SHOCK.list.length * 17.3 + G.time * 7.1) % 61 });
+  if (SHOCK.list.length > 6) SHOCK.list.shift();
+  if (!rv) cam.shake = Math.max(cam.shake, 0.2 + 0.12 * tier); // the camera punch on the hit: yours only
+}
+// a rival's ring: the snow blocks, with tips in its jacket colour where the player's have ice
+function shockRivalSet(id) {
+  const M = shockModels(); if (M.rv[id]) return M.rv[id];
+  const col = (RIDER_LOOKS[id] || {}).jacket || 0xbfe9ff, set = [];
+  for (let h = 1; h <= 7; h++) {
+    const name = 'shk_' + id + h;
+    if (!MODEL_DEFS[name]) def(name, { N: 16, outline: false, shadow: false }, () => {
+      const v = new Vox(3, 3, h);
+      v.box(0, 0, 0, 3, 3, h, (x, y, z) => z === h - 1 ? (hashf(x, y, h) < 0.55 ? col : 0xf7fbff) : hashf(x + z, y, 7) < 0.25 ? 0xe3edf8 : 0xf7fbff);
+      if (h > 1) v.del(2, 2, h - 1);
+      return v;
+    });
+    set[h] = getModel(name); bakeModel(set[h], 16);
+  }
+  return (M.rv[id] = set);
 }
 // the snow height at (x, y), or null where a wave can't pass: off the piste, on a kicker, inside a solid object
-function shockGround(G, x, y) {
-  const C = G.C, W = G.W, r = G.run.rider, q = locate(C, x, y, r.i);
+function shockGround(G, r, x, y) {
+  const C = G.C, W = G.W, q = locate(C, x, y, r.i);
   if (Math.abs(q.lat) > C.hw[q.i] + 4) return null;
   const g = groundAt(C, x, y, q.i, r.kicks); if (g.kick) return null;
   let hit = false;
   forNear(W, x, y, 40, (o) => { if (hit || W.ofl[o] & (OB_GONE | OB_NOCOL)) return; const rad = W.ocol[o]; if (rad && Math.hypot(x - W.ox[o], y - W.oy[o]) < rad + 2) hit = true; });
   return hit ? null : g.z;
 }
+const SHOCK_RV = 0.72; // a rival's ring is this much of the player's
 function drawShocks(G, ctx) {
   const L = SHOCK.list;
   for (let i = L.length - 1; i >= 0; i--) if (G.time - L[i].t0 > SHOCK_TIERS[L[i].tier].dur + 0.4) L.splice(i, 1);
   if (!L.length) return;
-  const M = shockModels(), cx = G.rx, cy = G.ry, items = [];
-  // rays out from the rider, once per frame for the widest ring: how far each one gets, and the snow height there
-  let rMax = 0;
-  for (const w of L) { const o = SHOCK_TIERS[w.tier]; rMax = Math.max(rMax, 4 + o.r1 * 1.3 * shockEase(Math.min(1, (G.time - w.t0) / o.dur))); }
-  // gzs: the snow height every SHOCK_STEP along each ray, so blocks sit on slopes and raised ground
-  const lim = G.shockLim || (G.shockLim = new Float32Array(SHOCK_RAYS)), gzs = G.shockGz || (G.shockGz = new Float32Array(SHOCK_RAYS * SHOCK_K));
-  for (let b = 0; b < SHOCK_RAYS; b++) {
-    const th = b / SHOCK_RAYS * TAU, c = Math.cos(th), s = Math.sin(th);
-    lim[b] = 1e9; gzs[b * SHOCK_K] = G.rgz;
-    for (let k = 1; k < SHOCK_K; k++) {
-      const rr = k * SHOCK_STEP; if (rr > rMax + SHOCK_STEP) { gzs[b * SHOCK_K + k] = gzs[b * SHOCK_K + k - 1]; continue; }
-      const gz = shockGround(G, cx + c * rr, cy + s * rr);
-      if (gz == null) { lim[b] = rr - 3; for (; k < SHOCK_K; k++) gzs[b * SHOCK_K + k] = gzs[b * SHOCK_K + k - 1]; break; }
-      gzs[b * SHOCK_K + k] = gz;
+  const M = shockModels(), items = [];
+  // one centre per rider with a ring going: the player, or a rival drawn this frame (G.rvDraw, 60_render)
+  for (const who of new Set(L.map(w => w.who))) {
+    const rv = who >= 0, d = rv ? G.rvDraw && G.rvDraw[who] : null;
+    if (rv && !d) continue;
+    const r = rv ? G.rivals[who].run.rider : G.run.rider, cx = rv ? d.x : G.rx, cy = rv ? d.y : G.ry, gz0 = rv ? d.gz : G.rgz, k = rv ? SHOCK_RV : 1;
+    const ws = L.filter(w => w.who === who), set = rv ? shockRivalSet(r.look) : null;
+    // rays out from the rider, once per frame for the widest ring: how far each one gets, and the snow height there
+    let rMax = 0;
+    for (const w of ws) { const o = SHOCK_TIERS[w.tier]; rMax = Math.max(rMax, 4 + o.r1 * k * 1.3 * shockEase(Math.min(1, (G.time - w.t0) / o.dur))); }
+    // gzs: the snow height every SHOCK_STEP along each ray, so blocks sit on slopes and raised ground
+    const lim = G.shockLim || (G.shockLim = new Float32Array(SHOCK_RAYS)), gzs = G.shockGz || (G.shockGz = new Float32Array(SHOCK_RAYS * SHOCK_K));
+    for (let b = 0; b < SHOCK_RAYS; b++) {
+      const th = b / SHOCK_RAYS * TAU, c = Math.cos(th), s = Math.sin(th);
+      lim[b] = 1e9; gzs[b * SHOCK_K] = gz0;
+      for (let q = 1; q < SHOCK_K; q++) {
+        const rr = q * SHOCK_STEP; if (rr > rMax + SHOCK_STEP) { gzs[b * SHOCK_K + q] = gzs[b * SHOCK_K + q - 1]; continue; }
+        const gz = shockGround(G, r, cx + c * rr, cy + s * rr);
+        if (gz == null) { lim[b] = rr - 3; for (; q < SHOCK_K; q++) gzs[b * SHOCK_K + q] = gzs[b * SHOCK_K + q - 1]; break; }
+        gzs[b * SHOCK_K + q] = gz;
+      }
     }
-  }
-  for (const w of L) {
-    const o = SHOCK_TIERS[w.tier], t = G.time - w.t0;
-    shockRing(items, M, cx, cy, o, t, w.seed, 'main', lim, gzs);
-    if (o.echo) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 0.7, dur: o.dur * 0.8, bump: o.bump * 0.7 }), t - o.dur * 0.22, w.seed + 36.6, 'echo', lim, gzs);
-    if (o.lead && FXLEVEL.v > 0.5) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 1.3, dur: o.dur * 0.55 }), t, w.seed + 6.2, 'lead', lim, gzs);
-    for (let k = 0; k < o.chips; k++) { // a few chunks thrown out on arcs
-      const th = hashf(k, 2, w.seed | 0) * TAU, v = 50 + hashf(k, 3, 5) * 50, vz = 40 + hashf(k, 4, 5) * 50, tt = t - 0.04;
-      if (tt < 0) continue;
-      const z = vz * tt - 160 * tt * tt, d = 6 + v * tt, b = Math.round(th / TAU * SHOCK_RAYS) % SHOCK_RAYS;
-      if (z < -1 || d >= lim[b]) continue;
-      items.push({ x: cx + Math.cos(th) * d, y: cy + Math.sin(th) * d, z: shockGz(gzs, b, d) + Math.max(0, z), m: M.chip, a: th * 3 + tt * 9 });
+    for (const w of ws) {
+      const o0 = SHOCK_TIERS[w.tier], o = rv ? Object.assign({}, o0, { r1: o0.r1 * k, bump: o0.bump * 0.85, gold: false, chips: o0.chips >> 1, set }) : o0, t = G.time - w.t0;
+      shockRing(items, M, cx, cy, o, t, w.seed, 'main', lim, gzs);
+      if (o.echo) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 0.7, dur: o.dur * 0.8, bump: o.bump * 0.7 }), t - o.dur * 0.22, w.seed + 36.6, 'echo', lim, gzs);
+      if (o.lead && FXLEVEL.v > 0.5) shockRing(items, M, cx, cy, Object.assign({}, o, { r1: o.r1 * 1.3, dur: o.dur * 0.55 }), t, w.seed + 6.2, 'lead', lim, gzs);
+      for (let q = 0; q < o.chips; q++) { // a few chunks thrown out on arcs
+        const th = hashf(q, 2, w.seed | 0) * TAU, v = 50 + hashf(q, 3, 5) * 50, vz = 40 + hashf(q, 4, 5) * 50, tt = t - 0.04;
+        if (tt < 0) continue;
+        const z = vz * tt - 160 * tt * tt, dd = 6 + v * tt, b = Math.round(th / TAU * SHOCK_RAYS) % SHOCK_RAYS;
+        if (z < -1 || dd >= lim[b]) continue;
+        items.push({ x: cx + Math.cos(th) * dd, y: cy + Math.sin(th) * dd, z: shockGz(gzs, b, dd) + Math.max(0, z), m: M.chip, a: th * 3 + tt * 9 });
+      }
     }
   }
   for (const it of items) { it.sx = scrX(it.x, it.y); it.sy = scrY(it.x, it.y) - zLift(it.z); }
@@ -232,7 +258,7 @@ function shockRing(items, M, cx, cy, o, t, seed, kind, lim, gzs) {
     const x = cx + c * rr, y = cy + s * rr, gz = shockGz(gzs, b, rr);
     if (kind === 'lead') { if (!(i & 1) && hashf(i, (t * 10) | 0, 3) >= f) items.push({ x, y, z: gz, m: M.fleck, a: th }); continue; }
     const h = Math.min(7, Math.round(crest)); if (h < 1) continue;
-    const set = h >= 4 && o.gold ? M.sun : h >= 3 && o.ice ? M.ice : M.snow;
+    const set = h >= 4 && o.gold ? M.sun : h >= 3 && o.set ? o.set : h >= 3 && o.ice ? M.ice : M.snow;
     items.push({ x, y, z: gz, m: set[h], a: th + hashf(i, 1, seed | 0) });
     // the breaking wave's long back: a lower block just behind the crest
     if (h >= 3) items.push({ x: cx + c * (rr - 3), y: cy + s * (rr - 3), z: gz, m: M.snow[Math.max(1, h - 2)], a: th });

@@ -20,12 +20,13 @@
 // lines, boost sooner, tuck everything. Well ahead: showier lines, a bit less tuck. No teleports.
 const RIVALS = [
   // kick/rail/roof/explore: taste for each kind of fork (0..1); air: spin size; flip: chance of a flip on a
-  // long air; lane: favourite lane on open snow (share of half-width, + = right); nerve: risk it takes
-  { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8 },
-  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9 },
-  { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0 },
-  { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7 },
-  { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5 },
+  // long air; lane: favourite lane on open snow (share of half-width, + = right); nerve: risk it takes;
+  // grab: its signature grab (direct grab key 1-4: Nose Grab, Tail Grab, Melon, Indy; 0 = whatever the bot holds)
+  { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', grab: 1, kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8 },
+  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9 },
+  { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    grab: 0, kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0 },
+  { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', grab: 3, kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7 },
+  { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   grab: 2, kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5 },
 ];
 const RIVAL_LOOKS = {
   pip:  { jacket: 0xffe14d, hem: 0x1a1626, beanie: 0x1aa88f, pom: 0xffffff, pack: 0x1aa88f, top: 0xffe14d, pants: 0x2a3550 },
@@ -38,7 +39,12 @@ for (const k in RIVAL_LOOKS) RIDER_LOOKS[k] = Object.assign({}, RIDER_LOOKS.play
 // race settings (the menu writes these): difficulty scales skill; catch-up 'off' | 'light'
 const RIVAL = { level: 'pro', catchup: 'light' };
 // cap: a cruising speed it holds back to (carves off the rest): a careful rider, not slower physics
-const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25, cap: 265 }, pro: { lag: 0, wob: 0, tuck: 0, boost: 0, nerve: 0 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15 } };
+// Pro tucks and boosts less than the rivals' own taste (Matt 2026-12-13: a good player should be able to win).
+// Slowing them with more reaction lag was tried and rejected: they crashed more and stopped stomping.
+// test/race_human.js measures a human-modelled player against the field (docs/race_balance.md)
+const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25, cap: 265 }, pro: { lag: 0, wob: 0, tuck: -0.3, boost: -0.35, nerve: 0 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15 } };
+// per course, on top of the level: Glasswing's long open straights were a walkover, Couloir is where players bail most
+const RIVAL_COURSE = { glass: { tuck: 0.15, boost: 0.15 }, couloir: { tuck: -0.2, boost: -0.2 } };
 
 // ----- route map -----
 function rivalForks(C) {
@@ -64,9 +70,9 @@ function rivalForks(C) {
   return (C.F.forks = F);
 }
 
-function makeRivalBrain(P, seed, level) {
-  const L = RIVAL_LEVELS[level || RIVAL.level] || RIVAL_LEVELS.pro;
-  const K = { cap: L.cap ? L.cap + 60 * (P.tuck - 0.75) : 0, lag: Math.max(0, P.lag + L.lag), wob: Math.max(0, P.wob + L.wob), tuck: clamp(P.tuck + L.tuck, 0, 1), boost: clamp(P.boost + L.boost, 0, 1), nerve: clamp(P.nerve + L.nerve, 0, 1) };
+function makeRivalBrain(P, seed, level, cid) {
+  const L = RIVAL_LEVELS[level || RIVAL.level] || RIVAL_LEVELS.pro, CK = RIVAL_COURSE[cid] || {};
+  const K = { cap: L.cap ? L.cap + 60 * (P.tuck - 0.75) : 0, lag: Math.max(0, P.lag + L.lag), wob: Math.max(0, P.wob + L.wob), tuck: clamp(P.tuck + L.tuck + (CK.tuck || 0), 0, 1), boost: clamp(P.boost + L.boost + (CK.boost || 0), 0, 1), nerve: clamp(P.nerve + L.nerve, 0, 1) };
   const rnd = mulberry32(seed), pick = {};
   let laneT = 0, laneV = P.lane, laneW = P.lane;
   const R = {
@@ -228,6 +234,8 @@ function rivalInput(v) {
     }
   }
   const inp = botInput(C, r, 'pro', v.mem);
+  // its signature grab (GRAB_NAMES by direct grab key: 1 nose, 2 tail, 3 melon, 4 indy; 0 the bot's own pick)
+  if (r.air && inp.grab && v.P.grab) inp.gk = v.P.grab;
   if (R.safe(r)) return inp; // back on the plain pro line after a crash: the bot's own hands too
   if (K.cap && !r.air && !r.rail) { const sp = speedOf(r), cap = K.cap * (1 + 0.15 * Math.max(0, -R.mood)); if (sp > cap) { inp.up = false; inp.boost = false; if (sp > cap + 25) inp.down = true; } }
   // reaction: steering follows the bot's wish with a lag
@@ -276,7 +284,7 @@ const RACE_GAP = 34;
 const RACE_GRID = [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5].map(k => ({ lat: k * RACE_GAP, back: 0 }));
 function makeRivals(C, W, seed, ids, level, grid) {
   return (ids || RIVALS.map(p => p.id)).map((id, k) => {
-    const P = RIVALS.find(q => q.id === id), run = makeRun(C, W, grid ? { grid: RACE_GRID[1 + k] } : {}), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level) };
+    const P = RIVALS.find(q => q.id === id), run = makeRun(C, W, grid ? { grid: RACE_GRID[1 + k] } : {}), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level, C.def && C.def.id) };
     run.rider.hype = 0; run.rider.look = id;
     return { P, run, mem, trail: [], st: null };
   });
@@ -296,7 +304,7 @@ function stepRivals(list) {
 function raceStart(G, seed) {
   G.raceSeed = seed;
   G.rivals = makeRivals(G.C, G.W, seed, null, RIVAL.level, true);
-  G.raceN = 0;
+  G.raceN = 0; G.rvShow = [];
 }
 function raceStep(G) {
   const L = G.rivals; if (!L) return;
@@ -305,6 +313,9 @@ function raceStep(G) {
   for (const v of L) {
     // past the line a rival carves to a stop in the finish corral (finishInput) instead of freezing on the line
     stepRun(v.run, v.run.done ? null : rivalInput(v));
+    // their tricks and stomps, for the screen (90_main rivalShow: a trick name over the rider, a stomp ring).
+    // Display only: nothing here feeds back into the sim
+    for (const e of v.run.rider.events) if (e.k === 'trick' && G.rvShow.length < 32) G.rvShow.push({ v, k: L.indexOf(v), name: e.name, pts: e.pts, mult: e.mult, stomp: e.stomp, sketchy: e.sketchy });
     v.run.rider.events.length = 0;
   }
   raceBump([me].concat(L.map(v => v.run.rider)), play ? me : null);

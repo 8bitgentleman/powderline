@@ -20,7 +20,7 @@ const PH = {
   // seconds over a crevasse on the snow before you fall in: a late pop still clears it
   // a stomped landing (let go of the spin and flip at least stompFree s before touchdown, board square, not sketchy,
   // stompAir s or more in the air): a small speed kick and some hype (HUD STOMPED!, voxel shockwave in 62_fx)
-  stompFree: 0.1, stompAir: 0.55, stompSpin: 0.25, stompFlip: 0.3, stompKick: 0.04, stompHype: 0.05,
+  stompFree: 0.1, stompAir: 0.55, stompSpin: 0.25, stompFlip: 0.3, stompKick: 0.04, stompHype: 0.15,
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
@@ -396,17 +396,20 @@ function scoreTrick(r, halves, flips, sketchy) {
     if (air < 0.5) return null;
     parts.push(air > 1.4 ? 'Big Air' : 'Air');
   }
+  const plain = parts.length === 1 && /Air$/.test(parts[0]);
   pts += Math.round(air * 60);
   if (sketchy) pts *= 0.5;
   pts = Math.round(pts / 5) * 5;
-  return { name: parts.join(' '), pts, sketchy };
+  return { name: parts.join(' '), pts, sketchy, plain };
 }
 
 function addTrick(r, t) {
   const c = r.combo;
   c.mult = Math.min(8, c.mult + 1);
   c.pts += t.pts; c.t = COMBO_HOLD; c.names.push(t.name);
-  r.hype = Math.min(1, r.hype + t.pts / 2600);
+  // hype is the race's fuel (boost spends it): a trick's points, more for each trick strung into the combo
+  // (x1, x1.5, x2 ...), and only half for a plain air with no spin, flip or grab (Matt 2026-12-13: style is speed)
+  r.hype = Math.min(1, r.hype + t.pts * (t.plain ? 0.5 : 1) * (1 + 0.5 * (c.mult - 1)) / 2600);
   emit(r, { k: 'trick', name: t.name, pts: t.pts, mult: c.mult, sketchy: t.sketchy, stomp: !!t.stomp });
 }
 
