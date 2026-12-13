@@ -55,6 +55,12 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Trick teaching (v0.36.0, 2026-12-13, unpublished):** Matt asked how to teach tricks per platform. Built the three
+mocked pieces: the How to ride card by moment, first-run lessons on kickers (pop, spin, flip, grab, stomp) and the
+trick book in the pause menu, all in the wording of the input you're using (keys, pad glyphs or thumb gestures), plus
+Z X C V direct grabs (X no longer grabs, C no longer boosts). Sheets: project files `tricks/teach/`. By hand: are
+the lessons clear on a phone, are they too chatty, should the book live on the title screen too?
+
 **Tricks: stomp + HUD v2 (v0.35.0, unpublished, 2026-12-13):** clean, square, long-air landings are *stomped*
 (4% speed, a bit of hype) and send a voxel shockwave over the snow, always under props (`62_fx.js`); HUD v2 per
 Matt's picks from the arcade mock: STOMPED under the combo callout, AIR! pops, SEND IT, BOOST stack, segmented hype,

@@ -12,11 +12,28 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 | ↑ (W) | tuck | front flip | |
 | ↓ (S) | carve / brake | back flip | |
 | Space | jump (hold to load) | | hop off |
-| J or X | | grab | |
-| K, C or Shift | boost (spends HYPE) | | |
+| J | | grab (the arrow held picks it: none Method, ↑ nose, ↓ tail, ← melon, → indy) | |
+| Z / X / C / V | | direct grab: nose / tail / melon / indy; the arrows stay free to spin and flip | |
+| K or Shift | boost (spends HYPE) | | |
 | Esc or P | pause | | |
 | R | restart | | |
 | M | mute | | |
+
+Direct grabs (v0.36.0) reach the sim as `inp.gk` (1-4); bots never set it. X used to grab and C to boost.
+
+## Teaching tricks (`src/82_teach.js`, v0.36.0)
+
+Every prompt follows the input you used last (`INPUT.mode`: key, pad or touch; `body.in-key/in-pad/in-touch`).
+Markup carries all three wordings (`.in-k/.in-p/.in-t`) and CSS shows one; the pad wording uses that pad's glyphs.
+
+- **Trick card** (Controls, title and pause): "How to ride" by moment (on the snow, in the air, landing, on a
+  rail), one table (`TEACH.M`) for every screen. KEYS / PAD / PHONE chips show the others.
+- **First-run lessons** on kickers, in order: pop, spin, flip, grab, stomp. A banner under the place number names the
+  lesson when a kicker is coming or you're in the air; in the air, loud tags next to the rider show the control;
+  falling while still holding says LET GO TO LAND. Only the current lesson can be ticked off. Saved in `SAVE.learn`;
+  Settings has "Trick lessons on kickers" and "Replay lessons".
+- **Trick book** (pause menu): 24 tricks in four columns, landed ones saved in `SAVE.book`; locked ones say how in
+  the current input's wording. Landing one for the first time pops NEW! under the callout.
 
 ## Controllers (`src/87_pad.js`)
 
@@ -40,7 +57,7 @@ button is ✕ on PlayStation and B on Switch.
 - **Pad mode.** The first stick push or button press on a pad switches the game to pad mode (`body.pad`):
   prompts show that pad's glyphs (Xbox ABXY in colour, PlayStation ✕○□△, Switch BAYX with A to confirm,
   generic ABXY), the HUD's boost hint shows the boost button, the touch layer hides, and the help screen
-  shows the pad table instead of keys and thumbs. A key press, mouse click or touch switches back.
+  shows the pad wording (82_teach.js). A key press, mouse click or touch switches back.
 - **Hot-plug.** A toast says "PlayStation controller connected" and so on. Unplug (or let it sleep) the
   pad you are riding with and the run pauses with a note in the pause menu. Any other pad, or the keys or
   touch, carries on.
