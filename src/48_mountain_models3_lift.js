@@ -70,7 +70,14 @@ function mtGorgeTop(C, s, lat) {
 function mtSkyLifts(C, W, h, verts, o = {}) {
   const chair = o.car === 'chair', HANG = chair ? 31 : 39;
   const hwAt = (q) => C.hw[clamp(Math.round(q / STEP), 0, C.n - 1)];
-  const where = (x, y) => { const q = locateAny(C, x, y); return q.i < 0 ? null : { s: q.s, lat: q.lat, hw: C.hw[q.i] }; };
+  // where (x, y) is in run terms; far off the run (past locateAny's reach) the nearest centreline point, so the plateaus
+  // out there still count
+  const where = (x, y) => {
+    const q = locateAny(C, x, y); if (q.i >= 0) return { s: q.s, lat: q.lat, hw: C.hw[q.i] };
+    let b = -1, bd = Infinity; for (let i = 0; i < C.n; i += 2) { const d = (x - C.x[i]) ** 2 + (y - C.y[i]) ** 2; if (d < bd) { bd = d; b = i; } }
+    if (b < 0) return null; const a = C.a[b], dx = x - C.x[b], dy = y - C.y[b];
+    return { s: b * STEP + dx * Math.cos(a) + dy * Math.sin(a), lat: -dx * Math.sin(a) + dy * Math.cos(a), hw: C.hw[b] };
+  };
   const groundAt = (x, y, s, lat) => { const q = where(x, y); return q ? mtGroundZ(C, q.s, q.lat) : mtGroundZ(C, s, lat); };
   // a foot is fine off the piste, out of holes (a gorge wall's top, and the slope behind it, are ground), and clear of the gates
   const footOk = (x, y) => { const q = where(x, y); if (!q) return true;
@@ -100,7 +107,7 @@ function mtSkyLifts(C, W, h, verts, o = {}) {
   for (let i = 0; i < W.ox.length; i++) {
     if ((W.ofl[i] & OB_GONE) || !/^mt_(crag|chalet|lodge|screen)/.test(W.models[W.om[i]].name)) continue;
     const t = clamp(((W.ox[i] - cx0) * (cx1 - cx0) + (W.oy[i] - cy0) * (cy1 - cy0)) / cL2, 0, 1);
-    if (Math.hypot(W.ox[i] - cx0 - (cx1 - cx0) * t, W.oy[i] - cy0 - (cy1 - cy0) * t) < MTL_ROPE + 60) crags.push({ x: W.ox[i], y: W.oy[i], top: W.oz[i] + W.models[W.om[i]].h });
+    if (Math.hypot(W.ox[i] - cx0 - (cx1 - cx0) * t, W.oy[i] - cy0 - (cy1 - cy0) * t) < MTL_ROPE + 60) crags.push({ x: W.ox[i], y: W.oy[i], top: W.oz[i] + W.models[W.om[i]].h, nm: W.models[W.om[i]].name });
   }
   // what stands under the line: the plateau, and gorge walls, tors and crags on top of it
   const obst = (x, y) => {
@@ -144,7 +151,7 @@ function mtSkyLifts(C, W, h, verts, o = {}) {
       if (!lo.end && (lo.tall || 0) + up <= 120) { lo.z += up; lo.tall = (lo.tall || 0) + up; continue; }
       const both = [p, q].filter(e => !e.end), up2 = worst.lack + 4;
       if (both.length === 2 && both.every(e => (e.tall || 0) + up2 <= 120)) { for (const e of both) { e.z += up2; e.tall = (e.tall || 0) + up2; } continue; }
-      p.stuck = q.stuck = true; if (typeof process !== 'undefined' && process.env.PL_LIFTDBG) { const P = lineAt(worst.d), Q = where(P.x, P.y); console.log('lift stuck', Math.round(p.d), Math.round(q.d), worst.lack | 0, 'at', Q && Math.round(Q.s), Q && Math.round(Q.lat), 'rz', (p.z | 0) + '/' + (q.z | 0), 'tall', (p.tall | 0) + '/' + (q.tall | 0)); }
+      p.stuck = q.stuck = true; if (typeof process !== 'undefined' && process.env.PL_LIFTDBG) { const P = lineAt(worst.d), Q = where(P.x, P.y); const near = W.ox.map((x, i) => i).filter(i => !(W.ofl[i] & OB_GONE) && Math.hypot(W.ox[i] - P.x, W.oy[i] - P.y) < 60 && W.oz[i] + W.models[W.om[i]].h > 60).map(i => ({ nm: W.models[W.om[i]].name, top: W.oz[i] + W.models[W.om[i]].h })).map(k => k.nm + ':' + (k.top | 0)).join(','); console.log('lift stuck', near, Math.round(p.d), Math.round(q.d), worst.lack | 0, 'at', Q && Math.round(Q.s), Q && Math.round(Q.lat), 'rz', (p.z | 0) + '/' + (q.z | 0), 'tall', (p.tall | 0) + '/' + (q.tall | 0)); }
       continue; }
     put.g = obst(put.x, put.y); put.z = put.g + MTL_Z; sup.splice(worst.j + 1, 0, put);
   }

@@ -49,7 +49,7 @@ seconds), and only the scenery keeps the image's density.
 - `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
   The lifts (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_chair`, `mt_cable`) are three straight lines in a chain,
   `MT_LIFTS` in 48_mountain_run.js, each laid by `mtSkyLifts` (48_mountain_models3_lift.js) through the course's `sky` hook:
-  valley gondola (finish base to the village hub, up on the left canyon wall by the chalets), canyon chair (village hub to the plaza hub by the
+  valley gondola (finish base to the village hub, up on the left canyon wall by the chalets), canyon chair (village hub to the plaza hub, out in the trees left of the
   footbridge), summit gondola (plaza hub to the summit station). Matt (2026-12-13): every line starts and ends at a real
   station and they connect; a crossing is on a slant. Pylons stand only on open ground or up on a gorge wall; wherever the
   ground, a gorge wall, a tor, a crag, a chalet, a lodge or a screen comes within a cabin of the rope another pylon goes in
