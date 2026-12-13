@@ -876,9 +876,9 @@ const COURSES = [
         lamps: [{ m: ['neon_m'], step: 520, d: 24, both: true, off: 260 }],
         // a neon gantry over each lane in its colour, three times down the split
         gantries: [300, 1300, 2300].flatMap(ds => [{ ds, l0: -184, l1: -114, c: 'm' }, { ds, l0: -36, l1: 36, c: 'a' }, { ds, l0: 114, l1: 184, c: 'v' }]) },
-      mill: { botLanes: [-110, 0, 110], col: '#e0d0d8', tint: 0.25, pat: 'cord', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
+      mill: { botLanes: [-110, 0, 110], col: '#e0d0d8', tint: 0.25, pat: 'yard', amb: '#4c4a86', blockHouses: ['roofshed2', 'woodpile', 'roofshed', 'woodpile'], roofSheds: ['roofshed3', 'roofshed2', 'roofshed3'], roofStep: 62,
         // the log yard (identity/mill_row_crazy.png): roof line, floor line and flume line swap sides at log bridges every ~1300 u
-        logs: { per: 44, w: 0.9, ds1: 5600, jib: 0.4 }, // fallen logs: solid across the run, grindable down it (47_logyard.js)
+        logs: { per: 90, w: 0.9, ds1: 5600, jib: 0.4, long: { per: 9, ang: 0.26 }, jams: { per: 14, n: 3, lats: [-62, 62], keep: [[0, 38], [-114, 28], [114, 28]] } }, // fallen logs: solid across the run, grindable down it (47_logyard.js)
         scatter: [{ m: ['woodpile'], per: 18, w: 0.95, ds1: 5600, loose: true, keep: [[0, 36], [-118, 26], [118, 26], [-60, 12], [60, 12]] }],
         edge: [{ m: ['prop_sawmill', 'prop_millbarn', 'prop_logpile', 'prop_millbarn', 'prop_millshed', 'prop_logstack'], d0: 44, rows: 1, gap: 100, skip: 0.1, jit: 14, ds0: 240, ds1: 5600 },
           { m: ['prop_logpile', 'woodpile'], d0: 6, rows: 1, gap: 70, skip: 0.3, jit: 10, ds1: 5600 }],

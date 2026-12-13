@@ -31,10 +31,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
+- [ ] GitHub Pages: turn it on (Settings > Pages > Source: GitHub Actions, plus a `v*` tag rule on the github-pages
+  environment), choose public repo or Pro, then say when to deploy. Steps: [docs/publishing.md](docs/publishing.md#github-pages-the-public-page)
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Pocket Peak, the small mountain (dev lab): ride the whole run, settle its line and length
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
-- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`)
+- [ ] Medal spread after the 2026-12-13 retune (gold pro x1.15, silver x1.4, bronze x1.75, new Pro tier): fair now? Records screen and new results/course cards: by eye on a phone ([docs/medals.md](docs/medals.md))
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
 - [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
@@ -53,6 +55,19 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Trick teaching (v0.36.0, 2026-12-13, unpublished):** Matt asked how to teach tricks per platform. Built the three
+mocked pieces: the How to ride card by moment, first-run lessons on kickers (pop, spin, flip, grab, stomp) and the
+trick book in the pause menu, all in the wording of the input you're using (keys, pad glyphs or thumb gestures), plus
+Z X C V direct grabs (X no longer grabs, C no longer boosts). Sheets: project files `tricks/teach/`. By hand: are
+the lessons clear on a phone, are they too chatty, should the book live on the title screen too?
+
+**Tricks: stomp + HUD v2 (v0.35.0, unpublished, 2026-12-13):** clean, square, long-air landings are *stomped*
+(4% speed, a bit of hype) and send a voxel shockwave over the snow, always under props (`62_fx.js`); HUD v2 per
+Matt's picks from the arcade mock: STOMPED under the combo callout, AIR! pops, SEND IT, BOOST stack, segmented hype,
+bent progress line with rival dots, edge tag for the nearest off-screen rival, place pills dropped. Pro bot stomps
+about a third of its tricks. By hand: does the stomp feel earned, is the ring subtle enough, is the HUD too loud on a
+phone? The edge tag was not seen in a screenshot yet. Mocks: project files `tricks/`. Next trick ideas there too.
+
 **Rivals:** tune per course (`node test/rivals.js`); announcer lines for passes (new clips). Fixed 2026-12-13: the
 Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and rewind loops (no DNF).
 
@@ -60,6 +75,11 @@ Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and 
 - Couloir Mill Row against its mock (2026-12-13, f2d1849, unpublished): crib log decks (`U..:log`), log stacks, big dark-red
   barns, crimson sheds and peach lamps are in; the edges match. The floor line's middle is still emptier than the mock
   (Matt 2026-12-13: keep the fallen-log density as it is). Sheets: couloir/mill_mock_vs_game_*_v2.png.
+  Chaos pass (v0.34.0, Matt asked for the mock's chaos kept playable): `logs.jams` piles three long trunks
+  (`prop_longlog`) crossed at shallow angles between the riding lanes (lats ±62, keep lanes 0/±114 stay clear),
+  `logs.long` adds long grind trunks, and the `yard` ground pattern paints skid ruts, drag scars, sawdust and bark
+  chips. Short logs per 90 so ~50 still lie in the run. Pro bot same as before (woodpile at ~36.5k, kept), rivals
+  no DNF, human bot 6.5 bails a run (was 6.2, log hits 19 -> 10). Sheets: couloir/mill_mock_vs_game_*_v3.png.
 - Bots clip, kept on purpose (never cut content for bot crashes): First Tracks wallrun (s 15308), Glasswing
   stump (s 21254), the clean bot on Couloir's cart-bridge pier.
 - Optional terrain ideas: [docs/inspo_terrain.md](docs/inspo_terrain.md).

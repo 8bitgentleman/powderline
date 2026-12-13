@@ -13,6 +13,7 @@
 //   shoot <course> <target>  one frame as the player sees it (or centred on the target), zoom, time of day,
 //                            overlays, phone bezel, temporary script edits
 //   shots <file.json>        many shots in one browser, optional grid sheet
+//   live <course> --s N      the real game with HUD, pro bot riding, paused at a flip/grab/stomp/rail (hero shots)
 //   mockcmp <course> <target> --mock <layer.js | image.png> [--mock-crop x,y,w,h]   mock and game side by side
 //   compare <a.png> <b.png> [...] --labels a,b               side-by-side any images
 //   sheet props              every prop on a flat strip, labelled, one contact sheet
@@ -42,9 +43,11 @@ const replaces = (v) => (v ? String(v).split(';;').map(p => p.split('=>')) : [])
 // shot options from CLI args
 function shotOpts(a, course) {
   const o = { course: course || a.course };
-  for (const k of ['s', 'pct', 'lat', 'zoom', 'ahead', 'px', 'riderLat', 'ang', 'frames', 'at']) if (a[k] != null) o[k] = num(a[k]);
-  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
+  for (const k of ['s', 'pct', 'lat', 'zoom', 'ahead', 'px', 'riderLat', 'ang', 'frames', 'at', 'untilSkip', 'untilDelay']) if (a[k] != null) o[k] = num(a[k]);
+  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script', 'until']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
   if (a['rider-lat'] != null) o.riderLat = num(a['rider-lat']);
+  if (a['until-skip'] != null) o.untilSkip = num(a['until-skip']);
+  if (a['until-delay'] != null) o.untilDelay = num(a['until-delay']);
   if (a.view) o.view = String(a.view).split('x').map(Number);
   if (a.overlay) o.overlay = a.overlay === true ? ['all'] : list(a.overlay);
   if (a.bezel) o.bezel = true;
@@ -343,7 +346,7 @@ async function cmdSheet(a) {
   });
 }
 
-const HELP = fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 21).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
+const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, 19).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
 Targets (pick one): --s N | --pct P | --room name [--at 0..1] | --prop tok[#n] | --feat kick#3 | --model lamppost[#n]
 Shot options:
   --cam rider|target   rider: the player's camera with the rider at the spot (default for --s/--pct);
@@ -360,9 +363,63 @@ Shot options:
 Each shot prints its file and a JSON line: target s/lat, room, what models are in frame, which props/kicks/rails.
 Guide: docs/tools.md`;
 
+// pl live: the real game loop in Chrome with the HUD, the pro bot riding the player (optionally forcing a flip on every
+// air), paused at a moment: flip (upside down mid-air), grab (grabbing mid-spin), air, stomp (just after a stomped
+// landing: ring, STOMPED!, trick name) or rail. For README and hero shots; shoot/shots draw the world only.
+async function cmdLive(a) {
+  const course = a._[1] || a.course, s0 = num(a.s);
+  if (!course || s0 == null) throw new Error('usage: pl live <course> --s N [--moment flip|grab|air|stomp|rail] [--flip back|front] [--view 390x844] [--skip n] [--out f.png]');
+  const moment = a.moment || 'stomp', flip = a.flip === true ? 'back' : (a.flip || ''), skip = num(a.skip) || 0;
+  const [vw, vh] = a.view ? String(a.view).split('x').map(Number) : [390, 844];
+  const ci = Number.isFinite(+course) ? +course : course;
+  const file = a.out || path.join(defaultDir(), ['live', course, 's' + s0, moment, flip].filter(Boolean).join('_') + '.png');
+  const { chromium } = findPlaywright(), exe = findChrome();
+  const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] }, exe ? { executablePath: exe } : {}));
+  try {
+    const page = await (await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: num(a.dpr) || 2, isMobile: vh > vw, hasTouch: vh > vw })).newPage();
+    await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+    await page.goto('file://' + htmlPath(a) + '#dev&mute&course=' + encodeURIComponent(ci) + '&s=' + s0, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.G && GAME.state === 'race', null, { timeout: 60000 });
+    await page.addStyleTag({ content: '#devchip,#devov,#devtoast,#devpanel{display:none!important}' });
+    const res = await page.evaluate(({ moment, flip, skip }) => new Promise((done) => {
+      const t0 = performance.now(); let seen = 0, was = false;
+      window.readInput = function () { // the pro bot rides; --flip holds a flip until nearly round, then lets go (so it can stomp)
+        const g = GAME.G, r = g.run.rider, inp = botInput(g.C, r, 'pro', g.mem);
+        if (flip && r.air) {
+          const hold = r.airT > 0.12 && Math.abs(r.flip) < Math.PI * 2 - 1.1;
+          inp.up = hold && flip === 'front'; inp.down = hold && flip === 'back';
+        }
+        return inp;
+      };
+      const want = {
+        flip: (g, r) => r.air && r.airT > 0.35 && Math.abs(Math.abs(r.flip) % (2 * Math.PI) - Math.PI) < 0.7,
+        grab: (g, r) => r.air && r.airT > 0.35 && r.grab >= 0 && Math.abs(r.spin) > 1.5,
+        air: (g, r) => r.air && r.airT > 0.5,
+        stomp: (g) => SHOCK.list.length > 0 && g.time - SHOCK.list[SHOCK.list.length - 1].t0 > 0.28,
+        rail: (g, r) => !!r.rail,
+      }[moment];
+      if (!want) return done({ err: 'unknown --moment ' + moment });
+      const _f = frame;
+      frame = function (now) {
+        _f(now);
+        const g = GAME.G; if (!g || DEV.paused) return;
+        const ok = !!want(g, g.run.rider);
+        if (ok && !was && seen++ >= skip) { DEV.paused = true; done({ s: Math.round(g.run.rider.s), t: +g.run.t.toFixed(2) }); }
+        was = ok;
+        if (performance.now() - t0 > 60000) { DEV.paused = true; done({ err: 'no ' + moment + ' within 60 s of s ' + Math.round(g.run.rider.s) }); }
+      };
+    }), { moment, flip, skip });
+    if (res.err) throw new Error(res.err);
+    await page.waitForTimeout(200);
+    fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+    await page.screenshot({ path: file });
+    console.log(file); console.log(JSON.stringify(Object.assign({ course, moment, flip: flip || null }, res)));
+  } finally { await browser.close(); }
+}
+
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir

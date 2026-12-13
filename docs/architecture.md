@@ -44,7 +44,8 @@ for new files; pick the slot by what the file needs at load time.
 | 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
-| 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals |
+| 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals. HUD v2 (v0.35.0): run strip `#h-strip` is a mostly vertical line with a few bends (`stripShape`) carrying rival dots, segmented hype bar, loud stamps (`#h-stomp` STOMPED under the callout, `#h-airL/R` AIR! pops, `#h-send` SEND IT, `#h-boost` BOOST stack), `#h-edge` tag for the nearest off-screen rival, place number only |
+| 82 | `src/82_teach.js` | trick teaching: input mode (key/pad/touch), the How to ride card, first-run kicker lessons, the trick book. See [controls.md](controls.md#teaching-tricks-src82_teachjs-v0360) |
 | 85 | `src/85_touch.js` | two-thumb touch controls; `touchGesture()` is pure. See [controls.md](controls.md) |
 | 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
 | 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |

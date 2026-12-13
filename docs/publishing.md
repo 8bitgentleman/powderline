@@ -21,10 +21,23 @@ The game is a fork in spirit of Matt's "Dustline Rally (Copy)" artifact
 ## Versions
 
 The game version lives in `VERSION` (semver, e.g. `0.8.0`). `build.sh` stamps `v<VERSION> · <git short hash>`
-into `GAME_VERSION` (80_ui.js), shown bottom-right on the title and pause screens. Bump `VERSION` in its own
-commit before each publish: minor for a playtest build with new features, patch for fixes only. Building from
+into `GAME_VERSION` (80_ui.js), shown bottom-right on the title and pause screens. Building from
 `git archive` has no .git, so pass `BUILD_HASH=$(git rev-parse --short HEAD)`. Record each published version
 in the table in HANDOFF.md.
+
+**The rule (Matt, 2026-12-13): the version follows main, not the publish.**
+
+- Every feature merged to main bumps the minor version and resets the patch: `0.13.0` to `0.14.0`.
+- Every fix bumps the patch: `0.14.0` to `0.14.1`. A tweak to something already on main, or a refactor
+  that ships in the game, counts as a fix.
+- Docs, HANDOFF, tests and dev-only tools don't bump.
+- Bump `VERSION` in its own commit when the feature or fix lands, with a message like `Version: 0.14.0, race mode`.
+  One commit per bump, so the history shows each step.
+- Publishing doesn't bump anything. It publishes the commit whose `VERSION` the game shows and tags it
+  (step 6). A publish can cover several bumps; the tag is the `VERSION` at the published commit.
+
+Version history: v0.8.0 to v0.12.2 were set by hand before this rule. The walk from v0.12.2 (25472bd) to
+main is in the commit that adopted the rule, and the `VERSION` on main is where it ends.
 
 ## Steps (once Matt says go)
 
@@ -36,3 +49,22 @@ in the table in HANDOFF.md.
    (or the path where the folder is mounted in your session).
 5. Record the new version id in HANDOFF.md (status line and "Where things are"), with what it
    contains, and commit.
+6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
+   `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
+   published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is
+   tagged by the Pages work (see HANDOFF.md). A pushed `v*` tag also deploys GitHub Pages (below), so the
+   tag is the release for both.
+
+## GitHub Pages (the public page)
+
+`.github/workflows/pages.yml` builds `index.html` and deploys it to https://8bitgentleman.github.io/powderline/.
+It is a release like the artifact, so the same rule holds: **ask Matt first.** It never runs on a plain push to main.
+
+- **Deploy a version:** after the `VERSION` bump commit is on main, `git tag v<VERSION> && git push origin v<VERSION>`.
+  Or Actions > Deploy to GitHub Pages > Run workflow (on main).
+- **One-time setup (Matt, in the repo settings):** Settings > Pages > Source: GitHub Actions. Then Settings >
+  Environments > github-pages > Deployment branches and tags: add a tag rule `v*` (by default only `main` may
+  deploy, so a tag run is refused without it).
+- **Visibility:** Pages on a private repo needs GitHub Pro. On a personal account the site is always public,
+  even when the repo is private.
+- The build stamps the tag's commit hash into the version label, as `build.sh` does locally.

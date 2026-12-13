@@ -3,13 +3,15 @@
 const KEYS = {};
 const KMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'jump', KeyJ: 'grab', KeyX: 'grab', KeyK: 'boost', KeyC: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost',
+  Space: 'jump', KeyJ: 'grab', KeyK: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost',
+  // direct grabs (v0.36.0): Z nose, X tail, C melon, V indy. X used to grab and C to boost.
+  KeyZ: 'g1', KeyX: 'g2', KeyC: 'g3', KeyV: 'g4',
 };
 const TOUCH = { left: false, right: false, jump: false, grab: false, boost: false, used: false };
 
 function readInput() {
   const k = (n) => Object.keys(KMAP).some((c) => KMAP[c] === n && KEYS[c]);
-  const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost') };
+  const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost'), gk: k('g1') ? 1 : k('g2') ? 2 : k('g3') ? 3 : k('g4') ? 4 : 0 };
   // gamepad: polled once a frame by padPoll (87_pad.js); pause and rewind are handled there
   const g = PAD.inp;
   if (g) {
@@ -42,10 +44,11 @@ const GAME = {
     const bot = (skill) => { const t = simulateBot(C, skill, 400, W).time; for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; return t; };
     const clean = bot('clean') || 120, pro = bot('pro') || clean;
     const r1 = (v) => Math.round(v * 10) / 10;
-    // Tuned against test/human.js (docs/testing.md): bronze, a decent run with a few bails and the odd
-    // crevasse; silver, a tidy run that knows the line; gold, near the pro bot (tricks, boost, rail lines).
-    const gold = r1(Math.min(pro, clean) * 1.04), silver = r1(Math.max(gold * 1.06, clean * 1.15)), bronze = r1(Math.max(silver * 1.12, clean * 1.4));
-    return (this.pars[i] = [0, bronze, silver, gold]);
+    // Tuned against test/human.js (docs/medals.md). The pro bot's time is the fourth tier, Pro: the machine's line.
+    // Gold, a good rider's best runs (on Couloir a nearly clean one); silver, a decent rider's best, an average
+    // rider's typical run; bronze, a finish with a fair few bails. The old gold (pro + 4%) was out of reach.
+    const line = r1(Math.min(pro, clean)), gold = r1(line * 1.15), silver = r1(line * 1.4), bronze = r1(line * 1.75);
+    return (this.pars[i] = [0, bronze, silver, gold, line]);
   },
   _courses: {},
   course(i) {
@@ -68,7 +71,7 @@ const GAME = {
     if (race) { raceStart(G, (Math.random() * 1e9) >>> 0); G.run = makeRun(C, W, { grid: RACE_GRID[0] }); }
     G.ghost = !attract && !race && SAVE.set.ghost ? loadGhost(C.def.id) : null;
     P.n = 0;
-    this.stats = { bails: 0, biggest: '', biggestPts: 0 };
+    this.stats = { bails: 0, biggest: '', biggestPts: 0, grind: 0, grindT0: null, air: 0, combo: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
     stuckShow(false);
@@ -80,6 +83,9 @@ const GAME = {
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
+    if (where === 'records') { MENU.records(arg); return; }
+    if (where === 'book') { MENU.book(); return; }
+    if (where === 'relearn') { LESSON.reset(); MENU.settings(); return; }
     if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
@@ -108,8 +114,13 @@ const GAME = {
     SAVE.best[id] = b; saveNow();
     this.state = 'results'; HUD.show(false); TOUCH_EL.classList.add('hide');
     const order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C) })) : null;
-    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); const pl = order.findIndex(e => e.you) + 1; if (!b.place || pl < b.place) b.place = pl; saveNow(); }
-    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: this.stats.bails, biggest: this.stats.biggest, order });
+    let place = 0;
+    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); place = order.findIndex(e => e.you) + 1; if (!b.place || place < b.place) b.place = place; }
+    const st = this.stats;
+    const rec = recordRun(C, { time, splits: G.run.splits, mode: order ? 'race' : 'trial', place, bails: st.bails, score: r.score,
+      trick: st.biggest ? { name: st.biggest, pts: st.biggestPts } : null, grind: st.grind, air: st.air, combo: st.combo });
+    const lost = rec.lost ? { name: sectionNames(C)[rec.lost.k] || 'section ' + (rec.lost.k + 1), d: rec.lost.d } : null;
+    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: st.bails, biggest: st.biggest, grind: st.grind, order, lost });
   },
 };
 
@@ -155,24 +166,27 @@ function handleEvents(G) {
   const r = G.run.rider, ev = r.events, play = !G.attract;
   for (const e of ev) {
     if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
+    LESSON.ev(e); BOOKS.ev(e); // trick teaching (82_teach.js)
     switch (e.k) {
       case 'go': SFX.count(true); say('go', true); break;
-      case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
+      case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && e.tag === 'pop') HUD.send(); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
       case 'bounce': SFX.jump(true); if (e.blade) say('groomer', true); else if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
       case 'scrape': haptic('land'); SFX.knock(); cam.shake = Math.max(cam.shake, 0.35); burst(r.x, r.y, r.z, 6, 60); break;
       case 'land':
         haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
         if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
         if (e.sketchy) HUD.msg('SKETCHY', 0.9);
+        if (r.airT > GAME.stats.air) GAME.stats.air = r.airT;
         break;
       case 'trick': {
         if (!e.sketchy) haptic('trick'); SFX.trick(e.mult);
+        if (e.stomp) { const tier = e.pts >= 2500 ? 3 : e.pts >= 1000 ? 2 : 1; shockStart(G, e.pts); SFX.stomp(tier); haptic(tier > 1 ? 'hard' : 'land'); HUD.stomp(); }
         HUD.trick(e.name, '+' + e.pts.toLocaleString(), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
         if (e.pts > GAME.stats.biggestPts) { GAME.stats.biggestPts = e.pts; GAME.stats.biggest = e.name; }
         say(trickLine(e));
         break;
       }
-      case 'bank': SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
+      case 'bank': if (e.mult > GAME.stats.combo) GAME.stats.combo = e.mult; SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
       // a bail that loses a combo emits lost then bail in the same step: one callout and one line for both
       case 'lost': G.lostPts = e.pts; break;
       case 'bail': {
@@ -195,7 +209,12 @@ function handleEvents(G) {
         break;
       }
       case 'recover': if (e.respawn && e.why !== 'REWIND' && Math.random() < 0.5) say('recover', false, 1500); break;
-      case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
+      case 'grind': {
+        const st = GAME.stats;
+        if (e.on) { SFX.grindOn((G.C.F.rail[e.q] || {}).mat); st.grindT0 = G.run.t; }
+        else if (st.grindT0 != null) { st.grind = Math.max(st.grind, G.run.t - st.grindT0); st.grindT0 = null; }
+        break;
+      }
       case 'knock': SFX.knock(); break;
       case 'bump': SFX.knock(); haptic('land'); break;
       case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
@@ -276,7 +295,7 @@ function frame(now) {
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
-  if (GAME.state === 'race' || GAME.state === 'paused') HUD.update(G, dt);
+  if (GAME.state === 'race' || GAME.state === 'paused') { HUD.update(G, dt); LESSON.update(G, dt); }
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
   if (GAME.state === 'race' && (TOUCH.used || PAD.active)) hapticTick(G.run.rider, dt);
@@ -289,14 +308,15 @@ function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resiz
 function boot() {
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
-  HUD.init(); MENU.init();
+  HUD.init(); MENU.init(); LESSON.init();
+  inputMode(matchMedia && matchMedia('(pointer: coarse)').matches ? 'touch' : 'key');
   fitView(); addEventListener('resize', fitView);
   applySettings();
   addEventListener('keydown', (e) => {
     auInit();
     if (KMAP[e.code] && GAME.state === 'race') e.preventDefault();
     if (e.repeat) return;
-    KEYS[e.code] = true;
+    KEYS[e.code] = true; inputMode('key');
     if (e.code === 'Escape' || e.code === 'KeyP') GAME.togglePause();
     if (e.code === 'KeyM') { SAVE.set.mute = !SAVE.set.mute; saveNow(); applySettings(); if (GAME.state === 'race') HUD.msg(SAVE.set.mute ? 'SOUND OFF' : 'SOUND ON', 0.8); if (MENU.screen === 'settings') MENU.settings(); }
     if ((e.code === 'KeyQ' || e.code === 'Backspace') && GAME.state === 'race') { e.preventDefault(); GAME.rewind(); }
@@ -311,7 +331,7 @@ function boot() {
     const on = (v) => (e) => { e.preventDefault(); TOUCH[key] = v; el.classList.toggle('on', v); };
     el.addEventListener('pointerdown', on(true)); el.addEventListener('pointerup', on(false)); el.addEventListener('pointercancel', on(false)); el.addEventListener('pointerleave', on(false));
   }
-  addEventListener('touchstart', () => { auInit(); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
+  addEventListener('touchstart', () => { auInit(); inputMode('touch'); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
   GAME.start(0, true);
   MENU.title();

@@ -645,6 +645,7 @@ function renderFrame(G, dt) {
   else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   if (rvs) for (const d of rvD) if (d) drawStackShadowLive(sx2, riderModel(d.look, d.pose), d.sx, d.sy - zLift(d.gz), d.a + cam.phi, 0, 1 - Math.min(0.3, (d.z - d.gz) / 500));
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
+  if (SHOCK.list.length) drawShocks(G, ctx); // the stomp shockwave (62_fx.js): on the snow, under every sprite
   // --- sprites back to front ---
   const tAnim = G.time * 4;
   G.beat = auBeat(G.time);

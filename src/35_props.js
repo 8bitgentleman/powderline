@@ -122,20 +122,22 @@ function vFence() {
 def('prop_fence', { N: 32, outline: 'soft' }, () => vFence());
 
 // ----- Deadfall: a fallen trunk with its root plate up, bar top 5 along it. 72 x 15 x 13 -----
-function vDeadfall() {
-  const v = new Vox(72, 15, 13);
+function vDeadfall(len = 72) {
+  const v = new Vox(len, 15, 13), e = len - 1;
   const bark = speck([[0x5a3c27, 5], [PR_WOODD, 3], [0x3e2a1c, 2]], 21);
   // root plate standing up at the uphill end: earth and rock in a disc across the run
   for (let x = 0; x < 4; x++) for (let z = 0; z < 13; z++) for (let y = 0; y < 15; y++) {
     const dy = y + 0.5 - 7.5, dz = z + 0.5 - 6.2, d = Math.hypot(dy, dz);
     if (d <= 6.4 - x * 0.4 + hashf(y, z, 4) * 1.2) v.set(x, y, z, hashf(x + y, z, 8) < 0.2 ? 0x808690 : d > 5 ? PR_WOODD : 0x4a3628);
   }
-  prLogX(v, 3, 71, 7.5, 3, t => lerp(3.1, 2.2, t), bark);
-  v.box(71, 6, 1, 72, 9, 5, 0xd9b27c); // pale cut end
-  v.line(22, 7, 4, 26, 12, 7, 0x5a3c27); v.line(40, 8, 4, 43, 2, 6, 0x5a3c27); v.line(56, 7, 4, 57, 11, 5, 0x5a3c27);
+  prLogX(v, 3, e, 7.5, 3, t => lerp(3.1, 2.2, t), bark);
+  v.box(e, 6, 1, len, 9, 5, 0xd9b27c); // pale cut end
+  // snapped-off branch stubs every ~17 along the trunk, alternating sides
+  for (let x = 22, k = 0; x < e - 12; x += 17, k++) { const up = k & 1; v.line(x, 7 + (up ? -1 : 1), 4, x + 3 + (k % 3), up ? 2 : 12, 6 + (k % 2), 0x5a3c27); }
   return v.snow(0.7, 12);
 }
 def('prop_deadfall', { N: 32, col: 0, outline: 'soft' }, () => vDeadfall());
+def('prop_longlog', { N: 48, col: 0, outline: 'soft' }, () => vDeadfall(136)); // Mill Row's long trunks and jams (47_logyard.js)
 
 // ----- Hollowmill: plank sawmill shed, red tin roof along the run, banded smokestack. 56 x 36 x 33 -----
 function vSawmill(night) {
