@@ -82,9 +82,9 @@ LIGHT_SRC.mt_wirepole = { c: '#ffe080', dz: 44, sz: 0.4, a: 0.6 };
 // poles at +-L2, sagging to MTW_SAG below the arm in the middle
 const MTW_SAG = 12;
 function mtStartLines(ds, L, S, reach, cabins, ds2, L2) {
-  const out = [{ m: 'mt_pylon', ds, lat: -L, rot: PL_X }, { m: 'mt_station', ds, lat: S + 20, rot: PL_X }];
-  for (const r of [-1, 1]) for (let l = -reach + 20; l < S - 8; l += 40) out.push({ m: 'mt_cable', ds: ds + r * MTL_ROPE, lat: Math.min(l, S - 28), rot: PL_X, fl: OB_NOCOL, oz0: MTL_Z - 1 });
-  for (const [r, lat, k] of cabins) out.push({ m: 'mt_gondola_' + k, ds: ds + r * MTL_ROPE, lat, rot: PL_X + (r > 0 ? 0 : Math.PI), fl: OB_NOCOL, oz0: MTL_Z - 39 });
+  const out = cabins ? [{ m: 'mt_pylon', ds, lat: -L, rot: PL_X }, { m: 'mt_station', ds, lat: S + 20, rot: PL_X }] : [];
+  if (cabins) for (const r of [-1, 1]) for (let l = -reach + 20; l < S - 8; l += 40) out.push({ m: 'mt_cable', ds: ds + r * MTL_ROPE, lat: Math.min(l, S - 28), rot: PL_X, fl: OB_NOCOL, oz0: MTL_Z - 1 });
+  for (const [r, lat, k] of cabins || []) out.push({ m: 'mt_gondola_' + k, ds: ds + r * MTL_ROPE, lat, rot: PL_X + (r > 0 ? 0 : Math.PI), fl: OB_NOCOL, oz0: MTL_Z - 39 });
   for (const sd of [-1, 1]) out.push({ m: 'mt_wirepole', ds: ds2, lat: sd * L2, rot: PL_X });
   for (const r of [-6, 6]) for (let l = -L2 + 20; l < L2; l += 40) {
     const lat = Math.min(l, L2 - 20), t = lat / L2;

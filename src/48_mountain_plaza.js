@@ -228,10 +228,7 @@ function plazaBeats() {
     if (n < 0.33) { if (q < 0.1) put(sd, [['snowrock' + (rot % 3), dd, o, rot]]); continue; }
     if (q < 0.85) put(sd, [[q < 0.15 ? 'snowpine' : 'snowspruce' + (rot % 3), dd, o, rot]]);
   }
-  // the gondola line crosses over the top of the plaza, short of the footbridge (48_mountain_models3_lift.js). Cabins
-  // hang clear of the line off the first kicker (lat 30)
-  const lift = mtLiftLine(40, HW + 40, 620, [[1, -90, 'a'], [1, 200, 'b'], [1, -420, 'a'], [-1, 80, 'b'], [-1, -260, 'a'], [-1, 380, 'b']]);
-  const objs = mtStand(rows, PLAZA_CLIFF).filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && Math.abs(q.ds - 40) < 34 && Math.abs(Math.abs(q.lat) - HW - 40) < 26)).concat(lift);
+  const objs = mtStand(rows, PLAZA_CLIFF);
   const ev = [
     [0, 'Zplaza w210'], [150, 'Pbridge@0:200'], [290, `w${HN * 2}`],
     // the small rails are all bends, in the gold of the other curved rails (Matt: curves over straight)
@@ -243,7 +240,7 @@ function plazaBeats() {
     [2420, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
     [2640, 'i170@15:24'],
   ];
-  return { ev, room: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint } };
+  return { ev, room: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint, cliffAt: PLAZA_CLIFF.at } };
 }
 const PLAZA_LEN = 2840;
 function plazaLong(def) {

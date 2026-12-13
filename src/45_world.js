@@ -196,6 +196,7 @@ function buildWorld(C) {
   // rooms: edges, rows and clumps of their own (47_rooms.js)
   roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd, clear: liftClear });
   logYardDress(C, W, { add, mi }); // fallen logs (47_logyard.js)
+  if (def.sky) def.sky(C, W, { add, mi }); // what runs over the whole course in world space: Pocket Peak's gondola (48_mountain_models3_lift.js)
   // the finish corral, last and on its own random stream so nothing above moves
   rnd = rndOut; finishCorral(C, W, add, mi, at, hwAt, rnd); rnd = rndMain;
 

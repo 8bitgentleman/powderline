@@ -31,7 +31,7 @@ function runSeq(ev) {
 // nothing hangs over a hole
 function mtDress(o) {
   const cliff = cliffs(cliffTiers(o.seed, o.spans));
-  return { paint: cliff.paint, objs(C, room) {
+  return { paint: cliff.paint, cliffAt: cliff.at, objs(C, room) {
     const idx = (ds) => clamp(Math.round((room.s0 + ds) / STEP), 0, C.n - 1), hw = (ds) => C.hw[idx(ds)];
     const bend = (ds) => { const i = clamp(idx(ds), 8, C.n - 9); return angDiff(C.a[i + 8], C.a[i - 8]) / (16 * STEP); };
     const S = mtSet(hw, o.seed), len = room.s1 - room.s0, rnd = mulberry32(o.seed + 1);
@@ -114,7 +114,7 @@ const MT_SUMMIT = {
   dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]],
   // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
   // chutes (48_mountain_models4_start.js)
-  lines: (hw) => mtStartLines(14, hw(14) + 150, hw(14) + 100, 640, [[1, -240, 'a'], [-1, -330, 'b'], [-1, -150, 'a']], 318, hw(318) + 12),
+  lines: (hw) => mtStartLines(0, 0, 0, 0, null, 318, hw(318) + 12), // the gondola itself is mtSkyLifts
   lay(S) {
     S.flags(40, 300, 85); S.flags(760, 1680, 170);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
@@ -226,6 +226,8 @@ const MOUNTAIN = (() => {
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
     id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
+    // the gondola snakes down the whole mountain, crossing the run on a slant every leg: [s, lat] of its stations and turns
+    sky: (C, W, h) => mtSkyLifts(C, W, h, [[40, 300], [1150, -330], [2300, 330], [3400, -330], [4500, 330], [5650, -330], [7600, 330], [8700, -330], [9800, 330], [10900, -330], [12000, 330], [13100, -330], [14300, 330]]),
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
