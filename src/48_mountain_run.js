@@ -124,9 +124,11 @@ const MT_SUMMIT = {
     S.put(-1, [['mt_dj', 60, 42, 'in'], ['mt_popup_c', 8, 40], ['speaker', 100, 14, PL_X], ['mt_timing', 560, 28]]);
     S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X], ['mt_helipad', 110, 200, 0]]);
     S.folk(-1, 20, 6, 20, 22); S.folk(1, 50, 6, 24, 24);
-    for (const sd of [-1, 1]) { mtRow(S, sd, 150, ['stand', 'stand', 'board'], 26); S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
+    // right of the gate the lodge on stilts, its deck full of fans; stands on the left (48_mountain_models5_setpieces.js)
+    mtRow(S, -1, 150, ['stand', 'stand', 'board'], 26); S.put(1, [['mt_stiltlodge', 165, 52, 'in']]);
+    for (const sd of [-1, 1]) { S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
     // then the crowd only where there is something to watch: round the ice wall (right), and below the bend (left)
-    mtRow(S, -1, 1620, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_screen', 1200, 40, -0.9], ['floodmast', 1400, 34]]);
+    mtRow(S, -1, 1620, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_bigscreen', 1200, 74, -0.9], ['floodmast', 1400, 34]]); // the jumbotron over the ice wall
     S.folk(1, 1090, 8, 50, 24); S.folk(1, 1320, 8, 50, 24); S.lights(-1, 1080, 8);
   } }),
 };
