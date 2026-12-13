@@ -30,7 +30,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Not yet played by hand** since the first playtest: nearly everything after it. Matt's next
   playtest is the main open item.
 
-## CPU rivals and Race mode (2026-12-12, branch `cpu-rivals`, unpublished)
+## Rewind when stuck (2026-12-12, on main, unpublished)
+
+No headway for 2 s shows STUCK? and how to rewind; at 5 s it rewinds for you. Q or Backspace, View/Select on a
+pad and the touch button do it on demand ([docs/controls.md](docs/controls.md)). Next: Matt tries it on a phone.
+
+## CPU rivals and Race mode (2026-12-12, on main, unpublished)
 
 Matt asked for excellent CPU rivals with many branching paths (design approved). Five rivals (Pip, Bram,
 Sela, Moz, Dot) race you from a grid; each decides every fork (rails, kickers, rooftop line, island sides,
