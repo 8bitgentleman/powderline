@@ -47,8 +47,8 @@ seconds), and only the scenery keeps the image's density.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
 - `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
-  Not placed yet: `mt_pylon`, `mt_gondola_a/b`. The cabins hang at 39 and need a cable across the run, which is a new
-  `PROPS` entry modelled on `liftcross`.
+  The gondola line (`mt_pylon`, `mt_gondola_a/b`, `mt_cable`) crosses the top of the plaza as room objs (`mtLiftLine`,
+  `48_mountain_models3_lift.js`): the cabins hang still, since a moving line would need a `PROPS` token in the script.
 - **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
   `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
 - The cliffs step up once to a plateau, with a second step further out on desktop. `cliffs()` in `48_mountain_cliffs.js` lists each side's walls
@@ -92,11 +92,22 @@ drops anything that would hang over a hole, or land on another part of the run i
 - The boost collectable on the purple trestle. It needs a small new rule in the sim; the rail is there without it.
 - The purple trestle as a U-turn. It is a curved crossing for now, because the run always heads downhill.
 - The village, waterfall, gold trestles, riders and sponsor signs (all scenery, or waiting on the rivals work).
-- The start and finish gates themselves: the painted lines are there, the arches are models.
 - Medal times (the ones shown are the default guess) and a place in the course list.
 
 `node test/mountain.js` steers a rider down every lane above and fails if one stops working. Run it after any change
 to the script; add a lane name to run just that one.
+
+## Models (phase 5, started 2026-12-13)
+
+| File | Models | Where |
+|---|---|---|
+| `48_mountain_models3_gates.js` | `mt_tower(_f)`, `mt_truss`, `mt_start_sign`, `mt_fin_sign`, `mt_wand`, `mt_spot` | `mtGate` (48_mountain_run.js) lays a truss gate across the run at the start and finish lines: legs just past the edge, the beam level at 40 (riders pass under), wands across the start, light towers beside the finish. `ownGates: true` drops the stock poles and checkered banner |
+| `48_mountain_models3_summit.js` | `mt_dj`, `mt_popup_c/o`, `mt_cairn`, `mt_timing` | round the start gate; the timing tower above the chutes on the left |
+| `48_mountain_models3_finish.js` | `mt_flame_t/v`, `mt_arch_r/c` | flames just past the finish gate, an inflatable arch in a gap in each row of stands |
+| `48_mountain_models3_lift.js` | `mt_cable` (+ `mt_pylon`, `mt_gondola_a/b`) | the plaza's gondola line |
+
+Room objs take `fl` (world flags, e.g. `OB_NOCOL`) and `oz0` (hung above the ground) as well as `low` and `z`.
+Side-by-sides (reference crop next to the game) are in the project files under `pocket/`.
 
 ## Open the board
 
