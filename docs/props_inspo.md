@@ -15,7 +15,7 @@ The rule for every pick: **it must change how you ride.** Pure dressing does not
 
 ## Built (src/48_props_inspo.js)
 
-Ride them on the props lab course: open `index.html#lab=props`.
+They are all placed on the real courses (`node tools/pl.js list` finds them; `node tools/pl.js sheet props` shows each one). The props lab courses were deleted in v0.39.1.
 
 Plank bridges over a chasm (the race screens) were first built here too, but the terrain pass's canyons
 (`Y`, src/61_depth.js) already bring plank bridges with rope rails at their gaps, so they live there.
@@ -57,7 +57,7 @@ Two reads were made: mine, and a fresh-eyes pass by a subagent that was not show
 ideas came out in total. The ones worth building next, by novelty for a snowboard game, top-down read
 and play:
 
-Built 2026-12-12 (`48_props_inspo2.js`, `#lab=props2`): items 1 to 5, 7 and 8 below, and the icicles of item 6 as their own rock overhang (`Picicle`). Sheets: `inspo/props_backlog_contact.png`, `inspo/props_backlog_vs_inspo.png`.
+Built 2026-12-12 (`48_props_inspo2.js`): items 1 to 5, 7 and 8 below, and the icicles of item 6 as their own rock overhang (`Picicle`). Sheets: `inspo/props_backlog_contact.png`, `inspo/props_backlog_vs_inspo.png`.
 
 1. **Aerial tram / gondola cabin as a moving ceiling** (ski poster, resort map). A big cabin swings low
    over the run on a timer and its shadow sweeps ahead: time your air. It drops snow off its roof.
