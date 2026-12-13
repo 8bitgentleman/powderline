@@ -386,8 +386,9 @@ function drawFalls(G, ctx, h, PX, PY, N, t) {
 function drawTrestle(G, ctx, h, b) {
   const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0], DC = DEPTH_COL;
   const leg = (s, lat, spread) => {
+    // the deck may slope (a drop across the bridge): the legs start under it wherever it is
     const P = trackPoint(C, s, lat), F = trackPoint(C, s, lat + spread);
-    const a = depthProj(P.x, P.y, z0, 0), ax = a.x, ay = a.y, f = depthProj(F.x, F.y, z0, D);
+    const a = depthProj(P.x, P.y, z0, z0 - terrainSL(C, s, lat)), ax = a.x, ay = a.y, f = depthProj(F.x, F.y, z0, D);
     return [ax, ay, f.x, f.y];
   };
   const latM = (b.b0 + b.b1) / 2, n = Math.max(1, Math.round((c.w - 16) / 46));
@@ -401,15 +402,21 @@ function drawTrestle(G, ctx, h, b) {
       const A = L[k], B = L[k + 1], at = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
       for (const [u0, u1] of [[0.1, 0.5], [0.5, 0.1], [0.5, 0.9], [0.9, 0.5]]) { const p = at(A, u0), q = at(B, u1); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
     }
+    // girts: level timbers tying the bents together a third and two thirds of the way down (a deep canyon gets more)
+    const nG = D > 220 ? 3 : 2;
+    ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.6;
+    for (let g = 1; g <= nG; g++) { const u = g / (nG + 1); ctx.beginPath(); for (let k = 0; k < L.length; k++) { const P = L[k], x = lerp(P[0], P[2], u), y = lerp(P[1], P[3], u); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // the bents: heavy squared timbers, lit on one edge
     for (const P of L) {
-      ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
-      ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 0.8, P[1]); ctx.lineTo(P[2] - 0.8, P[3]); ctx.stroke();
+      ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = D > 220 ? 3.4 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
+      ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 1.2, P[1]); ctx.lineTo(P[2] - 1.2, P[3]); ctx.stroke();
     }
     // the deck's edge beam, a few units deep, seen past the deck's side
     ctx.fillStyle = rgbS(DC.wood, 1.05); ctx.beginPath();
     const nb = 10;
-    for (let k = 0; k <= nb; k++) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, 0); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
-    for (let k = nb; k >= 0; k--) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, 6); ctx.lineTo(p.x, p.y); }
+    const dk = (s) => z0 - terrainSL(C, s, lat);
+    for (let k = 0; k <= nb; k++) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, dk(s)); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+    for (let k = nb; k >= 0; k--) { const s = crackEdge(c, lat) - 4 + (c.w + 8) * k / nb, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, dk(s) + 6); ctx.lineTo(p.x, p.y); }
     ctx.closePath(); ctx.fill();
   }
 }

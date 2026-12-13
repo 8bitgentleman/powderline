@@ -133,12 +133,15 @@ const MT_SUMMIT = {
 
 // ---------- gorge: three ways across ----------
 // left shelf (-190..-90) ends at a cliff and drops to the lower level; the trestle (-42..42) runs out between two slots and
-// off a big kicker over the break; the right shelf (90..190) rolls down and crosses the break on a plank bridge (90..170)
+// off a big kicker over the break; the right shelf (90..190) stays up and crosses the break on a plank bridge (90..175) that
+// drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
 const MT_GORGE = {
   ev: [
     [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
-    [280, 'Y600:170@-90,-42 Y600:170@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
-    [1110, 'Y90:300@-90,90 Y90:300@175,600'], // deep, so the waterfall down its far wall stands tall
+    [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
+    // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
+    // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
+    [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600'], [1110, 'Y90:300@-90,60'],
     // below the break the run swings left, then back right into the plaza
     [1260, 'w260 b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
@@ -241,7 +244,7 @@ const MOUNTAIN = (() => {
     sky: (C, W, h) => { for (const [a, b, car] of MT_LIFTS) mtSkyLifts(C, W, h, [a, b], { car }); },
     // waterfalls down the far walls the camera sees all the way in (61_depth.js drawFalls): a broad one down the gorge break
     // right under the BIG AIR jump, and a tall one at the end of each slot beside the trestle. Matt: big, and the player must see it
-    falls: [[3040, -90, 90], [2760, -90, -42], [2760, 42, 90]], // the break, and the far ends of the two slots beside the trestle
+    falls: [[3040, -90, 60], [2760, -90, -42], [2760, 42, 90], [3150, 175, 280]], // the break, the far ends of the two slots beside the trestle, beside the drop bridge
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
