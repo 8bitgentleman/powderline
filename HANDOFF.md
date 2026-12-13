@@ -4,16 +4,14 @@ The living status page: what's live, what's waiting, what's next, and what Matt 
 works is in [CLAUDE.md](CLAUDE.md) and [docs/](docs/). Keep this page short: when a pass is done,
 record the outcome here in a few lines and put the how-it-works detail in the matching doc.
 
-## Status (2026-12-12)
+## Status (2026-12-13)
 
-- **Live artifact:** **v0.12.2**, artifact version `1797132001-583e` (2026-12-12, built from commit `25472bd`): ground painted on a second thread, on top of v0.12.1's stutter fix and v0.12.0, the small
-  mountain top to bottom (dev lab only: hold the title logo for a second, then **Dev lab**), curved gold rails on the three
-  courses, rails drawn over holes, exits that don't throw you off the run. Known: pro bot clips a
-  Glasswing serac (s 11602), a timber stump (s 21250) and a Mill Row shed (s 35881) with the world on; kept
-  (never cut content for bot crashes). Ask Matt before each publish.
+- **Live artifact:** **v0.13.0**, artifact version `1797137880-4153` (2026-12-13, built from commit `b34ccd2`).
+  Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.13.0 | `1797137880-4153` | `b34ccd2` | Race mode with five CPU rivals (the default), rewind when stuck, finish corral, wires fix |
   | v0.12.2 | `1797132001-583e` | `25472bd` | ground painted on a second thread, sharp sooner after a start |
   | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
   | v0.12.0 | `1797114808-1cda` | `8b040bb` | small mountain whole run (dev lab), curved gold rails at pitfalls, rails drawn over holes, safer rail and kicker exits |
@@ -27,10 +25,50 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Bots** (pro): about 91 / 105 / 134 s on First Tracks / Glasswing / Couloir, 0 bails with or
   without scenery. After the beat-analysis pass (docs/beat_analysis.md): 3.2 / 3.3 / 3.7 beats per
   10 s, two or three rests of 7–12 s each, a mid-course big air, and a rewarded side line per course.
-- **Not yet played by hand** since the first playtest: nearly everything after it. Matt's next
-  playtest is the main open item.
+- **Not yet played by hand** since playtest 3: nearly everything after it. See Open work.
 
-## Finish corral and wires fix (2026-12-13, on main, unpublished)
+## Open work (the one list; everything not done lives here)
+
+_Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
+
+**Only Matt can do these (by hand):**
+- [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Pocket Peak, the small mountain (dev lab): ride the whole run, settle its line and length
+- [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
+- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`)
+- [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
+- [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
+- [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
+- [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
+- [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
+- [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
+- [ ] The ghost: never checked by eye when it diverges from the rider; no tint or label
+
+**Pocket Peak phase 5 (after Matt settles the line):** each section's own models (start and finish gates
+first); place the lift pylon and gondola (modelled); the purple trestle's boost collectable; medal times; delete
+plaza1-4. Plan: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Rivals:** Dot can loop REWIND into the trees at Couloir s 27400-27600 (1 DNF in 12 races; that spot is the
+worst rival crash spot, 45 bails); tune per course (`node test/rivals.js`); announcer lines for passes (new clips).
+
+**Courses:**
+- Couloir Mill Row is thinner than its mock: crib log decks, three-high stacks, darker red sheds, cooler lights.
+- First Tracks `yuki#1` (s 12848) stops dead 12 short of the piste edge (`pl audit` FIX).
+- Finish corral: a rider can come to rest on or outside the side fence (seen on First Tracks and Couloir).
+- Bots clip, kept on purpose (never cut content for bot crashes): First Tracks wallrun (s 15308), Glasswing
+  stump (s 21254), the clean bot on Couloir's cart-bridge pier.
+- Optional terrain ideas: [docs/inspo_terrain.md](docs/inspo_terrain.md).
+
+**Smaller:**
+- Minimap tints too small to read at ~68x96 px: bigger map or thicker strokes.
+- Faint diagonal seams on the Glasswing quarter-pipe wall; no shadow under an overpass deck.
+- Head-on inflatable hits keep about 50% speed.
+- Six proposed announcer lines not generated ([docs/voice.md](docs/voice.md)).
+- Dead code: `RAIL_H`, `vRail`, `railModel` in `30_models.js`; the course `cap` field is unused.
+
+**Not agreed:** a trick-score mode, more courses, rider customisation.
+
+## Finish corral and wires fix (2026-12-13, v0.13.0)
 Playtest: after the line the rider slid on into undrawn snow behind the results; riding under Neon Couloir's wires always SMACKED.
 - Wires: hanging pieces sit at bare terrain height but the wires hang over roller o9, so the lowest wire was 15 above the crest (rider 20). OB_HANG checks now add C.rz at the rider (50_sim collide, 52_rivals low-ahead). Ollies under them still clip. `node test/wires.js`.
 - Finish corral: courses run FINISH_OUT (700) past the script's end and flatten just past the line (40_course); finishS, times and medals unchanged. Past the line `finishInput` (50_sim) carves into a hockey stop, 90-470 past the line; finished rivals do the same. Checkered arch (no collision), net fences, fans, corduroy (45_world finishCorral, 60_render). Corral uses its own RNG; world layout before it checked identical. `node test/finish.js`.
@@ -38,12 +76,12 @@ Playtest: after the line the rider slid on into undrawn snow behind the results;
 - Open (rivals thread): Dot can loop REWIND into trees at Couloir s27400-27600 (1 DNF in 12 races; was a near-DNF before too).
 - Images: project files finish/finish_before_after.png, finish/wires_before_after.png.
 
-## Rewind when stuck (2026-12-12, on main, unpublished)
+## Rewind when stuck (2026-12-12, v0.13.0)
 
 No headway for 2 s shows STUCK? and how to rewind; at 5 s it rewinds for you. Q or Backspace, View/Select on a
 pad and the touch button do it on demand ([docs/controls.md](docs/controls.md)). Next: Matt tries it on a phone.
 
-## CPU rivals and Race mode (2026-12-12, on main, unpublished)
+## CPU rivals and Race mode (2026-12-12, v0.13.0)
 
 Matt asked for excellent CPU rivals with many branching paths (design approved). Five rivals (Pip, Bram,
 Sela, Moz, Dot) race you from a grid; each decides every fork (rails, kickers, rooftop line, island sides,
@@ -56,7 +94,7 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797132001-583e` (v0.12.2). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797137880-4153` (v0.13.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
@@ -87,18 +125,18 @@ instead of as a flat blue slab (Couloir s 39396). Bot times on all three courses
 ## Hand-crafted courses: split into three threads (2026-12-12)
 
 The "make courses feel hand-crafted" thread finished Matt's v0.10.0 follow-ups up to here and split the rest
-three ways. All unpublished (last publish v0.10.0, `3e9e813`). Method: docs/course_method.md; tools:
+three ways. All published since. Method: docs/course_method.md; tools:
 docs/tools.md (`node tools/pl.js audit|shoot|shots|mockcmp`). Matt's rules apply: never cut content because
 bots crash; a mocked feature is done only with mock and game side by side.
 
-**Done (unpublished):** village grown to `identity/village_readable.png` (936b7c1); Glasswing wing slalom +
+**Done:** village grown to `identity/village_readable.png` (936b7c1); Glasswing wing slalom +
 final wing launch (fab591f); Couloir lantern tree walls + string lights, Trident gantries, per-room scatter
 RNG seeded by room name, mill `botLanes` (eec6c20); road and creek run 400/250 into the trees with clearings
 (9aec908); Couloir **Ore Line** mine room `Zmine` (f17d702, screens `identity/ore_line.png`); trestle, lift
 crossing, power line and truss bridge run off into the trees with clearings (063a0d3, `identity/crossings_all.png`);
 First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all three courses, respawn 0 failures.
 
-**1. Couloir finish (mine + Mill Row): done 2026-12-12 (unpublished), branch couloir-finish fast-forwarded.**
+**1. Couloir finish (mine + Mill Row): done 2026-12-12.**
 - Ore Line now has identity on the piste: `Phead` shaft headgear straddling the run at the room's start (legs, crown,
   sheaves overhead, shaft collar in the middle), a field of `U` spoil mounds between the tracks (new terrain token,
   rideable, throws you off fast crests), `Pcarts` ore-cart bridge with a pier mid-run and carts shuttling across.
@@ -122,24 +160,7 @@ First Tracks creek chevrons moved off the pro line (±95). Bots 0 bails on all t
   bends under later jumps: rerun `WORLD=1 node test/bots.js` and `node test/respawn.js`. respawnSpot now uses the
   narrowest hw over the run-up (50_sim.js).
 
-**2. Crossings + audit fixes.**
-- Every crossing prop now reaches 300+ past the piste (`pl audit` "Crossing props"); weir stays a forced gate.
-  Check the night look of the footbridge path (`prop_footpath`, 36_props_more.js), which is faint.
-- Still unplaced (audit): `Premnant`, `Pramp`, `Pskijump`, `Plane`, `Pxing`. Ideas not yet built: Pskijump +
-  Plane as First Tracks' finale event (opening-day jump show); `Pramp` in Couloir's mill (timber); `Pxing`
-  snow train at grade in the mine room (mining-town railway); `Premnant` on Glasswing. The radio mast is no longer
-  flagged on the Couloir line.
-
-**3. New terrain + inspo props.**
-- Props thread proposals `Pstairs`, `Pwall`, `Pwrap`, `Pfest`, `Pover`: place once Matt signs off on looks
-  (wrap OK; festival flags more irregular, overhang stand must read as a stadium stand: props thread fixing).
-- Terrain thread proposals (optional): Couloir Y canyon pair instead of the X60 pair in the icefall, T tors in the
-  gully; Glasswing E ledge and :ice tors as a slalom; First Tracks Y pit and T mesas; G gorge walls for corridors.
-  Check with `node test/lab.js`; screens `inspo/terrain_in_game.png`; docs/terrain.md.
-- Shared-tree rules: commit only your own files/hunks, never stash; 40_course.js and 50_sim.js are edited by
-  several threads.
-
-## Inspo terrain and props placed on the courses (2026-12-12, unpublished)
+## Inspo terrain and props placed on the courses (2026-12-12)
 
 All 18 inspo/backlog props and the Y/E/T/G/J terrain are now on the three courses (`pl audit`: 0 unplaced).
 First Tracks: stairs (summit), stone wall + pit + mesas + hoop tunnel + farm (meadow), rope-cone tree (woods),
@@ -156,12 +177,12 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
-- **Glass Caves** (2026-12-12, branch glass-ice, unpublished): Matt's ice room for Glasswing, after the Spillway. Ride
+- **Glass Caves** (2026-12-12, published in v0.11.0): Matt's ice room for Glasswing, after the Spillway. Ride
   into the glacier through one of three torn openings; roof caps air, icicles drop on the fast meltwater lane, skylight
   big air, arch run, out through the window. `src/63_cave.js`, `node test/cave.js`, lab `#lab=ice`, design
   docs/courses/glass_caves.md, screens identity/glass_caves_mock_vs_game.png. Glasswing pro ~128-135 s now.
 
-- **Terrain from Matt's inspo images** (2026-12-12, 5f3c21a + f61536c, unpublished): canyons and pits with real
+- **Terrain from Matt's inspo images** (2026-12-12, 5f3c21a + f61536c): canyons and pits with real
   depth and plank bridges (`Y`), ledges (`E`), rock and ice tors (`T`), gorge walls (`G`), spindrift plumes. Only on
   the hidden lab course `#lab=terrain` (`src/49_lab.js`, `node test/lab.js`); placements proposed to the course
   thread. See [docs/inspo_terrain.md](docs/inspo_terrain.md), screens in project files inspo/terrain_in_game.png.
@@ -177,7 +198,7 @@ collar after a groomer launch (mine thread's room).
   moments, motif, palette), sketch maps and lint (`tools/course-sketch.js`), frame test (`tools/course-frames.js`:
   27-43% of portrait frames show no scenery today), in-engine mock-ups in project files `identity/`. No course rebuilt yet.
 
-- **Terrain gaps** (2026-12-11, unpublished): partial-width cliffs `D<h>[:len]@lat0,lat1` (Couloir
+- **Terrain gaps** (2026-12-11): partial-width cliffs `D<h>[:len]@lat0,lat1` (Couloir
   icefall cliffs the left two-thirds, ride-around ramp on the right); self-crossing lines become
   overpasses, so true 360° spirals work (Glasswing's serpentine below the weir is now a spiral that
   passes under its own entry); the working groomer is placed on First Tracks beside the parked
@@ -189,52 +210,19 @@ collar after a groomer launch (mine thread's room).
   arena; Glasswing a second fork, a 4-berm serpentine and an arena; Couloir an early fork, a 5-berm
   serpentine with two off-camber turns and a thinner last third. Findings: `docs/beat_findings.md`.
   Pro scores dropped (First Tracks 89k → 70k, Couloir 204k → 126k) because forks split the rails.
-- **Props** (batch 2 published in `1f27`; groomer and tweaks unpublished): 24 props, the `P` token,
+- **Props** (batch 2 published in `1f27`): 24 props, the `P` token,
   hazard bands on solids, chevron boards on gaps, hanging pieces, emitters, the working groomer
   (first mover). See [docs/props.md](docs/props.md).
-- **Touch controls** (unpublished): two-thumb gesture grammar, rewind, haptics, sensitivity,
+- **Touch controls**: two-thumb gesture grammar, rewind, haptics, sensitivity,
   classic-buttons fallback. See [docs/controls.md](docs/controls.md).
-- **Terrain pass** (unpublished): `X` crevasses, `K4` mega kicker, `S` secret lanes, hairpin
+- **Terrain pass**: `X` crevasses, `K4` mega kicker, `S` secret lanes, hairpin
   switchbacks on Glasswing and Couloir, `M` meander (turning per 10 s now 75/125/126°, was 34/72/67;
   Couloir's longest straight, 33 s, is its half-pipe). Crevasse look per course with an orange
   hazard line and lip poles (Matt's pick). See [docs/terrain.md](docs/terrain.md).
-- **Cues and FX** (unpublished): red air chevrons and run-in arrows, blue berm and pipe paint, lip
+- **Cues and FX**: red air chevrons and run-in arrows, blue berm and pipe paint, lip
   boards, surface blends, off-piste rock; grooves, rooster tail, sparks, snow-capped rails, landing
   bursts.
-- **Docs** (unpublished): CLAUDE.md and docs/ pages.
-
-## Known issues / next up
-
-**Only Matt can check these (play by hand), tracked here until he has:**
-- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`, retuned 2026-12-11 against test/human.js)
-- [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, the groomer cab): fair or cheap?
-- [ ] Voice and SFX in real play: do the announcer lines match what's on screen, is the mix right?
-- [ ] Haptics on a real phone (Android; iOS has none in Safari)
-- [ ] A real controller (only faked so far): stick feel and dead zone, rumble strength, menu navigation, Bluetooth on a phone
-- [ ] The working groomer on First Tracks (~13 s in): readable blade, fair launches?
-- [ ] Couloir's partial icefall cliff and Glasswing's 360° spiral overpass: do they read, and is going under the deck OK?
-
-1. **Playtest by hand**: steering feel, trick input timing, landing tolerance (`land` in `50_sim`),
-   Kiko at all scales, the flip belly, spline rail art, switch carve mirroring, shadows on rails,
-   the voice and SFX, the pipes, the medal spread, touch on a real phone (iOS haptics untested).
-2. **Rails:** the pro bot hits 17/18, 20/23, 28/31 rails; the clean bot 15/18, 12/23, 22/31
-   (numbers from the rescript; rerun `node test/bots.js`).
-3. **Minimap** tints are too small to read at ~68×96 px; needs a bigger map or thicker strokes.
-   Secret lanes are left off it on purpose.
-4. **Medal spread**: pros beat the clean bot by 20–27%, so gold needs tricks and boost. Tune
-   `GAME.par` in `90_main.js` after a playtest.
-5. **Solid props on the piste** (snowgun by each pipe, pylon towers, sawmill sheds) are deliberate
-   obstacles; bots avoid them, nobody has judged fairness by hand.
-6. **Terrain leftovers:** faint diagonal seams on the Glasswing quarter-pipe wall; head-on inflatable
-   hits keep about 50% speed. Partial cliffs and self-crossing spirals with overpasses are built
-   (see Recent passes); no shadow under an overpass deck yet.
-7. **Ghost:** never checked by eye when it diverges from the rider; no tint or label.
-8. To watch: kicker sort order against trees (−40), collision radii, chunk paint cost (3 per frame),
-   whether the minimap orientation reads well.
-9. Cleanup: `RAIL_H`, `vRail`, `railModel` in `30_models.js` are dead code; the course `cap` field
-   is unused.
-10. Phase 2 candidates (not agreed): live AI rivals, a trick-score mode, more courses or mountains,
-    rider customisation.
+- **Docs**: CLAUDE.md and docs/ pages.
 
 ## Feedback log
 
@@ -255,7 +243,7 @@ edge and lip jumps threw him over tree walls (OFF COURSE); after some crashes th
   left lane, truss bridge, optional ice-cave line, helipad finish), trail signs at all three secret lanes,
   extra grinds in Couloir's top half and after its serpentine. Couloir groomer moved to the middle (74da836).
   Screens: project files `playtest3/new_props_in_place.png`.
-- `node test/playtest3.js`. Unpublished (would be v0.9.1).
+- `node test/playtest3.js`. Published in v0.9.1.
 
 **2026-12-11, playtest 2 (Matt).** Never placed, wiped out about 12 times a run, voice lines didn't
 match the screen, never saw the groomer (it was placed after v0.8.0, in b9f3d84).
@@ -275,7 +263,7 @@ match the screen, never saw the groomer (it was placed after v0.8.0, in b9f3d84)
 **2026-12-11, Matt.** Commit as you go in small commits; hold publishing until he says so. Ideas
 from Grand Mountain 2 and SSX only, never their assets. Weir stays a forced gate; built solids get
 a tangerine/ink band; gaps you should take get chevron boards. Picked the orange hazard line and
-poles for crevasse lips. Asked for touch controls built snowboard-first (done, unpublished) and for
+poles for crevasse lips. Asked for touch controls built snowboard-first (done) and for
 real docs so new chats can jump in (CLAUDE.md, docs/).
 
 **2026-12-11, playtest 1.** Rails are straight, hard to get on and always the same height; courses
