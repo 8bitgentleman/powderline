@@ -12,6 +12,8 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 
 - **Commit as you go**, in small commits with plain messages ("Props: ...", "Touch: ...",
   "Docs: ..."). Don't save up a big change.
+- **Versioning (Matt, 2026-12-13):** every feature merged to main bumps the minor version (`VERSION`, own commit),
+  every fix bumps the patch. Publishing tags the published commit. Details in [docs/publishing.md](docs/publishing.md#versions).
 - **Never publish the artifact without asking Matt first.** Publishing is on hold until he says so.
   See [docs/publishing.md](docs/publishing.md). Every publish gets an annotated `vX.Y.Z` tag on the published
   commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`).
