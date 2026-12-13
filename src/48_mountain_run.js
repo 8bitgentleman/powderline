@@ -146,7 +146,7 @@ const MT_GORGE = {
     [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600'], [1110, 'Y90:300@-90,60'],
     // below the break the run swings left, then back right into the plaza; past the landing a rock spine with a grandstand on
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
-    [1260, 'w260 i156+356@0:34:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
+    [1260, 'w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
   len: 2290,
   dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {

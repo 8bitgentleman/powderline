@@ -6,7 +6,7 @@
 //   mt_stiltlodge       a two-storey timber lodge up on braced stilts, a deck round it packed with fans at the rail,
 //                       a stair down the left end, a pop-up canopy on the deck. 100 x 76 x 98
 //   mt_spinestand       a rock spine with a grandstand on it, two stands back to back so each faces one lane:
-//                       laid in the MIDDLE of the run, it splits it into two lines. 156 x 72 x 66
+//                       laid in the MIDDLE of the run, it splits it into two lines. 156 x 84 x 66
 // The graffiti (mtGraffiti, mtGraffPaint) is ground paint: a room's wallPat 'graffiti' paints concrete and our own pieces on
 // its banks and quarter-pipes (47_rooms.js roomPaint). A standing wall model was tried and dropped (2026-12-13): from our
 // camera it only shows its top, so the paint is what reads (sheet: project files pocket/setpieces/I_models_ref_vs_game.png).
@@ -306,32 +306,42 @@ def('mt_stiltlodge', { N: 48, col: [50, 38], outline: 'soft' }, () => vMtStiltLo
 
 // ---------- the grandstand on a spine ----------
 function vMtSpineStand() {
-  const W = 156, D = 72, v = new Vox(W, D, 66), PZ = 16; // PZ: the top of the rock, where the stand stands
+  const W = 156, D = 84, v = new Vox(W, D, 66), PZ = 16; // PZ: the top of the rock, where the stand stands
   const cx = W / 2, cy = D / 2;
-  // the spine: a long rock ridge with a ragged outline, blunt craggy ends that rise above the stand's platform in
-  // broken towers (so it reads as rock and not a hull), strata in three tones by block, snow on its top and ledges
-  const ROCK = [0x6a6276, 0x585266, 0x7a7488];
+  // the spine: a squarish rock mass under the platform, its rim broken by boulders of every size heaped against it (bigger
+  // at the ends), scree spilling out round its foot. Heights vary boulder to boulder, so the outline is a lumpy pile of rock
+  // and not one smooth hull. Strata in three tones by block, snow caps on every top
+  const ROCK = [0x6a6276, 0x585266, 0x7a7488], hgt = new Float32Array(W * D), rnd = mulberry32(77);
   for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) {
-    const ex = (x + 0.5 - cx) / cx, ey = (y + 0.5 - cy) / cy, wob = 0.16 * (vnoise(x * 0.09, y * 0.09, 43) - 0.5);
-    const e = Math.pow(Math.abs(ex), 4) + Math.pow(Math.abs(ey), 2.4) + wob * 1.8;
-    if (e >= 1) continue;
-    const plat = Math.abs(x + 0.5 - cx) < 62 && Math.abs(y + 0.5 - cy) < 30;
-    const tower = hashf((x + 2) / 7 | 0, (y + 3) / 7 | 0, 44), end = Math.abs(ex) > 0.8 || Math.abs(ey) > 0.86;
-    let h = plat ? PZ : Math.max(3, Math.round(4 + (PZ - 2) * Math.sqrt(1 - e)) - (hashf(x >> 2, y >> 2, 41) * 3 | 0));
-    if (end && tower > 0.25) h = Math.round(PZ + 4 + (tower - 0.25) * 30 * Math.min(1, (1 - e) * 2.5)); // the craggy ends
+    const ex = (x + 0.5 - cx) / (cx - 16), ey = (y + 0.5 - cy) / (cy - 10), wob = 0.3 * (vnoise(x * 0.12, y * 0.12, 43) - 0.5);
+    if (Math.pow(Math.abs(ex), 5) + Math.pow(Math.abs(ey), 5) + wob < 1) hgt[x + y * W] = Math.abs(x + 0.5 - cx) < 62 && Math.abs(y + 0.5 - cy) < 31 ? PZ : PZ - 3 - (hashf(x >> 2, y >> 2, 41) * 4 | 0);
+  }
+  const blob = (bx, by, r, h) => { for (let x = Math.max(0, Math.floor(bx - r)); x < Math.min(W, bx + r + 1); x++) for (let y = Math.max(0, Math.floor(by - r)); y < Math.min(D, by + r + 1); y++) {
+    const d = Math.hypot(x + 0.5 - bx, (y + 0.5 - by) * 1.1) / r; if (d >= 1) continue;
+    const z = h * Math.sqrt(1 - d * d) * (0.85 + 0.3 * hashf(x >> 1, y >> 1, 45)); if (z > hgt[x + y * W]) hgt[x + y * W] = z;
+  } };
+  for (let k = 0; k < 34; k++) { // boulders round the rim
+    const a = rnd() * TAU, end = Math.abs(Math.cos(a)) > 0.8, rx = cx - 14 + (end ? 4 : 0), ry = cy - 7;
+    const bx = cx + Math.cos(a) * rx * (0.95 + rnd() * 0.15), by = cy + Math.sin(a) * ry * (0.95 + rnd() * 0.2), r = (end ? 9 : 6) + rnd() * (end ? 8 : 6);
+    blob(bx, by, r, (end ? PZ + 2 : PZ - 6) + rnd() * (end ? 14 : 10));
+  }
+  for (let k = 0; k < 22; k++) { const a = rnd() * TAU; blob(cx + Math.cos(a) * (cx - 6) * (0.9 + rnd() * 0.12), cy + Math.sin(a) * (cy - 2) * (0.9 + rnd() * 0.12), 2 + rnd() * 3, 2 + rnd() * 4); } // scree
+  for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) {
+    const h = Math.round(hgt[x + y * W]); if (h < 1) continue;
     for (let z = 0; z < h; z++) {
-      const top = z === h - 1, ledge = z % 7 === 6 && hashf(x >> 3, y >> 3, z) < 0.25;
-      v.set(x, y, z, top || (ledge && !plat) ? (hashf(x, y, 5) < 0.2 ? MT.snowB : MT.snow) : mtPick(ROCK, (x >> 3) + (y >> 3) * 5 + (z >> 2) * 13, 42), top || ledge ? 3 : 1);
+      // snow lies in caps a few units across on the tops (not on every voxel, or the pile reads as static)
+      const top = z === h - 1 && h > 3 && hashf(x >> 3, y >> 3, 46) < 0.45;
+      v.set(x, y, z, top ? MT.snow : mtPick(ROCK, (x >> 2) + (y >> 2) * 5 + (z >> 2) * 13, 42), top ? 3 : 1);
     }
   }
   // a few small spruces in the snow on the ends
-  for (const [x, y] of [[8, 30], [12, 44], [146, 28], [141, 42], [18, 22], [137, 50]]) {
+  for (const [x, y] of [[14, 30], [17, 44], [142, 28], [138, 44], [22, 20], [133, 52]]) {
     let z = 0; while (v.get(x, y, z)) z++;
     for (let k = 0; k < 14; k++) { const r = 4.5 * (1 - k / 14) + 0.5; v.cyl(x + 0.5, y + 0.5, z + 2 + k, z + 3 + k, r, k % 4 === 3 ? MT.snow : (k & 1 ? 0x2f5a48 : 0x264a3c), k % 4 === 3 ? 3 : 1); }
     v.box(x, y, z, x + 1, y + 1, z + 3, MT.beam);
   }
   // two stands back to back on the platform: one faces -y (the left lane), the other, turned round, faces +y
-  for (const [y0, kk, c, c2, seed, aisle] of [[6, 0, MT.tang, MT.violet, 61, 31], [D - 6 - 28, 2, MT.cyan, MT.rose, 160, 64]]) {
+  for (const [y0, kk, c, c2, seed, aisle] of [[12, 0, MT.tang, MT.violet, 61, 31], [D - 12 - 28, 2, MT.cyan, MT.rose, 160, 64]]) {
     const s = new Vox(100, 28, 32), o = { n: 4, dep: 6, y0: 2, rise: 5, gap: 9, aisle, seed, c, c2, post: MT_STAND.steel, brace: 0x77748c, rail: 0x8d889c };
     vMtTiers(s, o); vMtCrowd(s, o);
     mtStamp(v, s, 28, y0, PZ, kk);
@@ -350,13 +360,13 @@ function vMtSpineStand() {
     v.box(x, cy - 1, PZ, x + 2, cy + 1, 62, (a, b, z) => z % 6 === 0 ? MT.lemon : vMtSteel[1]);
     v.box(x - 3, cy - 4, 59, x + 5, cy + 4, 64, (a, b, z) => z === 63 ? MT.snow : Math.abs(b - cy + 0.5) > 2.5 || a === x - 3 || a === x + 4 ? 0xfff6d8 : MT.ink, 2);
   }
-  for (const [x, y, c] of [[27, 5, MT.rose], [128, 5, MT.cyan], [27, D - 6, MT.lemon], [128, D - 6, MT.tang]]) {
+  for (const [x, y, c] of [[27, 11, MT.rose], [128, 11, MT.cyan], [27, D - 12, MT.lemon], [128, D - 12, MT.tang]]) {
     v.box(x, y, PZ, x + 1, y + 1, PZ + 40, MT.ink);
     for (let k = 0; k < 8; k++) v.box(x, y + (y < cy ? k : -k), PZ + 32 + (k >> 1), x + 1, y + 1 + (y < cy ? k : -k), PZ + 40 - (k >> 1), k < 2 ? MT.cream : c, 3);
   }
   return v;
 }
-def('mt_spinestand', { N: 48, col: [74, 30], outline: 'soft' }, () => vMtSpineStand());
+def('mt_spinestand', { N: 48, col: [74, 38], outline: 'soft' }, () => vMtSpineStand());
 
 // the ground painter's version: graffiti on the face of a bank or quarter-pipe (47_rooms.js wallPat 'graffiti'). s along the
 // run, d from the foot of the wall (0) to its lip (1). Concrete in panels, a piece every PER units reading up the screen,
