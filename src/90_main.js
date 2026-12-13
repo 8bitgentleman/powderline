@@ -42,10 +42,11 @@ const GAME = {
     const bot = (skill) => { const t = simulateBot(C, skill, 400, W).time; for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; return t; };
     const clean = bot('clean') || 120, pro = bot('pro') || clean;
     const r1 = (v) => Math.round(v * 10) / 10;
-    // Tuned against test/human.js (docs/testing.md): bronze, a decent run with a few bails and the odd
-    // crevasse; silver, a tidy run that knows the line; gold, near the pro bot (tricks, boost, rail lines).
-    const gold = r1(Math.min(pro, clean) * 1.04), silver = r1(Math.max(gold * 1.06, clean * 1.15)), bronze = r1(Math.max(silver * 1.12, clean * 1.4));
-    return (this.pars[i] = [0, bronze, silver, gold]);
+    // Tuned against test/human.js (docs/medals.md). The pro bot's time is the fourth tier, Pro: the machine's line.
+    // Gold, a good rider's best runs (on Couloir a nearly clean one); silver, a decent rider's best, an average
+    // rider's typical run; bronze, a finish with a fair few bails. The old gold (pro + 4%) was out of reach.
+    const line = r1(Math.min(pro, clean)), gold = r1(line * 1.15), silver = r1(line * 1.4), bronze = r1(line * 1.75);
+    return (this.pars[i] = [0, bronze, silver, gold, line]);
   },
   _courses: {},
   course(i) {
@@ -68,7 +69,7 @@ const GAME = {
     if (race) { raceStart(G, (Math.random() * 1e9) >>> 0); G.run = makeRun(C, W, { grid: RACE_GRID[0] }); }
     G.ghost = !attract && !race && SAVE.set.ghost ? loadGhost(C.def.id) : null;
     P.n = 0;
-    this.stats = { bails: 0, biggest: '', biggestPts: 0 };
+    this.stats = { bails: 0, biggest: '', biggestPts: 0, grind: 0, grindT0: null, air: 0, combo: 0 };
     interp(G, 1);
     cam.ang = C.a[G.run.rider.i]; updateCam(G, 0, true);
     stuckShow(false);
@@ -80,6 +81,7 @@ const GAME = {
     if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
+    if (where === 'records') { MENU.records(arg); return; }
     if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
@@ -108,8 +110,13 @@ const GAME = {
     SAVE.best[id] = b; saveNow();
     this.state = 'results'; HUD.show(false); TOUCH_EL.classList.add('hide');
     const order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C) })) : null;
-    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); const pl = order.findIndex(e => e.you) + 1; if (!b.place || pl < b.place) b.place = pl; saveNow(); }
-    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: this.stats.bails, biggest: this.stats.biggest, order });
+    let place = 0;
+    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); place = order.findIndex(e => e.you) + 1; if (!b.place || place < b.place) b.place = place; }
+    const st = this.stats;
+    const rec = recordRun(C, { time, splits: G.run.splits, mode: order ? 'race' : 'trial', place, bails: st.bails, score: r.score,
+      trick: st.biggest ? { name: st.biggest, pts: st.biggestPts } : null, grind: st.grind, air: st.air, combo: st.combo });
+    const lost = rec.lost ? { name: sectionNames(C)[rec.lost.k] || 'section ' + (rec.lost.k + 1), d: rec.lost.d } : null;
+    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: st.bails, biggest: st.biggest, grind: st.grind, order, lost });
   },
 };
 
@@ -164,6 +171,7 @@ function handleEvents(G) {
         haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
         if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
         if (e.sketchy) HUD.msg('SKETCHY', 0.9);
+        if (r.airT > GAME.stats.air) GAME.stats.air = r.airT;
         break;
       case 'trick': {
         if (!e.sketchy) haptic('trick'); SFX.trick(e.mult);
@@ -172,7 +180,7 @@ function handleEvents(G) {
         say(trickLine(e));
         break;
       }
-      case 'bank': SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
+      case 'bank': if (e.mult > GAME.stats.combo) GAME.stats.combo = e.mult; SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
       // a bail that loses a combo emits lost then bail in the same step: one callout and one line for both
       case 'lost': G.lostPts = e.pts; break;
       case 'bail': {
@@ -195,7 +203,12 @@ function handleEvents(G) {
         break;
       }
       case 'recover': if (e.respawn && e.why !== 'REWIND' && Math.random() < 0.5) say('recover', false, 1500); break;
-      case 'grind': if (e.on) SFX.grindOn((G.C.F.rail[e.q] || {}).mat); break;
+      case 'grind': {
+        const st = GAME.stats;
+        if (e.on) { SFX.grindOn((G.C.F.rail[e.q] || {}).mat); st.grindT0 = G.run.t; }
+        else if (st.grindT0 != null) { st.grind = Math.max(st.grind, G.run.t - st.grindT0); st.grindT0 = null; }
+        break;
+      }
       case 'knock': SFX.knock(); break;
       case 'bump': SFX.knock(); haptic('land'); break;
       case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
