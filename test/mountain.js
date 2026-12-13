@@ -18,10 +18,6 @@ const LANES = {
   'chute left': { way: [['summit', 250, -140], ['summit', 1000, -120]] },
   'chute middle': { way: [['summit', 250, 0], ['summit', 1000, 0]] },
   'chute right': { way: [['summit', 250, 140], ['summit', 1000, 120]] },
-  // the split start: each lane between the spines from the chutes to the gorge, then on into its gorge way
-  'split left: crowd lane': { way: [['summit', 600, -140], ['summit', 1850, -140], ['gorge', 300, -140], ['gorge', 1600, -135]] },
-  'split middle: big-air lane': { way: [['summit', 600, 0], ['summit', 1850, 0], ['gorge', 300, 0], ['gorge', 1600, 0]], air: 0.9 },
-  'split right: ice lane': { way: [['summit', 600, 140], ['summit', 1850, 140], ['gorge', 300, 130], ['gorge', 1600, 130]] },
   'left shelf, off the cliff': { way: [['gorge', 100, -140], ['gorge', 1600, -135]], air: 0.5 },
   'trestle, over the break': { way: [['gorge', 100, 0], ['gorge', 1600, 0]], air: 0.9 },
   'right shelf, no jump': { way: [['gorge', 100, 130], ['gorge', 1600, 130]] },

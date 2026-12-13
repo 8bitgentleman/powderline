@@ -108,12 +108,9 @@ function mtRow(S, sd, from, list, out = 30) {
 const MT_SUMMIT = {
   ev: [
     [0, 'Zsummit w360 g0.17 x'],
-    [330, 'T36@-66^64 T36@66^64'], [406, 'T32@-68^54 T32@68^54'], [476, 'T26@-66^40 T26@66^40'], [540, 'N1340@-66^40/420:70/1000:70 N1340@66^34/700:70'], [640, 'K1 K1@-140 K1@140'],
+    [330, 'T36@-66^64 T36@66^64'], [406, 'T32@-68^54 T32@68^54'], [476, 'T26@-66^40 T26@66^40'], [640, 'K1 K1@-140 K1@140'],
     // out of the chutes the run swings right, then hard left round the ice wall (on the outside of the bend, as in the image)
-    // below the chutes two rock spines (chains of tors at lat -66 and 66) keep the three lanes apart all the way to the
-    // gorge's slots: left the crowd line, middle the big-air line, right the ice line (setpieces_plan.md, split start)
-    [720, 'w400 b20r36:500'], [1040, 'Q480r:45 R300@150,150,140,130,140,150^b:gold R320@-150,-140,-120,-120,-140,-150^b:gold K1@0 b25l70:520'],
-    [1700, 'K2@0'],
+    [720, 'w300 b20r36:500'], [1040, 'Q480r:45 R260@50,44,20,-15,-45,-60^b:gold b25l70:520'], [1700, 'K1@-40'],
   ],
   len: 1880,
   dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1840, 250, 480], [1, 60, 1840, 250, 480]],
@@ -140,7 +137,7 @@ const MT_SUMMIT = {
 // drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
 const MT_GORGE = {
   ev: [
-    [0, 'Zgorge w380 N170@-66 N170@66'], [200, 'Pchev@-66:-1 Pchev@66:1'],
+    [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
     [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
     // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
     // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
@@ -251,7 +248,7 @@ const MOUNTAIN = (() => {
     falls: [[3040, -90, 60], [2760, -90, -42], [2760, 42, 90], [3150, 175, 280]], // the break, the far ends of the two slots beside the trestle, beside the drop bridge
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
-      summit: room(MT_SUMMIT, { botLanes: [-140, 0, 140], col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
+      summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
       canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', amb: '#fff4ea' }),

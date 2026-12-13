@@ -41,9 +41,6 @@
 //   T<r>[@lat][^h][:ice]  tor: a mass of rock (or ice) r across and h tall standing in the snow (61_depth.js draws it with
 //                     real height). Solid: hit it and you go down, unless you are in the air higher than it. Several make a
 //                     rock band with gaps; a narrow tall one is a needle; off the piste they are the mountains
-//   N<len>@<lat>[^h][/<at>:<len>..]  rock spine: a ridge of tors along lat for len units (one every 30, lumpy, ~40 across,
-//                     h tall, default 40), a solid wall that splits the run into lanes; each /at:len is a window, a gap
-//                     to cut across. Laid along the run, so it follows the bends
 //   G<len><l|r>[^h][:ice][~amp]  gorge wall: for len units a cliff h tall rises straight from the piste edge on that side; it
 //                     (~amp: the wall steps in by up to amp as staggered rock benches, left and right out of step: a slalom)
 //                     shoves you back in if you touch it and its shadow lies across the run
@@ -158,12 +155,6 @@ function buildCourse(def) {
     else if ((m = tok.match(/^Y(\d+):(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], deep: +m[2], l0: m[3] != null ? +m[3] : -1e4, l1: m[4] != null ? +m[4] : 1e4, sk: +(m[5] || 0) });
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
-    else if ((m = tok.match(/^N(\d+)@(-?\d+)(?:\^(\d+))?((?:\/\d+:\d+)*)$/))) {
-      const L = +m[1], lat = +m[2], h = +(m[3] || 40), win = [...m[4].matchAll(/\/(\d+):(\d+)/g)].map(q => [+q[1], +q[1] + +q[2]]);
-      for (let d = 0, k = 0; d < L; d += 30, k++) { const j = (k * 7 + (lat & 7)) % 5;
-        if (win.some(([a, b]) => d > a - 20 && d < b + 20)) continue; // a window: a gap to cut across to the next lane
-        F.tor.push({ s: s + d, r: 38 + j * 2, lat: lat + ((k % 3) - 1) * 3, h: Math.round(h * (0.85 + 0.08 * ((k * 5) % 4))), ice: false, spine: true }); }
-    }
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
     else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: !!m[4] });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
