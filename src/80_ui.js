@@ -90,7 +90,7 @@ const FS_BTN = () => `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exi
 const HUD = {
   el: {}, callT: 0, msgT: 0, stripT: 0, hkGone: false,
   init() {
-    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk', 'h-stomp', 'h-airL', 'h-airR', 'h-send', 'h-edge', 'h-boost']) this.el[id] = $(id);
+    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk', 'h-stomp', 'h-airL', 'h-airR', 'h-send', 'h-edge', 'h-boost', 'h-new']) this.el[id] = $(id);
     this.callN = this.el['h-call'].querySelector('.n'); this.callP = this.el['h-call'].querySelector('.p');
     this.segs = [...this.el['h-hype'].querySelectorAll('.segs i')];
     this.segs.forEach((e, i) => e.style.setProperty('--c', `color-mix(in srgb, var(--hot) ${Math.round(i / 9 * 100)}%, var(--ice))`));
@@ -198,6 +198,7 @@ const HUD = {
   // the loud stamps (shell.html .loud): restart the CSS animation
   pop(id) { const e = this.el[id]; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   stomp() { this.pop('h-stomp'); },
+  newTrick(n) { const e = $('h-new'); e.innerHTML = '<b>NEW!</b> ' + n.toUpperCase(); this.pop('h-new'); },
   send() { this.pop('h-send'); },
 };
 // The run strip's shape: the course centre line seen from start to finish, its sideways wander smoothed hard and
@@ -323,27 +324,9 @@ const MENU = {
     this.el.querySelector('.panel').classList.add('wide');
     const cur = this.el.querySelector(`.tabs [data-arg="${ci}"]`); if (cur) cur.focus();
   },
-  help() {
-    this.set(`<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
-      <div class="tag">The slope does the work. Tuck to go faster, carve or drag an edge to slow down. Hold JUMP to load up and let go to pop, ideally right at a kicker's lip. In the air, spin, flip and grab, then line up with your travel before you touch down; either end of the board can lead, and switch tricks score extra. Ride up to a rail or jump onto it to grind. Every landed trick adds to the combo; stay on your feet for a moment and it banks. Tricks fill HYPE; burn it for speed.</div>
-      <div class="keys padonly">
-        <div><span data-pa="steer dpad"></span> steer · carve · spin · balance</div><div><span data-pa="trick"></span> trick stick: spin · flip</div>
-        <div><b>Stick up</b> tuck · front flip · nosepress</div><div><b>Stick down</b> brake · back flip · tailpress</div>
-        <div><b>Diagonal</b> in the air: cork</div><div><span data-pa="jump"></span> jump (hold to load) · hop off</div>
-        <div><span data-pa="grab"></span> grab (+ stick: nose, tail, sides)</div><div><span data-pa="boost alt"></span> boost</div>
-        <div><span data-pa="brake"></span> brake</div><div><span data-pa="pause"></span> pause</div><div><span data-pa="rewind"></span> back to last spot</div>
-      </div>
-      <div class="keys keyonly">
-        <div><b>← →  A D</b> steer · spin</div><div><b>↑  W</b> tuck · front flip</div>
-        <div><b>↓  S</b> carve/brake · back flip</div><div><b>Space</b> jump (hold to load)</div>
-        <div><b>J  X</b> grab (+ direction)</div><div><b>K  C  Shift</b> boost</div>
-        <div><b>Q  ⌫</b> back to last spot (if stuck)</div><div><b>R</b> restart</div><div><b>Esc  P</b> pause</div><div><b>M</b> mute all sound</div>
-        <div><b>Rails</b> push ← → away from the needle · ↑ nosepress · ↓ tailpress</div><div><b>Controller</b> plug one in or press any button on it</div>
-      </div>
-      <div class="tag keyonly" style="font-size:14px"><b>On a phone</b> each half of the screen is a thumb. <b>Hold a side</b> to lean onto that edge and carve; slide it out to carve harder. <b>Hold both</b> to crouch, <b>lift one</b> to pop. <b>Push a thumb up</b> to boost, <b>pull it down</b> to scrub speed. In the air: <b>hold a side</b> to spin, <b>push up / pull down</b> to front / back flip (diagonal for a cork), <b>both thumbs</b> to grab (both up: nose, both down: tail). <b>Let go</b> to stomp the landing. On rails, push a thumb away from the needle to balance, up for a nosepress, down for a tailpress. Stuck? Tap the pink <b>↺</b> that pops up (or Pause, Back to last spot). Classic buttons are in Settings.</div>
-      <div class="tag" style="font-size:12px;opacity:.6">Announcer voice is AI-generated (Gemini text-to-speech).</div>
-      <button class="btn disp" data-go="back">Back</button>`, 'help');
-  },
+  // the trick card (82_teach.js): by moment, in the wording of the input you are using
+  help() { this.set(TEACH.card() + '<button class="btn disp" data-go="back">Back</button>', 'help'); TEACH.bind(this.el); this.el.querySelector('.panel').classList.add('wide'); },
+  book() { this.set(BOOKS.screen() + '<button class="btn disp" data-go="back">Back</button>', 'book'); TEACH.bind(this.el); this.el.querySelector('.panel').classList.add('wide'); },
   settings() {
     const s = SAVE.set;
     this.set(`<div class="logo disp" style="font-size:54px">Set<b>tings</b></div>
@@ -356,9 +339,11 @@ const MENU = {
       <label class="sld"><span>Thumb sensitivity</span><input type="range" min="50" max="150" step="10" data-k="touchSens" value="${Math.round(s.touchSens * 100)}"><b>${Math.round(s.touchSens * 100)}</b></label>
       <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration and controller rumble <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
       <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
+      <label class="chk"><input type="checkbox" id="o-ls" ${s.lessons !== false ? 'checked' : ''}> Trick lessons on kickers <span class="pix" style="opacity:.6">(${LESSONS.filter((l) => SAVE.learn && SAVE.learn[l.id]).length} of ${LESSONS.length} done)</span></label>
+      <button class="btn sec disp" data-go="relearn">Replay lessons</button>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
-    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-cu', 'catchup');
+    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-cu', 'catchup'); bind('o-ls', 'lessons');
     $('o-rv').addEventListener('change', (e) => { s.rivals = e.target.value; saveNow(); applySettings(); }); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
       s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();
@@ -369,7 +354,7 @@ const MENU = {
   pause() {
     const note = PAD.note ? `<div class="tag" style="color:var(--sun)">${PAD.note}</div>` : ''; PAD.note = '';
     this.set(`<div class="logo disp" style="font-size:64px">Paused</div>${note}<div style="margin-top:18px">
-      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="rewind">Back to last spot</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
+      <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="rewind">Back to last spot</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="book">Trick book</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
   },
   results(res) {
     const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];

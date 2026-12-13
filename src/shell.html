@@ -86,7 +86,51 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-edge .ar{display:block;width:0;height:0;margin:2px auto;border-left:8px solid transparent;border-right:8px solid transparent}
 #h-edge.dn .ar{border-top:11px solid var(--c)}#h-edge.up .ar{border-bottom:11px solid var(--c)}
 #h-edge em{font-style:normal;color:var(--paper);margin-left:6px}
-#hud.paused .loud,#hud.paused #h-edge{display:none}
+#hud.paused .loud,#hud.paused #h-edge,#hud.paused #h-lesson,#hud.paused .tl,#hud.paused #h-new{display:none}
+/* trick teaching (82_teach.js): one control in three wordings, the current input's shows */
+.in-p,.in-t{display:none}
+body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-touch .in-t{display:inline}
+.panel.teach.v-key .in-k{display:inline!important}.panel.teach.v-key .in-p,.panel.teach.v-key .in-t{display:none!important}
+.panel.teach.v-pad .in-p{display:inline!important}.panel.teach.v-pad .in-k,.panel.teach.v-pad .in-t{display:none!important}
+.panel.teach.v-touch .in-t{display:inline!important}.panel.teach.v-touch .in-k,.panel.teach.v-touch .in-p{display:none!important}
+.panel.teach:not(.v-key) .konly{display:none}
+.kc{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;padding:0 .35em;margin:0 .15em;border-radius:.3em;font:700 .8em/1 system-ui,sans-serif;color:var(--paper);background:#1b2236;box-shadow:0 0 0 1.5px currentColor,0 2px 0 1.5px rgba(0,0,0,.45);vertical-align:middle}
+.vchips{display:flex;gap:6px;margin:12px 0 10px}
+.vchip{border:0;cursor:pointer;font-size:12px;letter-spacing:.08em;padding:6px 12px;border-radius:4px;background:rgba(255,255,255,.1);color:var(--paper)}
+.vchip.on{background:var(--paper);color:var(--ink)}
+.panel.teach{width:min(94vw,820px)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.tsec{border:2px solid var(--c);border-radius:8px;padding:8px 12px 6px;background:var(--glass)}
+.tsec h4{color:var(--c);font-size:24px;line-height:1.1;margin-bottom:2px}
+.tsec.snow{--c:var(--ice)}.tsec.air{--c:var(--hot)}.tsec.landg{--c:var(--good)}.tsec.rail{--c:var(--sun)}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:16px;border-top:1px solid rgba(255,255,255,.07)}
+.trow .tn{font-weight:600}.trow .tc{text-align:right;font-size:14px;color:var(--c);white-space:nowrap}
+.trow .tc .kc{color:var(--c)}.trow .tc .pg{font-size:1.05em}
+.tfoot{margin-top:10px;font-size:10px;line-height:1.7;letter-spacing:.06em;color:var(--ice)}
+.tfoot .pg{font-size:1.2em}
+.bhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bcount{color:var(--sun);font-size:14px;letter-spacing:.1em;padding-bottom:6px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.bcol h4{color:var(--c);font-size:22px;margin-bottom:6px}
+.bcol.sp{--c:var(--ice)}.bcol.fl{--c:var(--hot)}.bcol.gr{--c:var(--sun)}.bcol.ra{--c:var(--good)}
+.bk{position:relative;border:2px solid rgba(255,255,255,.12);border-radius:6px;padding:6px 10px;margin-bottom:6px;background:rgba(12,18,32,.5);color:rgba(244,247,251,.45)}
+.bk>b{display:block;font-size:20px;line-height:1.1}.bk small{font-size:9px;letter-spacing:.06em;line-height:1.5}
+.bk small .kc{font-size:9px;min-width:1.6em;height:1.6em;color:var(--paper)}.bk small .pg{font-size:1.2em}
+.bk.got{border-color:var(--c);color:var(--paper);background:var(--glass)}.bk.got small{color:var(--c)}
+.bk i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:24px;color:var(--good)}
+#h-lesson{position:absolute;left:50%;top:calc(var(--st) + var(--fc) * 4.3);transform:translateX(-50%);width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 130px);padding:6px 12px 7px;border-radius:6px;background:rgba(12,18,32,.82);box-shadow:0 0 0 1.5px rgba(79,216,255,.35);opacity:0;transition:opacity .25s;pointer-events:none;text-align:left}
+#h-lesson.on{opacity:1}
+#h-lesson .lh{font-size:9px;letter-spacing:.1em;color:var(--sun);display:flex;justify-content:space-between;gap:10px}
+#h-lesson .ld i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;background:rgba(255,255,255,.25)}#h-lesson .ld i.d{background:var(--good)}#h-lesson .ld i.c{background:var(--sun)}
+#h-lesson .lb{font-size:calc(var(--fm) * 1.05);line-height:1.15;color:var(--paper);margin-top:3px}#h-lesson .lb.ok{color:var(--good)}
+#h-lesson .kc,#h-lesson .pg{font-size:.7em}
+.tl{position:absolute;left:0;top:0;font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:calc(var(--fm) * 1.2);letter-spacing:.03em;text-transform:uppercase;color:var(--hot);text-shadow:var(--ol);white-space:nowrap;opacity:0;pointer-events:none}
+.tl.on{opacity:1}.tl .kc{font-size:calc(var(--fm) * .8);color:var(--paper);text-shadow:none}.tl .pg{font-size:calc(var(--fm) * .9)}
+#h-tland{font-size:calc(var(--fc) * 1.1);color:var(--good);letter-spacing:.03em}
+#h-new{position:absolute;left:50%;top:calc(var(--st) + var(--fc) * 1.15 + var(--fm) * 1.3 + var(--fc) * 1.6);transform:translateX(-50%);font-size:12px;letter-spacing:.08em;color:var(--paper);text-shadow:var(--ol);white-space:nowrap;opacity:0;pointer-events:none}
+#h-new b{background:var(--hot);color:var(--paper);padding:2px 6px;border-radius:3px;text-shadow:none;margin-right:4px}
+#h-new.on{animation:newpop 2.2s ease-out forwards}
+@keyframes newpop{0%{opacity:0;transform:translateX(-50%) scale(1.3)}10%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%)}}
 @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
 @media(min-width:1000px){#h-hype .segs i{height:13px}}
 #h-speed{position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:last baseline;gap:5px;line-height:.8;opacity:.85}
@@ -232,6 +276,9 @@ body.pad #menu .padbar{display:flex}
   <div id="h-count" class="disp"></div>
   <div id="h-bal" class="hide"><b class="l">&#9664;</b><i></i><b class="r">&#9654;</b></div>
   <div id="h-stomp" class="loud">STOMPED!</div>
+  <div id="h-new" class="pix"></div>
+  <div id="h-lesson" class="pix"></div>
+  <div id="h-tl" class="tl pix"></div><div id="h-tr" class="tl pix"></div><div id="h-tu" class="tl pix"></div><div id="h-td" class="tl pix"></div><div id="h-tland" class="tl pix"></div>
   <div id="h-airL" class="loud air">AIR!</div><div id="h-airR" class="loud air">AIR!</div>
   <div id="h-send" class="loud">SEND IT!</div>
   <div id="h-edge" class="pix"></div>
