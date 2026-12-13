@@ -30,9 +30,11 @@ function runSeq(ev) {
 // the ground out to a desktop window's edge is forest, 0 to 1; pine: how many of those are the taller pines.
 // The run bends here, so nothing is stood where the inside of a bend folds onto itself or another stretch of the run, and
 // nothing hangs over a hole
+const MT_RELIEF = true;
 function mtDress(o) {
-  const cliff = cliffs(cliffTiers(o.seed, o.spans));
-  return { paint: cliff.paint, cliffAt: cliff.at, objs(C, room) {
+  const tiers = cliffTiers(o.seed, o.spans), cliff = cliffs(tiers);
+  // MT_RELIEF: the plateaus are drawn as raised ground with rock faces (61_depth.js plateauReliefs), not rows of crags
+  return { paint: cliff.paint, cliffAt: cliff.at, cliffTiers: tiers, plateauRelief: MT_RELIEF, objs(C, room) {
     const idx = (ds) => clamp(Math.round((room.s0 + ds) / STEP), 0, C.n - 1), hw = (ds) => C.hw[idx(ds)];
     const bend = (ds) => { const i = clamp(idx(ds), 8, C.n - 9); return angDiff(C.a[i + 8], C.a[i - 8]) / (16 * STEP); };
     const S = mtSet(hw, o.seed), len = room.s1 - room.s0, rnd = mulberry32(o.seed + 1);

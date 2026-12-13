@@ -162,7 +162,7 @@ function plazaWinding(def) {
 // look at them). A beat is about 600 units, three seconds: truss, boxes, ice bowl, coaster rails, kicker and chasm.
 // The scenery is not stretched: each beat has its own full set on both sides, and the big piece stands by the feature.
 // its cliffs (48_mountain_cliffs.js). The run between them is straight, so the walls need no course to bend round
-const PLAZA_CLIFF = cliffs([
+const PLAZA_TIERS = [
   { // the step up from the run. Walls of one side follow on without gaps
     '-1': [[268, 3, 239], [460, 3, 175], [652, 2, 239], [780, 5, 175], [1100, 4, 190], [1356, 2, 254], [1484, 4, 190], [1740, 2, 254], [1868, 4, 190], [2124, 4, 254], [2592, 3, 190]],
     1: [[268, 2, 239], [396, 5, 175], [716, 2, 239], [844, 4, 175], [1100, 2, 190], [1228, 2, 254], [1356, 3, 190], [1548, 1, 254], [1612, 2, 190], [1740, 3, 254], [1932, 4, 190], [2188, 3, 254], [2592, 3, 190]],
@@ -171,7 +171,7 @@ const PLAZA_CLIFF = cliffs([
     '-1': [[350, 5, 470], [670, 2, 534], [798, 4, 470], [1054, 3, 534], [1246, 6, 420], [1630, 3, 484], [1822, 7, 420], [2700, 1, 440]],
     1: [[420, 4, 430], [676, 3, 494], [868, 6, 430], [1252, 3, 494], [1444, 5, 440], [1764, 2, 504], [1892, 6, 440], [2700, 1, 440]],
   },
-]);
+], PLAZA_CLIFF = cliffs(PLAZA_TIERS);
 
 // -> { room, ev }: the lab's plaza5 and the whole run (48_mountain_run.js) both lay it down
 function plazaBeats() {
@@ -240,7 +240,7 @@ function plazaBeats() {
     [2420, 'Y110:150@-600,-80 Y110:150@-25,50 Y110:150@110,600'],
     [2640, 'i170@15:24'],
   ];
-  return { ev, room: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint, cliffAt: PLAZA_CLIFF.at } };
+  return { ev, room: { col: '#f3e4ea', tint: 0.5, pat: 'cord', wallPat: 'ice', amb: '#fff0ec', clear: true, objs, paint: PLAZA_CLIFF.paint, cliffAt: PLAZA_CLIFF.at, cliffTiers: PLAZA_TIERS, plateauRelief: typeof MT_RELIEF !== 'undefined' && MT_RELIEF } };
 }
 const PLAZA_LEN = 2840;
 function plazaLong(def) {

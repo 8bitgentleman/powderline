@@ -68,14 +68,24 @@ function cliffs(tiers) {
     const far = CLIFF_FAR + 6 - vnoise(lat * 0.045, 3, 62) * 18; // the brink of a far end wanders
     let up = at(d, lat); cd = d; cl = lat; cn = at.near; cf = far;
     up = up || at(d - far, lat); // a plateau's far end stands up the screen over the ground behind it
-    if (up) { const f = 1 - 0.03 * Math.max(0, vnoise(d * 0.02, lat * 0.02, 61) - 0.6) / 0.4; for (let k = 0; k < 3; k++) cs[k] = RGB[k] * f; return true; }
+    if (up) {
+      // the top: lit powder (soft hollows like the snow below, a shade brighter the higher the tier), a bright cornice
+      // along the brink over a dark rim right at the edge, so the top reads as ground up there and the edge as a drop
+      const tier = at(d, lat) || at(d - far, lat), n1 = vnoise(d * 0.045, lat * 0.045, 63), n2 = vnoise(d * 0.011, lat * 0.011, 64);
+      let f = 0.95 + n2 * 0.06 + n1 * 0.04 + (tier - 1) * 0.02;
+      const nr = at.near; at(d, lat); const ne = at.near; at.near = nr;
+      if (ne < 3) f *= 0.82; else if (ne < 12) f = Math.max(f, 1.04 - (ne - 3) * 0.006);
+      for (let k = 0; k < 3; k++) cs[k] = Math.min(255, RGB[k] * f * (k === 2 ? 1 : 0.995));
+      return true;
+    }
     return false;
   };
   const paint = (d, lat, cs) => {
     if ((d !== cd || lat !== cl) && cover(d, lat, cs)) return;
     const far = cf, near = cn;
-    const past = at(d - far - 12, lat) ? 0.16 : 0, m = 1 - Math.max(past, near < 16 ? 0.26 * (1 - near / 16) : 0);
-    if (m < 1) { cs[0] *= m; cs[1] *= m * 1.01; cs[2] *= Math.min(1, m * 1.05); }
+    // below a wall: its shadow, deep at the foot and fading over 46, cool blue, so the ground reads as lower
+    const past = at(d - far - 12, lat) ? 0.2 : 0, m = 1 - Math.max(past, near < 46 ? 0.34 * Math.pow(1 - near / 46, 1.6) : 0);
+    if (m < 1) { cs[0] *= m * 0.97; cs[1] *= m; cs[2] *= Math.min(1, m * 1.07); }
   };
   paint.cover = cover;
   return { at, walls, paint };
@@ -115,11 +125,13 @@ function mtSet(hw, seed) {
 // rows -> a room's objs: stand it all on its own level, and drop the trees and stones that would be in the rock, on its
 // brink or behind a far end
 function mtStand(rows, cliff, bend) {
-  const objs = cliff.walls(bend).map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined }));
+  // (with relief plateaus, 61_depth.js draws the faces, and what stands up top draws after the rock: OB_SKY)
+  const relief = typeof MT_RELIEF !== 'undefined' && MT_RELIEF;
+  const objs = relief ? [] : cliff.walls(bend).map(([m, ds, lat, rot, z]) => ({ m, ds, lat, rot, z: z || undefined }));
   for (const [m, ds, lat, rot] of rows) {
     const up = cliff.at(ds, lat), near = cliff.at.near;
     if (/^snow(spruce|rock|pine)/.test(m) && (near < (up ? 36 : 12) || cliff.at(ds - CLIFF_FAR - 10, lat) > up)) continue;
-    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined });
+    objs.push({ m, ds, lat, rot, low: m === 'mt_frame_a', z: up ? CLIFF_Z[up] : undefined, fl: up && relief ? OB_SKY : 0 });
   }
   return objs;
 }

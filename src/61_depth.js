@@ -442,9 +442,51 @@ function depthShadowAt(G) {
 // Drawn like the canyons turned inside out: the top sits higher up the screen (zLift) and a little further
 // from the vanishing point than the foot, so the faces toward the camera show, banded like the canyon walls,
 // and the top carries its snow. They sort with the sprites by their front foot, so a rider behind one is hidden.
+// Plateaus (a room's cliffTiers, 48_mountain_cliffs.js): each run of walls on a side becomes raised ground with a real
+// rock face along its foot and across its ends, cut into pieces along the run like a gorge wall. The outer edge and the
+// cuts draw no face. A tier stands on the one below it.
+function plateauReliefs(C, R) {
+  if (!C.def.rooms) return;
+  const rooms = C.F.room;
+  for (let j = 0; j < rooms.length; j++) {
+    const def = C.def.rooms[rooms[j].name], T = def && def.cliffTiers; if (!T || !def.plateauRelief) continue;
+    const s0 = rooms[j].s, OUT = CLIFF_LIM + 160;
+    T.forEach((tier, t) => { for (const sd of [-1, 1]) {
+      // contiguous groups of walls
+      const groups = []; let g = null;
+      for (const w of tier[sd]) { if (!g || w[0] > g[g.length - 1][0] + g[g.length - 1][1] * MT_CRAG + 1) groups.push(g = []); g.push(w); }
+      for (const grp of groups) {
+        const ga = grp[0][0], gb = grp[grp.length - 1][0] + grp[grp.length - 1][1] * MT_CRAG;
+        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0; return grp[0][2]; };
+        const z0 = CLIFF_Z[t], h = CLIFF_Z[t + 1] - z0, PIECE = 150;
+        for (let a = ga; a < gb - 1; a += PIECE) {
+          // pieces overlap a little at the cuts, so no seam of ground shows between their tops
+          const b = Math.min(gb, a + PIECE + (a + PIECE < gb ? 4 : 0)), pts = [], hs = [], open = [];
+          // the foot, uphill to downhill, with a step wherever the wall moves in or out
+          let prev = null;
+          for (let d = a; d <= b + 0.01; d += 10) {
+            const dd = Math.min(d, b), l = latAt(dd);
+            if (prev != null && l !== prev) { pts.push([s0 + dd, sd * prev]); open.push(0); }
+            pts.push([s0 + dd, sd * l]); open.push(0); prev = l;
+          }
+          const nIn = pts.length;
+          pts.push([s0 + b, sd * OUT]); pts.push([s0 + a, sd * OUT]);
+          // edges: foot..., (end across: a face only at the group's far end), outer (none), (start across: only at its start)
+          open[nIn - 1] = b < gb - 0.01 ? 1 : 0; open.push(1); open.push(a > ga ? 1 : 0);
+          for (let k = 0; k < pts.length; k++) hs.push(h * (k < nIn ? 0.94 + 0.12 * hsh(k + (a | 0), 57 + t) : 1));
+          // keep the outline wound the same way on both sides (open flags follow their edges)
+          let P = pts, O = open, Hh = hs;
+          if (sd < 0) { P = pts.slice().reverse(); Hh = hs.slice().reverse(); const m = pts.length; O = new Array(m); for (let k = 0; k < m; k++) O[k] = open[(m - 2 - k + m) % m]; }
+          R.push(reliefMake(C, { kind: 'plateau', q: { s: s0 + a, lat: sd * latAt(a) }, ice: false, pts: P, hs: Hh, open: O, z0 }));
+        }
+      }
+    } });
+  }
+}
 // A gorge wall is cut into pieces along the run, each sorted on its own; the cuts draw no face.
 function reliefInit(C) {
   const R = C.reliefs = [];
+  plateauReliefs(C, R);
   for (const q of C.F.tor) {
     const n = Math.max(16, Math.round(q.r * 0.7)), pts = [], hs = [], ph = q.s * 0.013 + q.lat * 0.02;
     for (let k = 0; k < n; k++) {
