@@ -6,6 +6,8 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-13)
 
+- **GitHub Pages:** https://8bitgentleman.github.io/powderline/ live since 2026-12-13 with v0.35.1 (6b5f447); repo public.
+  Deploys on a pushed `v*` tag (needs the github-pages environment tag rule `v*`) or Actions > Run workflow on main.
 - **Live artifact:** **v0.13.0**, artifact version `1797137880-4153` (2026-12-13, built from commit `b34ccd2`).
   Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
@@ -31,8 +33,6 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
-- [ ] GitHub Pages: turn it on (Settings > Pages > Source: GitHub Actions, plus a `v*` tag rule on the github-pages
-  environment), choose public repo or Pro, then say when to deploy. Steps: [docs/publishing.md](docs/publishing.md#github-pages-the-public-page)
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Pocket Peak, the small mountain (dev lab): ride the whole run, settle its line and length
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
