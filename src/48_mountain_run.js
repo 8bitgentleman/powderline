@@ -24,7 +24,8 @@ function runSeq(ev) {
   return out.trim();
 }
 
-// a room's scenery. spans: its cliffs (cliffTiers). lay(S): the pieces set by hand, with mtSet's helpers. wood: how much of
+// a room's scenery. spans: its cliffs (cliffTiers). lay(S): the pieces set by hand, with mtSet's helpers. lines(hw): room
+// objs laid as they are, for what hangs in the air (48_mountain_models4_start.js mtStartLines). wood: how much of
 // the ground out to a desktop window's edge is forest, 0 to 1; pine: how many of those are the taller pines.
 // The run bends here, so nothing is stood where the inside of a bend folds onto itself or another stretch of the run, and
 // nothing hangs over a hole
@@ -53,10 +54,17 @@ function mtDress(o) {
       return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => holeAt(C, s + a, lat + b));
     };
     const objs = mtStand(S.rows, cliff, bend).filter(clear);
-    if (!o.gate) return objs;
+    // lines(hw): pieces laid as room objs as they are (cables, what hangs on them, the masts they run between). Trees
+    // and rocks keep clear of the masts
+    let out = objs;
+    if (o.lines) {
+      const L = o.lines(hw), feet = L.filter(q => !q.fl);
+      out = out.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && feet.some(f => Math.abs(f.ds - q.ds) < 36 && Math.abs(f.lat - q.lat) < 44))).concat(L);
+    }
+    if (!o.gate) return out;
     const G = mtGate(C, room, o.gate === 'start' ? C.startS : C.finishS, o.gate === 'finish'), ds = G.s - room.s0;
     // the gate stands in a clearing: no tree or rock under its legs or its beam
-    return objs.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && Math.abs(q.ds - ds) < 34 && Math.abs(q.lat) < G.L + 40)).concat(G.objs);
+    return out.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && Math.abs(q.ds - ds) < 34 && Math.abs(q.lat) < G.L + 40)).concat(G.objs);
   } };
 }
 // a start or finish gate across the run at s (models in 48_mountain_models3_gates.js): a lattice leg each side just past the
@@ -103,12 +111,16 @@ const MT_SUMMIT = {
     [900, 'w300'], [1000, 'Q480r:45'], [1080, 'R260@50,44,20,-15,-45,-60^b:gold'], [1520, 'K1@-40'],
   ],
   len: 1740,
-  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]], lay(S) {
+  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]],
+  // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
+  // chutes (48_mountain_models4_start.js)
+  lines: (hw) => mtStartLines(14, hw(14) + 150, hw(14) + 100, 640, [[1, -240, 'a'], [-1, -330, 'b'], [-1, 215, 'a']], 318, hw(318) + 12),
+  lay(S) {
     S.flags(40, 300, 85); S.flags(760, 1680, 170);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
     // the timing tower on the left above the chutes (models: 48_mountain_models3_summit.js)
     S.put(-1, [['mt_dj', 60, 42, 'in'], ['mt_popup_c', 8, 40], ['speaker', 100, 14, PL_X], ['mt_timing', 560, 28]]);
-    S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X]]);
+    S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X], ['mt_helipad', 110, 200, 0]]);
     S.folk(-1, 20, 6, 20, 22); S.folk(1, 50, 6, 24, 24);
     for (const sd of [-1, 1]) { mtRow(S, sd, 150, ['stand', 'stand', 'board'], 26); S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
     mtRow(S, -1, 690, ['floodmast', 'chalet', 'o']); mtRow(S, 1, 720, ['b', 'chalet']);
