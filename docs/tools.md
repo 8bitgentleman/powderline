@@ -16,6 +16,7 @@ node tools/pl.js help
 | `pl shots <file.json> [--grid f.png]` | Chrome | Many shots in one browser, plus an optional labelled grid |
 | `pl mockcmp <course> <target> --mock <mock.png\|layer.js>` | Chrome | Mock and game side by side at the same frame (Matt's rule for calling a mocked feature done) |
 | `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
+| `pl live <course> --s N [--moment flip\|grab\|air\|stomp\|rail] [--flip back\|front] [--view 390x844]` | Chrome | The real game loop with the HUD (trick names, STOMPED!, hype), the pro bot riding the player and, with `--flip`, flipping on every air. Pauses at the moment and screenshots the page at 2x. For README and hero shots (shoot draws the world only). `--skip n` skips the first n matches |
 | `pl sheet props [--only a,b] [--tod night]` | Chrome | Contact sheet: every prop alone on a flat strip, in the real renderer |
 | `pl audit [--course c]` | node | Unplaced props and prop models, solid prop pieces on the natural line, crossings whose ends stop at the piste edge, what the bots hit |
 | `pl line [--course c] [--no-world]` | node | Clearable-line report: per room, does the pro bot ride it with 0 bails? |
@@ -74,6 +75,7 @@ for example `strip:w240 g0.25 s500 Pstilts s700`.
 | `--overlay ...` | `line` (where the pro bot (green) and the clean bot (blue) ride, bails marked ✗), `edge` (piste edges), `props` (ids and `s`), `solids` (red collision rings, on and beside the piste), `s` (ticks every 100), `rooms` (room starts), `inview` (legend of models in frame), or `all` |
 | `--replace 'old=>new;;a=>b'` / `--script '...'` | try a course-script edit for this shot only; nothing is saved. Errors if `old` isn't in the script |
 | `--mock layer.js [--mockdata f.json]` | evaluate a throwaway mock layer (like `tools/mockup/layer.js`) before the shot; the JSON is merged into `window.SHOT` |
+| `--until air\|spin\|grab\|flip\|rail` | keep riding the bot past the spot (up to 6 s) until that moment: well off the snow, mid-spin, grabbing, mid-flip or grinding. `--until-delay 0.3` rides that many seconds more, `--until-skip 1` skips the first match. For hero shots: `pl shoot couloir --s 48590 --cam target --ahead 170 --until grab --frame landscape` |
 | `--px N` | output long side (default 1400; scaled up nearest-neighbour, so pixels stay crisp) |
 | `--html f`, `--out f`, `--no-caption`, `--title t` | |
 

@@ -52,5 +52,19 @@ main is in the commit that adopted the rule, and the `VERSION` on main is where 
 6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
    `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
    published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is
-   tagged by the Pages work (see HANDOFF.md). Tags starting with `v` may trigger the Pages deploy workflow
-   once it is on main, so check that before pushing a tag.
+   tagged by the Pages work (see HANDOFF.md). A pushed `v*` tag also deploys GitHub Pages (below), so the
+   tag is the release for both.
+
+## GitHub Pages (the public page)
+
+`.github/workflows/pages.yml` builds `index.html` and deploys it to https://8bitgentleman.github.io/powderline/.
+It is a release like the artifact, so the same rule holds: **ask Matt first.** It never runs on a plain push to main.
+
+- **Deploy a version:** after the `VERSION` bump commit is on main, `git tag v<VERSION> && git push origin v<VERSION>`.
+  Or Actions > Deploy to GitHub Pages > Run workflow (on main).
+- **One-time setup (Matt, in the repo settings):** Settings > Pages > Source: GitHub Actions. Then Settings >
+  Environments > github-pages > Deployment branches and tags: add a tag rule `v*` (by default only `main` may
+  deploy, so a tag run is refused without it).
+- **Visibility:** Pages on a private repo needs GitHub Pro. On a personal account the site is always public,
+  even when the repo is private.
+- The build stamps the tag's commit hash into the version label, as `build.sh` does locally.
