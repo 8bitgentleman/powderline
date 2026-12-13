@@ -8,7 +8,8 @@
 //   * every fork has an easy way: a way over or round each hole that needs no jump and no grind
 //   * lanes are spans of lat, set by the holes between them. The lats are in the comments above each room
 //   * rails are curved, in the plaza's gold (logs on the slalom), and none ends at the lip of a hole
-//   * the light is the course clock: each room's amb goes from white noon at the top to dusk at the finish
+//   * the light is the course clock: each room's amb goes from white noon at the top to dusk at the finish. The dusk
+//     colour is mostly in the snow (col, tint); amb stays light, because it tints rock and props as well
 //
 // A section is { ev, dress }: ev is its script as [ds, tokens], dress its cliffs and what stands along it.
 
@@ -139,7 +140,7 @@ const MT_GORGE = {
     [280, 'Y600:170@-90,-42 Y600:170@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
     [1110, 'Y90:170@-90,90 Y90:170@175,600'],
     // below the break the run swings left, then back right into the plaza
-    [1260, 'w260 b22l45:520'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
+    [1260, 'w260 b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
   len: 2290,
   dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
@@ -156,11 +157,11 @@ const MT_GORGE = {
 // the right; two rails over rollers; the small kicker beside the big one; ice on both sides
 const MT_CANYON = {
   ev: [
-    [0, 'c Zcanyon w260 g0.17'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
+    [0, 'c Zcanyon w260 g0.17'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
     [740, 'l26:700'], [1140, 'R560@60,86,86,86,86,60^4,13,20,20,13,4'], [1200, 'Y420:160@50,600 b30r46:560'],
     [1880, 'b34l56:560'],
     [2540, 'E440l:180:260'], [2560, 'r10:700'], [2683, 'R210@55,40,30,40,60^b:gold r20:700'],
-    [3120, 'o7'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
+    [3120, 'o7 G600l^70~40'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
     // the two ice walls stand on the outsides of an S
     [3740, 'K1@-75 K3@20'], [4240, 'Q340l:45 b25r40:480'], [4580, 'Q340r:45 b25l40:480'], [4930, 'w150'],
   ],
@@ -194,7 +195,7 @@ const MT_GULLY = {
 const MT_SLALOM = {
   ev: [
     [0, 'c Zslalom w240'], [140, 'Pslalom@0:5'], [560, 'R240@-55,-60,-35,5,40,50^b:wood'],
-    [940, 'K1@40'], [1120, 'b28l50:600'], [1660, 'b28r56:600'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
+    [940, 'K1@40'], [1120, 'b28l50:600'], [1660, 'b28r56:600 G560l^80~50'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
   ],
   len: 2720,
   dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
@@ -236,10 +237,10 @@ const MOUNTAIN = (() => {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
-      canyon: room(MT_CANYON, { col: '#fbeedc', tint: 0.4, pat: 'cord', wallPat: 'ice', amb: '#ffe6c8' }),
-      gully: room(MT_GULLY, { col: '#ecdde4', tint: 0.4, pat: 'ice', amb: '#f9cfba' }),
-      slalom: room(MT_SLALOM, { col: '#f6e2e0', tint: 0.4, pat: 'race', wallPat: 'ice', amb: '#f8c0b0' }),
-      finish: room(MT_FINISH, { col: '#f0d4dc', tint: 0.45, pat: 'cord', amb: '#eeb0b4' }),
+      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', amb: '#fff4ea' }),
+      gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
+      slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
+      finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
     script: [script(MT_SUMMIT), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_GULLY), script(MT_SLALOM), script(MT_FINISH)].join('\n'),
   };
