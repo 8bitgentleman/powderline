@@ -12,7 +12,7 @@
 // a second or two). The columns of the changed courses are drawn on every core at once, a process each.
 // Left out: the time of day's light (every map is daylit, so layouts read the same), riders, lift cars and cables,
 // movers, particles, and the side walls of rock and ice reliefs (61_depth.js; their footprint shows).
-// ./build.sh runs this after the bundle; PL_MAPS=0 ./build.sh skips it.
+// PL_MAPS=1 ./build.sh runs this after the bundle (opt-in: a plain ./build.sh skips it).
 // --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab mountain for Pocket Peak) and draw it with the rest
 // (alone if no ids are given). The build never draws lab courses.
 const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), path = require('path'), crypto = require('crypto'), os = require('os');
@@ -240,7 +240,7 @@ if (process.env.PL_MAP_CHILD) {
 // physics and rivals, which draw nothing here)
 const t0 = Date.now();
 const code = crypto.createHash('sha1').update('units ' + K + ' ground ' + GQ);
-for (const f of files.concat([__filename])) if (!/\/(40_course|50_sim|52_rivals)\.js$/.test(f)) code.update(f).update(fs.readFileSync(f));
+for (const f of files.concat([__filename])) if (!/\/(40_course|50_sim|51_run|51_bots|52_rivals)\.js$/.test(f)) code.update(f).update(fs.readFileSync(f));
 const codeKey = code.digest('hex');
 if (LABN && !A.COURSES.some(d => d.id === 'lab_' + LABN)) { console.error('course-map: no lab course ' + LABN); process.exit(1); }
 const all = A.COURSES.map(d => d.id), want = ids.length ? ids : LABN ? ['lab_' + LABN] : all, bad = want.filter(id => !all.includes(id));

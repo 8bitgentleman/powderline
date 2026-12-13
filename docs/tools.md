@@ -186,9 +186,9 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.
 
-## Course maps (`tools/course-map.js`, part of `./build.sh`)
+## Course maps (`tools/course-map.js`, `PL_MAPS=1 ./build.sh`)
 
-Every build writes a full map of each course to `build/maps/<id>.png`: a poster with the course's true shape on the
+`PL_MAPS=1 ./build.sh` (or `node tools/course-map.js` alone) writes a full map of each course to `build/maps/<id>.png`: a poster with the course's true shape on the
 left (orange ticks mark column breaks) and the whole run unrolled into columns, each downhill top to bottom, at 2
 world units a pixel. It runs in plain node on the Mac (no Chrome, no npm): the ground comes from the game's own
 painter (`chunkJob(...).pixels(q)`, the paint worker's path) in 4-unit blocks, and the scenery, rails and kickers are
@@ -200,7 +200,7 @@ their model pixels, and the painting code; physics, rivals and `40_course.js` co
 their effect shows in the data). An unchanged build spends ~2 s here; one changed course ~25 s and all three ~55 s
 on Matt's 4-core VM (about half that in the cloud), its columns spread over every core.
 `node tools/course-map.js [id ...] [--force] [--units 1] [--ground 1]` draws by hand (`--units 1 --ground 1` is the
-game's full detail, ~10x slower). `PL_MAPS=0 ./build.sh` skips the maps; a map failure never fails the build.
+game's full detail, ~10x slower). A plain `./build.sh` skips the maps (a redraw costs ~45 s); a map failure never fails the build.
 Lab courses are not in the build's maps: `node tools/course-map.js --lab mountain` draws Pocket Peak
 (`build/maps/lab_mountain.png`; any `LAB` key from `49_lab.js` works, `--lab plaza5` etc.).
 
