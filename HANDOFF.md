@@ -57,7 +57,9 @@ Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md)
 Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and rewind loops (no DNF).
 
 **Courses:**
-- Couloir Mill Row is thinner than its mock: crib log decks, three-high stacks, darker red sheds, cooler lights.
+- Couloir Mill Row against its mock (2026-12-13, f2d1849, unpublished): crib log decks (`U..:log`), log stacks, big dark-red
+  barns, crimson sheds and peach lamps are in; the edges match. The floor line's middle is still emptier than the mock
+  (fallen-log density: asked Matt; per 170 gives 112 logs, human bot 6.2 to 7.0 bails a run). Sheets: couloir/mill_mock_vs_game_*_v2.png.
 - Bots clip, kept on purpose (never cut content for bot crashes): First Tracks wallrun (s 15308), Glasswing
   stump (s 21254), the clean bot on Couloir's cart-bridge pier.
 - Optional terrain ideas: [docs/inspo_terrain.md](docs/inspo_terrain.md).
