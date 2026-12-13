@@ -392,6 +392,7 @@ function drawTrestle(G, ctx, h, b) {
     return [ax, ay, f.x, f.y];
   };
   const latM = (b.b0 + b.b1) / 2, n = Math.max(1, Math.round((c.w - 16) / 46));
+  const TW = [150, 104, 64]; // a deep canyon's bents: paler, fresher timber, so they stand out against the shaded rock
   for (const side of [-1, 1]) {
     const lat = side < 0 ? b.b0 + 1 : b.b1 - 1, spread = side * D * (D > 220 ? 0.16 : 0.1);
     const L = [];
@@ -414,19 +415,19 @@ function drawTrestle(G, ctx, h, b) {
       const nP = 4, pt = (P, u) => [lerp(P[0], P[2], u), lerp(P[1], P[3], u)];
       for (let k = 0; k < L.length; k++) {
         const A = L[k], B = I[k];
-        ctx.strokeStyle = rgbS(DC.wood, 0.8); ctx.lineWidth = 1.2;
+        ctx.strokeStyle = rgbS(TW, 0.8); ctx.lineWidth = 2;
         for (let q = 0; q < nP; q++) {
           const u0 = q / nP, u1 = (q + 1) / nP, a0 = pt(A, u0), a1 = pt(A, u1), b0 = pt(B, u0), b1 = pt(B, u1);
           ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b1[0], b1[1]); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
         }
-        ctx.strokeStyle = rgbS(DC.wood, 0.95); ctx.lineWidth = 1.8;
+        ctx.strokeStyle = rgbS(TW, 0.95); ctx.lineWidth = 2.6;
         for (let q = 1; q < nP; q++) { const a0 = pt(A, q / nP), b0 = pt(B, q / nP); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke(); }
-        ctx.strokeStyle = rgbS(DC.wood, 0.9); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.stroke();
+        ctx.strokeStyle = rgbS(TW, 0.9); ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.stroke();
       }
     }
     // the bents: heavy squared timbers, lit on one edge
     for (const P of L) {
-      ctx.strokeStyle = rgbS(DC.wood, 1); ctx.lineWidth = D > 220 ? 3.4 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
+      ctx.strokeStyle = rgbS(D > 220 ? TW : DC.wood, 1); ctx.lineWidth = D > 220 ? 5 : 2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
       ctx.strokeStyle = 'rgba(200,160,120,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(P[0] - 1.2, P[1]); ctx.lineTo(P[2] - 1.2, P[3]); ctx.stroke();
     }
     // the deck's edge beam, a few units deep, seen past the deck's side
