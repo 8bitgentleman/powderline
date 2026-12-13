@@ -18,6 +18,9 @@ const PH = {
   crackGrace: 0.15, // seconds over a crevasse on the snow before you fall in (+0.05 s per earlier fall into that one, up to 3)
   headOn: 0.55,     // a solid prop or tree hit with more than this share of your speed going into it wipes you out
   // seconds over a crevasse on the snow before you fall in: a late pop still clears it
+  // a stomped landing (let go of the spin and flip at least stompFree s before touchdown, board square, not sketchy,
+  // stompAir s or more in the air): a small speed kick and some hype (HUD STOMPED!, voxel shockwave in 62_fx)
+  stompFree: 0.1, stompAir: 0.55, stompSpin: 0.25, stompFlip: 0.3, stompKick: 0.04, stompHype: 0.05,
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
@@ -269,7 +272,7 @@ function reliefHit(C, r, air) {
 function launch(r, vz, tag) {
   r.air = true; r.vz = vz; r.airT = 0; r.spin = 0; r.flip = 0; r.spinRate = 0; r.flipRate = 0;
   r.grab = -1; r.grabT = 0; r.grabbed = -1; r.grabWas = true; r.popTag = tag; r.onKick = null;
-  r.airA = r.a; r.load = 0; r.tzN = 0; r.crackT = 0; r.fenceX = null;
+  r.airA = r.a; r.load = 0; r.tzN = 0; r.crackT = 0; r.fenceX = null; r.freeT = 0;
   // carving off the lip is not a spin: a steer held at takeoff waits spinCarry before it turns the board
   r.spinCarry = Math.abs(r.steer || 0) > 0.2 ? Math.sign(r.steer) : 0;
   r.airSw = Math.cos(angDiff(r.a, Math.atan2(r.vy, r.vx))) < 0;
@@ -299,6 +302,7 @@ function stepAir(C, W, r, inp, run) {
   if (r.spinCarry && (Math.sign(inp.steer) !== r.spinCarry || Math.abs(inp.steer) <= 0.2 || r.airT > PH.spinCarry)) r.spinCarry = 0;
   const st = lock || r.spinCarry ? 0 : inp.steer, fl = lock ? 0 : (inp.up ? 1 : inp.down ? -1 : 0);
   r.spinHeld = Math.abs(st) > 0.2; r.flipHeld = !!fl;
+  r.freeT = r.spinHeld || r.flipHeld ? 0 : (r.freeT || 0) + DT; // how long since you let go (a stomp needs a moment)
   // touchdown in under 0.3 s: a let-go spin or flip settles harder, so letting go late still lands
   const hz = Math.max(0, r.z - terrainAt(C, r.x, r.y)), soon = (r.vz + Math.sqrt(r.vz * r.vz + 2 * PH.grav * hz)) / PH.grav < 0.3;
   if (Math.abs(st) > 0.2) r.spinRate += (st * PH.spinMax - r.spinRate) * Math.min(1, 12 * DT);
@@ -370,10 +374,12 @@ function land(C, r, gnd) {
   r.a = fa + angDiff(r.a, fa) * 0.3;
   const sketchy = spinErr > PH.sketchSpin || flipErr > PH.sketchFlip || r.grab >= 0;
   if (sketchy) { r.vx *= 0.86; r.vy *= 0.86; r.sketch = 0.5; }
-  emit(r, { k: 'land', hard: r.airT > 1, sketchy, sw: r.sw });
+  const stomp = !sketchy && r.airT >= PH.stompAir && r.freeT >= PH.stompFree && spinErr < PH.stompSpin && flipErr < PH.stompFlip;
+  if (stomp) { r.vx *= 1 + PH.stompKick; r.vy *= 1 + PH.stompKick; r.hype = Math.min(1, r.hype + PH.stompHype); }
+  emit(r, { k: 'land', hard: r.airT > 1, sketchy, sw: r.sw, stomp });
   // score it
   const t = scoreTrick(r, Math.abs(halves), flips, sketchy);
-  if (t) addTrick(r, t);
+  if (t) { t.stomp = stomp; addTrick(r, t); }
 }
 
 function scoreTrick(r, halves, flips, sketchy) {
@@ -399,7 +405,7 @@ function addTrick(r, t) {
   c.mult = Math.min(8, c.mult + 1);
   c.pts += t.pts; c.t = COMBO_HOLD; c.names.push(t.name);
   r.hype = Math.min(1, r.hype + t.pts / 2600);
-  emit(r, { k: 'trick', name: t.name, pts: t.pts, mult: c.mult, sketchy: t.sketchy });
+  emit(r, { k: 'trick', name: t.name, pts: t.pts, mult: c.mult, sketchy: t.sketchy, stomp: !!t.stomp });
 }
 
 function stepCombo(r, inAir) {
