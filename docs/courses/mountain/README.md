@@ -23,30 +23,21 @@ Matt's images have a dozen. It is replaced section by section. Each phase ends w
 Subagents get a few related models each, the matching crop of the image, the two style models, and a file of their own. They
 never touch the course layout or the game rules. Every model is looked at in the game before it is committed.
 
-## The plaza, five ways (phase 1)
+## The plaza's scale (phase 1)
 
-`src/48_mountain_plaza.js`, in the dev lab's course list or at `index.html#lab=plaza1` to `#lab=plaza5`. Plain stand-in
-shapes: judge size, spacing and speed, not looks. Each has the truss bridge, boxes, ice bowl, coaster rails, the middle
-kicker and the chasm with its two plank bridges, in the order approved on the board.
+Five versions were built in plain stand-in shapes to judge size, spacing and speed: as drawn (1:1), slow with a wide
+view, roomier (2x long), winding (a zigzag with the bowl as a hairpin) and stretched. **Matt's verdict: the dense ones were
+far too condensed, you miss most of it.** The image sets its features side by side, so at riding speed you see one and
+miss the rest. Stretched won: one main feature per 600 units (about three seconds), and only the scenery keeps the
+image's density. The other four and their grey-box `pl_*` models were deleted in v0.39.1.
 
-| Version | What differs | Size against the image | Bot time from the plaza's start to past the chasm |
-|---|---|---|---|
-| `plaza1` as drawn | usual speed and camera | 1:1 | 1.7 s |
-| `plaza2` slow, wide view | gentle slope, camera pulled back | 1:1 | 2.7 to 4.3 s |
-| `plaza3` roomier | gaps filled with more of the same, camera pulled back | 2x long, 1.35x wide, chasm 1.7x | 4.1 to 5.4 s |
-| `plaza4` winding | zigzag, the bowl as a hairpin, camera pulled back | laid by hand | 11 to 12 s |
-| `plaza5` stretched | features one after another, sides kept full, camera pulled back | about 3000 units long, laid by hand | about 13 s |
+`src/48_mountain_plaza.js` (`plazaBeats`) lays it down for Pocket Peak. On its own it is `index.html#lab=plaza5`,
+about 3000 units long, about 13 s for a bot from the plaza's start to past the chasm; `node test/plaza.js` checks it.
 
-**Matt's verdict on 1 to 3 (4 not ridden yet): far too condensed, you miss most of it.** The image sets its features side by
-side, so at riding speed you see one and miss the rest. `plaza5` is the answer: one main feature per 600 units (about three
-seconds), and only the scenery keeps the image's density.
-
-- The layout is one table in image pixels (`PLAZA_OBJS`, `PLAZA_CROWD`, `PLAZA_EXTRA`), so `plaza1` to `plaza3` share it.
-  `plaza4` and `plaza5` are laid by hand in world units.
 - The pulled-back camera is a course setting, `view: 0.7` (1 is normal, smaller shows more). Courses without it are unchanged.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
-- `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
+- It uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`).
   The lifts (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_chair`, `mt_cable`) are three straight lines in a chain,
   `MT_LIFTS` in 48_mountain_run.js, each laid by `mtSkyLifts` (48_mountain_models3_lift.js) through the course's `sky` hook:
   valley gondola (finish base to the village hub, up on the left canyon wall by the chalets), canyon chair (village hub to the plaza hub, out in the trees left of the

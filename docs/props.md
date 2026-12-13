@@ -79,7 +79,7 @@ Token = `P<name>[@lat][:opt]`. Roles: G grindable, L landmark, O obstacle, A air
 | `Pgroomer` | `groomer` | **working groomer**, the first mover (below) | A O M | len |
 
 Fourth batch, from Matt's inspiration board (`48_props_inspo.js`; analysis, picks and screens in
-[props_inspo.md](props_inspo.md); ride them at `index.html#lab=props`):
+[props_inspo.md](props_inspo.md)):
 
 | Token | PROPS key | What | Roles | `:opt` |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ Fourth batch, from Matt's inspiration board (`48_props_inspo.js`; analysis, pick
 | `Pfest` | `festival` | ice gate, irregular masts with sagging criss-cross strings of lanterns, pennants and streamers (a ceiling big airs clip), ice sculptures with grind ledges | G L | len |
 | `Pover` | `overstand` | raked audience stand cantilevered over the run on teal truss arms and edge legs: three tiers of fans rising from 24, kicker in the open strip, mist cannons, cheering confetti | A L | side |
 
-Fifth batch, the inspiration board's backlog (`48_props_inspo2.js`; ride them at `index.html#lab=props2`):
+Fifth batch, the inspiration board's backlog (`48_props_inspo2.js`):
 
 | Token | PROPS key | What | Roles | `:opt` |
 |---|---|---|---|---|
