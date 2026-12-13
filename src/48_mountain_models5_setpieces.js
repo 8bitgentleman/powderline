@@ -36,60 +36,88 @@ const MT_FONT = {
   1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
   '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
 };
-// the pieces: a word, its fill top and bottom, its highlight and the cloud round it; x: crossed out by a rival.
-// The house tag and riding talk first, then the five rivals' tags in their own colours (52_rivals.js RIVALS col)
+// the pieces. Each is a whole composition, as a writer would paint it: chunky upright letters (two lines where the word has
+// a space) with a highlight along the top of every stroke and a shine at its corner, a thick ink outline, a 3D block shadow
+// thrown down and right, drips off the bottom, a backdrop shape behind (bg: burst, bubbles, splat, brick, or none) and a
+// mark of its own (deco: stars, crown, hearts, cross: crossed out by a rival). The rivals tag in their own colours
+// (52_rivals.js RIVALS col). Fills: top, bot, hi; sh: the block shadow; back, edge: the backdrop and its outline
 const MT_GRAFF = [
-  { word: 'PWDR LN', top: 0xff8a3c, bot: 0xe8507a, hi: 0xffd84a, cloud: 0x7a5ad8 },
-  { word: 'FRSH', top: 0x3cc4cc, bot: 0x2f6fb0, hi: 0xd8fbff, cloud: 0xffd84a },
-  { word: 'KIKO', top: 0xffd84a, bot: 0xff8a3c, hi: 0xfff6d8, cloud: 0x7a5ad8 },
-  { word: 'STOMP', top: 0xe8507a, bot: 0x7a5ad8, hi: 0xffc4dc, cloud: 0x3cc4cc },
-  { word: 'SELA', top: 0x3df2ff, bot: 0x2a9ab8, hi: 0xe8fdff, cloud: 0x2a2436 },   // 5: the rivals
-  { word: 'DOT', top: 0xff8ad8, bot: 0xd04aa0, hi: 0xffe4f6, cloud: 0x7a5ad8 },
-  { word: 'MOZ#1', top: 0x5fe36a, bot: 0x2f9a48, hi: 0xe4ffe0, cloud: 0x2a2436 },
-  { word: 'BRAM', top: 0xff3d55, bot: 0xb02040, hi: 0xffd0d6, cloud: 0xffd84a },
-  { word: 'PIP', top: 0xffe14d, bot: 0xe0a020, hi: 0xfffbe0, cloud: 0x2a2436, x: 0xff3d55 }, // Bram's red line through Pip's tag
+  { word: 'PWDR LN', top: 0xff8a3c, bot: 0xe8507a, hi: 0xffd84a, sh: 0x4a2d7a, bg: 'burst', back: 0xffd84a, edge: 0x7a5ad8, deco: 'stars' },
+  { word: 'FRSH', top: 0xf7faff, bot: 0x3cc4cc, hi: 0xffffff, sh: 0x2f6fb0, bg: 'bubbles', back: 0x2f6fb0, edge: 0xf7faff, deco: 'stars' },
+  { word: 'KIKO', top: 0xffd84a, bot: 0xff8a3c, hi: 0xfff6d8, sh: 0xa83a2a, bg: 'splat', back: 0xe8507a, edge: 0x2a2436, deco: 'crown' },
+  { word: 'STOMP', top: 0x8af06a, bot: 0x2f9a48, hi: 0xe4ffe0, sh: 0x1d3a2a, bg: 'brick', back: 0x4a4458, edge: 0x2a2436, deco: '' },
+  { word: 'SELA', top: 0x3df2ff, bot: 0x2a9ab8, hi: 0xe8fdff, sh: 0x1a3a5a, bg: 'bubbles', back: 0x7a5ad8, edge: 0xf7faff, deco: 'stars' },
+  { word: 'DOT', top: 0xffb4e8, bot: 0xff5ab8, hi: 0xffffff, sh: 0x7a2a6a, bg: 'splat', back: 0xfff1dc, edge: 0xff5ab8, deco: 'hearts' },
+  { word: 'MOZ #1', top: 0x5fe36a, bot: 0x2f9a48, hi: 0xe4ffe0, sh: 0x1d3a2a, bg: 'burst', back: 0xfff1dc, edge: 0x2f9a48, deco: 'crown' },
+  { word: 'BRAM', top: 0xff6a6a, bot: 0xd01e3a, hi: 0xffd0d6, sh: 0x4a1020, bg: 'burst', back: 0xffd84a, edge: 0x2a2436, deco: 'stars' },
+  { word: 'PIP', top: 0xffe14d, bot: 0xe0a020, hi: 0xfffbe0, sh: 0x5a4010, bg: 'none', back: 0, edge: 0, deco: 'cross', cross: 0xff3d55 }, // Bram's red through Pip's tag
 ];
-// one piece over a w x h field (u to the right, v up). Bubble letters: a point is in a letter when it is near one of the
-// letter's set cells, so the strokes come out round and fat. Each letter leans and bobs a little. Returns a colour or -1
-function mtGraffiti(p, u, v, w, h) {
-  const G = MT_GRAFF[p % MT_GRAFF.length], n = G.word.length, cw = w / n, k = Math.min(cw / 6.2, h / 9);
-  const li = Math.floor(u / cw);
-  let best = 1e9, bestHi = 1e9, near = 1e9;
-  for (let j = Math.max(0, li - 1); j <= Math.min(n - 1, li + 1); j++) {
-    const F = MT_FONT[G.word[j]]; if (!F) continue; // a space
-    const bob = Math.sin(j * 2.1 + p) * k * 0.35, lean = 0.1;
-    const x0 = j * cw + (cw - 5 * k) / 2, y0 = (h - 7 * k) / 2 + bob;
-    // undo the lean: higher rows slide right
-    const lu = (u - x0 - (v - y0) * lean) / k, lv = 6.5 - (v - y0) / k; // lv: row from the top
-    if (lu < -2 || lu > 7 || lv < -2 || lv > 9) continue;
-    for (let r = Math.max(0, Math.floor(lv - 1.5)); r <= Math.min(6, Math.ceil(lv + 1.5)); r++) for (let c = Math.max(0, Math.floor(lu - 1.5)); c <= Math.min(4, Math.ceil(lu + 1.5)); c++) {
-      if (F[r][c] !== '#') continue;
-      const d = Math.hypot(lu - c, lv - r);
-      if (d < best) best = d;
-      const dh = Math.hypot(lu - c + 0.32, lv - r + 0.32);
-      if (dh < bestHi) bestHi = dh;
-    }
-    near = Math.min(near, best);
+const MT_GLINES = MT_GRAFF.map(G => G.word.split(' '));
+// one piece over a W x H field: x to the right, y up the screen, in world units. Returns a colour or -1
+function mtGraffiti(p, x, y, W, H) {
+  const G = MT_GRAFF[p % MT_GRAFF.length], lines = MT_GLINES[p % MT_GRAFF.length], L = lines.length;
+  let n = 0; for (const l of lines) n = Math.max(n, l.length);
+  const k = Math.min(W * 0.8 / (n * 6 - 1), H * 0.6 / (L * 8 - 1)), bh = (L * 8 - 1) * k, top = (H + bh) / 2;
+  const bobAt = (ci, li) => Math.sin(ci * 1.9 + p * 2.3 + li) * k * 0.45; // each letter bounces a little
+  const lx0 = (li) => (W - (lines[li].length * 6 - 1) * k) / 2;
+  // the letter cell under a point: [line, letter, row, col, face], or null
+  const cell = (x, y) => {
+    const li = Math.floor((top - y) / (8 * k)); if (li < 0 || li >= L) return null;
+    const ln = lines[li], ci = Math.floor((x - lx0(li)) / (6 * k));
+    if (ci < 0 || ci >= ln.length) return null;
+    const r = Math.floor((top - li * 8 * k - (y - bobAt(ci, li))) / k), c = Math.floor((x - lx0(li) - ci * 6 * k) / k);
+    if (r < 0 || r > 6 || c < 0 || c > 4) return null;
+    const F = MT_FONT[ln[ci]];
+    return F && F[r][c] === '#' ? [li, ci, r, c, F] : null;
+  };
+  const near = (x, y, o) => cell(x + o, y) || cell(x - o, y) || cell(x, y + o) || cell(x, y - o) || cell(x + o * 0.7, y + o * 0.7) || cell(x - o * 0.7, y + o * 0.7) || cell(x + o * 0.7, y - o * 0.7) || cell(x - o * 0.7, y - o * 0.7);
+  const O = Math.max(1.2, k * 0.55), SH = Math.max(1.6, k * 0.9);           // outline thickness, block shadow depth
+  // a rival's line through the tag, over everything
+  if (G.deco === 'cross') { const t = Math.abs(y - H / 2 - (x - W / 2) * 0.35); if (t < k * 1.1 && Math.abs(x - W / 2) < W * 0.42) return t < k * 0.6 ? G.cross : MT.ink; }
+  const q = cell(x, y);
+  if (q) {
+    const [li, ci, r, c, F] = q, fy = top - li * 8 * k - (y - bobAt(ci, li)) - r * k, fx = x - lx0(li) - ci * 6 * k - c * k; // where in the cell
+    const up = r === 0 || F[r - 1][c] !== '#', left = c === 0 || F[r][c - 1] !== '#';
+    if (up && left && fy < k * 0.5 && fx < k * 0.5) return 0xffffff;          // the shine on the corner of a stroke
+    if (up && fy < k * 0.38) return G.hi;                                       // highlight along the top
+    if (r === 3) return mixCol(G.top, G.bot, 0.5);
+    return r < 3 ? G.top : G.bot;
   }
-  const R = 0.7; // stroke radius in cells
-  if (G.x && best < R + 0.55 && Math.abs(v - h * 0.5 - (u - w * 0.5) * 0.16) < k * 0.55) return Math.abs(v - h * 0.5 - (u - w * 0.5) * 0.16) < k * 0.3 ? G.x : MT.ink; // crossed out
-  if (best < R) {
-    if (best > R - 0.2) return MT.ink;                                   // the outline
-    if (bestHi < 0.3) return 0xffffff;                                   // the shine on each blob
-    if (bestHi < R - 0.25 && best > 0.35 && bestHi < best) return G.hi;  // a highlight on the upper left of each stroke
-    return v > h * 0.5 ? G.top : G.bot;
+  if (near(x, y, O)) return MT.ink;                                              // the outline
+  if (cell(x - SH, y + SH) || cell(x - SH * 0.5, y + SH * 0.5)) return G.sh;     // the block shadow, down and right
+  if (near(x - SH, y + SH, O * 0.8)) return MT.ink;
+  // drips off the bottom of the last line, in the bottom colour
+  const by = top - bh, dw = Math.max(1, k * 0.9), dc = Math.floor(x / dw), dh = hashf(dc, p, 71);
+  if (dh < 0.22 && y < by && y > by - k * (1 + dh * 14) && cell(x, by + k * 0.3)) return Math.abs((x / dw) % 1 - 0.5) < 0.32 ? G.bot : MT.ink;
+  // marks round it
+  if (G.deco === 'stars' || G.deco === 'hearts') for (let i = 0; i < 4; i++) {
+    const sx = W * (i < 2 ? 0.08 + i * 0.05 : 0.86 + (i - 2) * 0.05), sy = H / 2 + (i % 2 ? 1 : -1) * (bh * 0.5 + k * 1.5) * (0.6 + hashf(i, p, 5) * 0.5), r0 = k * (1.4 + hashf(i, p, 6));
+    const dx = x - sx, dy = y - sy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const inS = G.deco === 'stars' ? d < r0 * (0.55 + 0.45 * Math.cos(5 * a)) + r0 * 0.35 : (Math.hypot(dx - r0 * 0.45, dy - r0 * 0.2) < r0 * 0.55 || Math.hypot(dx + r0 * 0.45, dy - r0 * 0.2) < r0 * 0.55 || (dy < r0 * 0.2 && dy > -r0 && Math.abs(dx) < (dy + r0) * 0.9));
+    if (inS) return G.deco === 'stars' ? MT.lemon : 0xff5ab8;
   }
-  if (best < R + 0.5) return best < R + 0.3 ? G.cloud : MT.ink;        // the cloud round the letters, and its outline
-  // drips under the letters
-  const du = Math.floor(u), dd = hashf(du, p, 71);
-  if (dd < 0.12 && v < h * 0.3 && v > h * 0.3 - 2 - dd * 40) return G.bot;
-  return -1;
-}
-// a star burst and a crown, for between pieces
-function mtGraffBits(u, v, seed) {
-  const a = Math.atan2(v, u), r = Math.hypot(u, v), sp = 3.2 + 1.8 * Math.cos(a * 5 + seed);
-  if (r < sp) return r > sp - 0.9 ? MT.ink : MT.lemon;
-  return -1;
+  if (G.deco === 'crown') { // over the first letter
+    const cx = lx0(0) + 2.5 * k, cy = top + k * 1.2, dx = x - cx, dy = y - cy;
+    if (Math.abs(dx) < k * 3 && dy > 0 && dy < k * 1.2 + k * 1.6 * Math.abs(Math.cos(dx / k * 1.05))) return dy < k * 0.5 || Math.abs(dx) > k * 2.6 ? MT.ink : MT.lemon;
+  }
+  // the backdrop behind the letters
+  const ax = (x - W / 2) / (W * 0.5), ay = (y - H / 2) / (bh * 0.5 + k * 3.2), R = Math.hypot(ax, ay), A = Math.atan2(ay, ax);
+  let e = -1;
+  if (G.bg === 'burst') e = (1 + 0.32 * (1 - Math.abs(((A / TAU * 14 + 14.5) % 1) * 2 - 1))) * 1.0 - R;
+  else if (G.bg === 'bubbles') {
+    e = 0.95 - R; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + p, rr = 0.26 + 0.12 * hashf(i, p, 8); e = Math.max(e, rr - Math.hypot(ax - Math.cos(a) * 0.92, (ay - Math.sin(a) * 0.85) * 0.9)); }
+  } else if (G.bg === 'splat') {
+    e = 1.0 + 0.16 * Math.sin(A * 5 + p) + 0.08 * Math.sin(A * 11 + p * 2) - R;
+    if (e <= 0) for (let i = 0; i < 6; i++) { const a = i * 1.1 + p, rr = 1.25 + 0.2 * hashf(i, p, 9); if (Math.hypot(ax - Math.cos(a) * rr, ay - Math.sin(a) * rr) < 0.09) return G.back; }
+  } else if (G.bg === 'brick') {
+    e = Math.min(1.05 - Math.abs(ax), 1.1 - Math.abs(ay));
+    if (e > 0 && Math.abs(ax) > 0.92 && hashf(Math.floor(y / 4), p, 3) < 0.45) e = -1; // ragged ends
+    if (e > 0) { const bw = Math.max(5, k * 3), bhh = Math.max(3, k * 1.5), row = Math.floor(y / bhh), mx = (x + (row & 1) * bw / 2) % bw; if (y % bhh < 0.9 || mx < 0.9) return mixCol(G.back, 0x2a2436, 0.5); }
+  }
+  if (e <= 0) return -1;
+  if (G.bg !== 'brick' && e < 1.8 / Math.max(8, W * 0.5)) return G.edge;        // the backdrop's outline, about 1.6 units
+  if (G.bg === 'burst' && R > 0.72 && ((Math.floor(x / 3) + Math.floor(y / 3)) & 1)) return mixCol(G.back, G.edge, 0.25); // a halftone ring
+  return G.back;
 }
 const MT_CONC = [0xb6b4c0, 0xaaa8b6, 0xc2c0cc], MT_CONCD = 0x8a8898;
 
@@ -333,19 +361,17 @@ def('mt_spinestand', { N: 48, col: [74, 30], outline: 'soft' }, () => vMtSpineSt
 // the ground painter's version: graffiti on the face of a bank or quarter-pipe (47_rooms.js wallPat 'graffiti'). s along the
 // run, d from the foot of the wall (0) to its lip (1). Concrete in panels, a piece every PER units reading up the screen,
 // the lip itself left to the cues (its blue line). Returns [r, g, b] or null to keep the snow
-// pieces: indexes into MT_GRAFF, laid in order along the stretch ds0..ds1 (s0, s1 in course s), one per equal slot
+// pieces: indexes into MT_GRAFF, laid in order along the stretch s0..s1 (course s), one per equal slot. The pieces stand
+// upright on screen (their tops point down the run, up the screen) and read across the wall, so the lip's blue line is left
+// clear past d 0.9. side: which wall (-1 left, 1 right), so left-to-right on screen is the same on both
 function mtGraffPaint(s, d, ww, s0, s1, pieces, side) {
   if (d < 0 || d > 0.93) return null;
-  // the letters' tops point out over the lip, so on a right-hand wall a word reads down the screen (s falling) and on a
-  // left-hand one up it: either way it is turned, never mirrored
-  const n = pieces.length, P = (s1 - s0) / n, kk = clamp(Math.floor((s - s0) / P), 0, n - 1), k = side > 0 ? n - 1 - kk : kk, u0 = s - s0 - kk * P, u = side > 0 ? P - u0 : u0, hgt = ww * 0.8;
+  const n = pieces.length, P = (s1 - s0) / n, kk = clamp(Math.floor((s - s0) / P), 0, n - 1), y = s - s0 - kk * P, W = ww * 0.86;
+  const x = side > 0 ? (d - 0.04) * ww : (0.9 - d) * ww;
   const conc = MT_CONC[(Math.floor(s / 24) & 1) + (hashf(Math.floor(s / 24), 3, 2) < 0.3 ? 1 : 0)];
   let c = (s % 24 + 24) % 24 < 1 ? MT_CONCD : conc;
   if (d < 0.05) c = mixCol(conc, 0x6a6878, 0.4);                           // the stained foot
-  const w = d * ww - ww * 0.06;
-  if (u > 10 && u < P - 10 && w > 0 && w < hgt) {
-    const g = mtGraffiti(pieces[k], u - 10, w, P - 20, hgt);
-    if (g >= 0) c = g;
-  } else if (u > P - 8 || u < 6) { const g = mtGraffBits(u < 6 ? u - 1 : u - P + 3, w - hgt * 0.5, kk); if (g >= 0) c = g; } // a star between pieces
+  if (x > 0 && x < W && y > 6 && y < P - 6) { const g = mtGraffiti(pieces[kk], x, y - 6, W, P - 12); if (g >= 0) c = g; }
+  else if (hashf(Math.floor(s / 2), Math.floor(d * ww / 2), 50) < 0.012) c = 0xd8d6e0; // old tags, buffed grey
   return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 }
