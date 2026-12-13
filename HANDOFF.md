@@ -6,7 +6,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-12)
 
-- **Live artifact:** **v0.12.0**, artifact version `1797114808-1cda` (2026-12-12, built from commit `8b040bb`): the small
+- **Live artifact:** **v0.12.1**, artifact version `1797130602-5d17` (2026-12-12, built from commit `b199943`): the stutter fix on top of v0.12.0, the small
   mountain top to bottom (dev lab only: hold the title logo for a second, then **Dev lab**), curved gold rails on the three
   courses, rails drawn over holes, exits that don't throw you off the run. Known: pro bot clips a
   Glasswing serac (s 11602), a timber stump (s 21250) and a Mill Row shed (s 35881) with the world on; kept
@@ -14,6 +14,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
   | v0.12.0 | `1797114808-1cda` | `8b040bb` | small mountain whole run (dev lab), curved gold rails at pitfalls, rails drawn over holes, safer rail and kicker exits |
   | v0.11.0 | `1797055344-f59f` | `2ea0325` | Couloir Ore Line + Mill Row, Glass Caves, inspo/backlog props + terrain placed, wind lips, chimney smoke, dev lab |
   | v0.10.0 | `1797039224-6e9a` | `3e9e813` | all courses rebuilt as play rooms: First Tracks village maze + rooftop line, Couloir play rooms, stilt house |
@@ -32,7 +33,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797114808-1cda` (v0.12.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797130602-5d17` (v0.12.1). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
@@ -40,7 +41,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Small mountain: the whole run at the plaza's pace, waiting on Matt (2026-12-12)
 
-**Stutter on Pocket Peak fixed, committed, not published** (goes out as v0.12.1 when Matt says). v0.12.0 painted whole
+**Stutter fixed, published in v0.12.1** (Pocket Peak and, less badly, the three main courses). v0.12.0 painted whole
 ground patches inside a frame (frames of 52 to 75 ms); they are now painted ahead in 3 ms slices (`paintAhead`, 60_render).
 The dev overlay canvas is only there while it shows something. Longest frame now 10 ms on Matt's Mac; no phone tried yet.
 
