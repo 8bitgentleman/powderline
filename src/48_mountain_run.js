@@ -94,8 +94,8 @@ function mtRow(S, sd, from, list, out = 30) {
   let d = from;
   for (const m of list) {
     const w = MT_WIDE[m] || 48, tent = /^[royb]$/.test(m);
-    S.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
-    if (tent || m === 'stand') S.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
+    S.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|packed|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
+    if (tent || m === 'stand' || m === 'packed') S.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
     d += w;
   }
   return d;
@@ -209,10 +209,11 @@ const MT_FINISH = {
   len: 1200,
   dress: mtDress({ seed: 101, gate: 'finish', wood: 0.75, spans: [[-1, 20, 1180, 210, 450], [1, 20, 1180, 210, 450]], lay(S) {
     S.flags(40, 1100, 75);
-    // the rows break for the finish gate (its legs at 680) and the light towers beside it (48_mountain_run.js mtGate)
+    // the rows break for the finish gate (its legs at 680) and the light towers beside it (48_mountain_run.js mtGate); past
+    // it, the packed stands
     // an inflatable arch in a gap in each row, flame machines just past the gate (48_mountain_models3_finish.js)
-    mtRow(S, -1, 60, ['stand', 'stand', 'roof']); S.put(-1, [['mt_arch_r', 352, 32, PL_X]]); mtRow(S, -1, 376, ['stand', 'stand', 'o', 'b']); mtRow(S, -1, 730, ['roof', 'chalet', 'y']);
-    mtRow(S, 1, 40, ['roof', 'o', 'stand', 'stand']); S.put(1, [['mt_arch_c', 368, 30, PL_X]]); mtRow(S, 1, 392, ['b', 'stand', 'roof']); mtRow(S, 1, 730, ['r', 'chalet', 'o']);
+    mtRow(S, -1, 60, ['stand', 'stand', 'roof']); S.put(-1, [['mt_arch_r', 352, 32, PL_X]]); mtRow(S, -1, 376, ['stand', 'stand', 'o', 'b']); mtRow(S, -1, 722, ['packed', 'packed', 'chalet']);
+    mtRow(S, 1, 40, ['roof', 'o', 'stand', 'stand']); S.put(1, [['mt_arch_c', 368, 30, PL_X]]); mtRow(S, 1, 392, ['b', 'stand', 'roof']); mtRow(S, 1, 722, ['packed', 'r', 'packed']);
     S.put(-1, [['mt_flame_t', 712, 6]]); S.put(1, [['mt_flame_v', 712, 6]]);
     S.put(1, [['mt_screen', 720, 84, -0.9]]);
     for (const sd of [-1, 1]) { S.folk(sd, 300, 16, 200, 10); S.folk(sd, 700, 16, 160, 10); S.lights(sd, 460, 14); }
