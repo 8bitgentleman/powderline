@@ -17,3 +17,6 @@ js = js.replace('@@VERSION@@', os.environ['PL_VER'])
 open('index.html', 'w').write(shell.replace('/*@@JS@@*/', js))
 PY
 echo "built index.html $PL_VER ($(wc -c < index.html) bytes)"
+# full course maps: a PNG poster of every course in build/maps/ (tools/course-map.js). Only courses whose look
+# changed are redrawn, so most builds spend a second or two here. PL_MAPS=0 skips them
+if [ "${PL_MAPS:-1}" != 0 ]; then node tools/course-map.js || echo "course maps failed (index.html is built and fine)"; fi

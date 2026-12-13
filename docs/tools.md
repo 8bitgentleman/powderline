@@ -186,6 +186,22 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.
 
+## Course maps (`tools/course-map.js`, part of `./build.sh`)
+
+Every build writes a full map of each course to `build/maps/<id>.png`: a poster with the course's true shape on the
+left (orange ticks mark column breaks) and the whole run unrolled into columns, each downhill top to bottom, at 2
+world units a pixel. It runs in plain node on the Mac (no Chrome, no npm): the ground comes from the game's own
+painter (`chunkJob(...).pixels(q)`, the paint worker's path) in 4-unit blocks, and the scenery, rails and kickers are
+the game's voxel models stacked in software from above, with outline and shadow. Daylit always; riders, lift cars,
+movers and relief side walls are left out.
+
+Only courses whose look changed are redrawn (keys in `build/maps/.keys.json` hash each course's data, its objects and
+their model pixels, and the painting code; physics, rivals and `40_course.js` code are left out of the code key since
+their effect shows in the data). An unchanged build spends ~2 s here; one changed course ~25 s and all three ~55 s
+on Matt's 4-core VM (about half that in the cloud), its columns spread over every core.
+`node tools/course-map.js [id ...] [--force] [--units 1] [--ground 1]` draws by hand (`--units 1 --ground 1` is the
+game's full detail, ~10x slower). `PL_MAPS=0 ./build.sh` skips the maps; a map failure never fails the build.
+
 The older pieces still work and are still the right tool for their job: `tools/course-sketch.js` (lint a plan),
 `tools/course-frames.js` (how bare portrait frames are), `tools/beat-ours.js` (pacing), `tools/mockup/` (the
 throwaway mock layer), and the tests in [testing.md](testing.md).
