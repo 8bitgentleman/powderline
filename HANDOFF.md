@@ -60,6 +60,11 @@ Couloir Trident crashes (45 to 0 in 12 races, they rode off the K4 crooked) and 
 - Couloir Mill Row against its mock (2026-12-13, f2d1849, unpublished): crib log decks (`U..:log`), log stacks, big dark-red
   barns, crimson sheds and peach lamps are in; the edges match. The floor line's middle is still emptier than the mock
   (Matt 2026-12-13: keep the fallen-log density as it is). Sheets: couloir/mill_mock_vs_game_*_v2.png.
+  Chaos pass (v0.34.0, Matt asked for the mock's chaos kept playable): `logs.jams` piles three long trunks
+  (`prop_longlog`) crossed at shallow angles between the riding lanes (lats ±62, keep lanes 0/±114 stay clear),
+  `logs.long` adds long grind trunks, and the `yard` ground pattern paints skid ruts, drag scars, sawdust and bark
+  chips. Short logs per 90 so ~50 still lie in the run. Pro bot same as before (woodpile at ~36.5k, kept), rivals
+  no DNF, human bot 6.5 bails a run (was 6.2, log hits 19 -> 10). Sheets: couloir/mill_mock_vs_game_*_v3.png.
 - Bots clip, kept on purpose (never cut content for bot crashes): First Tracks wallrun (s 15308), Glasswing
   stump (s 21254), the clean bot on Couloir's cart-bridge pier.
 - Optional terrain ideas: [docs/inspo_terrain.md](docs/inspo_terrain.md).
