@@ -34,7 +34,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] GitHub Pages: turn it on (Settings > Pages > Source: GitHub Actions, plus a `v*` tag rule on the github-pages
   environment), choose public repo or Pro, then say when to deploy. Steps: [docs/publishing.md](docs/publishing.md#github-pages-the-public-page)
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
-- [ ] Pocket Peak, the small mountain (dev lab): ride the whole run, settle its line and length
+- [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
 - [ ] Medal spread after the 2026-12-13 retune (gold pro x1.15, silver x1.4, bronze x1.75, new Pro tier): fair now? Records screen and new results/course cards: by eye on a phone ([docs/medals.md](docs/medals.md))
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
@@ -54,6 +54,14 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Pocket Peak is the fourth course, Pick a run fixed (v0.39.0, 2026-12-13, unpublished):** Pocket Peak left the lab
+(id `pocket`, Advanced): on the course list with medal times, Race mode with rivals and the grid, records and its own map.
+Pro bot 54.7 s; rivals 56-76 s, 4/4 distinct lines; rivals hit a spruce at s 6800 now and then. A crash beside the gorge
+slots now puts you back on the middle lane instead of a narrow shelf beside a hole (`respawnSpot`). Pick a run reworked for
+four cards (4 / 2 / 1 across), logo no longer clipped when the panel scrolls, totals on glass so silver reads, medal tiles
+two by two when narrow. Sheet: project files `ui/pick_a_run_before_after.png`. By hand: the screen on a phone; a race on
+Pocket Peak; its medal times (no groomer there, so test/playtest3.js skips that check).
 
 **Race balance: style is speed (v0.38.0, 2026-12-13, unpublished):** combos fill hype by their multiplier, plain airs
 half, stomps 0.15; FULL HYPE boost nudge; rivals' tricks shown (names over tags, stomp rings in their colour), signature

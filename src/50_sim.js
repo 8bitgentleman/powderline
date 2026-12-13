@@ -673,7 +673,10 @@ function respawnSpot(C, W, s0, lat0, ck) {
     let hw = C.hw[i]; // the narrowest the piste gets over the run-up, so a narrowing edge doesn't leave you on the lip
     for (let j = i; j <= Math.min(C.n - 1, i + Math.ceil(RESPAWN_RUN / STEP)); j++) hw = Math.min(hw, C.hw[j]);
     hw -= 30;
-    const pref = clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref]; // toward the middle: more room to steer
+    // toward the middle: more room to steer. Beside holes (a shelf between slots) straight to the middle lane: a narrow
+    // shelf is a lane you choose, not one to be dropped on at a standstill
+    const holes = C.F.crack.some(k => k.s + k.w > s - 40 && k.s < s + RESPAWN_RUN + 160 && k.l1 - k.l0 < 1e4);
+    const pref = holes ? 0 : clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref];
     for (let l = -hw; l <= hw; l += 20) lats.push(l);
     lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
     for (const l of lats) if (respawnClear(C, W, s, l, 8)) { const P = trackPoint(C, s, l); P.i = i; return P; }

@@ -67,7 +67,7 @@ seconds), and only the scenery keeps the image's density.
 
 ## The terrain as built (phase 4)
 
-`src/48_mountain_run.js`, ridden from the dev lab or at `index.html#lab=mountain` (working name Pocket Peak). It replaces the
+`src/48_mountain_run.js`, Pocket Peak: the fourth course on the list since v0.39.0 (id `pocket`; `#dev&course=pocket`, and the old `#lab=mountain` still opens it). It replaces the
 first blockout, which had the game's usual pacing. Every section now has `plaza5`'s: one main feature about every 600 units,
 the same pulled-back camera, cliffs and forest out to a desktop window's width. 16,092 long; the bots take 68 s clean and
 51 s pro with no bails. Scenery is the plaza's models used again: each section's own models are phase 5.

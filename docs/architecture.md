@@ -31,7 +31,7 @@ for new files; pick the slot by what the file needs at load time.
 | 40 | `src/40_course.js` | the course DSL: `buildCourse(def)`, `COURSES`, `PROP_TOK`, `SURF`, rail splines (`bakeRail`, `railAt`, `railProject`), terrain (`bakeTerrain`, `terrainAt`, `groundAt`), `locate`, `trackPoint`, `crackAt`, `secretAt`. See [course-dsl.md](course-dsl.md) |
 | 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers`. Scatter draws from `rndKey(seed, kind, slot...)`, one random stream per slot (forest step and side, room scatter candidate, edge row), so adding or rejecting a piece never moves the others |
 | 48 | `src/48_mountain_cliffs.js` | `cliffs`, `cliffTiers`, `mtSet`, `mtStand`: the small mountain's cliffs and the helpers that set its scenery |
-| 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, listed in `LAB` as `mountain`. `runSeq`, `mtDress`: how its sections are written |
+| 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, the fourth course (`49_lab.js` pushes it onto `COURSES`). `runSeq`, `mtDress`: how its sections are written |
 | 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`, `plazaLong`: its plaza in five scale versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza5`) |
 | 48 | `src/48_mountain_models.js`, `src/48_mountain_models2_*.js` | the small mountain's real `mt_*` models: lodge, tents, cliffs, stands, chalets, signs, lift and coaster frames |
 | 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, movers |

@@ -204,8 +204,8 @@ their effect shows in the data). An unchanged build spends ~2 s here; one change
 on Matt's 4-core VM (about half that in the cloud), its columns spread over every core.
 `node tools/course-map.js [id ...] [--force] [--units 1] [--ground 1]` draws by hand (`--units 1 --ground 1` is the
 game's full detail, ~10x slower). A plain `./build.sh` skips the maps (a redraw costs ~45 s); a map failure never fails the build.
-Lab courses are not in the build's maps: `node tools/course-map.js --lab mountain` draws Pocket Peak
-(`build/maps/lab_mountain.png`; any `LAB` key from `49_lab.js` works, `--lab plaza5` etc.).
+Lab courses are not in the build's maps: `node tools/course-map.js --lab plaza5` draws one (any `LAB` key from
+`49_lab.js`). Pocket Peak is a real course since v0.39.0 (`build/maps/pocket.png`).
 
 The older pieces still work and are still the right tool for their job: `tools/course-sketch.js` (lint a plan),
 `tools/course-frames.js` (how bare portrait frames are), `tools/beat-ours.js` (pacing), `tools/mockup/` (the

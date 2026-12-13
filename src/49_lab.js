@@ -2,6 +2,8 @@
 // Test courses for new terrain and props, kept off the course list. Open index.html#lab=terrain to ride one
 // (it is added as the last course). Not for shipping: features prove themselves here, then the course thread
 // places them on the real courses.
+// Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
+COURSES.push(MOUNTAIN);
 const LAB = {
   // canyons, pits and ledges with depth (61_depth.js), rock and ice (docs/inspo_terrain.md)
   terrain: {
@@ -40,8 +42,6 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
-  // the whole small mountain (48_mountain_run.js, docs/courses/mountain/)
-  mountain: MOUNTAIN,
   // its plaza at the image's density, four ways (48_mountain_plaza.js): ride them and pick the scale
   plaza1: plazaCourse({ id: 'lab_plaza1', name: 'Plaza 1: as drawn', blurb: 'Exactly the size of the image, usual speed and camera.' }, { kl: 1, kw: 1, g: 0.24, kick: 2, bw: 0, isl: 60 }),
   plaza2: plazaCourse({ id: 'lab_plaza2', name: 'Plaza 2: slow, wide view', blurb: 'The size of the image on a gentle slope, camera pulled back.', view: 0.7 }, { kl: 1, kw: 1, g: 0.08, kick: 3, bw: 0, isl: 60 }),

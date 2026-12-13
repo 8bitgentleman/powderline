@@ -429,8 +429,9 @@ s <input id="dv-s" type="number" step="100" style="width:80px"> lat <input id="d
   // ---------- deep link ----------
   setTimeout(() => {
     D.hookStart(); show();
-    if (!D.on || !H.course) return;
-    const i = COURSES.findIndex(c => c.id === H.course || c.id === 'lab_' + H.course);
+    if (!D.on || !(H.course || H.lab === 'mountain')) return;
+    const want = H.course === 'mountain' || H.lab === 'mountain' ? 'pocket' : H.course; // Pocket Peak's old lab name
+    const i = COURSES.findIndex(c => c.id === want || c.id === 'lab_' + want);
     if (i < 0) return D.toast('no course ' + H.course);
     GAME.go('race', i);
     if (H.zoom) D.setZoom(+H.zoom);

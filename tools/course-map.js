@@ -13,7 +13,7 @@
 // Left out: the time of day's light (every map is daylit, so layouts read the same), riders, lift cars and cables,
 // movers, particles, and the side walls of rock and ice reliefs (61_depth.js; their footprint shows).
 // PL_MAPS=1 ./build.sh runs this after the bundle (opt-in: a plain ./build.sh skips it).
-// --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab mountain for Pocket Peak) and draw it with the rest
+// --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab plaza5) and draw it with the rest
 // (alone if no ids are given). The build never draws lab courses.
 const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), path = require('path'), crypto = require('crypto'), os = require('os');
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };

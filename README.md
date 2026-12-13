@@ -16,9 +16,10 @@ Works on desktop (keyboard or controller) and on phones (two-thumb touch). No in
 
 ## What's in it
 
-- **Three courses**, each a run of rooms that play differently: *First Tracks* (day, ending in a hillside village
+- **Four courses**, each a run of rooms that play differently: *First Tracks* (day, ending in a hillside village
   maze), *Glasswing Ridge* (dusk, ice fins, an icefall and a cave), *Neon Couloir* (night, lantern-lit, a mine, a
-  pipe and a sawmill).
+  pipe and a sawmill), *Pocket Peak* (a whole mountain in one short run: chutes, a gorge with waterfalls, a plaza,
+  a graffiti canyon, three lifts).
 - **Race mode** against five CPU rivals who pick their own lines, and **Time trial** with ghosts and
   bronze, silver, gold and Pro medal times, with local records.
 - **Tricks:** spins to 1440, flips to triples, grabs, switch, curved spline rails and boxes, all chained into a combo
