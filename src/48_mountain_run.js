@@ -252,6 +252,8 @@ const MOUNTAIN = (() => {
     // waterfalls down the far walls the camera sees all the way in (61_depth.js drawFalls): a broad one down the gorge break
     // right under the BIG AIR jump, and a tall one at the end of each slot beside the trestle. Matt: big, and the player must see it
     falls: [[3040, -90, 60], [2760, -90, -42], [2760, 42, 90], [3150, 175, 280]], // the break, the far ends of the two slots beside the trestle, beside the drop bridge
+    // the trestle used to cross the break: its ends stick out over it, snapped (61_depth.js drawSnapped)
+    snapped: [[3040, -40, 40]],
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
