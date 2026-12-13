@@ -12,7 +12,8 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 
 - **Commit as you go**, in small commits with plain messages ("Props: ...", "Touch: ...",
   "Docs: ..."). Don't save up a big change.
-- **Never publish the artifact without asking Matt first.** Publishing is on hold until he says so.
+- **Never publish the artifact, or deploy GitHub Pages (push a `v*` tag or run the Pages workflow), without asking
+  Matt first.** Publishing is on hold until he says so.
   See [docs/publishing.md](docs/publishing.md).
 - **Ideas only, never assets.** Grand Mountain 2 and SSX (On Tour, Tricky, 3) are references for
   genre, pacing and control ideas. Never copy their names, characters, tracks, layouts, art, music,
