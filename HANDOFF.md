@@ -6,7 +6,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-13)
 
-- **Live artifact:** **v0.13.0**, artifact version `1797137880-4153` (2026-12-13, built from commit `b34ccd2`).
+- **Live artifact:** **v0.38.0**, artifact version `1797192399-daad` (2026-12-13, built from commit `4b295bc`, tag `v0.38.0`).
   Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
@@ -55,25 +55,25 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Race balance: style is speed (v0.38.0, 2026-12-13, unpublished):** combos fill hype by their multiplier, plain airs
+**Race balance: style is speed (v0.38.0, 2026-12-13, published in v0.38.0):** combos fill hype by their multiplier, plain airs
 half, stomps 0.15; FULL HYPE boost nudge; rivals' tricks shown (names over tags, stomp rings in their colour), signature
 grabs; Pro rivals tuck and boost less, per-course pace. Numbers: [docs/race_balance.md](docs/race_balance.md), shots
-project files `race/`. Not checked by eye in a real playthrough yet.
+project files `race/`. Not checked by eye in a real playthrough yet. GitHub Pages deployed by a manual workflow run (the cloud proxy blocks tag pushes): Matt pushes the tag.
 
-**Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, unpublished):** three-lift chain (MT_LIFTS: valley gondola,
+**Pocket Peak set pieces and voxel terrain (v0.37.0, 2026-12-13, published in v0.38.0):** three-lift chain (MT_LIFTS: valley gondola,
 canyon chair, summit gondola, stations on real ground), the gorge break with waterfalls and a 200-long drop bridge, the
 snapped trestle, set-piece models (big screens, stilt lodge, spine stand, graffiti, timber kickers, grandstand), cliffs 72
 high stacked from the ground under them, and canyon walls (G) and tors (T) built from voxel rock on every course
 (61_depth voxReliefObjs). Plan and sheets: docs/courses/mountain/setpieces_plan.md, project files pocket/setpieces/.
 Still open: the side loop; small dark slivers at sharp cliff bends.
 
-**Trick teaching (v0.36.0, 2026-12-13, unpublished):** Matt asked how to teach tricks per platform. Built the three
+**Trick teaching (v0.36.0, 2026-12-13, published in v0.38.0):** Matt asked how to teach tricks per platform. Built the three
 mocked pieces: the How to ride card by moment, first-run lessons on kickers (pop, spin, flip, grab, stomp) and the
 trick book in the pause menu, all in the wording of the input you're using (keys, pad glyphs or thumb gestures), plus
 Z X C V direct grabs (X no longer grabs, C no longer boosts). Sheets: project files `tricks/teach/`. By hand: are
 the lessons clear on a phone, are they too chatty, should the book live on the title screen too?
 
-**Tricks: stomp + HUD v2 (v0.35.0, unpublished, 2026-12-13):** clean, square, long-air landings are *stomped*
+**Tricks: stomp + HUD v2 (v0.35.0, published in v0.38.0, 2026-12-13):** clean, square, long-air landings are *stomped*
 (4% speed, a bit of hype) and send a voxel shockwave over the snow, always under props (`62_fx.js`); HUD v2 per
 Matt's picks from the arcade mock: STOMPED under the combo callout, AIR! pops, SEND IT, BOOST stack, segmented hype,
 bent progress line with rival dots, edge tag for the nearest off-screen rival, place pills dropped. Pro bot stomps
@@ -131,7 +131,7 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797137880-4153` (v0.13.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797192399-daad` (v0.38.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
