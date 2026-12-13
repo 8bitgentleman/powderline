@@ -34,7 +34,9 @@ for new files; pick the slot by what the file needs at load time.
 | 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, listed in `LAB` as `mountain`. `runSeq`, `mtDress`: how its sections are written |
 | 48 | `src/48_mountain_plaza.js` | `plazaCourse`, `plazaWinding`, `plazaLong`: its plaza in five scale versions, with grey-box `pl_*` models (`LAB.plaza1` to `plaza5`) |
 | 48 | `src/48_mountain_models.js`, `src/48_mountain_models2_*.js` | the small mountain's real `mt_*` models: lodge, tents, cliffs, stands, chalets, signs, lift and coaster frames |
-| 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, runs, ghosts, bots |
+| 50 | `src/50_sim.js` | the simulation: rider physics, tricks, grinds, bails, collisions, movers |
+| 51 | `src/51_bots.js` | the bot driver: `botInput`, `botRailPlan`/`botRailLat`, `solidProp`, `simulateBot`, `SIM_W`/`SIM_T` |
+| 51 | `src/51_run.js` | a run: `makeRun`, `gridPoint`, `stepRun` (countdown, gates, splits, finish), `corralFence`, `finishInput` |
 | 52 | `src/52_rivals.js` | CPU rivals: route map, brain hooks into `botInput`, skill, catch-up, the race (`raceStart`/`raceStep`/`raceBump`/`raceOrder`). See [rivals.md](rivals.md) |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
 | 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
@@ -67,7 +69,7 @@ COURSES[i] (script string)
 - **Units.** 1 world unit = 1 voxel. Cruising speed is about 300 u/s; km/h on the HUD is speed × 0.22.
 - **Camera.** Downhill is always up the screen, with look-ahead (`V.leadK`, 1.15 on touch).
 
-## The sim (`50_sim.js`)
+## The sim (`50_sim.js`, `51_run.js`, `51_bots.js`)
 
 - Fixed step `DT = 1/120`. Tuning constants live in `PH`. Keep it deterministic: the bot pars and
   ghosts depend on it.

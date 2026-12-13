@@ -240,7 +240,7 @@ if (process.env.PL_MAP_CHILD) {
 // physics and rivals, which draw nothing here)
 const t0 = Date.now();
 const code = crypto.createHash('sha1').update('units ' + K + ' ground ' + GQ);
-for (const f of files.concat([__filename])) if (!/\/(40_course|50_sim|52_rivals)\.js$/.test(f)) code.update(f).update(fs.readFileSync(f));
+for (const f of files.concat([__filename])) if (!/\/(40_course|50_sim|51_run|51_bots|52_rivals)\.js$/.test(f)) code.update(f).update(fs.readFileSync(f));
 const codeKey = code.digest('hex');
 if (LABN && !A.COURSES.some(d => d.id === 'lab_' + LABN)) { console.error('course-map: no lab course ' + LABN); process.exit(1); }
 const all = A.COURSES.map(d => d.id), want = ids.length ? ids : LABN ? ['lab_' + LABN] : all, bad = want.filter(id => !all.includes(id));
