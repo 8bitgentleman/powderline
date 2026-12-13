@@ -24,13 +24,14 @@ function runSeq(ev) {
   return out.trim();
 }
 
-// a room's scenery. spans: its cliffs (cliffTiers). lay(S): the pieces set by hand, with mtSet's helpers. wood: how much of
+// a room's scenery. spans: its cliffs (cliffTiers). lay(S): the pieces set by hand, with mtSet's helpers. lines(hw): room
+// objs laid as they are, for what hangs in the air (48_mountain_models4_start.js mtStartLines). wood: how much of
 // the ground out to a desktop window's edge is forest, 0 to 1; pine: how many of those are the taller pines.
 // The run bends here, so nothing is stood where the inside of a bend folds onto itself or another stretch of the run, and
 // nothing hangs over a hole
 function mtDress(o) {
   const cliff = cliffs(cliffTiers(o.seed, o.spans));
-  return { paint: cliff.paint, objs(C, room) {
+  return { paint: cliff.paint, cliffAt: cliff.at, objs(C, room) {
     const idx = (ds) => clamp(Math.round((room.s0 + ds) / STEP), 0, C.n - 1), hw = (ds) => C.hw[idx(ds)];
     const bend = (ds) => { const i = clamp(idx(ds), 8, C.n - 9); return angDiff(C.a[i + 8], C.a[i - 8]) / (16 * STEP); };
     const S = mtSet(hw, o.seed), len = room.s1 - room.s0, rnd = mulberry32(o.seed + 1);
@@ -53,10 +54,17 @@ function mtDress(o) {
       return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => holeAt(C, s + a, lat + b));
     };
     const objs = mtStand(S.rows, cliff, bend).filter(clear);
-    if (!o.gate) return objs;
+    // lines(hw): pieces laid as room objs as they are (cables, what hangs on them, the masts they run between). Trees
+    // and rocks keep clear of the masts
+    let out = objs;
+    if (o.lines) {
+      const L = o.lines(hw), feet = L.filter(q => !q.fl);
+      out = out.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && feet.some(f => Math.abs(f.ds - q.ds) < 36 && Math.abs(f.lat - q.lat) < 44))).concat(L);
+    }
+    if (!o.gate) return out;
     const G = mtGate(C, room, o.gate === 'start' ? C.startS : C.finishS, o.gate === 'finish'), ds = G.s - room.s0;
     // the gate stands in a clearing: no tree or rock under its legs or its beam
-    return objs.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && Math.abs(q.ds - ds) < 34 && Math.abs(q.lat) < G.L + 40)).concat(G.objs);
+    return out.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && Math.abs(q.ds - ds) < 34 && Math.abs(q.lat) < G.L + 40)).concat(G.objs);
   } };
 }
 // a start or finish gate across the run at s (models in 48_mountain_models3_gates.js): a lattice leg each side just past the
@@ -76,14 +84,18 @@ function mtGate(C, room, s, fin) {
   }
   return { s, L, objs };
 }
+// a row of banner boards (48_mountain_models4_canyon.js) along one side, from to to, turned to the camera like boards
+function mtBanners(S, sd, from, to, out) {
+  for (let d = from, k = 0; d <= to; d += 46, k++) S.put(sd, [['mt_banner_' + 'abc'[k % 3], d, out, 'sign']]);
+}
 // both sides of a stretch lined with the market and stands, in this order, each in its own room along the run
-const MT_WIDE = { stand: 84, roof: 88, chalet: 92, board: 70, floodmast: 40, snowman: 34 };
+const MT_WIDE = { stand: 84, packed: 76, roof: 88, chalet: 92, board: 70, floodmast: 40, snowman: 34 };
 function mtRow(S, sd, from, list, out = 30) {
   let d = from;
   for (const m of list) {
     const w = MT_WIDE[m] || 48, tent = /^[royb]$/.test(m);
-    S.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
-    if (tent || m === 'stand') S.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
+    S.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|packed|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
+    if (tent || m === 'stand' || m === 'packed') S.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
     d += w;
   }
   return d;
@@ -99,12 +111,16 @@ const MT_SUMMIT = {
     [900, 'w300'], [1000, 'Q480r:45'], [1080, 'R260@50,44,20,-15,-45,-60^b:gold'], [1520, 'K1@-40'],
   ],
   len: 1740,
-  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]], lay(S) {
+  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]],
+  // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
+  // chutes (48_mountain_models4_start.js)
+  lines: (hw) => mtStartLines(0, 0, 0, 0, null, 318, hw(318) + 12), // the gondola itself is mtSkyLifts
+  lay(S) {
     S.flags(40, 300, 85); S.flags(760, 1680, 170);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
     // the timing tower on the left above the chutes (models: 48_mountain_models3_summit.js)
     S.put(-1, [['mt_dj', 60, 42, 'in'], ['mt_popup_c', 8, 40], ['speaker', 100, 14, PL_X], ['mt_timing', 560, 28]]);
-    S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X]]);
+    S.put(1, [['mt_popup_o', 30, 40], ['mt_cairn', 92, 26], ['speaker', 100, 14, PL_X], ['mt_helipad', 110, 200, 0]]);
     S.folk(-1, 20, 6, 20, 22); S.folk(1, 50, 6, 24, 24);
     for (const sd of [-1, 1]) { mtRow(S, sd, 150, ['stand', 'stand', 'board'], 26); S.folk(sd, 120, 12, 100, 12); S.rocks(sd, 330, 5, 14); S.rocks(sd, 440, 4, 20); }
     mtRow(S, -1, 690, ['floodmast', 'chalet', 'o']); mtRow(S, 1, 720, ['b', 'chalet']);
@@ -155,6 +171,14 @@ const MT_CANYON = {
     mtRow(S, -1, 3140, ['stand', 'stand', 'b']); mtRow(S, 1, 3300, ['stand', 'board']);
     mtRow(S, -1, 3640, ['roof', 'r', 'o', 'stand', 'board']); mtRow(S, 1, 3680, ['stand', 'stand', 'y', 'roof', 'b']);
     S.put(-1, [['floodmast', 4260, 34], ['floodmast', 4540, 34]]); S.folk(-1, 4400, 10, 80, 24); S.put(1, [['floodmast', 4560, 34], ['board', 4720, 42, 'sign']]); S.folk(1, 4680, 10, 80, 24);
+    // canyon models (48_mountain_models4_canyon.js): banner boards along the tops of the banks, chequered flags round
+    // the pit, the lodge with its dish and mast after the village, a walkway and stair on the left after the ledge,
+    // ice blocks and a banner stack by the last ice bank
+    mtBanners(S, -1, 1250, 1580, 14); mtBanners(S, 1, 1950, 2060, 14); mtBanners(S, 1, 2230, 2340, 14); mtBanners(S, 1, 4600, 4700, 12);
+    S.put(-1, [['mt_chequer', 1100, 8, PL_X], ['mt_chequer', 1740, 8, PL_X], ['mt_chequer', 1960, 8, PL_X]]); S.put(1, [['mt_chequer', 1720, 8, PL_X], ['mt_chequer', 3290, 8, PL_X]]);
+    S.put(1, [['mt_lodge', 3170, 44, 'in'], ['mt_dish', 3104, 30, PL_X], ['mt_mast', 3232, 20, 0]]); S.folk(1, 3170, 8, 40, 14);
+    S.put(-1, [['mt_stair', 3010, 44, PL_X], ['mt_walk', 3010, 92, PL_X], ['mt_walk', 3010, 140, PL_X]]);
+    S.put(1, [['mt_ice_a', 4380, 22, 1], ['mt_ice_b', 4420, 30, 2], ['mt_ice_a', 4480, 26, 3], ['mt_ice_b', 4760, 24, 0], ['mt_ice_a', 4800, 30, 2]]);
   } }),
 };
 
@@ -185,10 +209,11 @@ const MT_FINISH = {
   len: 1200,
   dress: mtDress({ seed: 101, gate: 'finish', wood: 0.75, spans: [[-1, 20, 1180, 210, 450], [1, 20, 1180, 210, 450]], lay(S) {
     S.flags(40, 1100, 75);
-    // the rows break for the finish gate (its legs at 680) and the light towers beside it (48_mountain_run.js mtGate)
+    // the rows break for the finish gate (its legs at 680) and the light towers beside it (48_mountain_run.js mtGate); past
+    // it, the packed stands
     // an inflatable arch in a gap in each row, flame machines just past the gate (48_mountain_models3_finish.js)
-    mtRow(S, -1, 60, ['stand', 'stand', 'roof']); S.put(-1, [['mt_arch_r', 352, 32, PL_X]]); mtRow(S, -1, 376, ['stand', 'stand', 'o', 'b']); mtRow(S, -1, 730, ['roof', 'chalet', 'y']);
-    mtRow(S, 1, 40, ['roof', 'o', 'stand', 'stand']); S.put(1, [['mt_arch_c', 368, 30, PL_X]]); mtRow(S, 1, 392, ['b', 'stand', 'roof']); mtRow(S, 1, 730, ['r', 'chalet', 'o']);
+    mtRow(S, -1, 60, ['stand', 'stand', 'roof']); S.put(-1, [['mt_arch_r', 352, 32, PL_X]]); mtRow(S, -1, 376, ['stand', 'stand', 'o', 'b']); mtRow(S, -1, 722, ['packed', 'packed', 'chalet']);
+    mtRow(S, 1, 40, ['roof', 'o', 'stand', 'stand']); S.put(1, [['mt_arch_c', 368, 30, PL_X]]); mtRow(S, 1, 392, ['b', 'stand', 'roof']); mtRow(S, 1, 722, ['packed', 'r', 'packed']);
     S.put(-1, [['mt_flame_t', 712, 6]]); S.put(1, [['mt_flame_v', 712, 6]]);
     S.put(1, [['mt_screen', 720, 84, -0.9]]);
     for (const sd of [-1, 1]) { S.folk(sd, 300, 16, 200, 10); S.folk(sd, 700, 16, 160, 10); S.lights(sd, 460, 14); }
@@ -201,6 +226,8 @@ const MOUNTAIN = (() => {
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
     id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
+    // the gondola snakes down the whole mountain, crossing the run on a slant every leg: [s, lat] of its stations and turns
+    sky: (C, W, h) => mtSkyLifts(C, W, h, [[40, 300], [1150, -330], [2300, 330], [3400, -330], [4500, 330], [5650, -330], [7600, 330], [8700, -330], [9800, 330], [10900, -330], [12000, 330], [13100, -330], [14300, 330]]),
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),

@@ -3,6 +3,7 @@
 //   mt_flame_<t|v>    a flame machine beside the finish gate: a road case with a nozzle and a column of fire,
 //                     tangerine or violet. 12 x 12 x 36
 //   mt_arch_<r|c>     an inflatable arch, rose or cyan, tied down, our peak mark on a cream band over the top. 56 x 12 x 38
+//   mt_packed_<a|b>   the huge stand beside the finish line, full (at the end of this file). 64 x 44 x 52
 // Laid with rot PL_X, so they face riders coming down (their +y side). Scenery only: no fire to touch, the arch stands
 // off the piste. The flame is a still model; the fire's glow comes from LIGHT_SRC.
 
@@ -58,3 +59,28 @@ function vMtArch(c, c2) {
 }
 def('mt_arch_r', { N: 48, col: 0, outline: 'soft' }, () => vMtArch(MT.rose, MT.lemon));
 def('mt_arch_c', { N: 48, col: 0, outline: 'soft' }, () => vMtArch(MT.cyan, MT.tang));
+
+// ---------- packed stand ----------
+//   mt_packed_<a|b>   the huge stand beside the finish line: an open steel stand of six rows, full, nearly every arm up.
+//                     64 x 44 x 52, laid 'in' like mt_stand (48_mountain_models2_stands.js, whose rows and fans it uses)
+function vMtPacked(c, c2, seed, aisle) {
+  const W = 64, v = new Vox(W, 44, 52), o = { n: 6, dep: 6, y0: 3, rise: 5, gap: 7, aisle, seed, c, c2, post: MT_STAND.steel, brace: 0x77748c, rail: 0x8d889c };
+  vMtTiers(v, o);
+  for (let r = 0; r < o.n; r++) {
+    const y = o.y0 + r * o.dep, z = (r + 1) * o.rise;
+    for (let k = 0, x = 2 + (r % 2) * 3; x < W - 4; k++, x += o.gap) {
+      const n = seed + r * 17 + k * 5, q = hashf(n, r, 31), px = x + ((hashf(n, r, 32) * 2) | 0);
+      if (Math.abs(px + 1 - aisle) < 3) continue;
+      const up = q > 0.4 ? 2 : q > 0.1 ? 1 : 0, hand = vMtFan(v, px, y, z, n, up, true);
+      const fc = mtPick([MT.rose, MT.cyan, MT.tang, MT.violet, MT.lemon], n, 34);
+      if (up === 1 && hashf(n, r, 35) < 0.35) vMtFanFlag(v, px + 3, y, hand, fc, MT.cream);
+      else if (up === 2 && hashf(n, r, 36) < 0.12) vMtFanSign(v, px + 1, y, hand + 1, fc);
+    }
+  }
+  // a tall back wall of banner panels, masts with flags at the corners
+  v.box(0, 43, 20, W, 44, 40, (x, y, z) => z === 39 ? MT.snow : x % 16 === 0 ? MT.ink : z < 23 ? MT_STAND.steelD : ((x / 16) | 0) % 2 ? c2 : c);
+  for (const x of [0, W - 1]) { v.box(x, 43, 0, x + 1, 44, 52, MT.ink); for (let k = 0; k < 7; k++) v.box(x, 42 - k, 45 + (k >> 1), x + 1, 43 - k, 52 - (k >> 1), k < 2 ? MT.cream : c, 3); }
+  return v;
+}
+def('mt_packed_a', { N: 48, col: [32, 22], outline: 'soft' }, () => vMtPacked(MT.violet, MT.lemon, 51, 44));
+def('mt_packed_b', { N: 48, col: [32, 22], outline: 'soft' }, () => vMtPacked(MT.rose, MT.cyan, 77, 20));

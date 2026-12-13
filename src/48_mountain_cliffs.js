@@ -101,7 +101,7 @@ function mtSet(hw, seed) {
   const rows = [], rnd = mulberry32(seed);
   // put things on one side (sd -1 left, 1 right), out from the edge of the run. About 100 is on screen in the boxes, 80 after
   // a name in VARY takes the next of its versions, so no two in a row match
-  const VARY = { stand: ['mt_stand_a', 'mt_stand_b'], roof: ['mt_roofstand_a', 'mt_roofstand_b'], chalet: ['mt_chalet_a', 'mt_chalet_b'], board: ['mt_board_a', 'mt_board_b', 'mt_board_c'] }, used = {};
+  const VARY = { stand: ['mt_stand_a', 'mt_stand_b'], roof: ['mt_roofstand_a', 'mt_roofstand_b'], chalet: ['mt_chalet_a', 'mt_chalet_b'], board: ['mt_board_a', 'mt_board_b', 'mt_board_c'], packed: ['mt_packed_a', 'mt_packed_b'] }, used = {};
   const pick = (m) => { const v = VARY[m]; return v ? v[(used[m] = (used[m] || 0) + 1) % v.length] : m; };
   const put = (sd, list) => { for (const [m, ds, out, rot] of list) rows.push([pick(m), ds, sd * (hw(ds) + out), rot === 'in' ? (sd < 0 ? PL_L : PL_R) : rot === 'sign' ? (sd < 0 ? -2.2 : -0.8) : rot || 0]); };
   const folk = (sd, ds, n, r, out = 10) => { for (let k = 0; k < n; k++) { const d = ds + (rnd() * 2 - 1) * r; rows.push(['fan' + ((rnd() * 6) | 0), d, sd * (hw(d) + out + (rnd() * 2 - 1) * 5), rnd() * TAU]); } };

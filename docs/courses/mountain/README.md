@@ -47,8 +47,10 @@ seconds), and only the scenery keeps the image's density.
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
 - `plaza5` uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`). The others stay grey box.
-  The gondola line (`mt_pylon`, `mt_gondola_a/b`, `mt_cable`) crosses the top of the plaza as room objs (`mtLiftLine`,
-  `48_mountain_models3_lift.js`): the cabins hang still, since a moving line would need a `PROPS` token in the script.
+  The gondola (`mt_station`, `mt_pylon`, `mt_gondola_a/b`, `mt_cable`) is one line that snakes down the whole mountain
+  (`mtSkyLifts`, `48_mountain_models3_lift.js`, laid by the course's `sky` hook in 45_world). Matt: lift lines run
+  diagonally and cross the piste again and again, never straight across it. The turns are `[s, lat]` in `MOUNTAIN.sky`;
+  pylons stand only on open ground, heights follow the plateaus. The cabins hang still (moving ones would be a game rule).
 - **Check it at desktop size too.** A phone (430x860) sees about 215 units to each side, a 1440x860 window about 650.
   `plaza5` fills the rest with forest, chalets and a second step up, and `wide: true` paints the ground and the chasm that far.
 - The cliffs step up once to a plateau, with a second step further out on desktop. `cliffs()` in `48_mountain_cliffs.js` lists each side's walls
@@ -104,10 +106,21 @@ to the script; add a lane name to run just that one.
 | `48_mountain_models3_gates.js` | `mt_tower(_f)`, `mt_truss`, `mt_start_sign`, `mt_fin_sign`, `mt_wand`, `mt_spot` | `mtGate` (48_mountain_run.js) lays a truss gate across the run at the start and finish lines: legs just past the edge, the beam level at 40 (riders pass under), wands across the start, light towers beside the finish. `ownGates: true` drops the stock poles and checkered banner |
 | `48_mountain_models3_summit.js` | `mt_dj`, `mt_popup_c/o`, `mt_cairn`, `mt_timing` | round the start gate; the timing tower above the chutes on the left |
 | `48_mountain_models3_finish.js` | `mt_flame_t/v`, `mt_arch_r/c` | flames just past the finish gate, an inflatable arch in a gap in each row of stands |
-| `48_mountain_models3_lift.js` | `mt_cable` (+ `mt_pylon`, `mt_gondola_a/b`) | the plaza's gondola line |
+| `48_mountain_models3_lift.js` | `mt_cable` (+ `mt_pylon`, `mt_gondola_a/b`, `mt_station`) | the gondola snaking down the whole run (`mtSkyLifts`) |
+| `48_mountain_models3_finish.js` (end) | `mt_packed_a/b` | packed stands, two each side just past the finish gate (`'packed'` in `mtRow`) |
+| `48_mountain_models4_canyon.js` | `mt_banner_a/b/c`, `mt_chequer`, `mt_dish`, `mt_mast`, `mt_ice_a/b`, `mt_walk`, `mt_stair` | canyon: banner boards along the tops of the banks (`mtBanners`), chequered flags round the pit, the lodge with a dish and mast after the village, a walkway and stair on trestles on the left after the ledge, ice blocks and a banner stack by the last ice bank |
+| `48_mountain_models4_start.js` | `mt_station`, `mt_helipad`, `mt_wirepole` | the top station of the gondola stands right of the start; the helipad is up on the plateau beside it (desktop width); a wire on two poles sags over the top of the chutes (`mtStartLines`, through `mtDress`'s `lines(hw)`) |
 
-Room objs take `fl` (world flags, e.g. `OB_NOCOL`) and `oz0` (hung above the ground) as well as `low` and `z`.
-Side-by-sides (reference crop next to the game) are in the project files under `pocket/`.
+Still to build from the board: the purple steel trestle under the pit rail (it stands in the hole, which `mtDress` keeps
+clear), the waterfalls, the snow crater, the village cottages and pole flags, the camera towers, fireworks and confetti,
+the big billboard, rock stairs and the wedge with a rail (that one is a ride feature, so it needs a script change).
+
+A thin feature one voxel deep in y can fall between the bake's squashed rows (SQ) and vanish: make braces and rails
+across the camera two deep.
+
+Room objs take `fl` (world flags, e.g. `OB_NOCOL`) and `oz0` (hung above the ground) as well as `low` and `z`. A
+section's `mtDress` takes `lines(hw)` for such objs, laid as they are.
+Side-by-sides (reference crop next to the game) are in the project files under `pocket/` (the second batch: `batch2_*.png`).
 
 ## Open the board
 
