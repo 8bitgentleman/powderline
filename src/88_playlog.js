@@ -13,7 +13,8 @@ const PLOG = {
   on: false, run: null, n: 0, LS: 'pl_log', RUNS: 'pl_log_runs',
   init() {
     if (typeof location === 'undefined') return;
-    const want = /[#&?]log\b/.test(location.hash + '&' + location.search), off = /[#&]nolog\b/.test(location.hash);
+    // a build saved as playlog.html logs without the flag (double-clicking a file drops any #log)
+    const want = /[#&?]log\b/.test(location.hash + '&' + location.search) || /playlog\.html$/.test(location.pathname), off = /[#&]nolog\b/.test(location.hash);
     try { if (want) localStorage.setItem(this.LS, '1'); if (off) localStorage.removeItem(this.LS); this.on = !off && (want || localStorage.getItem(this.LS) === '1'); } catch (e) { this.on = want; }
     if (!this.on) return;
     const chip = document.createElement('button');
