@@ -42,4 +42,32 @@ Good player (0.14 s reaction), 10 races per course, average place out of 6:
 
 Lag is the wrong knob: it makes rivals crash and stop stomping (less stylish). Tuck and boost discipline are clean.
 
-Re-run: `LEVEL=good|average PLAY=bot|noboost|notrick|both RUNS=10 LVSET=boost=-0.35,tuck=-0.3 HYPE=combo node test/race_human.js [course]`
+Re-run: `LEVEL=good|average PLAY=bot|noboost|notrick|both RUNS=10 LVSET=boost=-0.35,tuck=-0.3 node test/race_human.js [course]`
+(`LVSET` overrides the Pro level's fields; `PHSET=k=v` sets `PH`.)
+
+## Built (v0.38.0, Matt approved 2026-12-13)
+
+1. **Style is speed.** A trick's hype is scaled by the combo it lands in (x1, x1.5, x2 ...), a plain air with no
+   spin, flip or grab gives half, and a stomp gives 0.15 (was 0.05). `addTrick` / `scoreTrick` in 50_sim.
+   A full bar left unspent for 2 s calls FULL HYPE / BOOST <key> (at most every 10 s, 90_main).
+2. **Rivals show their tricks.** `raceStep` collects their trick events into `G.rvShow`; `rivalShow` (90_main)
+   pops the trick name over the rider's tag (`HUD.rvTrick`) and starts a stomp ring at 72% size, tipped in the
+   rival's jacket colour, following that rival (`shockStart(G, pts, k)`, 62_fx). Only for rivals on screen.
+   Each rival has a signature grab (`grab` in `RIVALS`): Pip Nose, Bram Indy, Moz Melon, Dot Tail.
+3. **Pro tuning.** Pro tucks -0.3 and boosts -0.35 off each rival's taste; per course `RIVAL_COURSE`:
+   Glasswing +0.15 both, Couloir -0.2 both.
+
+Result (10 races per course, good / average player who boosts, average place of 6 and wins):
+
+| | First Tracks | Glasswing | Couloir |
+|---|---|---|---|
+| Good, before | 3.8 (1 win) | 3.7 (0) | 5.9 (0) |
+| Good, after | 2.6 (1) | 2.6 (3) | 3.0 (0) |
+| Average, before | 6.0 | 5.9 | 6.0 |
+| Average, after | 4.6 | 5.3 | 5.0 |
+| Good, never boosts, after | 6.0 | 6.0 | 6.0 |
+
+Bram (big air) went from mid-pack to a contender (30-54k trick points, wins 2-5 of 10): the stylish rider now
+races at the front. Sela still wins most Couloir races. The pro bot is 2-6 s faster with the new hype
+(First Tracks 107.7 -> 105.3, Glasswing 135.0 -> 128.9, Couloir 138.1 -> 132.8), so medal pars tighten by the same
+share; the player gets the same extra hype.

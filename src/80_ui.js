@@ -111,7 +111,7 @@ const HUD = {
     Object.assign(S, { done: q('.done'), gh: q('.gh'), me: q('.me'), rv: [...this.el['h-strip'].querySelectorAll('.rv')], pts });
     // a race: the place chip and ladder under the clock, a name tag over each rival
     this.el.place.classList.toggle('hide', !G.rivals);
-    this.el.tags.innerHTML = (G.rivals || []).map(v => `<div class="tag pix"><i style="background:${v.P.col}"></i>${v.P.name}</div>`).join('');
+    this.el.tags.innerHTML = (G.rivals || []).map(v => `<div class="tag pix" style="--c:${v.P.col}"><i style="background:${v.P.col}"></i>${v.P.name}<b class="tk"></b></div>`).join('');
     this.tagEls = [...this.el.tags.children]; this.placeT = 0;
     this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
     this.trick('', '', ''); this.msg('');
@@ -247,6 +247,13 @@ HUD.race = function (G, dt) {
   this.placeT = 0.5;
   const O = raceOrder(G), k = O.findIndex(e => e.you);
   this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>`;
+};
+// a rival's trick over its name tag: the name in its colour, rising and fading; a stomp adds STOMPED under it
+HUD.rvTrick = function (k, name, stomp, sketchy) {
+  const el = this.tagEls && this.tagEls[k]; if (!el) return;
+  const tk = el.querySelector('.tk');
+  tk.innerHTML = (sketchy ? '<s>' : '') + name + (sketchy ? '</s>' : '') + (stomp ? '<u>STOMPED</u>' : '');
+  tk.classList.remove('on'); void tk.offsetWidth; tk.classList.add('on');
 };
 function ordinal(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
 

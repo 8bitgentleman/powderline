@@ -69,7 +69,7 @@ for (const def of COURSES) {
         const r = R.rider, s = st[n];
         if (R.live && !R.done) { s.T += DT; s.sp += speedOf(r) * DT; if (r.boosting) s.boostT += DT; if (r.tuck && !r.air && !r.rail) s.tuckT += DT; }
         for (const e of r.events) {
-          if (e.k === 'trick') { s.tricks++; s.pts += e.pts; s.hypeTrick += e.pts / 2600; // raw points in bars (before combo and plain-air scaling) if (e.stomp) s.stomp++; }
+          if (e.k === 'trick') { s.tricks++; s.pts += e.pts; s.hypeTrick += e.pts / 2600; if (e.stomp) s.stomp++; }
           if (e.k === 'bail') s.bails++;
         }
         r.events.length = 0;

@@ -162,6 +162,17 @@ function trickLine(e) {
   return null;
 }
 
+// rival tricks (raceStep collects them): the name over the rider's tag for those on screen, a stomp ring in their
+// colour from under them. Off screen they still land them; you see them when you catch up.
+function rivalShow(G) {
+  for (const q of G.rvShow) {
+    if (G.attract || !q.v.onScr) continue;
+    HUD.rvTrick(q.k, q.name, q.stomp, q.sketchy);
+    if (q.stomp) shockStart(G, q.pts, q.k);
+  }
+  G.rvShow.length = 0;
+}
+
 function handleEvents(G) {
   const r = G.run.rider, ev = r.events, play = !G.attract;
   for (const e of ev) {
@@ -280,7 +291,15 @@ function frame(now) {
       if (live && !wasBoost && G.run.rider.boosting) { SFX.boost(); haptic('boost'); if (G.hypeFull) say('boost'); }
       // the hype bar fills (the HUD lights it at 0.98): say so once per fill
       if (live) { const h = G.run.rider.hype; if (h > 0.98 && !G.hypeFull) { G.hypeFull = true; say('hypemax', false, 1500); } else if (h < 0.5) G.hypeFull = false; }
+      // a full bar sitting unspent: every trick now is wasted fuel. Nudge, at most every 10 s (tricks fill hype, boost wins)
+      if (live && G.run.live && !G.attract) {
+        const r = G.run.rider;
+        G.hypeIdle = r.hype > 0.98 && !r.boosting && !r.air && !r.rail ? (G.hypeIdle || 0) + DT : 0;
+        G.nudgeT = Math.max(0, (G.nudgeT || 0) - DT);
+        if (G.hypeIdle > 2 && !G.nudgeT && HUD.callT <= 0) { G.nudgeT = 10; HUD.call('FULL HYPE', 'BOOST ' + (TOUCH.used && !PAD.active ? '\u25B6 BUTTON' : $('h-hk').textContent), 0, false, 1.8); }
+      }
       handleEvents(G);
+      if (G.rvShow && G.rvShow.length) rivalShow(G);
       GAME.acc -= DT; steps++;
     }
     if (steps >= 24) GAME.acc = 0;
