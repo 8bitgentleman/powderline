@@ -34,7 +34,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Pocket Peak, the small mountain (dev lab): ride the whole run, settle its line and length
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
-- [ ] Medal spread: are bronze/silver/gold fair for a person? (`GAME.par` in `90_main.js`)
+- [ ] Medal spread after the 2026-12-13 retune (gold pro x1.15, silver x1.4, bronze x1.75, new Pro tier): fair now? Records screen and new results/course cards: by eye on a phone ([docs/medals.md](docs/medals.md))
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
 - [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness

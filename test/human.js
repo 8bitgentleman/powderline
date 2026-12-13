@@ -73,8 +73,8 @@ CS.forEach((C, ci) => {
     if (process.env.DBG) console.log('   run', k, h.t && h.t.toFixed(1), 'bails', h.bails, h.where.join(' '));
   }
   const ts = res.map(h => h.t || 999).sort((a, b) => a - b), med = ts[Math.floor(ts.length / 2)];
-  const medal = (t) => t <= par[3] ? 'G' : t <= par[2] ? 'S' : t <= par[1] ? 'B' : '-';
-  console.log(C.def.name.padEnd(16) + ' par B/S/G ' + par.slice(1).join('/') + ' | ' + level + '/' + skill + ' median ' + med.toFixed(1) + ' best ' + ts[0].toFixed(1) + ' medals ' + res.map(h => medal(h.t || 999)).join('') + ' | bails/run ' + (res.reduce((a, h) => a + h.bails, 0) / N).toFixed(1));
+  const medal = (t) => t <= par[4] ? 'P' : t <= par[3] ? 'G' : t <= par[2] ? 'S' : t <= par[1] ? 'B' : '-';
+  console.log(C.def.name.padEnd(16) + ' par B/S/G/P ' + par.slice(1).join('/') + ' | ' + level + '/' + skill + ' median ' + med.toFixed(1) + ' best ' + ts[0].toFixed(1) + ' medals ' + res.map(h => medal(h.t || 999)).join('') + ' | bails/run ' + (res.reduce((a, h) => a + h.bails, 0) / N).toFixed(1));
   console.log('   causes ' + Object.entries(why).sort((a, b) => b[1] - a[1]).map(([w, n]) => w + ' ' + n).join(', '));
 });
 console.log('ALL causes ' + Object.entries(all).sort((a, b) => b[1] - a[1]).map(([w, n]) => w + ' ' + n).join(', '));

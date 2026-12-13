@@ -26,7 +26,17 @@ Proposed (anchored on the pro bot, the one time that tracks the line itself):
 - Gold = pro x 1.15: a good player's best runs; on Couloir it needs a nearly clean run.
 - Silver = pro x 1.40: a decent player's best run, an average player's typical one.
 - Bronze = pro x 1.75: finish with a fair few bails.
-Waiting on Matt's real best times to calibrate before changing `GAME.par`.
+Applied 2026-12-13 (Matt: "let's make it real"). After the change, good human model: gold on most First Tracks and
+Glasswing runs, a rare gold on Couloir; average model: silver, the odd gold. Recalibrate against Matt's real times.
 
 Leaderboard and awards mocks: `tools/mockup/leaderboard_mock.js` (renders over the real game; needs the http server
 on 8765). Images: project files `leaderboard/`.
+
+## Records (built 2026-12-13)
+- `SAVE.runs[id]` in 80_ui.js (`recordRun`): runs finished, five fastest runs (time, mode, place, bails, tricks, date),
+  best time of each section, best trick score / biggest trick / longest grind (s) / longest air (s) / biggest combo,
+  races and wins. Old saves seed the top five with the existing best run.
+- Sections: split gate to split gate, named after the room they start in (`sectionNames`).
+- Screens: Pick a run cards (medal badge, best time, four medal tiles, time to the next medal, best race place,
+  tricks), Records (`MENU.records(ci)`, tabs per course), Results (medal tiles, time to the next medal, the section
+  where the run lost most against your best). No awards screen and no "#N of M runs" (Matt: players won't like it).
