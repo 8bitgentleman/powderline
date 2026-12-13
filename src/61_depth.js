@@ -458,7 +458,7 @@ function plateauReliefs(C, R) {
       for (const grp of groups) {
         const ga = grp[0][0], gb = grp[grp.length - 1][0] + grp[grp.length - 1][1] * MT_CRAG;
         // the top starts behind the crags (their foot plus most of their depth), so it never paints over them
-        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 34; return grp[0][2] + 34; };
+        const latAt = (d) => { for (const [d0, n, l0] of grp) if (d >= d0 - 0.01 && d <= d0 + n * MT_CRAG + 0.01) return l0 + 52; return grp[0][2] + 52; };
         const z0 = CLIFF_Z[t], h = CLIFF_Z[t + 1] - z0, PIECE = 60;
         for (let a = ga; a < gb - 1; a += PIECE) {
           // pieces overlap a little at the cuts, so no seam of ground shows between their tops
