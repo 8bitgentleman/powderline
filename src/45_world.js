@@ -159,7 +159,9 @@ function buildWorld(C) {
     add(mAdd(inflatableModel(b.r)), P.x, P.y, P.a, OB_BOUNCE, b.r);
   }
   // gates
-  const gate = (s, name) => { for (const side of [-1, 1]) { const P = at(s, side * (hwAt(s) + 6)); add(mi(name), P.x, P.y, P.a + Math.PI / 2); } };
+  // a gate where the piste is about to widen (a new room's w) stands at the wider edge, clear of lines that
+  // already hug the new edge (Couloir's mine rails at -125 put a pole in a rival's path)
+  const gate = (s, name) => { for (const side of [-1, 1]) { const P = at(s, side * (Math.max(hwAt(s), hwAt(s + 120)) + 6)); add(mi(name), P.x, P.y, P.a + Math.PI / 2); } };
   gate(C.startS, 'gate_ice');
   for (const g of C.F.gate) if (g.s > C.startS + 50) gate(g.s, 'gate_hot');
   gate(C.finishS, 'gate_fin');
