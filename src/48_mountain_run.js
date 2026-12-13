@@ -114,7 +114,7 @@ const MT_SUMMIT = {
   dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1700, 250, 480], [1, 60, 1700, 250, 480]],
   // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
   // chutes (48_mountain_models4_start.js)
-  lines: (hw) => mtStartLines(14, hw(14) + 150, hw(14) + 100, 640, [[1, -240, 'a'], [-1, -330, 'b'], [-1, 215, 'a']], 318, hw(318) + 12),
+  lines: (hw) => mtStartLines(14, hw(14) + 150, hw(14) + 100, 640, [[1, -240, 'a'], [-1, -330, 'b'], [-1, -150, 'a']], 318, hw(318) + 12),
   lay(S) {
     S.flags(40, 300, 85); S.flags(760, 1680, 170);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
