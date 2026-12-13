@@ -245,7 +245,7 @@ function rivalLowAhead(r) {
   const sp = Math.max(1, speedOf(r)), ux = r.vx / sp, uy = r.vy / sp; let low = false;
   for (const d of [30, 70, 110, 150]) forNear(W, r.x + ux * d, r.y + uy * d, 28, (o) => {
     if (low || !(W.ofl[o] & OB_HANG) || (W.ofl[o] & OB_GONE)) return;
-    if (W.oz[o] + W.oz0[o] < r.z + RIDER_TALL + 2 && Math.hypot(r.x + ux * d - W.ox[o], r.y + uy * d - W.oy[o]) < (W.ocol[o] || 8) + 12) low = true;
+    if (W.oz[o] + W.oz0[o] + (W.C.rz[r.i] || 0) < r.z + RIDER_TALL + 2 && Math.hypot(r.x + ux * d - W.ox[o], r.y + uy * d - W.oy[o]) < (W.ocol[o] || 8) + 12) low = true;
   });
   return low;
 }

@@ -685,8 +685,9 @@ function collide(W, r, sp, air) {
     const dx = r.x - W.ox[o], dy = r.y - W.oy[o], d = Math.hypot(dx, dy), min = rad + 4;
     if (d >= min) return;
     if (fl & OB_HANG) {
-      // a banner: its bottom edge oz0 above the snow, 8 deep
-      const z0 = W.oz[o] + W.oz0[o], top = r.z + (air || r.tuck || r.load > 0.15 ? RIDER_LOW : RIDER_TALL);
+      // a banner: its bottom edge oz0 above the snow, 8 deep. Rollers (C.rz) lift the snow under it too:
+      // oz is the bare terrain, so without them a wire over a roller sat at the head of anyone riding it
+      const z0 = W.oz[o] + W.oz0[o] + (W.C.rz[r.i] || 0), top = r.z + (air || r.tuck || r.load > 0.15 ? RIDER_LOW : RIDER_TALL);
       if (top > z0 && r.z < z0 + 8) bail(r, 'SMACKED', false, 'banner');
       return;
     }
