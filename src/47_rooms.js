@@ -325,20 +325,20 @@ function roomGlow(c) {
 // bloom sits), the pool's size and strength. world add() registers one per placed piece in W.lights.
 const LIGHT_SRC = {
   lamppost: { c: '#ffc070', dz: 20, sz: 1, a: 0.85 }, lamppost_w: { c: '#e8f0ff', dz: 20, sz: 1, a: 0.85 },
-  lamppost_s: { c: '#ffa040', dz: 20, sz: 1.1, a: 0.9 }, lanternpost: { c: '#ffa83a', dz: 22, sz: 0.7, a: 0.8 },
+  lamppost_s: { c: '#ffd8b8', dz: 20, sz: 1.1, a: 0.9 }, lanternpost: { c: '#ffa83a', dz: 22, sz: 0.7, a: 0.8 },
   floodmast: { c: '#f4f8ff', dz: 42, sz: 1.9, a: 1 },
   neon_m: { c: '#ff50c8', dz: 16, sz: 0.9, a: 0.8, buzz: 1 }, neon_c: { c: '#50e0ff', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
   neon_v: { c: '#a070ff', dz: 16, sz: 0.9, a: 0.85, buzz: 1 }, neon_a: { c: '#ffb050', dz: 16, sz: 0.9, a: 0.8, buzz: 1 },
   beacon_r: { c: '#ff4030', dz: 16, sz: 0.55, a: 0.8, blink: 1 }, beacon_t: { c: '#30f0d0', dz: 16, sz: 0.6, a: 0.8 },
   seracglow: { c: '#50d8ff', dz: 10, sz: 0.75, a: 0.6 },
   prop_lifttower: { c: '#ffc070', dz: 30, sz: 0.8, a: 0.6, night: 1 },
-  prop_sawmill: { c: '#ffb040', dz: 8, sz: 1.5, a: 0.55, night: 1 },
+  prop_sawmill: { c: '#ffd0a0', dz: 8, sz: 1.5, a: 0.55, night: 1 },
   prop_bleachers: { c: '#f0f0ff', dz: 14, sz: 1.2, a: 0.5, night: 1 },
   prop_cavearch: { c: '#30f0c8', dz: 6, sz: 1.3, a: 0.7, night: 1 },
   prop_stilthouse: { c: '#ffc070', dz: 6, sz: 1.2, a: 0.6, night: 1 },
   prop_hgsheave: { c: '#ff6050', dz: 58, sz: 0.9, a: 0.55, night: 1 }, prop_hgcollar: { c: '#ffd070', dz: 6, sz: 1.1, a: 0.7, night: 1 },
   prop_windhouse: { c: '#ffc060', dz: 10, sz: 1.2, a: 0.6, night: 1 }, prop_cartpier: { c: '#ffb040', dz: 16, sz: 0.6, a: 0.6, night: 1 },
-  prop_millshed: { c: '#ffb050', dz: 6, sz: 0.8, a: 0.3, night: 1 },
+  prop_millshed: { c: '#ffd0a8', dz: 6, sz: 0.8, a: 0.3, night: 1 },
   mine_portal: { c: '#ffb030', dz: 12, sz: 0.9, a: 0.75, night: 1 }, headframe: { c: '#ffc060', dz: 30, sz: 1.4, a: 0.7, night: 1 }, orebin: { c: '#ffc060', dz: 24, sz: 1, a: 0.65, night: 1 },
 };
 // from the world's add(): a light where a light-giving model was placed. Props marked night only light up on night courses

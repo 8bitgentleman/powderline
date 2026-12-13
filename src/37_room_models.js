@@ -72,7 +72,7 @@ function vLampPost(head) {
 }
 def('lamppost', { N: 16, col: 1.2 }, () => vLampPost(0xffd890));
 def('lamppost_w', { N: 16, col: 1.2 }, () => vLampPost(0xf4f6ff));
-def('lamppost_s', { N: 16, col: 1.2 }, () => vLampPost(0xffb048)); // sodium, the mill
+def('lamppost_s', { N: 16, col: 1.2 }, () => vLampPost(0xffd2a0)); // the mill's lamps: a pale warm white (the mock), not orange sodium
 // a stadium flood mast: a lattice mast with a bank of six lamps tipped toward the run
 def('floodmast', { N: 24, col: 2 }, () => {
   const v = new Vox(14, 6, 46);
