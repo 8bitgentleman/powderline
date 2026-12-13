@@ -288,14 +288,16 @@ function stepAir(C, W, r, inp, run) {
   r.vx *= 1 - 0.04 * DT; r.vy *= 1 - 0.04 * DT;
   r.x += r.vx * DT; r.y += r.vy * DT;
   airFence(C, r);
-  // grabs: the direction held when you grab picks it
-  if (inp.grab && !r.grabWas) {
-    r.grab = inp.up ? 1 : inp.down ? 2 : inp.steer < -0.3 ? 3 : inp.steer > 0.3 ? 4 : 0;
-    r.grabDirLock = 0.25; // a moment where the grab direction does not also spin/flip
+  // grabs: the direction held when you grab picks it. A direct grab key (inp.gk 1-4: nose, tail, melon, indy;
+  // keyboard Z X C V) names the grab itself, so the arrows stay free to spin and flip while you hold it
+  const gk = inp.gk || 0, grabIn = inp.grab || gk > 0;
+  if (grabIn && !r.grabWas) {
+    r.grab = gk > 0 ? gk : inp.up ? 1 : inp.down ? 2 : inp.steer < -0.3 ? 3 : inp.steer > 0.3 ? 4 : 0;
+    r.grabDirLock = gk > 0 ? 0 : 0.25; // a moment where the grab direction does not also spin/flip
     r.grabbed = r.grab;
   }
-  r.grabWas = inp.grab;
-  if (!inp.grab) r.grab = -1;
+  r.grabWas = grabIn;
+  if (!grabIn) r.grab = -1;
   if (r.grab >= 0) r.grabT += DT;
   const lock = r.grabDirLock > 0; r.grabDirLock = Math.max(0, (r.grabDirLock || 0) - DT);
   // spins: steer; flips: up / down
