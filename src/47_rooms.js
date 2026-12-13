@@ -16,8 +16,9 @@
 //   logs { per, w, ds0, ds1, jib }                fallen logs in the run, solid across it and grindable down it (47_logyard.js)
 //   scatter [{ m, per, w, ds0, ds1 }]           loose pieces inside the run (non-solid: drifts, wind crests), per per
 //                       1000 units, within w of the half-width, kept clear of kickers, rails and props
-//   objs  [{ m, ds, lat, rot, low, z }]          single set pieces; low: drawn under the rails; z: the height of the ground
-//                       it stands on (default the terrain's), for scenery up on a painted plateau. Or a
+//   objs  [{ m, ds, lat, rot, low, z, fl, oz0 }] single set pieces; low: drawn under the rails; z: the height of the ground
+//                       it stands on (default the terrain's), for scenery up on a painted plateau; fl: world flags
+//                       (OB_NOCOL); oz0: hung that far above the ground (a gate's beam). Or a
 //                       function (C, room) that returns the list, for scenery that has to know the built course
 //   paint (ds, lat, cs) the room's last word on a pixel of ground: change cs, [r, g, b], in place (looks only)
 //   threshold           a model set as a pair either side of the room's first metres: the doorway into it
@@ -207,7 +208,7 @@ function roomDress(C, W, api) {
       }
     }
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
-    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : 0, undefined, o.z); }
+    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.z, o.oz0); }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);

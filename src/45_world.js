@@ -167,9 +167,10 @@ function buildWorld(C) {
   // a gate where the piste is about to widen (a new room's w) stands at the wider edge, clear of lines that
   // already hug the new edge (Couloir's mine rails at -125 put a pole in a rival's path)
   const gate = (s, name) => { for (const side of [-1, 1]) { const P = at(s, side * (Math.max(hwAt(s), hwAt(s + 120)) + 6)); add(mi(name), P.x, P.y, P.a + Math.PI / 2); } };
-  gate(C.startS, 'gate_ice');
+  // a course that builds its own start and finish gates (def.ownGates: Pocket Peak's trusses) skips the stock poles
+  if (!def.ownGates) gate(C.startS, 'gate_ice');
   for (const g of C.F.gate) if (g.s > C.startS + 50) gate(g.s, 'gate_hot');
-  gate(C.finishS, 'gate_fin');
+  if (!def.ownGates) gate(C.finishS, 'gate_fin');
   // crowds: a fence, fans behind it and some noise
   for (const cr of C.F.crowd) {
     for (const side of [-1, 1]) {
@@ -294,7 +295,7 @@ function bannerPostModel(z) {
 // (finishInput in 50_sim). The arch is decor only (no collision): nobody should be smacked by the finish.
 function finishCorral(C, W, add, mi, at, hwAt, rnd) {
   const F0 = C.finishS, F1 = C.len - 70, ARCH_Z = 34;
-  { const hw = hwAt(F0), half = hw + 16, P0 = at(F0, 0), seg = mi('finish_banner'), post = mi('finish_post');
+  if (!C.def.ownGates) { const hw = hwAt(F0), half = hw + 16, P0 = at(F0, 0), seg = mi('finish_banner'), post = mi('finish_post');
     for (let l = -half + 6; l <= half - 6 + 0.1; l += 12) { const P = at(F0, l); add(seg, P.x, P.y, P0.a + Math.PI / 2, OB_NOCOL, 0, terrainSL(C, F0, l), ARCH_Z); }
     for (const side of [-1, 1]) { const P = at(F0, side * half); add(post, P.x, P.y, P0.a, 0, 3); } }
   // side fences, a little inside the edge from just past the line, then the end fence across the run
