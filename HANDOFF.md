@@ -6,11 +6,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 
 ## Status (2026-12-13)
 
-- **Live artifact:** **v0.13.0**, artifact version `1797137880-4153` (2026-12-13, built from commit `b34ccd2`).
+- **Live artifact:** **v0.34.0**, artifact version `1797182137-abea` (2026-12-13, built from commit `ec12a2d`).
   Everything on main up to that commit is published. Ask Matt before each publish.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.34.0 | `1797182137-abea` | `ec12a2d` | medal retune and records, Mill Row log jams and mock passes, sim split, per-slot scatter seeds, rival fixes, Pocket Peak lab work so far (lifts/gorge branch not included) |
   | v0.13.0 | `1797137880-4153` | `b34ccd2` | Race mode with five CPU rivals (the default), rewind when stuck, finish corral, wires fix |
   | v0.12.2 | `1797132001-583e` | `25472bd` | ground painted on a second thread, sharp sooner after a start |
   | v0.12.1 | `1797130602-5d17` | `b199943` | stutter fix: ground painted a few ms a frame |
@@ -104,7 +105,7 @@ Next: Matt plays a race; tune per course (`node test/rivals.js`), announcer line
 
 | What | Where |
 |---|---|
-| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797137880-4153` (v0.13.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
+| Artifact (private) | https://claude.ai/artifact/HSMpUiV2h4aKV8FocjXYw7 · slug `851ca489-27b6-45cf-9262-44a6a712bf4e` · live `1797182137-abea` (v0.34.0). Publish steps: [docs/publishing.md](docs/publishing.md) (ask Matt) |
 | Source | `vendor/` (engine from Dustline), `src/` (the game), `src/shell.html`; `./build.sh` → `index.html` |
 | Contact sheets and renders | project files: `props/`, `terrain/`, `cues/` |
 | Beat-strip source (pacing only) | `/Users/mtvogel/Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md` (read its "Where to look" header; never load `beat_strip.json`/`.html` whole). Copy no layouts |
