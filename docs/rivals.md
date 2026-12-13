@@ -30,7 +30,10 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
   Beside a tree island it never aims through the trees: a line pulled across (by a gate past the end) is
   aimed at the island's end corner instead.
 - **After a crash** it rides the plain pro line, with the bot's own hands, for 700 units: out of the trap it
-  chose. No progress for 3 s: it rewinds itself (`bail(r, 'REWIND', true)`).
+  chose. No progress for 3 s: it rewinds itself (`bail(r, 'REWIND', true)`); a second rewind within 300 of the last
+  goes 300 further back (600 on the third...) and to the middle, so a trap the reset can't see (a cave wall) never loops
+  into a DNF. The last 160 before a big kicker (K3, K4) it rides straight down the run at the lip: a long air keeps its
+  takeoff heading, and lag or wobble there sent riders into the Trident's tree islands (Couloir s 27400).
 - **Skill** `K`: lag (steering delay), wob (line wobble), tuck share, boost use, nerve; `RIVAL_LEVELS`
   scales them. Chill also holds a cruising speed (`cap`, carving off the rest).
 - **Catch-up** (`RIVAL.catchup`, Settings "Rivals keep the race close"): `rivalMood` from the gap to the player

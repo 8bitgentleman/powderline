@@ -219,13 +219,26 @@ function rivalInput(v) {
   // stuck (wedged between trees, sliding along a wall): no progress for 3 s, rewind like a player would
   if (v.run.live && r.bail <= 0) {
     if (v.prog == null || r.s > v.prog + 30) { v.prog = r.s; v.progT = v.run.t; }
-    else if (v.run.t - v.progT > 3) { bail(r, 'REWIND', true); v.prog = null; }
+    else if (v.run.t - v.progT > 3) {
+      // a rewind goes back to the last clean spot; if that spot is the trap (a cave wall the reset doesn't see), each
+      // rewind in a row there goes 300 further back and to the middle, so a rival never loops into a DNF
+      v.rewN = v.rewS != null && Math.abs(r.s - v.rewS) < 300 ? v.rewN + 1 : 0; v.rewS = r.s;
+      if (v.rewN > 0) { r.gi = clamp(Math.round((r.s - 300 * v.rewN) / STEP), 0, C.n - 1); r.glat = 0; R.safeUntil = Math.max(R.safeUntil, r.s + 700); }
+      bail(r, 'REWIND', true); v.prog = null;
+    }
   }
   const inp = botInput(C, r, 'pro', v.mem);
   if (R.safe(r)) return inp; // back on the plain pro line after a crash: the bot's own hands too
   if (K.cap && !r.air && !r.rail) { const sp = speedOf(r), cap = K.cap * (1 + 0.15 * Math.max(0, -R.mood)); if (sp > cap) { inp.up = false; inp.boost = false; if (sp > cap + 25) inp.down = true; } }
   // reaction: steering follows the bot's wish with a lag
   if (K.lag > 0) { v.st = v.st == null ? inp.steer : v.st + (inp.steer - v.st) * Math.min(1, DT / K.lag); inp.steer = clamp(v.st, -1, 1); }
+  // lining up a big kicker (K3, K4): the last 160 before the lip, ride straight down the run at it. A long air keeps the
+  // heading it left with, so the lag or a rookie's wobble at the lip carried riders into the tree islands beside the
+  // landing (Couloir's Trident, s 27400: 45 crashes in 12 races and a rewind loop)
+  if (!r.air && !r.rail) {
+    const k = C.F.kick.find(q => q.size >= 3 && q.s > r.s && q.s - r.s < 160 && Math.abs(r.lat - q.lat) < 30);
+    if (k) { const want = C.a[r.i] + clamp((k.lat - r.lat) * 0.006, -0.05, 0.05); inp.steer = v.st = clamp(angDiff(want, Math.atan2(r.vy, r.vx)) * 4, -1, 1); }
+  }
   if (!r.air && !r.rail && C.vil && r.s > C.vil.S0 - 100 && r.s < C.vil.S1) {
     // the village streets bend between houses: no tuck or boost, and check speed (the bots ride its roofs)
     const sp = speedOf(r); inp.up = false; inp.boost = false; if (sp > 285) inp.down = true;
