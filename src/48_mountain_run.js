@@ -76,8 +76,12 @@ function mtGate(C, room, s, fin) {
   }
   return { s, L, objs };
 }
+// a row of banner boards (48_mountain_models4_canyon.js) along one side, from to to, turned to the camera like boards
+function mtBanners(S, sd, from, to, out) {
+  for (let d = from, k = 0; d <= to; d += 46, k++) S.put(sd, [['mt_banner_' + 'abc'[k % 3], d, out, 'sign']]);
+}
 // both sides of a stretch lined with the market and stands, in this order, each in its own room along the run
-const MT_WIDE = { stand: 84, roof: 88, chalet: 92, board: 70, floodmast: 40, snowman: 34 };
+const MT_WIDE = { stand: 84, packed: 76, roof: 88, chalet: 92, board: 70, floodmast: 40, snowman: 34 };
 function mtRow(S, sd, from, list, out = 30) {
   let d = from;
   for (const m of list) {
@@ -155,6 +159,14 @@ const MT_CANYON = {
     mtRow(S, -1, 3140, ['stand', 'stand', 'b']); mtRow(S, 1, 3300, ['stand', 'board']);
     mtRow(S, -1, 3640, ['roof', 'r', 'o', 'stand', 'board']); mtRow(S, 1, 3680, ['stand', 'stand', 'y', 'roof', 'b']);
     S.put(-1, [['floodmast', 4260, 34], ['floodmast', 4540, 34]]); S.folk(-1, 4400, 10, 80, 24); S.put(1, [['floodmast', 4560, 34], ['board', 4720, 42, 'sign']]); S.folk(1, 4680, 10, 80, 24);
+    // canyon models (48_mountain_models4_canyon.js): banner boards along the tops of the banks, chequered flags round
+    // the pit, the lodge with its dish and mast after the village, a walkway and stair on the left after the ledge,
+    // ice blocks and a banner stack by the last ice bank
+    mtBanners(S, -1, 1250, 1580, 14); mtBanners(S, 1, 1950, 2060, 14); mtBanners(S, 1, 2230, 2340, 14); mtBanners(S, 1, 4600, 4700, 12);
+    S.put(-1, [['mt_chequer', 1100, 8, PL_X], ['mt_chequer', 1740, 8, PL_X], ['mt_chequer', 1960, 8, PL_X]]); S.put(1, [['mt_chequer', 1720, 8, PL_X], ['mt_chequer', 3290, 8, PL_X]]);
+    S.put(1, [['mt_lodge', 3170, 44, 'in'], ['mt_dish', 3104, 30, PL_X], ['mt_mast', 3232, 20, 0]]); S.folk(1, 3170, 8, 40, 14);
+    S.put(-1, [['mt_stair', 3010, 44, PL_X], ['mt_walk', 3010, 92, PL_X], ['mt_walk', 3010, 140, PL_X]]);
+    S.put(1, [['mt_ice_a', 4380, 22, 1], ['mt_ice_b', 4420, 30, 2], ['mt_ice_a', 4480, 26, 3], ['mt_ice_b', 4760, 24, 0], ['mt_ice_a', 4800, 30, 2]]);
   } }),
 };
 
