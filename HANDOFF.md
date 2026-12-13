@@ -30,6 +30,14 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Not yet played by hand** since the first playtest: nearly everything after it. Matt's next
   playtest is the main open item.
 
+## Finish corral and wires fix (2026-12-13, on main, unpublished)
+Playtest: after the line the rider slid on into undrawn snow behind the results; riding under Neon Couloir's wires always SMACKED.
+- Wires: hanging pieces sit at bare terrain height but the wires hang over roller o9, so the lowest wire was 15 above the crest (rider 20). OB_HANG checks now add C.rz at the rider (50_sim collide, 52_rivals low-ahead). Ollies under them still clip. `node test/wires.js`.
+- Finish corral: courses run FINISH_OUT (700) past the script's end and flatten just past the line (40_course); finishS, times and medals unchanged. Past the line `finishInput` (50_sim) carves into a hockey stop, 90-470 past the line; finished rivals do the same. Checkered arch (no collision), net fences, fans, corduroy (45_world finishCorral, 60_render). Corral uses its own RNG; world layout before it checked identical. `node test/finish.js`.
+- Gate poles stand at the wider edge where a room widens (bf07d83): a rival looped forever into the Couloir mine gate pole once the wires stopped hitting it.
+- Open (rivals thread): Dot can loop REWIND into trees at Couloir s27400-27600 (1 DNF in 12 races; was a near-DNF before too).
+- Images: project files finish/finish_before_after.png, finish/wires_before_after.png.
+
 ## Rewind when stuck (2026-12-12, on main, unpublished)
 
 No headway for 2 s shows STUCK? and how to rewind; at 5 s it rewinds for you. Q or Backspace, View/Select on a
