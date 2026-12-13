@@ -36,3 +36,17 @@ in the table in HANDOFF.md.
    (or the path where the folder is mounted in your session).
 5. Record the new version id in HANDOFF.md (status line and "Where things are"), with what it
    contains, and commit.
+
+## GitHub Pages (the public page)
+
+`.github/workflows/pages.yml` builds `index.html` and deploys it to https://8bitgentleman.github.io/powderline/.
+It is a release like the artifact, so the same rule holds: **ask Matt first.** It never runs on a plain push to main.
+
+- **Deploy a version:** after the `VERSION` bump commit is on main, `git tag v<VERSION> && git push origin v<VERSION>`.
+  Or Actions > Deploy to GitHub Pages > Run workflow (on main).
+- **One-time setup (Matt, in the repo settings):** Settings > Pages > Source: GitHub Actions. Then Settings >
+  Environments > github-pages > Deployment branches and tags: add a tag rule `v*` (by default only `main` may
+  deploy, so a tag run is refused without it).
+- **Visibility:** Pages on a private repo needs GitHub Pro. On a personal account the site is always public,
+  even when the repo is private.
+- The build stamps the tag's commit hash into the version label, as `build.sh` does locally.

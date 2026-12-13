@@ -1,0 +1,50 @@
+# Build the game (./build.sh -> one index.html) and deploy it to GitHub Pages.
+# Runs when a version tag is pushed (git tag v0.13.0 && git push origin v0.13.0) or by hand
+# (Actions > Deploy to GitHub Pages > Run workflow). Not on every push to main: the public page is a
+# release, like publishing the artifact, so it only changes when Matt says so.
+# One-time setup in the repo: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Course maps stay off (PL_MAPS unset); the page is just the game.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build index.html
+        run: ./build.sh
+      - name: Stage site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
