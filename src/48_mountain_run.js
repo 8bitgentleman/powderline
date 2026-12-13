@@ -138,7 +138,7 @@ const MT_GORGE = {
   ev: [
     [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
     [280, 'Y600:170@-90,-42 Y600:170@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
-    [1110, 'Y90:170@-90,90 Y90:170@175,600'],
+    [1110, 'Y90:300@-90,90 Y90:300@175,600'], // deep, so the waterfall down its far wall stands tall
     // below the break the run swings left, then back right into the plaza
     [1260, 'w260 b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
@@ -239,6 +239,9 @@ const MOUNTAIN = (() => {
     // the valley gondola from the finish base up to the village hub (left, past the ledge), the canyon chair from there up to
     // the plaza hub (the left lodge by the footbridge), the summit gondola from there to the summit station by the start
     sky: (C, W, h) => { for (const [a, b, car] of MT_LIFTS) mtSkyLifts(C, W, h, [a, b], { car }); },
+    // waterfalls down the far walls the camera sees all the way in (61_depth.js drawFalls): a broad one down the gorge break
+    // right under the BIG AIR jump, and a tall one at the end of each slot beside the trestle. Matt: big, and the player must see it
+    falls: [[3040, -90, 90], [2760, -90, -42], [2760, 42, 90]], // the break, and the far ends of the two slots beside the trestle
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),

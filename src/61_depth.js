@@ -15,6 +15,8 @@
 //    frozen creek, boulders, small trees (the depth ruler), drifting mist.
 //  - bridges (the gap between two Y at the same spot): planks painted in the ground, trestle legs splaying
 //    down to the floor, the deck's shadow on the floor.
+//  - waterfalls (a course's falls: [[s, lat0, lat1]]): a curtain of water down a canyon's far wall, the face the camera
+//    sees all the way in, foam and spray at its foot, the creek running as open water; depthFx sends spray up past the lip.
 // Render only: the sim knows these holes through crackAt (Y) and ledgeAt (E) in 40_course.js.
 const DEPTH = { on: true, camH: 560, drop: 0.42, bands: 12 };
 
@@ -35,7 +37,9 @@ function depthInit(C) {
     const pts = [], n = Math.max(2, Math.ceil((L1 - L0) / 6));
     for (let k = 0; k <= n; k++) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat), lat]); }
     for (let k = n; k >= 0; k--) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat) + c.w, lat]); }
-    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s) }));
+    // a waterfall down the far wall (the face our camera sees): the course's falls [[s, lat0, lat1]] that land in this canyon
+    const falls = (C.def.falls || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, n }));
   }
   for (const q of C.F.ledge) {
     const pts = [], n = Math.max(2, Math.ceil((q.s1 - q.s0) / 8));
@@ -152,7 +156,7 @@ const hsh = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 6
 // colours, by time of day (the scene's ambient multiply darkens dusk and night on top of these)
 const DEPTH_COL = {
   rock: [134, 114, 124], rockLo: [92, 78, 98], rockHi: [178, 158, 162], snow: [238, 243, 252],
-  lit: [214, 224, 242], shade: [124, 140, 182], haze: [178, 196, 228], creek: [58, 92, 128], ice: [150, 198, 226], wood: [92, 64, 46],
+  lit: [214, 224, 242], shade: [124, 140, 182], haze: [178, 196, 228], creek: [58, 92, 128], ice: [150, 198, 226], wood: [92, 64, 46], river: [70, 150, 214],
 };
 
 function drawDepth(G, ctx, tod) {
@@ -199,10 +203,12 @@ function drawHole(G, ctx, h, tod) {
   // the frozen creek: dark water under clear ice, a bright edge where the light catches it
   const cr = h.creek;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [w, col] of [[5.5, 'rgba(240,246,255,0.55)'], [3.6, rgbS(DC.creek, 1)], [1.2, rgbS(DC.ice, 1)]]) {
+  const water = h.falls && h.falls.length;
+  for (const [w, col, dash] of water ? [[13, 'rgba(240,248,255,0.7)'], [10, rgbS(DC.river, 1)], [3, 'rgba(225,245,255,0.85)', 1]] : [[5.5, 'rgba(240,246,255,0.55)'], [3.6, rgbS(DC.creek, 1)], [1.2, rgbS(DC.ice, 1)]]) {
     ctx.strokeStyle = col; ctx.lineWidth = w * kD; ctx.beginPath();
+    if (dash) { ctx.setLineDash([6 * kD, 14 * kD]); ctx.lineDashOffset = -t * 40 * kD; } // ripples running downstream
     for (let k = 0; k < cr.length; k++) { const p = fl(cr[k][0], cr[k][1]); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
-    ctx.stroke();
+    ctx.stroke(); ctx.setLineDash([]);
   }
   // bridges' shadows on the floor
   for (const b of h.bridges) {
@@ -315,8 +321,64 @@ function drawHole(G, ctx, h, tod) {
   ctx.strokeStyle = 'rgba(30,36,64,0.45)'; ctx.lineWidth = 7; ctx.beginPath();
   for (let k = 0; k < m; k++) { if (vis[k]) continue; const k2 = (k + 1) % m; ctx.moveTo(PX[0][k], PY[0][k] - 2); ctx.lineTo(PX[0][k2], PY[0][k2] - 2); }
   ctx.stroke();
+  if (h.falls && h.falls.length) drawFalls(G, ctx, h, PX, PY, N, t);
   // --- bridges: trestle legs splaying down to the floor, cross braces, the deck's edge beam ---
   for (const b of h.bridges) drawTrestle(G, ctx, h, b);
+}
+
+// A waterfall down a canyon's far wall: the far lip's points (the second half of the outline) between the fall's lats.
+// The curtain is a glassy blue-white sheet with streaks pouring down it, thicker where it leaves the lip, foam boiling at
+// the foot with a mist cloud, and a bright rim of water on the lip itself
+function drawFalls(G, ctx, h, PX, PY, N, t) {
+  const n = h.n, m = h.wx.length, vis = h.vis, J = Math.round(N * 0.2); // the meltwater bursts out of the wall a fifth of the way down
+  for (const f of h.falls) {
+    // far lip runs from k = n + 1 (lat L1) back to 2n + 1 (lat L0)
+    const ks = [];
+    for (let k = n + 1; k < m; k++) { const lat = h.pts[k][1]; if (lat >= f.l0 - 0.1 && lat <= f.l1 + 0.1) ks.push(k); }
+    if (ks.length < 2 || !ks.some(k => vis[k])) continue;
+    const k0 = ks[0], k1 = ks[ks.length - 1];
+    // the outlets: a dark band of caves under the snowpack where the stream comes out of the rock
+    ctx.fillStyle = 'rgba(48,40,66,0.75)'; ctx.beginPath();
+    for (let k = k0; k <= k1; k++) { const y = lerp(PY[J - 1][k], PY[J][k], 0.3 + 0.4 * hsh(k, 61)); k === k0 ? ctx.moveTo(PX[J - 1][k], y) : ctx.lineTo(PX[J - 1][k], y); }
+    for (let k = k1; k >= k0; k--) ctx.lineTo(PX[J][k], PY[J][k] + 1);
+    ctx.closePath(); ctx.fill();
+    // the sheet: from the outlets to the floor
+    ctx.save();
+    ctx.beginPath();
+    for (let k = k0; k <= k1; k++) k === k0 ? ctx.moveTo(PX[J][k], PY[J][k] - 1) : ctx.lineTo(PX[J][k], PY[J][k] - 1);
+    for (let k = k1; k >= k0; k--) ctx.lineTo(PX[N][k], PY[N][k] + 3);
+    ctx.closePath();
+    const top = Math.min(PY[J][k0], PY[J][k1]), bot = Math.max(PY[N][k0], PY[N][k1]);
+    const g = ctx.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, 'rgba(250,255,255,1)'); g.addColorStop(0.18, 'rgba(96,206,222,0.96)'); g.addColorStop(0.7, 'rgba(46,150,196,0.95)'); g.addColorStop(0.92, 'rgba(200,240,250,0.97)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+    ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    // streaks: columns across the fall, dashes pouring down at different speeds
+    const cols = Math.max(10, Math.round((f.l1 - f.l0) / 1.8));
+    ctx.lineCap = 'round';
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols, kf = k0 + (k1 - k0) * u, k = Math.min(k1 - 1, Math.floor(kf)), a = kf - k;
+      const r = hsh(i, 41), sp = 90 + r * 70, wl = 1.2 + hsh(i, 43) * 2.2;
+      ctx.strokeStyle = r < 0.5 ? 'rgba(255,255,255,0.9)' : r < 0.8 ? 'rgba(190,240,250,0.75)' : 'rgba(20,96,150,0.5)';
+      ctx.lineWidth = wl; ctx.setLineDash([14 + r * 22, 5 + hsh(i, 47) * 10]); ctx.lineDashOffset = -t * sp - r * 60;
+      ctx.beginPath();
+      for (let j = J; j <= N; j++) { const x = lerp(PX[j][k], PX[j][k + 1], a), y = lerp(PY[j][k], PY[j][k + 1], a); j > J ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+    // where it bursts out: a lumpy white lip of spouting water
+    for (let k = k0; k <= k1; k++) {
+      const x = PX[J][k], y = PY[J][k] + Math.sin(k * 1.7 + t * 7) * 0.8, r = 2.2 + hsh(k, 63) * 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.8, 0, 0, TAU); ctx.fill();
+    }
+    // foam at the foot: overlapping white puffs, churning, and a mist cloud rolling up the sheet
+    const gs = snowSprite(), kD = depthK(h.deep);
+    for (let k = k0; k <= k1; k++) {
+      const x = PX[N][k], y = PY[N][k], w = 1 + Math.sin(t * 3 + k * 2.3) * 0.25;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 7 * kD * w, 4 * kD * w, 0, 0, TAU); ctx.fill();
+      if (k % 2 === 0) { const r = (34 + 12 * Math.sin(t * 0.9 + k)) * kD, yy = y - r * (0.4 + 0.3 * Math.sin(t * 0.5 + k * 0.7)); ctx.globalAlpha = 0.4; ctx.drawImage(gs, x - r, yy - r * 0.7, r * 2, r * 1.4); ctx.globalAlpha = 1; }
+    }
+  }
 }
 
 // A plank bridge's trestles: pairs of legs under each edge of the deck every ~30 units, splaying outward as
@@ -630,6 +692,15 @@ function depthFx(G, dt) {
       const k = (Math.random() * m) | 0;
       if (X[k] < -10 || X[k] > V.W + 10 || Y[k] < -10 || Y[k] > V.H + 10 || !(h.vis && h.vis[k])) continue;
       spawnP(2, h.wx[k], h.wy[k], h.wz[k] + 1, wx * 1.6, wy * 1.6, -30, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', h.wz[k] - h.deep);
+    }
+    // waterfall spray: puffs boiling up from the foot of the fall, past the lip and over the run
+    for (const f of h.falls || []) {
+      const ks = []; for (let k = h.n + 1; k < m; k++) { const lat = h.pts[k][1]; if (lat >= f.l0 && lat <= f.l1) ks.push(k); }
+      if (!ks.length || !ks.some(k => h.vis && h.vis[k])) continue;
+      for (let n = fxCount(G, 'wf' + j, (f.l1 - f.l0) * 0.06 * FXLEVEL.v, dt); n > 0; n--) {
+        const k = ks[(Math.random() * ks.length) | 0], fx = h.wx[k] + h.bx[k] * 0.9, fy = h.wy[k] + h.by[k] * 0.9;
+        spawnP(0, fx, fy, h.wz[k] - h.deep * 0.9, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 120 + Math.random() * 120, 1.6 + Math.random() * 1.4, 3 + Math.random() * 3, 5, '#eef8ff', h.wz[k] - h.deep);
+      }
     }
   }
 }
