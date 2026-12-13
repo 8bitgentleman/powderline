@@ -11,12 +11,6 @@ code += `
 if (process.env.PHSET) for (const kv of process.env.PHSET.split(',')) { const [k, v] = kv.split('='); PH[k] = +v; }
 if (process.env.RIVSET) for (const kv of process.env.RIVSET.split(',')) { const [k, v] = kv.split('='); for (const P of RIVALS) P[k] = +v; }
 if (process.env.LVSET) for (const kv of process.env.LVSET.split(',')) { const [k, v] = kv.split('='); RIVAL_LEVELS.pro[k] = +v; }
-// HYPE=combo: a trick's hype is scaled by the combo multiplier it lands at (stringing tricks fills the bar faster)
-if (process.env.HYPE === 'combo') addTrick = function (r, t) {
-  const c = r.combo; c.mult = Math.min(8, c.mult + 1); c.pts += t.pts; c.t = COMBO_HOLD; c.names.push(t.name);
-  r.hype = Math.min(1, r.hype + t.pts * (1 + 0.5 * (c.mult - 1)) / (+process.env.HDIV || 2600));
-  emit(r, { k: 'trick', name: t.name, pts: t.pts, mult: c.mult, sketchy: t.sketchy, stomp: !!t.stomp });
-};
 const LEVELS = {
   average: { delay: 0.2,  noise: 0.3, lapse: 0.03, spinLate: 0.14, railDelay: 0.18, aim: 25 },
   good:    { delay: 0.14, noise: 0.15, lapse: 0.01, spinLate: 0.07, railDelay: 0.12, aim: 12 },
@@ -75,7 +69,7 @@ for (const def of COURSES) {
         const r = R.rider, s = st[n];
         if (R.live && !R.done) { s.T += DT; s.sp += speedOf(r) * DT; if (r.boosting) s.boostT += DT; if (r.tuck && !r.air && !r.rail) s.tuckT += DT; }
         for (const e of r.events) {
-          if (e.k === 'trick') { s.tricks++; s.pts += e.pts; s.hypeTrick += e.pts / 2600; if (e.stomp) s.stomp++; }
+          if (e.k === 'trick') { s.tricks++; s.pts += e.pts; s.hypeTrick += e.pts / 2600; // raw points in bars (before combo and plain-air scaling) if (e.stomp) s.stomp++; }
           if (e.k === 'bail') s.bails++;
         }
         r.events.length = 0;
@@ -84,7 +78,7 @@ for (const def of COURSES) {
     const fin = riders.filter(x => x[1].done).sort((a, b) => a[1].time - b[1].time);
     for (const [n, R] of riders) { const s = st[n]; if (!R.done) continue; s.t.push(R.time); const p = fin.findIndex(x => x[0] === n) + 1; s.place.push(p); if (p === 1) s.wins++; }
   }
-  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.HYPE ? ' HYPE ' + process.env.HYPE : ''));
+  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : ''));
   console.log('  rider  time   (best-worst)    place  wins  tricks  pts/run  stomps  hype-from-tricks  boost s  tuck%  avg speed  bails');
   for (const n of names) {
     const s = st[n], m = s.t.length || 1, avg = s.t.reduce((a, b) => a + b, 0) / m;
