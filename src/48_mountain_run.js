@@ -199,10 +199,11 @@ const MT_GULLY = {
   len: 560,
   dress: mtDress({ seed: 83, wood: 0.4, spans: [], lay() {} }),
 };
+// the slalom's kickers are timber (K<n>w): planks on an open frame, and they pop harder than snow
 const MT_SLALOM = {
   ev: [
     [0, 'c Zslalom w240'], [140, 'Pslalom@0:5'], [560, 'R240@-55,-60,-35,5,40,50^b:wood'],
-    [940, 'K1@40'], [1120, 'b28l50:600'], [1660, 'b28r56:600 G560l^80~50'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
+    [940, 'K1w@40'], [1120, 'K2w@-45 b28l50:600'], [1660, 'b28r56:600 G560l^80~50'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
   ],
   len: 2720,
   dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
