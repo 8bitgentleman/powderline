@@ -759,7 +759,7 @@ function collideMovers(W, r, sp, air) {
 function makeRun(C, W, opts) {
   opts = opts || {};
   const run = { C, W, step: 0, t: -3.2, live: false, done: false, rider: makeRider(C, 'player'), splits: [], ghostRec: [], opts };
-  if (opts.grid) { const P = gridPoint(run); Object.assign(run.rider, { x: P.x, y: P.y, px: P.x, py: P.y }); } // a race: a staggered grid (52_rivals.js)
+  if (opts.grid) { const P = gridPoint(run); Object.assign(run.rider, { x: P.x, y: P.y, px: P.x, py: P.y }); } // a race: its slot in the row on the start line (52_rivals.js)
   refreshNear(C, run.rider);
   return run;
 }

@@ -61,7 +61,7 @@ function mtDress(o) {
 }
 // a start or finish gate across the run at s (models in 48_mountain_models3_gates.js): a lattice leg each side just past the
 // edge, the beam between them at MTG_Z, level at the centreline's height, its sign in the middle. Riders pass under it
-// (no collision but the legs). The start gets wands across the line, between the grid's slots; the finish a light tower
+// (no collision but the legs). The start gets wands across the line on multiples of RACE_GAP, one between each two grid slots (52_rivals.js); the finish a light tower
 // each side. Returns { s, L: the legs' lat, objs } in the room's objs form
 function mtGate(C, room, s, fin) {
   const hwAt = (q) => C.hw[clamp(Math.round(q / STEP), 0, C.n - 1)], hw = Math.max(hwAt(s - 40), hwAt(s), hwAt(s + 40));
@@ -72,7 +72,7 @@ function mtGate(C, room, s, fin) {
     for (let k = 0; k < n; k++) objs.push(beam('mt_truss', sd * (SW / 2 + 12 + k * 24), MTG_Z));
     objs.push({ m: fin ? 'mt_tower_f' : 'mt_tower', ds, lat: sd * L, rot: PL_X });
     if (fin) objs.push({ m: 'mt_spot', ds: ds - 36, lat: sd * (hwAt(s - 36) + 26), rot: PL_X - sd * 0.5 });
-    else for (let l = 17; l < hw - 6; l += 34) objs.push({ m: 'mt_wand', ds: ds + 3, lat: sd * l, rot: PL_X, fl: OB_NOCOL });
+    else for (let l = sd < 0 ? RACE_GAP : 0; l < hw - 6; l += RACE_GAP) objs.push({ m: 'mt_wand', ds: ds + 3, lat: sd * l, rot: PL_X, fl: OB_NOCOL });
   }
   return { s, L, objs };
 }
