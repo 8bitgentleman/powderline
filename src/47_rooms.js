@@ -259,6 +259,8 @@ function roomBusyLoose(C, s, lat) {
   for (const q of C.F.rail) if (s > q.s - 30 && s < q.s + q.len + 30 && (q.lats.some(l => Math.abs(l - lat) < 22) || Math.abs(railLatAt(q, s) - lat) < 22)) return true;
   for (const p of C.F.prop) if (Math.abs(p.s - s) < 60 && Math.abs(p.lat - lat) < 40) return true;
   for (const I of C.F.island) if (s > I.s0 - 30 && s < I.s1 + 30 && Math.abs(lat - I.lat) < I.hw + 12) return true;
+  if (C.F.logs && logNear(C, s, lat, 14)) return true; // not on a fallen log (47_logyard.js)
+  if (C.xk[clamp(Math.round(s / STEP), 0, C.n - 1)]) return true; // nor on a bank or pipe wall: lying flat, it reads wrong there
   return false;
 }
 // keep loose pieces off the lines people ride: near a kicker, rail or prop
@@ -432,6 +434,7 @@ function roomPlan(C) {
   const R = roomsOf(C); if (!R) return;
   for (const RM of R) if (RM.village) C.vil = villageGrow(C, RM);
   roomWings(C, R);
+  logYardPlan(C, R); // fallen logs lying in the run (47_logyard.js)
   // ore track: the room's rails are drawn as mine track (sleepers and two steel rails), not as a bar
   for (const RM of R) if (RM.oreTrack) for (const q of C.F.rail) if (q.s >= RM.s0 && q.s < RM.s1) { q.bar = false; q.ore = true; }
 }

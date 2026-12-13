@@ -194,6 +194,7 @@ function buildWorld(C) {
 
   // rooms: edges, rows and clumps of their own (47_rooms.js)
   roomDress(C, W, { add, mi, at, hwAt, onPiste, rnd, clear: liftClear });
+  logYardDress(C, W, { add, mi }); // fallen logs (47_logyard.js)
   // the finish corral, last and on its own random stream so nothing above moves
   rnd = rndOut; finishCorral(C, W, add, mi, at, hwAt, rnd); rnd = rndMain;
 

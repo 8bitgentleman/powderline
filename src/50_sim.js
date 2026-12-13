@@ -172,6 +172,7 @@ function stepRider(C, W, r, inp, run) {
   r.jumpWas = inp.jump;
   // hitting things
   collide(W, r, sp, false);
+  if (r.bail <= 0 && !r.air && C.F.logs && C.F.logs.length && logHit(C, r, sp)) return; // a fallen log across the run (47_logyard.js)
   // gone too far off the run: put back
   if (Math.abs(r.lat) > hw + 420 && !r.inSecret) bail(r, 'OFF COURSE', true, 'oob-far');
   r.speed = speedOf(r);
@@ -624,7 +625,8 @@ function respawnClear(C, W, s, lat, slack) {
     if (Math.abs(lat) > C.hw[i] - 24) return false;
     for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
     if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
-    if (C.F.tor.length && torAt(C, ss, lat, 30 + d * 0.3 + (slack || 0))) return false; // tors stand in slaloms: the lane widens ahead, as for props
+    if (C.F.tor.length && torAt(C, ss, lat, 30 + d * 0.3 + (slack || 0))) return false;
+    if (d <= 140 && C.F.logs && C.F.logs.length && logNear(C, ss, lat, 16 + (slack || 0))) return false; // a fallen log across the lane // tors stand in slaloms: the lane widens ahead, as for props
     if (W) {
       for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0) + d * 0.15) return false;
       // the lane widens ahead: you will steer a little as you get going
@@ -950,6 +952,8 @@ function botInput(C, r, skill, mem) {
     const d = crackEdge(c, clamp(r.lat, c.l0, c.l1)) - r.s;
     if (d > -4 && d < sp * 0.55) { inp.jump = d > 8 + sp * 0.05; if (r.onKick) inp.jump = true; break; }
   }
+  // a fallen log across our line: ollie it (47_logyard.js)
+  if (C.F.logs && C.F.logs.length) logBotJump(C, r, sp, inp);
   // a level crossing with the train coming: stand on the brakes (38_props_over)
   if (botTrainBrake(r, sp) || (SIM_W && SIM_W.lifts.some(L => L.botBrake && L.botBrake(L, r, sp)))) { inp.up = false; inp.down = true; inp.boost = false; inp.jump = false; }
   // keep low under a banner: no ollies or pops into it
