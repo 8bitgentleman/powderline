@@ -4,7 +4,8 @@
 //
 // The script marks where a room starts with `Z<name>`; def.rooms[name] says what the room is:
 //   wallPat             pattern for the room's walls (quarter-pipes, berm faces), e.g. glass, graffiti (concrete with pieces)
-//   wallPats            [[ds0, ds1, pat], ...]: a wall pattern for just those stretches of the room
+//   wallPats            [[ds0, ds1, pat, pieces], ...]: a wall pattern for just those stretches of the room ('graffiti':
+//                       pieces lists which MT_GRAFF pieces, in order along the stretch)
 //   col, tint, pat      ground tint over the piste (hex, 0..1) and a pattern: cord, half, sastrugi, ice, glass, powder, race
 //   offTint, offPat     the same for the snow beside the piste (default a lighter tint, no pattern)
 //   amb                 ambient light (hex) at dusk or night; eased in over the room's first 400 units
@@ -74,7 +75,7 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   const wp = R.wallPats && R.wallPats.find(q => s - R.s0 >= q[0] && s - R.s0 < q[1]), wpat = wp ? wp[2] : R.wallPat;
   const wall = on && wpat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
   if (wall && wpat === 'graffiti') { // concrete with our own pieces on it (48_mountain_models5_setpieces.js mtGraffPaint)
-    const ww = hw * (C.xw[i] || 1), g = mtGraffPaint(s, (Math.abs(lat) - (hw - ww)) / ww, ww);
+    const ww = hw * (C.xw[i] || 1), g = mtGraffPaint(s, (Math.abs(lat) - (hw - ww)) / ww, ww, R.s0 + wp[0], R.s0 + wp[1], wp[3] || [0, 1, 2, 3], Math.sign(lat));
     if (g) { const e = clamp(Math.abs(C.xa[i]) * ww / 22 - 0.15, 0, 1); for (let j = 0; j < 3; j++) cs[j] += (g[j] - cs[j]) * e; if (R.paint) R.paint(s - R.s0, lat, cs); return; }
   }
   // a lane of its own surface (the Trident's bare-ice lane): painted here, run fast in roomRider

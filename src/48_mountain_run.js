@@ -168,7 +168,7 @@ const MT_CANYON = {
     [1880, 'b34l56:560'],
     [2540, 'E440l:180:260'], [2560, 'r10:700'], [2683, 'R210@55,40,30,40,60^b:gold r20:700'],
     [3120, 'o7 G600l^70~40'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
-    // the two ice walls stand on the outsides of an S
+    // the two walls on the outsides of an S are concrete, the rivals' tags all over them (wallPats graffiti)
     [3740, 'K1@-75 K3@20'], [4240, 'Q340l:45 b25r40:480'], [4580, 'Q340r:45 b25l40:480'], [4930, 'w150'],
   ],
   len: 5130,
@@ -257,7 +257,7 @@ const MOUNTAIN = (() => {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
-      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti']], amb: '#fff4ea' }),
+      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti', [0, 1, 2, 3]], [4240, 4580, 'graffiti', [4, 5, 6]], [4580, 4920, 'graffiti', [7, 8]]], amb: '#fff4ea' }),
       gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
