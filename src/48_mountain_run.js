@@ -1,6 +1,6 @@
 // ==== 48_mountain_run.js ====
-// The small mountain (working name Pocket Peak): one short run from a summit start to a dusk finish, lab only
-// (49_lab.js, #lab=mountain) until it is dressed and timed. Laid out at the plaza's scale (docs/courses/mountain/, phase
+// The small mountain, Pocket Peak: one short run from a summit start to a dusk finish, the fourth course (added to
+// COURSES in 49_lab.js; it was lab only until v0.39.0). Laid out at the plaza's scale (docs/courses/mountain/, phase
 // 4): one main feature about every 600 units, three seconds, with nothing else to aim at beside it. What the images
 // crowd together is kept in the scenery along the sides. The plaza itself is 48_mountain_plaza.js.
 //
@@ -253,7 +253,7 @@ const MOUNTAIN = (() => {
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
-    id: 'lab_mountain', name: 'Pocket Peak', diff: 'Test', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
+    id: 'pocket', name: 'Pocket Peak', diff: 'Advanced', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
     // three straight lifts in a chain, every rope end a station seen from the run (docs/courses/mountain/setpieces_plan.md):
     // the valley gondola from the finish base up to the village hub (left, up on the canyon wall by the chalets), the canyon chair from there up to
     // the plaza hub (out in the trees left of the plaza), the summit gondola from there to the summit station by the start
