@@ -36,3 +36,8 @@ in the table in HANDOFF.md.
    (or the path where the folder is mounted in your session).
 5. Record the new version id in HANDOFF.md (status line and "Where things are"), with what it
    contains, and commit.
+6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
+   `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
+   published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is
+   tagged by the Pages work (see HANDOFF.md). Tags starting with `v` may trigger the Pages deploy workflow
+   once it is on main, so check that before pushing a tag.
