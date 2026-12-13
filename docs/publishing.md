@@ -47,8 +47,12 @@ main is in the commit that adopted the rule, and the `VERSION` on main is where 
 4. `publish_files` with that slug, `base_version` = the live version, and
    `files: [{ as: "index.html", path: "/Users/mtvogel/Downloads/claude_scratch/powderline/index.html" }]`
    (or the path where the folder is mounted in your session).
-5. Record the new version id in HANDOFF.md (status line and "Where things are"), with what it
-   contains, and commit.
+5. Record the new version id in HANDOFF.md (status line, the versions table and "Where things are"), with
+   what it contains, and commit. **The record rides on a PR that is going to main anyway, never a PR of its own**
+   (Matt, 2026-12-13: one-line HANDOFF PRs piled up and went stale). If the release PR (the one with the
+   `VERSION` bump) is still open, commit the record on it. If it has merged, put the record on the next PR
+   to main (the next release PR at the latest). Whoever opens a release PR merges `origin/main` first and checks
+   that the table has a row for every published version.
 6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
    `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
    published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is

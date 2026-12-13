@@ -17,6 +17,7 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 - **Never publish the artifact, or deploy GitHub Pages, without asking Matt first.** Publishing is on hold until he says so.
   See [docs/publishing.md](docs/publishing.md). Every publish gets an annotated `vX.Y.Z` tag on the published
   commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`). A pushed `v*` tag also deploys GitHub Pages.
+  The HANDOFF version-table record of a publish rides on the release PR (or the next PR to main), never a PR of its own.
 - **Ideas only, never assets.** Grand Mountain 2 and SSX (On Tour, Tricky, 3) are references for
   genre, pacing and control ideas. Never copy their names, characters, tracks, layouts, art, music,
   logos or look. Every model, course and sound here is made fresh in Powderline's own palette.
