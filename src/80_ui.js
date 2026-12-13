@@ -49,8 +49,8 @@ function recordRun(C, run) {
 }
 // the four medal times as tiles: earned ones lit with a tick, the rest greyed out
 function medalTiles(par, t, big) {
-  return `<div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => { const got = t != null && t <= par[m];
-    return `<div class="ms m${m}${got ? ' got' : ''}"><span class="pix">${got ? '✓' : m > 2 ? MEDAL_ICON[m] : ''} ${MEDALS[m].toUpperCase()}</span><b>${fmtTime(par[m])}</b></div>`; }).join('')}</div>`;
+  return `<div class="mwrap"><div class="mrow${big ? ' big' : ''}">${[1, 2, 3, 4].map(m => { const got = t != null && t <= par[m];
+    return `<div class="ms m${m}${got ? ' got' : ''}"><span class="pix">${got ? '✓' : m > 2 ? MEDAL_ICON[m] : ''} ${MEDALS[m].toUpperCase()}</span><b>${fmtTime(par[m])}</b></div>`; }).join('')}</div></div>`;
 }
 function medalBadge(md, small) { return `<span class="mdl b${md}${small ? ' sm' : ''}">${MEDAL_ICON[md] || '–'}</span>`; }
 function nextMedalLine(par, t) { const md = medalFor(t, par); return md < 4 ? `${MEDALS[md + 1]} ${fmtTime(par[md + 1])} · ${(t - par[md + 1]).toFixed(1)} s to find` : 'Faster than the pro line'; }
@@ -266,13 +266,13 @@ const MENU = {
   hide() { this.el.classList.add('hide'); this.screen = ''; },
   set(html, screen) {
     this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
-    const first = this.el.querySelector('[data-go]'); if (first) first.focus();
+    const first = this.el.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true });
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
     padHints();
   },
   title() {
     this.set(`<div class="logo disp">Powder<b>line</b></div>
-      <div class="tag">Three runs down one mountain. Go big, land clean, and burn your HYPE to beat the clock.</div>
+      <div class="tag">Four runs down the mountains. Go big, land clean, and burn your HYPE to beat the clock.</div>
       <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
   },
   courses() {
@@ -291,10 +291,11 @@ const MENU = {
     }).join('');
     const md = SAVE.set.mode === 'trial' ? 'trial' : 'race', n = COURSES.length;
     const modes = `<div class="modes"><button class="btn${md === 'race' ? '' : ' sec'} disp" data-go="mode" data-arg="race">Race</button><button class="btn${md === 'trial' ? '' : ' sec'} disp" data-go="mode" data-arg="trial">Time trial</button></div>
-      <div class="tag" style="font-size:14px">${md === 'race' ? 'Five rivals ride with you: Pip, Bram, Sela, Moz and Dot. Each picks its own lines.' : 'Just you, the clock and your best-run ghost.'}</div>`;
-    const sum = `<div class="sum"><div><b class="m3">★ ${gold} / ${n}</b>Gold</div><div><b class="m2">● ${silver} / ${n}</b>Silver or better</div><div><b style="color:var(--sun)">${wins}</b>Race wins</div></div>`;
-    this.set(`<div class="logo disp" style="font-size:54px">Pick a <b>run</b></div>${modes}${sum}<div class="cards">${cards}</div><button class="btn sec disp" data-go="records" data-arg="0">Records</button><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
-    this.el.querySelector('.panel').classList.add('wide');
+      <div class="tag">${md === 'race' ? 'Five rivals ride with you: Pip, Bram, Sela, Moz and Dot. Each picks its own lines.' : 'Just you, the clock and your best-run ghost.'}</div>`;
+    const sum = `<div class="sum"><div><b class="m3">★ ${gold}/${n}</b>Gold</div><div><b class="m2">● ${silver}/${n}</b>Silver+</div><div><b style="color:var(--sun)">${wins}</b>Race wins</div></div>`;
+    // header in one band (logo left, totals right) so four cards fit an artifact frame without much scrolling
+    this.set(`<div class="chead"><div class="logo disp">Pick a <b>run</b></div>${sum}</div>${modes}<div class="cards c${n}">${cards}</div><button class="btn sec disp" data-go="records" data-arg="0">Records</button><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
+    const pn = this.el.querySelector('.panel'); pn.classList.add('wide', 'cpick'); pn.scrollTop = 0;
   },
   // per-course records: top five runs, best of each section, medal times, bests
   records(ci) {

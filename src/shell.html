@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Powderline</title>
-<meta name="claude:search" content="Powderline is an arcade snowboard racing game seen from above in a chunky voxel pixel-art style. Ride three runs down one mountain, hit kickers to spin, flip and grab, grind rails, and burn a HYPE boost meter to beat medal times and your own ghost. Plays with keyboard, gamepad or touch, with day, dusk and night courses.">
+<meta name="claude:search" content="Powderline is an arcade snowboard racing game seen from above in a chunky voxel pixel-art style. Ride four runs down the mountains, hit kickers to spin, flip and grab, grind rails, and burn a HYPE boost meter to beat medal times and your own ghost. Plays with keyboard, gamepad or touch, with day, dusk and night courses.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700;900&family=Barlow+Semi+Condensed:wght@500;700&family=Silkscreen&display=swap" rel="stylesheet">
@@ -245,8 +245,27 @@ body.pad #menu .padbar{display:flex}
 .mrow.big .ms{padding:8px 6px 6px}.mrow.big .ms b{font-size:24px}.mrow.big .ms span{font-size:11px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.1)}.chip.on{background:rgba(255,210,63,.18);color:var(--sun)}
-.sum{display:flex;gap:22px;justify-content:center;margin:6px 0 4px;font-size:15px;text-align:center}
+.sum{display:flex;gap:22px;justify-content:center;margin:6px 0 4px;font-size:15px;text-align:center;text-shadow:var(--ol)}
 .sum b{font-family:'Saira Extra Condensed',sans-serif;font-weight:900;font-size:30px;display:block;transform:skewX(-9deg)}
+/* Pick a run (MENU.courses): logo and totals share the top band; the totals sit on glass so the pale silver reads on
+   snow; cards go 4 / 2 / 1 across with the width. The logo's line-height is 1 here: at .85 its glyph tops poke out of
+   the line box and a scrolled panel cut them off */
+.cpick .chead{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+.panel.wide .logo{line-height:1;padding-top:4px}.cpick .logo{font-size:clamp(38px,6vw,54px)}
+.cpick .sum{margin:0;gap:4px;background:var(--glass);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 6px 4px;font-size:12px}
+.cpick .sum>div{padding:0 10px;line-height:1.2}.cpick .sum>div+div{border-left:1px solid rgba(255,255,255,.14)}
+.cpick .sum b{font-size:24px}
+.cpick .modes{justify-content:flex-start;margin-top:10px}.cpick .modes .btn{font-size:19px;padding:7px 18px}
+.cpick .tag{margin:8px 0 0;font-size:14px;text-shadow:var(--ol)}
+.cards.c4{grid-template-columns:1fr}
+@media(min-width:560px){.cards.c4{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.cards.c4{grid-template-columns:repeat(4,1fr)}}
+.cpick .card h3{font-size:clamp(22px,2.6vw,28px)}.cpick .card .big .t{font-size:30px}
+/* medal tiles: four across while each tile has room for its label, else two by two, label beside the time when that fits */
+.mwrap{container-type:inline-size}
+.mrow .ms span{font-size:8px;letter-spacing:.02em}
+@container (max-width:330px){.mrow{display:grid;grid-template-columns:1fr 1fr;gap:5px}}
+@container (min-width:250px) and (max-width:330px){.mrow .ms{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;text-align:left}.mrow .ms span{font-size:9px}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}.tabs .btn{font-size:18px;padding:6px 16px}
 .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;text-align:left}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}}
