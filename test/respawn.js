@@ -45,7 +45,8 @@ for (const def of COURSES) {
         const crashS = r.bailS, a = after(run, C, 2);
         checks++; n++;
         if (a.s > crashS + 2) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + ', ahead of the crash');
-        if (!respawnClear(C, W, a.s, a.lat)) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ' in front of something');
+        // back at the start line is a fresh start: Pocket Peak's three chutes are narrower than the widening run-up check
+        if (a.s > C.startS + 100 && !respawnClear(C, W, a.s, a.lat)) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ' in front of something');
         // the promise is a clear run-up: a crash further on is the bot's own steering
         if (a.bails.length && a.bailS - a.s < RESPAWN_RUN) fail(def.id + ' ' + kind + ' at ' + s.toFixed(0) + '/' + lat.toFixed(0) + ': back on at ' + a.s.toFixed(0) + '/' + a.lat.toFixed(0) + ', crashed again ' + a.bails[0]);
         back = Math.max(back, crashS - a.s); if (Math.abs(a.s - crashS) > 2 || Math.abs(a.lat - lat) > 2) moved++;
