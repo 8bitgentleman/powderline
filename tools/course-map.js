@@ -12,7 +12,7 @@
 // a second or two). The columns of the changed courses are drawn on every core at once, a process each.
 // Left out: the time of day's light (every map is daylit, so layouts read the same), riders, lift cars and cables,
 // movers, particles, and the side walls of rock and ice reliefs (61_depth.js; their footprint shows).
-// ./build.sh runs this after the bundle; PL_MAPS=0 ./build.sh skips it.
+// PL_MAPS=1 ./build.sh runs this after the bundle (opt-in: a plain ./build.sh skips it).
 // --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab mountain for Pocket Peak) and draw it with the rest
 // (alone if no ids are given). The build never draws lab courses.
 const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), path = require('path'), crypto = require('crypto'), os = require('os');
