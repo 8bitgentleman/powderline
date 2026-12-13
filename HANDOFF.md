@@ -52,8 +52,13 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 tents, cairn, timing tower, top station, helipad; canyon banners, flags, dish and mast, ice blocks, walkway; finish
 flames, inflatable arches, packed stands; one gondola snaking diagonally down the whole run (`mtSkyLifts`, the course
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
-cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times; delete plaza1-4.
+cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Lab courses trimmed (v0.39.1, 2026-12-13, unpublished):** Matt picked from the lab audit: plaza1-4 (the unpicked plaza
+scales, their `pl_*` grey-box models, `plazaCourse`, `plazaWinding`) and the two props showrooms (`#lab=props`, `#lab=props2`;
+every one of those props is on a real course) are gone. Left in `LAB`: terrain (test/lab.js ledge check), ice (test/cave.js,
+the cave mock shot) and plaza5 (test/plaza.js). The build is 16 KB smaller; Pocket Peak and rivals ride identically.
 
 **Pocket Peak is the fourth course, Pick a run fixed (v0.39.0, 2026-12-13, unpublished):** Pocket Peak left the lab
 (id `pocket`, Advanced): on the course list with medal times, Race mode with rivals and the grid, records and its own map.
