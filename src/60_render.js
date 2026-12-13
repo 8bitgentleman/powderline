@@ -380,7 +380,7 @@ function chunkJob(G, cx, cy) {
   // a sixteenth of the work: the patch in 4 px blocks, to stand in until run() has finished the same patch
   J.rough = () => { py = 0; rows(Infinity, 4); py = 0; J.q = 4; put().job = J; return ch; };
   // the whole patch as bare pixels, no canvas: how the worker paints (64_paint_worker.js)
-  J.pixels = () => { py = 0; rows(Infinity, 1); return d; };
+  J.pixels = (q = 1) => { py = 0; rows(Infinity, q); return d; }; // q > 1: q x q blocks (tools/course-map.js)
   return J;
 }
 function getChunk(G, cx, cy) {
