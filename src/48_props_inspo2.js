@@ -220,7 +220,7 @@ PROPS.yukitsuri = {
       out.push({ m: prM('prop_yukistake'), ds: g.ds - 4, dl: g.lats[0] + g.sd * 3, rot: 0, col: 0, sort: 'up' });
     }
     const hw = inHw(o);
-    for (const sd of [-1, 1]) for (const ds of [-90, 70]) out.push({ m: prM('prop_toro'), ds, dl: sd * (hw - 12), rot: 0.4, col: 4, sort: 'up' });
+    for (const sd of [-1, 1]) for (const ds of [-90, 70]) out.push({ m: prM('prop_toro'), ds, dl: sd * (hw + 26), rot: 0.4, col: 4, sort: 'up' });
     return out;
   },
   rails(o) { return yukiSpec(o).map(g => ({ ds: g.ds, len: g.len, lats: g.lats, hs: g.hs, mat: 'wood', bar: false })); },
