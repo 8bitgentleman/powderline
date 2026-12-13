@@ -7,7 +7,7 @@
 //   events   your tricks (name, pts, mult, stomp, sketchy), lands, bails (why), grinds, banks, rewinds, finish;
 //            rivals' tricks (who, name, pts, stomp)
 // At the finish (or quitting mid-run) the run is kept in localStorage (last 20) and downloaded as
-// powderline-log-<course>-<time>.json. A corner chip shows the log is on and saves every kept run in one file.
+// powderline-log-<course>-<time>.json. A chip at the top centre shows the log is on and saves every kept run in one file.
 // Analyse with: node tools/playlog.js <file.json> [more files]. Display and recording only: nothing feeds the sim.
 const PLOG = {
   on: false, run: null, n: 0, LS: 'pl_log', RUNS: 'pl_log_runs',
@@ -19,7 +19,7 @@ const PLOG = {
     if (!this.on) return;
     const chip = document.createElement('button');
     chip.id = 'plog'; chip.className = 'pix';
-    chip.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99;font-size:11px;padding:4px 8px;border-radius:5px;border:0;background:#ff3d7f;color:#fff;opacity:.85;cursor:pointer';
+    chip.style.cssText = 'position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;font-size:12px;padding:4px 10px;border-radius:5px;border:0;background:#ff3d7f;color:#fff;opacity:.85;cursor:pointer';
     chip.addEventListener('click', () => this.saveAll());
     document.body.appendChild(chip); this.chip = chip; this.label();
   },

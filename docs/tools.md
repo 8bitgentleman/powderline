@@ -213,7 +213,7 @@ throwaway mock layer), and the tests in [testing.md](testing.md).
 
 ## Play log (`#log`, src/88_playlog.js, tools/playlog.js)
 
-Open the game with `#log` in the link (`index.html#log&mute`, or `?log`): a pink `● LOG` chip sits bottom-right and
+Open the game with `#log` in the link (`index.html#log&mute`, or `?log`): a pink `● LOG` chip sits at the top centre and
 stays on in that browser until `#nolog`. Every real run is recorded (10 samples a second: position, speed, tuck,
 brake, boost, hype, air, rail, bail, inputs, each rival's position, speed and boost; events: tricks, lands, bails,
 grinds, rival tricks) and downloaded at the finish, or when you quit, as `powderline-log-<course>-<time>.json`; the
