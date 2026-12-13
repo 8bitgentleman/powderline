@@ -6,6 +6,8 @@ All run with plain `node` from the repo root, no install. Each loads the source 
 sandbox with a stub canvas, so they test the real code without a browser. `bots.js` and
 `terrain.js` load every `vendor/` and `src/` file except 60, 70, 72, 80, 85 and 90 (renderer,
 audio, voice, UI, touch, main loop); a new file in another slot is picked up automatically.
+New tests and tools should use the shared loader `test/_load.js` (`LOAD.sandbox()`, `LOAD.simCode()`)
+instead of copying the file list; most of the sim tests and `tools/beat-ours`, `course-frames` and `course-sketch` do.
 
 | Command | What it checks |
 |---|---|

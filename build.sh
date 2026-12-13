@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 mkdir -p build
 cat vendor/*.js src/*.js > build/bundle.js
 node --check build/bundle.js
+node tools/check-globals.js vendor/*.js src/*.js   # two files defining one global name: the later one silently wins
 VER="$(cat VERSION)"
 HASH="${BUILD_HASH:-$(git rev-parse --short HEAD 2>/dev/null || true)}"
 export PL_VER="v$VER${HASH:+ · $HASH}"

@@ -8,13 +8,9 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const REF = arg('--ref', path.join(process.env.HOME || '', 'Downloads/claude_scratch/tricky_mods/authoring/tools/beat/beat_strip.md'));
 const REFJ = arg('--refjson', REF.replace(/\.md$/, '.json'));
 const SKILL = arg('--skill', 'pro'), WORLD = process.argv.includes('--world');
-const noop = () => {};
-const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
-const sb = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) }, OUT: null, SKILL, WORLD };
-vm.createContext(sb);
-const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f)
-  .concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
-vm.runInContext(files.map(f => fs.readFileSync(f, 'utf8')).join('\n') + `
+const LOAD = require('../test/_load.js');
+const sb = LOAD.sandbox({ OUT: null, SKILL, WORLD });
+vm.runInContext(LOAD.simCode() + `
 // ride each course with a bot and log every beat with its place and time
 OUT = COURSES.map(def => {
   const C = buildCourse(def), W = WORLD ? buildWorld(C) : null, run = makeRun(C, W), r = run.rider, mem = {};

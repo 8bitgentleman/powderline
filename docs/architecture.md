@@ -6,7 +6,10 @@
 
 1. `cat vendor/*.js src/*.js > build/bundle.js`: every file, **in filename order**, into one script.
 2. `node --check build/bundle.js`: a syntax check (it does not run anything).
-3. Splices the bundle into `src/shell.html` at the `/*@@JS@@*/` marker and writes `index.html`.
+3. `node tools/check-globals.js`: fails when two files define the same global `function`/`var`/`class` or the same
+   `def('model')`. One global scope means the later one would silently win (this once turned the course gates into
+   slalom poles).
+4. Splices the bundle into `src/shell.html` at the `/*@@JS@@*/` marker and writes `index.html`.
 
 `index.html` is the entire game (about 500 KB, most of it the base64 announcer clips). It and
 `build/` are git-ignored. Node and python3 are the only tools needed.

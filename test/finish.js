@@ -3,12 +3,9 @@
 // crash, never off the drawn world, and at rest at least 14 inside the edge (the side fences stand at 6). node test/finish.js
 // where does the rider stop after the finish line? bot to the line, then player-ish input for 1.6 s, then brake (results)
 const fs = require('fs'), vm = require('vm');
-const noop = () => {};
-const ctx2d = new Proxy({}, { get: (t, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray((w || x) * (h || y) * 4 || 4) }) : k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : noop, set: () => true });
-const sandbox = { console, process, Math, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) } };
-vm.createContext(sandbox);
-const files = fs.readdirSync('vendor').filter(f => f.endsWith('.js')).map(f => 'vendor/' + f).concat(fs.readdirSync('src').filter(f => f.endsWith('.js') && !/^(60|70|72|80|85|90)_/.test(f)).sort().map(f => 'src/' + f));
-let code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
+const LOAD = require('./_load.js');
+const sandbox = LOAD.sandbox();
+let code = LOAD.simCode();
 code += `
 let fail = 0;
 for (const def of COURSES) {
