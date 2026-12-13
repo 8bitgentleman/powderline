@@ -42,6 +42,9 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
 - [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
 - [ ] The ghost: never checked by eye when it diverges from the rider; no tint or label
+- [ ] Mill Row fallen logs (unpublished, 53cb38c, `src/47_logyard.js`): ~55 logs, across the run solid (ollie them; head-on
+  at speed wipes out, slower trips you over), down the run a low wood grind; none on the banked corner. Pro bot CLEAR;
+  rivals bail ~0.5/run more, hotspot s 36800. Image: project files couloir/mill_logs_before_after.png
 
 **Pocket Peak phase 5 (after Matt settles the line):** each section's own models (start and finish gates
 first); place the lift pylon and gondola (modelled); the purple trestle's boost collectable; medal times; delete

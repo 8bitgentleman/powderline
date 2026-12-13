@@ -13,6 +13,7 @@
 //   edge  [{ m, d0, rows, rowGap, gap, skip, jit, sides, ds0, ds1 }]   edge generator: rows of models from the piste edge out
 //   rows  [{ m, step, lats, d, rot, ds0, ds1 }]  models every step; lats 'L'/'R' (the edge, d beyond it) or numbers
 //   clumps [{ ds, lat, n, r, m }]                clustered fill
+//   logs { per, w, ds0, ds1, jib }                fallen logs in the run, solid across it and grindable down it (47_logyard.js)
 //   scatter [{ m, per, w, ds0, ds1 }]           loose pieces inside the run (non-solid: drifts, wind crests), per per
 //                       1000 units, within w of the half-width, kept clear of kickers, rails and props
 //   objs  [{ m, ds, lat, rot, low, z }]          single set pieces; low: drawn under the rails; z: the height of the ground
