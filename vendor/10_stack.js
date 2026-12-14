@@ -111,6 +111,12 @@ function bakeStep(m, until) {
   bakeFinish(m); return true;
 }
 const bakeReady = (m) => m._bakeN ? null : m.bake;
+// a bake's anchor (ax, ay) worked out from the model's size, without baking it: for culling what is off screen
+function bakeBox(m) {
+  if (m._box) return m._box;
+  const R = Math.ceil(Math.hypot(m.sw, m.sh) / 2) + 1, ch = Math.ceil(2 * R * SQ) + m.n + 3;
+  return (m._box = { ax: R + 1, ay: ch - 2 - Math.ceil(R * SQ) });
+}
 
 function drawBaked(ctx, m, sx, sy, ang) {
   const b = m.bake;

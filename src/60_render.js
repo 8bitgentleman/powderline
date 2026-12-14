@@ -588,7 +588,7 @@ function renderFrame(G, dt) {
       const o = world.gitems[j];
       if (ofl[o] & OB_GONE) continue;
       const sx = scrX(ox[o], oy[o]), sy0 = scrY(ox[o], oy[o]), sy = sy0 - zLift(world.oz[o]);
-      const b = models[om[o]].bake;
+      const md = models[om[o]], b = bakeReady(md) || bakeBox(md); // never bakes what turns out to be off screen
       if (sx < -b.ax || sx > W + b.ax || sy < -20 - world.oz0[o] || sy > H + b.ay) continue;
       if (n >= 7000) break;
       // kickers and rails are low and long: sort them by their near end so the rider stands on them;
