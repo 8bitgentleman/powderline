@@ -21,7 +21,7 @@
 // grab direction and presses; the right stick is a trick stick (spins and flips) that wins while pushed;
 // bottom face = jump (hold to load), left face or LB = grab, RT, RB or right face = boost, LT = brake
 // (same as down), start = pause, back = rewind to the last spot.
-const PADCFG = { DEAD: 0.18, VERT: 0.55, BTN: 0.3, STEER: 1.15, REP0: 0.35, REP: 0.11 };
+const PADCFG = { DEAD: 0.18, VERT: 0.55, BTN: 0.3, STEER: 1.15, REP0: 0.35, REP: 0.11, TUCK: 0.6 }; // TUCK: auto-tuck below this much steer (90_main readInput)
 const PAD = { active: false, kind: 'gen', id: '', idx: -1, inp: null, prev: {}, hold: {}, rep: { dir: '', t: 0 }, note: '', seen: {}, lastState: '', toastT: 0 };
 
 function padKind(id) {

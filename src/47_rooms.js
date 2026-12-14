@@ -215,14 +215,14 @@ function roomDress(C, W, api) {
     if (r.strings) { const e = r.strings, [a, b] = span(e);
       for (let s = a + (e.off || 200); s < b; s += e.step) {
         const hw = hwAt(s), z = e.z || 28;
-        for (let l = -hw - 8; l <= hw + 8; l += 12) { const P = at(s + Math.sin(l * 0.02) * 6, l); add(mi('lstring'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+        for (let l = -hw - 8; l <= hw + 8; l += 12) { const P = at(s + Math.sin(l * 0.02) * 6, l); add(mi('lstring'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL | OB_OVER, 0, undefined, z); }
         for (const sd of [-1, 1]) { const P = at(s, sd * (hw + 12)); add(mi('lanternpost'), P.x, P.y, P.a); }
         const P = at(s, 0); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: '#ff9a50', dz: 0, sz: hw / 125, a: 0.45 }, ph: 0 });
       } }
     // neon gantries over lanes: beam pieces at z 34 on two steel legs, a pool of the lane's colour under each
     for (const g of r.gantries || []) {
       const s = r.s0 + g.ds, z = g.z || 34, m = 'gantry_' + g.c, col = { m: '#ff50c8', a: '#ffb050', v: '#a070ff' }[g.c];
-      const np = Math.ceil((g.l1 - g.l0) / 38); for (let k = 0; k < np; k++) { const P = at(s, g.l0 + (k + 0.5) * (g.l1 - g.l0) / np); add(mi(m), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+      const np = Math.ceil((g.l1 - g.l0) / 38); for (let k = 0; k < np; k++) { const P = at(s, g.l0 + (k + 0.5) * (g.l1 - g.l0) / np); add(mi(m), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL | OB_OVER, 0, undefined, z); }
       for (const l of [g.l0 - 2, g.l1 + 2]) { const P = at(s, l); add(mi('gantrypost'), P.x, P.y, P.a); }
       const P = at(s, (g.l0 + g.l1) / 2); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: col, dz: 0, sz: (g.l1 - g.l0) / 90, a: 0.8, buzz: 1 }, ph: s * 0.01 });
     }
