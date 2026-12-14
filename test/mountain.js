@@ -21,6 +21,8 @@ const LANES = {
   'left shelf, off the cliff': { way: [['gorge', 100, -140], ['gorge', 1600, -135]], air: 0.5 },
   // past the break the grandstand's spine (gorge 1616..1772, lat -40..40) splits the run: this line takes the left side
   'trestle, over the break': { way: [['gorge', 100, 0], ['gorge', 1500, 0], ['gorge', 1600, 75], ['gorge', 1800, 75]], air: 0.9 },
+  // the trestle's rope rail (bridgeRails, lat -39) spits you off its end just short of the big kicker: you still clear the break
+  'trestle rope rail, over the break': { way: [['gorge', 100, -39], ['gorge', 900, -39], ['gorge', 1000, 0], ['gorge', 1500, 0], ['gorge', 1600, 75], ['gorge', 1800, 75]], air: 0.9 },
   'right shelf, no jump': { way: [['gorge', 100, 130], ['gorge', 1600, 130]] },
   'plaza left bridge': { way: [['plaza', 2250, -52], ['plaza', 2800, -52]] },
   'plaza right bridge': { way: [['plaza', 2250, 80], ['plaza', 2800, 80]] },
