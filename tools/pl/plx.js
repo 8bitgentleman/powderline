@@ -371,6 +371,7 @@ var PLX = (() => {
       X.seed(o.seed || 1);
       if (K.hud) {
         SAVE.set.lessons = false; SAVE.set.ghost = false; SAVE.set.mode = o.rivals ? 'race' : 'trial';
+        GAME.world(ci); // built now, so go() starts the run at once (a fresh course starts it on a timer, after the fast-forward)
         GAME.go('race', ci);
       } else {
         GAME.start(ci, true); GAME.state = 'menu'; MENU.hide && MENU.hide(); HUD && HUD.show && HUD.show(false);
