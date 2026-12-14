@@ -325,7 +325,7 @@ const MT_GLADES = mtSection({
     // the rocks, and pairs of clumps like gates leading out to the finish (Matt: the first pass was empty here)
     [3300, 'w280 b20l45:600 i180+100@50:20'], [3800, 'Plog@-60 Plog@60 T18@0^14'],
     [4000, 'R300@-20,0,30,40^b:wood'], [4350, 'K1@0'], [4500, 'Y120:50@-600,-80 Y120:50@-40,40 Y120:50@80,600'],
-    [4900, 'J1@-90 J1@90 T16@-112^12 T16@112^12'], [5200, 'K2@0'], [5700, 'o6 i160@-100:20 i160@100:20'], [5950, 'i500@0:30'],
+    [4900, 'J1@-90 J1@90 T16@-112^12 T16@112^12 i50+150@-45:10 i50+330@60:10'], [5200, 'K2@0 i50+200@-95:9'], [5700, 'o6 i160@-100:20 i160@100:20 i50+120@40:9'], [5950, 'i500@0:30'],
     [6000, 'w240 t:pack b18r35:800'], [6600, 'i220@0:26'],
   ],
   len: 7600, k: 1.25,
@@ -376,7 +376,9 @@ const MOUNTAIN = (() => {
         village: { ds0: 2300, ds1: 4560, seed: 7, cores: [[220, -95], [900, 135], [1670, -40]], streets: [[-10, 48], [-175, 40], [165, 36]], roof: { ds0: 200, ds1: 2000, lat: -55 } } }),
       gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
-      glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4' }),
+      glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4',
+        // deadfall across the lower glades (47_logyard.js: ollie them, or grind the ones lying down the run) and drifts in the powder
+        logs: { per: 8, w: 0.8, ds0: 4600, ds1: 8900, jib: 0.5, long: { per: 3, ang: 0.3 } }, scatter: [{ m: ['snowdrift'], per: 14, w: 0.85, ds0: 3800 }] }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
     script: [script(MT_SUMMIT), script(MT_RIDGE), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_VILLAGE), script(MT_GULLY), script(MT_SLALOM), script(MT_GLADES), script(MT_FINISH)].join('\n'),
