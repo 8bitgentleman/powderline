@@ -116,7 +116,7 @@ function mtRow(S, sd, from, list, out = 30) {
 // at the bottom of each. Then the first wall of ice, with a rail that swings across the run in front of it
 const MT_SUMMIT = {
   ev: [
-    [0, 'Zsummit w360 g0.17 x'],
+    [0, 'Zsummit w360 g0.32 x'],
     [330, 'T36@-66^64 T36@66^64'], [406, 'T32@-68^54 T32@68^54'], [476, 'T26@-66^40 T26@66^40'], [640, 'K1 K1@-140 K1@140'],
     // out of the chutes the run swings right, then hard left round the ice wall (on the outside of the bend, as in the image)
     [720, 'w300 b20r36:500'], [1040, 'Q480r:45 R260@50,44,20,-15,-45,-60^b:gold b25l70:520'], [1700, 'K1@-40'],
@@ -148,14 +148,14 @@ const MT_SUMMIT = {
 // drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
 const MT_GORGE = {
   ev: [
-    [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
-    [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [960, 'K3'],
+    [0, 'Zgorge w380 g0.28'], [262, 'Pchev@-66:-1 Pchev@66:1'],
+    [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [980, 'K3'],
     // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
     // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
     [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600'], [1110, 'Y90:300@-90,60'],
     // below the break the run swings left, then back right into the plaza; past the landing a rock spine with a grandstand on
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
-    [1260, 'w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
+    [1260, 'g0.32 w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
   len: 2290,
   dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
@@ -172,7 +172,7 @@ const MT_GORGE = {
 // the right; two rails over rollers; the small kicker beside the big one; ice on both sides
 const MT_CANYON = {
   ev: [
-    [0, 'c Zcanyon w260 g0.17'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
+    [0, 'c Zcanyon w260 g0.32'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
     [740, 'l26:700'], [1140, 'R560@60,86,86,86,86,60^4,13,20,20,13,4'], [1200, 'Y420:160@50,600 b30r46:560'],
     [1880, 'b34l56:560'],
     [2540, 'E440l:180:260'], [2560, 'r10:700'], [2683, 'R210@55,40,30,40,60^b:gold r20:700'],
@@ -253,7 +253,7 @@ const MOUNTAIN = (() => {
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
-    id: 'pocket', name: 'Pocket Peak', diff: 'Advanced', tod: 'day', seed: 59, cap: 8, view: 0.7, wide: true, ownGates: true,
+    id: 'pocket', name: 'Pocket Peak', diff: 'Advanced', tod: 'day', seed: 59, cap: 8, wide: true, ownGates: true,
     // three straight lifts in a chain, every rope end a station seen from the run (docs/courses/mountain/setpieces_plan.md):
     // the valley gondola from the finish base up to the village hub (left, up on the canyon wall by the chalets), the canyon chair from there up to
     // the plaza hub (out in the trees left of the plaza), the summit gondola from there to the summit station by the start

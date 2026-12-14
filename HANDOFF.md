@@ -62,6 +62,15 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Pocket Peak at the normal zoom and speed (v0.44.2, 2026-12-14, unpublished):** Matt: zoomed out and slower than the rest.
+It was: camera `view: 0.7` (the others 1.0) and slope 0.17 (First Tracks 0.26, Glasswing 0.32, Couloir 0.34), so the pro bot
+averaged 311 u/s against 352-403. Now no `view` (1.0) and slope 0.32, a touch gentler (0.28) through the gorge so the BIG AIR
+still lands before the grandstand spine; the big kicker sits 20 later so the trestle's rope rail (forced at speed by the rail
+magnet) still clears the break (new lane in test/mountain.js). Pro bot 54.3 -> 42.9 s (376 u/s), clean 70.2 -> 51.6 s; pars
+follow (gold 62.4 -> 49.3). Rivals 46-57 s, 6/6 distinct lines, fewer bails. test/human.js's average rider now gets bronze
+there (crevasse falls from the left shelf into the slot beside the trestle at gorge ~650): check the medal times by hand.
+The gorge chevron boards moved onto the slot tips: Matt hit one at speed in his first play log (49.2 s, 2nd, tuck 83%). Images: project files `pocket/zoom/` (zoom_before_after, chevrons_before_after).
+
 **Soft night light (v0.41.0, 2026-12-14, unpublished):** night lamps no longer clip to white: `src/59_light.js` draws the
 light in headroom and soft-caps it with the hue kept (amber stays amber). Matt rejected the world-locked Bayer dither bands
 ("more disruptive than smooth additive"), so they are off (`?glow=dither` still shows them); `?glow=classic` is the old
