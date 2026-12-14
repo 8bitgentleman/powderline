@@ -143,7 +143,8 @@ const ZB_BIAS = [
   [/^prop_buriedfront/, 8],  // Pburied: the lit downhill wall under each roof kicker's lip stands 2 px inside the ramp
   [/^prop_buriedgable/, 4],  // and the barge boards along its sides lean into the ramp
   [/^prop_buriedroof/, -3],  // the roof skin sits a voxel proud of the kicker, which was drawn over it: its red eaves showed through
-  [/^gantrypost$/, 16],      // Couloir neon gantries: the legs stand inside the kickers under them
+  [/^gantrypost$/, 16],
+  [/^prop_landing/, 3],      // the stair-set landings: the stairs behind lean over the lemon lip of the wall      // Couloir neon gantries: the legs stand inside the kickers under them
 ];
 function zbBias(m) {
   if (m.zbias !== undefined) return m.zbias;
