@@ -897,8 +897,9 @@ function riderFx(G, dt) {
   if (FXD.on) { fxRider(G, dt); fxGroove(G, r); } // grooves, rooster tail, sparks, contact puffs (62_fx)
   // PROTO rail speed you can feel: sparks streaming off the board, faster than the snow spray
   if (r.rail && r.bail <= 0 && FXLEVEL.v > 0) for (let k = 0; k < 5; k++) {
-    const sp = r.speed || 1, ux = r.vx / sp, uy = r.vy / sp, j = (Math.random() - 0.5) * 50;
-    spawnP(k < 2 ? 1 : 2, r.x - ux * 6, r.y - uy * 6, r.z + 3, -ux * (120 + Math.random() * 160) - uy * j * 2, -uy * (120 + Math.random() * 160) + ux * j * 2, 40 + Math.random() * 70, 0.3 + Math.random() * 0.25, k < 2 ? 2 : 1, 0, Math.random() < 0.6 ? '#ffe14d' : '#ff7a2e', r.z);
+    const sp = r.speed || 1, ux = r.vx / sp, uy = r.vy / sp;
+    const side = (k & 1 ? 1 : -1) * (90 + Math.random() * 110), fwd = sp * (0.75 + Math.random() * 0.15); // out the sides (Matt), keeping up with the board
+    spawnP(k < 2 ? 1 : 2, r.x + (Math.random() - 0.5) * 6 * ux, r.y + (Math.random() - 0.5) * 6 * uy, r.z + 3, ux * fwd - uy * side, uy * fwd + ux * side, 40 + Math.random() * 60, 0.18 + Math.random() * 0.14, k < 2 ? 2 : 1, 0, Math.random() < 0.6 ? '#ffe14d' : '#ff7a2e', r.z);
   }
   if (r.bail > 0 || r.air || r.rail) return;
   const sp = r.speed;
