@@ -18,6 +18,7 @@ node tools/pl.js help
 | `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
 | `pl live <course> --s N [--moment flip\|grab\|air\|stomp\|rail] [--flip back\|front] [--view 390x844]` | Chrome | The real game loop with the HUD (trick names, STOMPED!, hype), the pro bot riding the player and, with `--flip`, flipping on every air. Pauses at the moment and screenshots the page at 2x. For README and hero shots (shoot draws the world only). `--skip n` skips the first n matches |
 | `pl sheet props [--only a,b] [--tod night]` | Chrome | Contact sheet: every prop alone on a flat strip, in the real renderer |
+| `pl zscan <course> [--every s] [--top n] [--throttle 4] [--probe x,y]` | Chrome | Research (docs/depth_buffer.md): renders sampled race frames sorted and with the per-pixel depth prototype, saves the frames that differ most, times both |
 | `pl audit [--course c]` | node | Unplaced props and prop models, solid prop pieces on the natural line, crossings whose ends stop at the piste edge, what the bots hit |
 | `pl line [--course c] [--no-world]` | node | Clearable-line report: per room, does the pro bot ride it with 0 bails? |
 | `pl pack` | node, on the Mac | Builds, then tars the working tree + `index.html` into `build/sync.tgz` for a cloud thread |
