@@ -269,7 +269,7 @@ PROPS.wraprail = {
 // spindrift: snow torn off a ridge top, streaming downwind and thinning out
 PROP_FX.spindrift = (e, dt) => {
   if (Math.random() < 28 * dt) {
-    const a = e.a + 1.9 + (Math.random() - 0.5) * 0.35, v = 40 + Math.random() * 40, big = Math.random() < 0.35;
+    const a = (WIND.on && WIND.C ? WIND.ang : e.a + 1.9) + (Math.random() - 0.5) * 0.35, v = 40 + Math.random() * 40, big = Math.random() < 0.35; // the shared wind (57_wind.js)
     spawnP(0, e.x + (Math.random() - 0.5) * 24, e.y + (Math.random() - 0.5) * 24, e.z, Math.cos(a) * v, Math.sin(a) * v, 6 + Math.random() * 10, 1.6 + Math.random() * 1.2, big ? 2.2 : 1.2, 2.6, big ? '#a8bcd4' : (Math.random() < 0.5 ? '#c4d4e6' : '#f4f8fc'), e.z - 24);
   }
 };
