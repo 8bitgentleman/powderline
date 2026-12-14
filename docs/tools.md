@@ -71,6 +71,7 @@ for example `strip:w240 g0.25 s500 Pstilts s700`.
 | `--frame phone\|landscape\|square` / `--view WxH` | phone is the real portrait world view (236 × 509 units), landscape 635 × 295. `--view` in world units |
 | `--bezel` | draw a phone outline round the frame (for showing Matt) |
 | `--tod day\|dusk\|night` | time of day for this shot only. Rooms keep their own ambient and light pools whatever the time of day (Couloir stays violet); `--no-room-light` drops them too |
+| `--glow classic\|soft\|full` | night light path for this shot only ([59_light.js](../src/59_light.js), [glow.md](glow.md)): `classic` the smooth additive pools, `soft` soft-capped + Bayer at half res (the default), `full` the same at full res |
 | `--lat L`, `--rider-lat L`, `--ang rad` | move the target or the rider across the run; turn the camera |
 | `--bot pro\|clean\|none` | who rides the rider there (default pro, so it arrives with real speed, lean and spray) |
 | `--overlay ...` | `line` (where the pro bot (green) and the clean bot (blue) ride, bails marked ✗), `edge` (piste edges), `props` (ids and `s`), `solids` (red collision rings, on and beside the piste), `s` (ticks every 100), `rooms` (room starts), `inview` (legend of models in frame), or `all` |

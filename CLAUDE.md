@@ -82,6 +82,7 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
 | Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
 | CPU rivals and Race mode: route map, brain, skill, catch-up, HUD | [docs/rivals.md](docs/rivals.md) |
+| Night light: soft cap + world-locked Bayer bands (`59_light.js`), cost, video-encoding tip | [docs/glow.md](docs/glow.md) |
 | Announcer voice pipeline (Gemini TTS, Fenrir) | [docs/voice.md](docs/voice.md) |
 | **Dev tools: `pl` shoot / mock-vs-game / audit / clean-line report / contact sheets** | [docs/tools.md](docs/tools.md) |
 | Tests, bots, screenshots, browser-driving gotchas, git in a shared tree | [docs/testing.md](docs/testing.md) |
