@@ -207,7 +207,7 @@ const MT_CANYON = mtSection({
   ev: [
     [0, 'c Zcanyon w260 g0.32'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
     [740, 'l26:700'], [1140, 'R560@60,86,86,86,86,60^4,13,20,20,13,4'], [1200, 'Y420:160@50,600 b30r46:560'],
-    [1880, 'b34l28:280'], [2160, 'J1@-55 J1@55 b34l28:280'], [2445, 'T22@0^30'],
+    [1880, 'b34l28:560'], [2160, 'J1@-55 J1@55 b34l28:560'], [2445, 'T22@75^30'],
     [2540, 'E440l:180:260'], [2560, 'r10:700'], [2683, 'R210@55,40,30,40,60^b:gold r20:700'],
     [3120, 'o7 G600l^70~40'], [3150, 'R200@-60,-66,-40,-20^b:gold'], [3300, 'o7'], [3380, 'R200@20,40,66,60^b:gold'], [3480, 'o7'],
     // the two walls on the outsides of an S are concrete, the rivals' tags all over them (wallPats graffiti)
@@ -245,7 +245,7 @@ const MT_GULLY = mtSection({
 const MT_SLALOM = mtSection({
   ev: [
     [0, 'c Zslalom w240'], [140, 'Pslalom@0:5'], [560, 'R240@-55,-60,-35,5,40,50^b:wood'],
-    [940, 'K1w@40'], [1120, 'K2w@-45 b28l50:600'], [1660, 'b28r28:300 G560l^80~50'], [1960, 'K1w@-30 b28r28:300'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
+    [940, 'K1w@40'], [1120, 'K2w@-45 b28l50:600'], [1660, 'b28r28:600 G560l^80~50'], [1960, 'K1w@-30 b28r28:600'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
   ],
   len: 2720, k: 1.6,
   look: ({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
@@ -318,7 +318,7 @@ const MT_VILLAGE = mtSection({
 // three log bridges (pick one, or jump it), deadfall, a last kicker, then out to the finish stands
 const MT_GLADES = mtSection({
   ev: [
-    [0, 'c Zglades w300 t:pow'], [200, 'i900@0:40'], [300, 'J1@-110 J1@110'], [1200, 'b18r20:400 T20@-80^16 T20@75^16'], [1600, 'Plog@-50 Plog@50 b18r20:400'],
+    [0, 'c Zglades w300 t:pow'], [200, 'i900@0:40'], [300, 'J1@-110 J1@110'], [1200, 'b18r20:800 T20@-80^16 T20@75^16'], [1485, 'Plog@-50 Plog@50 b18r20:800'],
     [1900, 'w360'], [2000, 'Y200:70@-600,-110 Y200:70@-70,-20 Y200:70@20,70 Y200:70@110,600'],
     [2500, 'w320 i500@-60:34 i500+650@60:30'],
     // the lower glades: clumps of larch in the run, deadfall, the creek again (two bridges, or jump the middle), wind lips by
@@ -378,7 +378,7 @@ const MOUNTAIN = (() => {
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
       glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4',
         // deadfall across the lower glades (47_logyard.js: ollie them, or grind the ones lying down the run) and drifts in the powder
-        logs: { per: 8, w: 0.8, ds0: 4600, ds1: 8900, jib: 0.5, long: { per: 3, ang: 0.3 } }, scatter: [{ m: ['snowdrift'], per: 14, w: 0.85, ds0: 3800 }] }),
+        logs: { per: 8, w: 0.8, ds0: 4600, ds1: 7900, jib: 0.5, long: { per: 3, ang: 0.3 } }, scatter: [{ m: ['snowdrift'], per: 14, w: 0.85, ds0: 3800 }] }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
     script: [script(MT_SUMMIT), script(MT_RIDGE), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_VILLAGE), script(MT_GULLY), script(MT_SLALOM), script(MT_GLADES), script(MT_FINISH)].join('\n'),
