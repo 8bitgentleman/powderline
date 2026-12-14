@@ -496,13 +496,13 @@ function drawWeather(ctx, amount, dt, drift) {
     const s = FX.s[i] > 1.25 ? 2 : 1; ctx.fillRect(x | 0, y | 0, s, s);
   }
 }
-function drawSpeedLines(ctx, strength, boost) {
+function drawSpeedLines(ctx, strength, boost, dt) {
   if (strength <= 0) return;
   const W = V.W, H = V.H;
   while (FX.lines.length < 40) FX.lines.push({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random() });
   ctx.lineWidth = 1;
   for (const L of FX.lines) {
-    L.y += 0.05 * L.l * (1 + strength * 2);
+    L.y += 2.2 * (dt || 1 / 60) * L.l * (1 + strength * 2); // PROTO per second, not per frame (was 0.05 a frame: 2x faster on a 120 Hz phone)
     if (L.y > 1.2) { L.y = -0.2; L.x = Math.random(); }
     const x = L.x * W, y = L.y * H;
     // keep the middle clear: lines live near the sides
@@ -764,7 +764,7 @@ function renderFrame(G, dt) {
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
   // --- screen fx ---
   const sp = r.speed || 0;
-  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting);
+  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting, dt);
   drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });

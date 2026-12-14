@@ -44,7 +44,13 @@ function cueSurface(C, s, lat, i, n1, n2, seed) {
   }
   // groomed corduroy
   const cord = ((Math.floor(lat / 2.5) & 1) ? 0.975 : 1) * (0.97 + n2 * 0.04);
-  let r = 236 * cord, g = 242 * cord, b = 250 * cord;
+  // PROTO speed you can see: marks that run ACROSS the fall line and so stream past as you ride. Faint groomer
+  // seams every ~18 units down the run (broken up by noise) and sparse ice-crystal specks, all world-locked.
+  const seam = ((s + n1 * 7 + lat * 0.08) % 18 + 18) % 18 < 1.6 ? 0.955 : 1;
+  const hk = Math.sin(Math.floor(s / 2) * 12.9898 + Math.floor(lat / 2) * 78.233) * 43758.5453, h = hk - Math.floor(hk);
+  const speck = h < 0.014 ? 0.9 : h > 0.992 ? 1.03 : 1;
+  const cordX = seam * speck;
+  let r = 236 * cord * cordX, g = 242 * cord * cordX, b = 250 * cord * Math.min(1, cordX + 0.01);
   if (mP > 0) {
     const f = 0.95 + n1 * 0.08;
     r += (246 * f - r) * mP; g += (249 * f - g) * mP; b += (255 * Math.min(1, f + 0.03) - b) * mP;
