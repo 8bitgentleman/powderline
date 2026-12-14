@@ -909,8 +909,11 @@ function depthFx(G, dt) {
     const rl = R[j];
     if (!rl.on) continue;
     const m = rl.wx.length;
-    for (let n = fxCount(G, 'sd' + j, (1 + rl.rad * 0.02) * FXLEVEL.v, dt); n > 0; n--) {
+    // with the shared wind (57_wind.js) a top smokes harder while a gust is over it, and every streak blows its way
+    const gust = WIND.on && WIND.C === C ? 0.35 + 1.6 * windGust(rl.wx[0], rl.wy[0], WIND.t) : 1;
+    for (let n = fxCount(G, 'sd' + j, (1 + rl.rad * 0.02) * FXLEVEL.v * gust, dt); n > 0; n--) {
       const k = (Math.random() * m) | 0, z = rl.z0 + rl.hs[k], f = 0.6 + Math.random() * 0.8;
+      if (gust !== 1) { windAt(rl.wx[k], rl.wy[k]); spawnP(2, rl.wx[k], rl.wy[k], z, WIND.u * 5 * f, WIND.v * 5 * f, -4, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', 0); continue; }
       spawnP(2, rl.wx[k], rl.wy[k], z, wx * 2.4 * f, wy * 2.4 * f, -4, 0.4 + Math.random() * 0.3, 1, 0, '#ffffff', 0);
     }
   }
@@ -947,6 +950,7 @@ function snowSprite() {
 }
 // the wind on screen: across the run, left to right, a little down it (as depthFx blows it)
 function windScreen(G) {
+  if (WIND.on && WIND.C === G.C) return windScreenDir(G); // the shared wind (57_wind.js)
   const C = G.C, a = C.a[clamp(G.run.rider.i, 0, C.n - 1)], wx = -Math.sin(a) + Math.cos(a) * 0.25, wy = Math.cos(a) + Math.sin(a) * 0.25;
   const sx = cam.a * wx + cam.c * wy, sy = cam.b * wx + cam.d * wy, l = Math.hypot(sx, sy) || 1;
   return [sx / l, sy / l];
