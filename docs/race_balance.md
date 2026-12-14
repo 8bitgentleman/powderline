@@ -117,3 +117,14 @@ He boosts 31-42% of each run and lands as many tricks as the rivals (34 a run vs
 What he does not do is tuck: on a pad tuck is stick up, and the steering thumb never goes there (touch auto-tucks
 when not steering; the pad does not). The human model without tuck (`PLAY=notuck`) loses 8-22 s a run:
 First Tracks 122.3 -> 135.2, Glasswing 140.2 -> 162.0, Couloir 164.1 -> 183.4, Pocket 62.2 -> 70.1.
+
+## Matt's logs with pad auto-tuck (v0.40.0, 2026-12-14)
+
+| Course | Before (v0.39.1) | After (v0.40.0) | Tuck |
+|---|---|---|---|
+| First Tracks | 129.8 s, 5th, 10.9 s behind | 122.6 s, 3rd, 1.2 s behind | 3% -> 79% |
+| Glasswing | 158.9 s, 6th, 17.5 s behind | 149.4 s, 4th, 6.7 s behind | 2% -> 84% |
+
+What still costs time: 5-6 bails a run (half are landing while still spinning or flipping), 6-9 s a run holding
+boost on an empty bar, 12-15 s of full bar unspent. First Tracks lost 5 s in 80-90% (three spin bails);
+Glasswing lost 6 s in 20-30% (crevasse bails).
