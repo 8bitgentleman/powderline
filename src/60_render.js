@@ -53,6 +53,9 @@ function updateCam(G, dt, snap) {
   cam.shake = Math.max(0, cam.shake - dt * 3);
   const sh = (cam.shake * cam.shake * 8 + (r.boosting ? 0.8 : 0)) * FXLEVEL.v;
   cam.sx = (Math.random() - 0.5) * sh; cam.sy = (Math.random() - 0.5) * sh;
+  // PROTO landing punch: a quick drop and spring back (whole pixels, no blur), and the rider's squash
+  cam.punch = (cam.punch || 0) * Math.exp(-16 * dt); cam.squash = (cam.squash || 0) * Math.exp(-14 * dt);
+  cam.sy += Math.round(cam.punch);
 }
 function camMatrix() {
   const phi = -Math.PI / 2 - cam.ang;
@@ -554,7 +557,8 @@ function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h, scl) {
   const sx = scrX(x, y), sy = scrY(x, y) - zLift(z);
   const fl = Math.cos(flip), pitch = Math.sin(flip) * 0.9;
   ctx.globalAlpha = alpha;
-  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl, pitch, scale: airScale(h) * (scl || 1), outline });
+  const sq = look === 'player' ? (cam.squash || 0) : 0; // PROTO landing squash: the stack compresses and widens
+  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl * (1 - 0.45 * sq), pitch, scale: airScale(h) * (scl || 1) * (1 + 0.12 * sq), outline });
   ctx.globalAlpha = 1;
 }
 

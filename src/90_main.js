@@ -199,6 +199,10 @@ function handleEvents(G) {
       case 'land':
         haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
         if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
+        // PROTO landing weight: every landing punches the camera down (bigger with air time), squashes the rider,
+        // and a stomp or a big landing freezes the frame for a beat (hitstop; the sim just waits, so it stays deterministic)
+        if (FXLEVEL.v > 0) { cam.punch = Math.max(cam.punch || 0, Math.min(7, 1.5 + r.airT * 3.5) * FXLEVEL.v); cam.squash = 1; }
+        if (e.stomp || e.hard) GAME.hit = Math.max(GAME.hit || 0, e.stomp ? 0.085 : 0.06);
         if (e.sketchy) HUD.msg('SKETCHY', 0.9);
         if (r.airT > GAME.stats.air) GAME.stats.air = r.airT;
         break;
@@ -290,7 +294,7 @@ function frame(now) {
   padPoll(dt);
   const running = GAME.state === 'race' || GAME.state === 'results' || GAME.state === 'menu';
   if (running) {
-    GAME.acc += dt;
+    if (GAME.hit > 0) GAME.hit -= dt; else GAME.acc += dt; // PROTO hitstop
     const live = GAME.state === 'race';
     let steps = 0;
     while (GAME.acc >= DT && steps < 24) {
