@@ -65,6 +65,16 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Load time (v0.45.1, 2026-12-14, unpublished):** Matt: "Waxing boards" for ~30 s before the course picker. The picker
+built all four worlds (baking every model) and rode two bot laps per course for the medal times, all on the main thread.
+Now: worlds bake lazily (`bakeLazy`: on first draw, or a few ms a frame ahead of the rider in course order, `bakeOrder` /
+`bakePump`), a bake runs cell by cell into a CPU work atlas (same pixels as before, checked on 373 models), the medal
+times are ridden on one worker per course at boot and kept in localStorage keyed by a hash of the script (`53_pars.js`),
+and Pocket Peak's lift planner remembers its ground probes (world 6.7 -> 2.7 s headless, same world). Headless Chrome in
+the cloud, fresh profile: open -> title 4.0 -> 1.4 s, Play -> picker 19.3 -> 3.1 s (0.1 s once the times are stored),
+pick Pocket Peak -> on the slope 0.4 -> 3.4 s (the world is built there now, behind "Waxing boards"); 23.7 -> 8 s in all.
+Bots, rivals, terrain, mountain and plaza tests print the same as before. Not checked on Matt's Mac or a phone.
+
 **Pocket Peak lengthened to the longest course (v0.45.0, 2026-12-14, on Pages):** Matt: as long as or longer than the
 others; he picked "stretch + 3 new rooms". Sections are stretched by `mtSection` (48_mountain_run.js: `k` = new/old length,
 `fix` ranges keep their spacing; G/E/Q lengths and bend radii scale with the local stretch) and three rooms were added:
