@@ -44,6 +44,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
 - [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
+- [ ] The shared wind (v0.43.0): snow snakes, tree lean, flags, smoke. Subtle enough, or too busy? Smooth on a phone? (`#nowind` to compare, dev-lab slider)
 - [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
 - [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
@@ -241,6 +242,12 @@ Known: `test/cave.js` pro bot clips a cave ice column (timing shift from upstrea
 collar after a groomer launch (mine thread's room).
 
 ## Recent passes
+
+- **Shared wind field** (2026-12-14, v0.43.0, unpublished): one wind for the whole mountain, render only, in
+  `src/57_wind.js`. It replaces five winds that disagreed. Gust fronts sweep the run, the rider's wake and the stomp ring
+  push it. Spray, falling snow, spindrift and smoke follow it, pole flags turn downwind, tree tops lean 1-2 px, and snow
+  snakes skate over the snow under every sprite. Rooms can set `wind` / `windK`. `#nowind`, dev-lab slider. Write-up
+  docs/wind.md, clips project files wind/ (`pl film ... --wind both`).
 
 - **Glass Caves** (2026-12-12, published in v0.11.0): Matt's ice room for Glasswing, after the Spillway. Ride
   into the glacier through one of three torn openings; roof caps air, icicles drop on the fast meltwater lane, skylight

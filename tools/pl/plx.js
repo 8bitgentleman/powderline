@@ -258,21 +258,15 @@ var PLX = (() => {
       // --until: keep riding past the spot until a moment worth a screenshot (within ~6 s), for hero shots:
       //   air (well off the snow), spin (mid-spin), grab (grabbing mid-spin), flip (mid-flip), rail (grinding)
       if (o.until && bot !== 'none') {
-        const want = {
-          air: () => r.air && r.airT > 0.3 && r.z - terrainSL(C, r.s, r.lat) > 14,
-          spin: () => r.air && r.airT > 0.2 && Math.abs(r.spin) > 1.2 && Math.abs(Math.abs(r.spin) % Math.PI - Math.PI / 2) < 0.9,
-          grab: () => r.air && r.grab >= 0 && Math.abs(r.spin) > 0.8,
-          flip: () => r.air && Math.abs(Math.abs(r.flip) % TAU - Math.PI) < 1.2,
-          rail: () => !!r.rail,
-        }[o.until];
-        if (!want) throw new Error('--until air|spin|grab|flip|rail');
-        let n = 0; const skip = o.untilSkip || 0; let seen = 0, was = false;
+        const want = X.MOMENTS[o.until];
+        if (!want) throw new Error('--until ' + Object.keys(X.MOMENTS).join('|'));
+        let n = 0, ev = []; const skip = o.untilSkip || 0; let seen = 0, was = false;
         while (n++ < 120 * 6 && !G.run.done) {
-          const ok = want();
+          const ok = !!want(C, r, ev);
           if (ok && !was && seen++ >= skip) break;
-          was = ok; stepRun(G.run, botInput(C, r, bot, G.mem)); r.events.length = 0;
+          was = ok; stepRun(G.run, botInput(C, r, bot, G.mem)); ev = r.events.slice(); r.events.length = 0;
         }
-        if (!want()) throw new Error('--until ' + o.until + ': no such moment within 6 s of s ' + Math.round(rs));
+        if (!want(C, r, ev)) throw new Error('--until ' + o.until + ': no such moment within 6 s of s ' + Math.round(rs));
         if (o.untilDelay) for (let k = 0; k < o.untilDelay * 120; k++) { stepRun(G.run, botInput(C, r, bot, G.mem)); r.events.length = 0; }
       }
       if (bot === 'none' || o.riderLat != null || r.s < rs - 50) {
@@ -313,6 +307,183 @@ var PLX = (() => {
       if (o.caption !== false) fin = X.caption(fin, o.title || [C.def.id, tgt.label, 's ' + meta.s + (tgt.lat ? ' lat ' + meta.lat : ''), meta.room && 'room ' + meta.room, 'zoom ' + z, C.def.tod, o.glow ? 'glow ' + o.glow : '', o.mock ? 'MOCK' : ''].filter(Boolean).join(' · '));
       return { url: fin.toDataURL('image/png'), meta };
     } finally { undo(); undoSL(); if (glowKeep) { LIGHTFX.mode = glowKeep[0]; LIGHTFX.res = glowKeep[1]; LIGHTFX.dither = glowKeep[2]; } GAME._courses[ci] = null; }
+  };
+  // ---- moments (shoot --until, clip --moment) -----------------------------------------------------------
+  // (C, rider, events of the last sim step) -> true while the moment lasts; the first tick it turns true counts.
+  // State moments: air (well off the snow), spin (mid-spin), grab (grabbing mid-spin), flip (upside down), rail.
+  // Event moments (one tick): jump (pop), land, stomp (a stomped landing: ring and STOMPED!), trick, bail.
+  const evk = (k, f) => (C, r, ev) => ev.some(e => e.k === k && (!f || f(e)));
+  X.MOMENTS = {
+    air: (C, r) => r.air && r.airT > 0.3 && r.z - terrainSL(C, r.s, r.lat) > 14,
+    spin: (C, r) => r.air && r.airT > 0.2 && Math.abs(r.spin) > 1.2 && Math.abs(Math.abs(r.spin) % Math.PI - Math.PI / 2) < 0.9,
+    grab: (C, r) => r.air && r.grab >= 0 && Math.abs(r.spin) > 0.8,
+    flip: (C, r) => r.air && Math.abs(Math.abs(r.flip) % TAU - Math.PI) < 1.2,
+    rail: (C, r) => !!r.rail,
+    jump: evk('jump'), land: evk('land'), stomp: evk('trick', e => e.stomp), trick: evk('trick'), bail: evk('bail'),
+  };
+
+  // ---- clips (pl clip) -----------------------------------------------------------------------------------
+  // Deterministic: Math.random is seeded for the clip (rivals' grid seed, particles, shake), the sim steps at its
+  // fixed 120 Hz and every video frame is exactly 120/fps steps, so the same options film the same ride, in any
+  // build: that is what makes an A/B (two builds, two settings) line up frame for frame.
+  // Two passes: the first rides the sim alone to find the anchor (the rider reaching the target, or the moment
+  // after it), the second restarts, fast-forwards to `pre` seconds before the anchor and films.
+  //   world (default): the shoot renderer, low-res canvas, no HUD; frames come back as PNG data URLs
+  //   hud: the real game loop (frame()) with the DOM HUD, CSS animations stepped by hand; pl screenshots the page
+  X.seed = (n) => {
+    if (!_orig.random) _orig.random = Math.random;
+    let a = (n >>> 0) || 1;
+    Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
+  X.unseed = () => { if (_orig.random) Math.random = _orig.random; };
+  // the bot's input; flip 'back'|'front' holds a flip on every air until nearly round, then lets go (so it can stomp)
+  X.botIn = (G, bot, flip) => {
+    const r = G.run.rider;
+    const inp = bot === 'none' ? { steer: 0, up: false, down: true, jump: false, grab: false, boost: false } : botInput(G.C, r, bot || 'pro', G.mem);
+    if (flip && r.air) { const hold = r.airT > 0.12 && Math.abs(r.flip) < TAU - 1.1; inp.up = hold && flip === 'front'; inp.down = hold && flip === 'back'; }
+    return inp;
+  };
+  // the screen side of the game's events (90_main handleEvents) without sound, HUD or Math.random use
+  X.fx = (G, ev) => {
+    const r = G.run.rider;
+    for (const e of ev) {
+      if (e.k === 'jump') burst(r.x, r.y, r.z, 4, 40);
+      else if (e.k === 'bounce') burst(r.x, r.y, r.z, 8, 60);
+      else if (e.k === 'scrape') { cam.shake = Math.max(cam.shake, 0.35); burst(r.x, r.y, r.z, 6, 60); }
+      else if (e.k === 'land') { burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60); if (e.hard) cam.shake = Math.max(cam.shake, 0.6); }
+      else if (e.k === 'trick' && e.stomp && typeof shockStart === 'function') shockStart(G, e.pts);
+      else if (e.k === 'bail') { cam.shake = e.msg === 'CREVASSE' ? 0.45 : 1; burst(r.x, r.y, r.tz, 16, 110); }
+    }
+  };
+  let K = null;
+  // o: shoot's target and view options, plus fps, secs, pre, moment, skip, within, bot, flip, rivals, seed, hud
+  X.clipStart = (o) => {
+    if (K) X.clipEnd();
+    const ci = X.courseIndex(o.course), fps = o.fps || 30, sub = Math.max(1, Math.round(120 / fps));
+    K = { o, ci, fps, sub, dtf: sub / 120, log: [], undo: X.patch(ci, o), hud: !!o.hud };
+    // --glow for the clip only, as in shoot (59_light.js)
+    if (o.glow && typeof LIGHTFX !== 'undefined') {
+      K.glowKeep = [LIGHTFX.mode, LIGHTFX.res, LIGHTFX.dither]; const g = o.glow;
+      LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1;
+    }
+    GAME._courses[ci] = null;
+    const begin = () => {
+      X.seed(o.seed || 1);
+      if (K.hud) {
+        SAVE.set.lessons = false; SAVE.set.ghost = false; SAVE.set.mode = o.rivals ? 'race' : 'trial';
+        GAME.go('race', ci);
+      } else {
+        GAME.start(ci, true); GAME.state = 'menu'; MENU.hide && MENU.hide(); HUD && HUD.show && HUD.show(false);
+        if (!o.rivals) GAME.G.rivals = null;
+      }
+      return GAME.G;
+    };
+    const tick = (G) => {
+      const r = G.run.rider;
+      stepRun(G.run, X.botIn(G, o.bot, o.flip));
+      if (G.rivals) { raceStep(G); if (G.rvShow) G.rvShow.length = 0; }
+      const ev = r.events.slice(); r.events.length = 0; return ev;
+    };
+    K.tick = tick;
+    // pass 1: find the anchor tick
+    let G = begin(), C = G.C, r = G.run.rider;
+    const tgt = X.resolve(C, o, G.W);
+    const camMode = K.hud ? 'rider' : o.cam || (o.s != null || o.pct != null ? 'rider' : 'target');
+    const rs = camMode === 'rider' ? tgt.s : Math.max(0, tgt.s - (o.ahead != null ? +o.ahead : 110));
+    let t = 0;
+    while (r.s < rs && !G.run.done && t < 120 * 400) { tick(G); t++; }
+    if (r.s < rs) throw new Error('the bot never reached s ' + Math.round(rs) + ' (stopped at ' + Math.round(r.s) + ')');
+    if (o.moment) {
+      const want = X.MOMENTS[o.moment];
+      if (!want) throw new Error('--moment ' + Object.keys(X.MOMENTS).join('|'));
+      let seen = 0, was = false, found = false;
+      for (let n = 0; n < 120 * (o.within || 10) && !G.run.done; n++) {
+        const ev = tick(G); t++;
+        const ok = !!want(C, r, ev);
+        if (ok && !was && seen++ >= (o.skip || 0)) { found = true; break; }
+        was = ok;
+      }
+      if (!found) throw new Error('--moment ' + o.moment + ': none within ' + (o.within || 10) + ' s of s ' + Math.round(rs) + (o.skip ? ' (skipping ' + o.skip + ')' : ''));
+    }
+    const anchor = t, anchorS = r.s;
+    const pre = o.pre != null ? +o.pre : o.moment ? 1.5 : 0;
+    const start = Math.max(0, anchor - Math.round(pre * 120));
+    const warm = Math.min(Math.round(0.5 * fps), Math.floor(start / sub));
+    // pass 2: same seed, same ride, up to the first warm-up frame
+    G = begin(); C = G.C; r = G.run.rider;
+    for (let k = 0; k < start - warm * sub; k++) tick(G);
+    K.t = start - warm * sub; K.anchor = anchor;
+    K.meta = { course: C.def.id, target: tgt.label, s: Math.round(tgt.s), moment: o.moment || null, anchorS: Math.round(anchorS), anchorT: +(anchor / 120).toFixed(2), clipT0: +(start / 120).toFixed(2), room: roomName(C, anchorS), fps, cam: camMode };
+    if (K.hud) {
+      K.vnow = 1e6; GAME.last = K.vnow; GAME.acc = 0;
+      K.readInput = readInput; readInput = () => X.botIn(GAME.G, o.bot, o.flip);
+      K.handleEvents = handleEvents;
+      handleEvents = (G) => { for (const e of G.run.rider.events) K.log.push(Object.assign({ t: +((K.t - start) / 120).toFixed(2), s: Math.round(G.run.rider.s) }, e)); K.handleEvents(G); };
+      K.anims = new Map();
+    } else {
+      const base = Array.isArray(o.view) ? o.view : X.FRAMES[o.frame || 'phone'] || X.FRAMES.phone, z = +(o.zoom || 1);
+      X.setView(base[0] / z, base[1] / z);
+      G.chunkBudget = 1e9;
+      const P0 = trackPoint(C, tgt.s, tgt.lat);
+      K.aim = () => {
+        if (camMode !== 'target') return;
+        cam.ang = o.ang != null ? +o.ang : P0.a; cam.lead = 0;
+        const d = (V.ay - V.H / 2) / SQ;
+        cam.x = P0.x - Math.cos(cam.ang) * d; cam.y = P0.y - Math.sin(cam.ang) * d; cam.sx = cam.sy = 0; cam.shake = 0;
+      };
+      P.n = 0; if (typeof SHOCK !== 'undefined') SHOCK.list.length = 0;
+      interp(G, 1); cam.ang = C.a[r.i]; updateCam(G, 0, true); K.aim();
+    }
+    K.start = start;
+    X.clipFrames(warm, true);
+    K.meta.view = K.hud ? [innerWidth, innerHeight] : [V.W, V.H];
+    return K.meta;
+  };
+  // n frames; world mode returns their PNG data URLs, hud mode returns nothing (pl screenshots the page)
+  X.clipFrames = (n, skip) => {
+    const out = [], G = GAME.G, r = G.run.rider;
+    for (let k = 0; k < n; k++) {
+      if (K.hud) {
+        K.vnow += 1000 / K.fps; frame(K.vnow); K.t += K.sub;
+        X.animStep(1000 / K.fps);
+        continue;
+      }
+      for (let j = 0; j < K.sub; j++) {
+        const ev = K.tick(G); K.t++;
+        X.fx(G, ev);
+        for (const e of ev) if (e.k !== 'grind' || e.on) K.log.push(Object.assign({ t: +((K.t - K.start) / 120).toFixed(2), s: Math.round(r.s) }, e));
+      }
+      G.time += K.dtf; interp(G, 1);
+      stepParticles(K.dtf); stepKnocked(G.W, K.dtf); stepEmitters(G.W, r, K.dtf); riderFx(G, K.dtf);
+      updateCam(G, K.dtf, false); K.aim();
+      renderFrame(G, K.dtf);
+      if (!skip) out.push(V.cv.toDataURL('image/png'));
+    }
+    return out;
+  };
+  // CSS animations and transitions (the HUD's stamps) run on the stepped clock, not the wall clock
+  X.animStep = (ms) => {
+    for (const an of document.getAnimations()) {
+      if (!K.anims.has(an)) { an.pause(); K.anims.set(an, 0); }
+      const t = K.anims.get(an) + ms; K.anims.set(an, t); an.currentTime = t;
+    }
+  };
+  X.clipEnd = () => {
+    if (!K) return null;
+    const meta = K.meta || {}, r = GAME.G && GAME.G.run.rider;
+    if (meta && r) { meta.endS = Math.round(r.s); meta.events = K.log.filter(e => e.t >= 0 && /^(trick|bail|land|jump|grind)$/.test(e.k)).map(e => ({ t: e.t, s: e.s, k: e.k, name: e.name, stomp: e.stomp || undefined, msg: e.msg, on: e.on })); }
+    if (K.readInput) readInput = K.readInput;
+    if (K.handleEvents) handleEvents = K.handleEvents;
+    if (K.glowKeep) { LIGHTFX.mode = K.glowKeep[0]; LIGHTFX.res = K.glowKeep[1]; LIGHTFX.dither = K.glowKeep[2]; }
+    K.undo(); X.unseed(); GAME._courses[K.ci] = null; K = null;
+    return meta;
+  };
+  // a label strip for an A/B panel, w px wide
+  X.labelStrip = (w, txt, h) => {
+    h = h || 40; const cv = makeCanvas(w, h), c = cv.getContext('2d');
+    c.fillStyle = '#14161f'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#9fdcf0'; c.font = 'bold ' + Math.round(h * 0.55) + 'px monospace'; c.textBaseline = 'middle'; c.fillText(txt, 10, h / 2 + 1, w - 20);
+    return cv.toDataURL('image/png');
   };
   // overlay layers: line (pro bot green, clean bot blue), edge, props, solids, s (ticks), rooms, inview
   X.overlay = (ctx, G, sc, layers, tgt, o) => {

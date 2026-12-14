@@ -87,6 +87,8 @@ function stepParticles(dt) {
     P.x[i] += P.vx[i] * dt; P.y[i] += P.vy[i] * dt; P.z[i] += P.vz[i] * dt;
     if (P.kind[i] === 1) { P.vz[i] -= 300 * dt; if (P.z[i] < P.fz[i]) { P.z[i] = P.fz[i]; P.vz[i] *= -0.3; P.vx[i] *= 0.5; P.vy[i] *= 0.5; } }
     else if (P.kind[i] === 0) { P.vx[i] *= 1 - 2.2 * dt; P.vy[i] *= 1 - 2.2 * dt; P.vz[i] -= 40 * dt; if (P.z[i] < P.fz[i]) P.z[i] = P.fz[i]; P.size[i] += P.grow[i] * dt; }
+    // the shared wind (57_wind.js): puffs and streaks ease toward it (the damping above stays: puffs still slow, then drift)
+    if (WIND.on && WIND.C && (P.kind[i] === 0 || P.kind[i] === 2)) { windAt(P.x[i], P.y[i]); const k = P.kind[i] ? 0.9 * dt : 2.4 * dt; P.vx[i] += WIND.u * k; P.vy[i] += WIND.v * k; }
   }
 }
 const _puffs = {};
@@ -481,8 +483,14 @@ for (let i = 0; i < FX.n; i++) { FX.x[i] = Math.random() * 2000; FX.y[i] = Math.
 function drawWeather(ctx, amount, dt, drift) {
   if (!amount) return;
   const W = V.W, H = V.H, n = (FX.n * amount) | 0;
+  const wind = WIND.on && WIND.C, inv = 1 / (cam.a * cam.d - cam.b * cam.c);
   for (let i = 0; i < n; i++) {
-    FX.x[i] += (Math.sin(V.frame * 0.01 + i) * 10) * dt + drift.x * FX.s[i]; FX.y[i] += 30 * FX.s[i] * dt + drift.y * FX.s[i];
+    if (wind) {
+      // each flake rides the shared wind where it is (57_wind.js): gusts sweep through, the stomp ring blows them out
+      const x0 = ((FX.x[i] % W) + W) % W - cam.e, y0 = ((FX.y[i] % H) + H) % H - cam.f;
+      windAt((cam.d * x0 - cam.c * y0) * inv, (cam.a * y0 - cam.b * x0) * inv);
+      FX.x[i] += (cam.a * WIND.u + cam.c * WIND.v) * 0.9 * dt + drift.x * FX.s[i]; FX.y[i] += (30 * FX.s[i] + (cam.b * WIND.u + cam.d * WIND.v) * 0.9) * dt + drift.y * FX.s[i];
+    } else { FX.x[i] += (Math.sin(V.frame * 0.01 + i) * 10) * dt + drift.x * FX.s[i]; FX.y[i] += 30 * FX.s[i] * dt + drift.y * FX.s[i]; }
     const x = ((FX.x[i] % W) + W) % W, y = ((FX.y[i] % H) + H) % H;
     ctx.fillStyle = FX.s[i] > 1.1 ? 'rgba(255,255,255,0.95)' : 'rgba(235,242,250,0.7)';
     const s = FX.s[i] > 1.25 ? 2 : 1; ctx.fillRect(x | 0, y | 0, s, s);
@@ -536,6 +544,7 @@ function renderFrame(G, dt) {
   const ctx = V.ctx, W = V.W, H = V.H, world = G.W, run = G.run, r = run.rider, tod = roomTod(G, TOD[G.C.def.tod]);
   V.frame++;
   camMatrix();
+  if (WIND.on) windTick(G, dt); // the shared wind's sources for this frame (57_wind.js)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#eef4fb'; ctx.fillRect(0, 0, W, H);
   // --- what lies below the ground: canyon floors and walls, seen through holes in the ground (61_depth.js) ---
@@ -646,14 +655,16 @@ function renderFrame(G, dt) {
   else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   if (rvs) for (const d of rvD) if (d) drawStackShadowLive(sx2, riderModel(d.look, d.pose), d.sx, d.sy - zLift(d.gz), d.a + cam.phi, 0, 1 - Math.min(0.3, (d.z - d.gz) / 500));
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
-  const zb = ZB.on; // per-pixel depth (66_zbuf.js, research prototype): sprites composited with a depth test
+  if (WIND.on) drawSnakes(G, ctx); // snow snakes on the ground, under every sprite (57_wind.js)
+  const zb = ZB.on; // per-pixel depth (66_zbuf.js): sprites composited with a depth test
   if (zb) zbBegin(W, H);
   if (SHOCK.list.length) drawShocks(G, ctx); // the stomp shockwave (62_fx.js): on the snow, under every sprite (with zb: depth-tested)
   // --- sprites back to front ---
   const tAnim = G.time * 4;
   G.beat = auBeat(G.time);
+  const zS = zb ? { models, om, ofl, ox, oy, tAnim, world, fallA, fallP, fallZ, spinA, pose, gh, cars, mvs, mvState, rvD, kn, ctx, dt } : null;
   for (let q = 0; q < n; q++) {
-    if (zb) { zbItem(G, i0 => i0, _ord[q], { models, om, ofl, ox, oy, tAnim, world, fallA, fallP, fallZ, spinA, pose, gh, cars, mvs, mvState, rvD, kn, ctx }); continue; }
+    if (zb) { zbItem(G, null, _ord[q], zS); continue; }
     const i = _ord[q], o = _item[i];
     if (o >= 0) {
       let m = models[om[o]];
@@ -663,7 +674,8 @@ function renderFrame(G, dt) {
       }
       // speakers hop on the kick drum
       const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
-      drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi);
+      // trees lean and pole flags turn in the shared wind (57_wind.js); everything else as baked
+      if (!WIND.on || !windDraw(G, ctx, world, o, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, dt)) drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi);
     } else if (o === -1) {
       if (fallA > 0.02) drawRider(ctx, 'player', G.rx, G.ry, fallZ, spinA, G.rflip, pose, fallA, fallP < 0.5, fallP >= 0 ? 0 : G.rz - G.rgz, fallK);
     } else if (o === -2) {
@@ -900,7 +912,7 @@ function stepEmitters(W, rider, dt) {
     }
     if (e.kind === 'smoke') {
       // chimney smoke: slow grey puffs that lift, drift downwind and swell
-      if (Math.random() < 3 * dt) spawnP(0, e.x, e.y, e.z, 6 + Math.random() * 6, -4 + Math.random() * 8, 46 + Math.random() * 10, 2 + Math.random(), 1.5, 1.6, Math.random() < 0.5 ? '#c8ccd6' : '#e2e6ee', e.z);
+      if (Math.random() < 3 * dt) spawnP(0, e.x, e.y, e.z, WIND.on && WIND.C ? WIND.dx * 9 : 6 + Math.random() * 6, WIND.on && WIND.C ? WIND.dy * 9 : -4 + Math.random() * 8, 46 + Math.random() * 10, 2 + Math.random(), 1.5, 1.6, Math.random() < 0.5 ? '#c8ccd6' : '#e2e6ee', e.z);
     }
     if (e.kind === 'snow') {
       const n = Math.random() < 30 * dt ? 2 : 0, gz = e.z - 9;

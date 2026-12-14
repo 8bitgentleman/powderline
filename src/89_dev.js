@@ -226,6 +226,7 @@ s <input id="dv-s" type="number" step="100" style="width:80px"> lat <input id="d
 <h4>Camera</h4>${btn('free', 'free cam', D.free)} ${btn('zo', '−')}<span id="dv-z">${D.zoom.toFixed(2)}×</span>${btn('zi', '+')}${btn('z1', '1×')} ${btn('follow', 'follow rider')}
 <h4>Overlay</h4>${Object.keys(D.ov).map(k => `<label><input type="checkbox" data-ov="${k}"${D.ov[k] ? ' checked' : ''}>${k}</label>`).join('')}
 <h4>World</h4>time of day <input id="dv-tod" type="range" min="0" max="2" step="0.05" value="${D.tod == null ? 0 : D.tod}" style="width:110px"> ${btn('todr', 'course default', D.tod == null)}<br>
+wind <input id="dv-wind" type="range" min="0" max="2" step="0.1" value="${WIND.on ? WIND.k : 0}" style="width:110px"> <span id="dv-windv">${WIND.on ? WIND.k.toFixed(1) + '×' : 'off'}</span><br>
 <label><input type="checkbox" id="dv-nobail"${D.noBail ? ' checked' : ''}>no-bail</label><label><input type="checkbox" id="dv-ghost"${D.ghost ? ' checked' : ''}>pro bot ghost</label>
 <h4>Tweak</h4>${btn('tweak', D.tweak ? 'tweak mode ON' : 'tweak mode', D.tweak)} ${btn('twx', 'export')} ${btn('twr', 'revert')}<div id="dv-tw" class="ro" style="white-space:normal"></div>
 <h4>Spot</h4>${btn('copy', 'copy spot')} ${btn('off', 'dev mode off')}<input id="dv-spot" type="text" readonly style="width:100%;margin-top:3px">
@@ -244,6 +245,7 @@ s <input id="dv-s" type="number" step="100" style="width:80px"> lat <input id="d
     panel.querySelectorAll('[data-ov]').forEach(b => (b.onchange = () => { D.ov[b.dataset.ov] = b.checked; }));
     $d('tod').oninput = (e) => { D.tod = +e.target.value; D.applyTod(); D.sync(); };
     on('todr', () => { D.tod = null; D.applyTod(); D.build(); });
+    $d('wind').oninput = (e) => { const v = +e.target.value; WIND.on = v > 0; WIND.k = v || 1; if (!WIND.on) WIND.snakes.length = 0; $d('windv').textContent = WIND.on ? v.toFixed(1) + '×' : 'off'; }; // the shared wind (57_wind.js)
     $d('nobail').onchange = (e) => { D.noBail = e.target.checked; };
     $d('ghost').onchange = (e) => { D.ghost = e.target.checked; if (GAME.G) GAME.G.ghost = D.ghost ? D.lines(GAME.G).pro.rec : null; };
     on('tweak', () => { D.tw.toggle(); }); on('twx', () => D.tw.exportIt()); on('twr', () => D.tw.revert());
