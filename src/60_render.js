@@ -768,7 +768,7 @@ function renderFrame(G, dt) {
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
   // --- screen fx ---
   const sp = r.speed || 0;
-  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting, dt);
+  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.6 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v, r.boosting, dt); // PROTO rails always stream lines
   drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
@@ -895,6 +895,11 @@ function scrDist(G, C, s0, s1) {
 function riderFx(G, dt) {
   const r = G.run.rider;
   if (FXD.on) { fxRider(G, dt); fxGroove(G, r); } // grooves, rooster tail, sparks, contact puffs (62_fx)
+  // PROTO rail speed you can feel: sparks streaming off the board, faster than the snow spray
+  if (r.rail && r.bail <= 0 && FXLEVEL.v > 0) for (let k = 0; k < 2; k++) if (Math.random() < 0.9) {
+    const sp = r.speed || 1, ux = r.vx / sp, uy = r.vy / sp, j = (Math.random() - 0.5) * 50;
+    spawnP(2, r.x - ux * 6, r.y - uy * 6, r.z + 1, -ux * (90 + Math.random() * 120) - uy * j, -uy * (90 + Math.random() * 120) + ux * j, 30 + Math.random() * 50, 0.22 + Math.random() * 0.15, 1, 0, Math.random() < 0.5 ? '#ffe14d' : '#ff9a3d');
+  }
   if (r.bail > 0 || r.air || r.rail) return;
   const sp = r.speed;
   // spray when the edge bites

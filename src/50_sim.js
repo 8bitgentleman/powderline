@@ -24,6 +24,7 @@ const PH = {
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
+  railK: 1.25,      // PROTO on a rail you go this much faster than you came in
   slopeG: 420,      // gravity along banks, pipe walls and off-camber (per unit of sin(slope))
 };
 const ZDRAW = 0.6;
@@ -459,7 +460,7 @@ function startGrind(C, r, q, u, v, along, R) {
   if (!r.rng) r.rng = mulberry32(C.def.seed * 7919 + 1);
   const fromAir = r.air;
   r.rail = q; r.railU = u; r.railOff = v; r.air = false; r.z = R.z; r.vz = 0;
-  r.railSpeed = Math.max(120, along); r.bal = (r.rng() - 0.5) * 0.2; r.balV = (r.rng() - 0.5) * 0.6; r.grindT = 0;
+  r.railSpeed = Math.max(120, along); r.railTarget = Math.min(PH.maxSpeed, Math.max(200, along) * PH.railK); r.bal = (r.rng() - 0.5) * 0.2; r.balV = (r.rng() - 0.5) * 0.6; r.grindT = 0;
   // either end of the board can lead; turned well across the rail makes it a boardslide
   const ta = Math.atan2(R.ty, R.tx);
   r.grindFlip = Math.abs(angDiff(r.a, ta)) > Math.PI / 2 ? Math.PI : 0;
@@ -481,8 +482,10 @@ function stepGrind(C, r, inp, run) {
   r.grindT += DT;
   // gravity along the course still helps a bit, the rail's own slope more; rails are slower than snow
   let R = railAt(q, r.railU);
-  r.railSpeed += (PH.fall * C.gr[r.i] * 1.0 + 45 - PH.grav * 0.5 * R.slope - 0.0011 * r.railSpeed * r.railSpeed) * DT; // PROTO fast rails: full grade, a push, less friction than snow
-  if (r.boosting = inp.boost && r.hype > 0.01) { r.railSpeed += PH.boost * 0.5 * DT; r.hype -= PH.boostDrain * DT; }
+  // PROTO rail speed rule (Matt): on a rail you ride PH.railK x your entry speed. It reaches that in ~0.3 s and holds it;
+  // the rail's own slope still nudges it (down a kinked rail faster), boost raises it
+  r.railSpeed += ((r.railTarget - r.railSpeed) * 6 - PH.grav * 0.5 * R.slope) * DT;
+  if (r.boosting = inp.boost && r.hype > 0.01) { r.railTarget = Math.min(PH.maxSpeed, r.railTarget + PH.boost * 0.5 * DT); r.hype -= PH.boostDrain * DT; }
   r.railSpeed = Math.max(60, r.railSpeed);
   r.railU += r.railSpeed * DT;
   r.railOff *= Math.exp(-14 * DT); // slide onto the rail's line
