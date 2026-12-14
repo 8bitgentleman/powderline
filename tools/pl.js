@@ -14,6 +14,7 @@
 //                            overlays, phone bezel, temporary script edits
 //   shots <file.json>        many shots in one browser, optional grid sheet
 //   live <course> --s N      the real game with HUD, pro bot riding, paused at a flip/grab/stomp/rail (hero shots)
+//   film <course> <target>   the pro bot riding for a few seconds as a GIF + MP4; --wind both = before/after side by side
 //   mockcmp <course> <target> --mock <layer.js | image.png> [--mock-crop x,y,w,h]   mock and game side by side
 //   compare <a.png> <b.png> [...] --labels a,b               side-by-side any images
 //   sheet props              every prop on a flat strip, labelled, one contact sheet
@@ -304,6 +305,36 @@ async function cmdShots(a) {
     if (grid) { writePng(grid, await compose(page, res.map((r, i) => ({ url: r.url, label: shots[i].label || shots[i].name || '' })), { cols: num(a.cols) || spec.cols || Math.min(4, res.length), title: spec.title })); console.log(grid); }
   });
 }
+// pl film: the pro bot keeps riding and the clock runs; frames become a GIF (and an MP4 beside it). --secs, --fps,
+// --scale (nearest-neighbour upscale), --wind on|off|both (both: off and on side by side, same ride; 57_wind.js),
+// --lat-wind is not a thing: set a course's wind with --replace or def.wind
+async function cmdFilm(a) {
+  const o = shotOpts(a, a._[1]);
+  if (!o.course) throw new Error('usage: pl film <course> <target> [--secs 4] [--fps 20] [--scale 2] [--wind on|off|both] [shoot options] [--out f.gif]');
+  const fps = num(a.fps) || 20, secs = num(a.secs) || 4, scale = num(a.scale) || 2, mode = a.wind || 'on';
+  o.film = Math.round(fps * secs); o.fps = fps; o.caption = false;
+  const file = a.out || path.join(defaultDir(), outName(o).replace(/\.png$/, '_film.gif'));
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'plfilm-'));
+  await withGame(a, async (page) => {
+    const runs = mode === 'both' ? ['off', 'on'] : [mode];
+    for (const w of runs) {
+      await page.evaluate((on) => { WIND.on = on; WIND.snakes.length = 0; P.n = 0; SHOCK.list.length = 0; }, w === 'on');
+      const [r] = await shootMany(page, [Object.assign({}, o)]);
+      fs.mkdirSync(path.join(tmp, w));
+      r.film.forEach((u, i) => fs.writeFileSync(path.join(tmp, w, String(i).padStart(4, '0') + '.png'), Buffer.from(u.split(',')[1], 'base64')));
+      console.error('wind ' + w + ': ' + r.film.length + ' frames', JSON.stringify(r.meta));
+    }
+    const inp = runs.map(w => ['-framerate', String(fps), '-i', path.join(tmp, w, '%04d.png')]).flat();
+    const lab = (w, i) => '[' + i + ':v]scale=iw*' + scale + ':ih*' + scale + ':flags=neighbor,pad=iw+8:ih+28:4:24:0x14161f,drawtext=text=' + "'" + 'wind ' + w + "'" + ':x=8:y=4:fontsize=18:fontcolor=white[v' + i + ']';
+    let fc = runs.map(lab).join(';') + ';' + (runs.length > 1 ? runs.map((w, i) => '[v' + i + ']').join('') + 'hstack=inputs=' + runs.length + '[v]' : '[v0]copy[v]');
+    let ok = true;
+    try { cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc, '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-tune', 'animation', '-pix_fmt', 'yuv420p', file.replace(/\.gif$/, '.mp4')]); }
+    catch (e) { ok = false; fc = fc.replace(/,drawtext=[^\[]*/g, ''); cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc, '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-tune', 'animation', '-pix_fmt', 'yuv420p', file.replace(/\.gif$/, '.mp4')]); }
+    cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc + ';[v]split[a][b];[a]palettegen=max_colors=192:stats_mode=full[p];[b][p]paletteuse=dither=none', file]);
+    console.log(file); console.log(file.replace(/\.gif$/, '.mp4'));
+    if (!ok) console.error('(ffmpeg has no drawtext: no labels)');
+  });
+}
 async function cmdMockcmp(a) {
   const o = shotOpts(a, a._[1]);
   if (!a.mock) throw new Error('usage: pl mockcmp <course> <target> --mock <layer.js | mock.png> [--out f]');
@@ -346,7 +377,7 @@ async function cmdSheet(a) {
   });
 }
 
-const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, 19).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
+const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, 20).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
 Targets (pick one): --s N | --pct P | --room name [--at 0..1] | --prop tok[#n] | --feat kick#3 | --model lamppost[#n]
 Shot options:
   --cam rider|target   rider: the player's camera with the rider at the spot (default for --s/--pct);
@@ -419,7 +450,7 @@ async function cmdLive(a) {
 
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, film: cmdFilm, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir

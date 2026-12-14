@@ -14,6 +14,7 @@ node tools/pl.js help
 | `pl list <course> [--type room,prop,...]` | node | What is where: rooms, props (`tok#n`), kickers, rails, crevasses, drops, islands, secret lanes, with `s` and `lat`. Start here to pick a target |
 | `pl shoot <course> <target> [opts]` | Chrome | One frame as the player sees it, or centred on a target, zoomed, any time of day, with overlays, with a temporary script edit |
 | `pl shots <file.json> [--grid f.png]` | Chrome | Many shots in one browser, plus an optional labelled grid |
+| `pl film <course> <target> [--secs 4] [--fps 15] [--scale 2] [--wind on\|off\|both]` | Chrome, ffmpeg | The pro bot riding on, clock running: a GIF and an MP4 (CRF 14, animation tune). `--wind both` puts the same ride with the shared wind off and on side by side. Takes the shoot targets and options |
 | `pl mockcmp <course> <target> --mock <mock.png\|layer.js>` | Chrome | Mock and game side by side at the same frame (Matt's rule for calling a mocked feature done) |
 | `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
 | `pl live <course> --s N [--moment flip\|grab\|air\|stomp\|rail] [--flip back\|front] [--view 390x844]` | Chrome | The real game loop with the HUD (trick names, STOMPED!, hype), the pro bot riding the player and, with `--flip`, flipping on every air. Pauses at the moment and screenshots the page at 2x. For README and hero shots (shoot draws the world only). `--skip n` skips the first n matches |

@@ -239,17 +239,38 @@ var PLX = (() => {
         updateCam(G, 1 / 60, true); cam.shake = 0; cam.sx = cam.sy = 0; aimCam();
         renderFrame(G, 1 / 60);
       }
+      // --film: keep the pro bot riding and the clock running, one low-res frame per tick (pl film)
+      let film = null;
+      if (o.film) {
+        film = []; const fps = o.fps || 30, sub = Math.round(120 / fps), dtf = 1 / fps;
+        for (let k = 0; k < o.film; k++) {
+          for (let j = 0; j < sub && !G.run.done; j++) {
+            stepRun(G.run, bot !== 'none' ? botInput(C, r, bot, G.mem) : { steer: 0, up: false, down: true, jump: false, grab: false, boost: false });
+            for (const e of r.events) {
+              if (e.k === 'trick' && e.stomp) { shockStart(G, e.pts); (G._plxStomps = G._plxStomps || []).push(+(k / fps).toFixed(2)); }
+              if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
+              if (e.k === 'jump') burst(r.x, r.y, r.z, 4, 40);
+            }
+            r.events.length = 0;
+          }
+          G.time += dtf; interp(G, 1);
+          stepParticles(dtf); stepKnocked(G.W, dtf); stepEmitters(G.W, r, dtf); riderFx(G, dtf);
+          updateCam(G, dtf, false); cam.shake = 0; cam.sx = cam.sy = 0; aimCam();
+          renderFrame(G, dtf);
+          film.push(V.cv.toDataURL('image/png'));
+        }
+      }
       // upscale (nearest) and draw the overlay crisp at the output size
       const sc = Math.max(1, Math.round((o.px || 1400) / Math.max(V.W, V.H)));
       const out = makeCanvas(V.W * sc, V.H * sc), ox = out.getContext('2d');
       ox.imageSmoothingEnabled = false; ox.drawImage(V.cv, 0, 0, out.width, out.height);
       const meta = X.overlay(ox, G, sc, o.overlay || [], tgt, o);
       meta.course = C.def.id; meta.target = tgt.label; meta.s = Math.round(tgt.s); meta.lat = Math.round(tgt.lat);
-      meta.room = roomName(C, tgt.s); meta.riderS = Math.round(r.s); meta.view = [V.W, V.H]; meta.scale = sc; meta.tod = C.def.tod; meta.cam = camMode;
+      meta.room = roomName(C, tgt.s); meta.riderS = Math.round(r.s); meta.view = [V.W, V.H]; meta.scale = sc; meta.tod = C.def.tod; meta.cam = camMode; if (film) { meta.stomps = G._plxStomps || []; G._plxStomps = null; }
       let fin = out;
       if (o.bezel) fin = X.bezel(fin);
       if (o.caption !== false) fin = X.caption(fin, o.title || [C.def.id, tgt.label, 's ' + meta.s + (tgt.lat ? ' lat ' + meta.lat : ''), meta.room && 'room ' + meta.room, 'zoom ' + z, C.def.tod, o.mock ? 'MOCK' : ''].filter(Boolean).join(' · '));
-      return { url: fin.toDataURL('image/png'), meta };
+      return { url: fin.toDataURL('image/png'), meta, film };
     } finally { undo(); undoSL(); GAME._courses[ci] = null; }
   };
   // overlay layers: line (pro bot green, clean bot blue), edge, props, solids, s (ticks), rooms, inview
