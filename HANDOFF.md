@@ -15,7 +15,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.45.0 | (Pages only) | merge of the lengthen PR | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
+  | v0.45.0 | (Pages only) | merge of PR 21 | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
   | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
   | v0.38.0 | `1797192399-daad` | `4b295bc` | tricks fuel the race, trick teaching, stomp + HUD v2, Pocket Peak set pieces and voxel terrain |
   | v0.34.0 | `1797182137-abea` | `ec12a2d` | medal retune and records, Mill Row log jams and mock passes, sim split, per-slot scatter seeds, rival fixes, Pocket Peak lab work so far (lifts/gorge branch not included) |
