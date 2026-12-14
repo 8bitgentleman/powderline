@@ -481,7 +481,7 @@ function stepGrind(C, r, inp, run) {
   r.grindT += DT;
   // gravity along the course still helps a bit, the rail's own slope more; rails are slower than snow
   let R = railAt(q, r.railU);
-  r.railSpeed += (PH.fall * C.gr[r.i] * 0.45 - PH.grav * 0.5 * R.slope - 0.0015 * r.railSpeed * r.railSpeed) * DT;
+  r.railSpeed += (PH.fall * C.gr[r.i] * 1.0 + 45 - PH.grav * 0.5 * R.slope - 0.0011 * r.railSpeed * r.railSpeed) * DT; // PROTO fast rails: full grade, a push, less friction than snow
   if (r.boosting = inp.boost && r.hype > 0.01) { r.railSpeed += PH.boost * 0.5 * DT; r.hype -= PH.boostDrain * DT; }
   r.railSpeed = Math.max(60, r.railSpeed);
   r.railU += r.railSpeed * DT;
