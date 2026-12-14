@@ -84,7 +84,7 @@ function mtDress(o) {
 function mtGate(C, room, s, fin) {
   const hwAt = (q) => C.hw[clamp(Math.round(q / STEP), 0, C.n - 1)], hw = Math.max(hwAt(s - 40), hwAt(s), hwAt(s + 40));
   const ds = s - room.s0, z = terrainSL(C, s, 0), SW = fin ? 144 : 96, n = Math.ceil((hw + 8 - SW / 2) / 24), L = SW / 2 + n * 24;
-  const beam = (m, lat, lift) => ({ m, ds, lat, rot: PL_X, fl: OB_NOCOL, z, oz0: lift });
+  const beam = (m, lat, lift) => ({ m, ds, lat, rot: PL_X, fl: OB_NOCOL | OB_OVER, z, oz0: lift });
   const objs = [beam(fin ? 'mt_fin_sign' : 'mt_start_sign', 0, MTG_Z - 22)];
   for (const sd of [-1, 1]) {
     for (let k = 0; k < n; k++) objs.push(beam('mt_truss', sd * (SW / 2 + 12 + k * 24), MTG_Z));

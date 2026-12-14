@@ -59,6 +59,17 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Soft night light (v0.41.0, 2026-12-14, unpublished):** night lamps no longer clip to white: `src/59_light.js` draws the
+light in headroom and soft-caps it with the hue kept (amber stays amber). Matt rejected the world-locked Bayer dither bands
+("more disruptive than smooth additive"), so they are off (`?glow=dither` still shows them); `?glow=classic` is the old
+light. Half-res light, about +0.3 ms a frame in a software canvas; not tried on a real phone. [docs/glow.md](docs/glow.md).
+
+**Pad auto-tuck, tuck taught, play log, finish arch (v0.40.0-v0.40.1, 2026-12-14, unpublished):** Matt's play logs
+(`#log`, src/88_playlog.js, `node tools/playlog.js logs/*.json`) showed he tucked 2-5% on a pad. The pad now tucks by itself
+unless you steer past PADCFG.TUCK or brake; tuck is the first lesson, a How to ride row and a TUCK pill. His next runs tucked
+~80% and placed 3rd/4th instead of 5th/6th (docs/race_balance.md). The finish arch, string lights, gantries and Pocket gate
+beams carry OB_OVER (render only) so riders pass under them instead of drawing on top.
+
 **Lab courses trimmed (v0.39.1, 2026-12-13, unpublished):** Matt picked from the lab audit: plaza1-4 (the unpicked plaza
 scales, their `pl_*` grey-box models, `plazaCourse`, `plazaWinding`) and the two props showrooms (`#lab=props`, `#lab=props2`;
 every one of those props is on a real course) are gone. Left in `LAB`: terrain (test/lab.js ledge check), ice (test/cave.js,

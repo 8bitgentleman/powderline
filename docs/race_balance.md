@@ -71,3 +71,60 @@ Bram (big air) went from mid-pack to a contender (30-54k trick points, wins 2-5 
 races at the front. Sela still wins most Couloir races. The pro bot is 2-6 s faster with the new hype
 (First Tracks 107.7 -> 105.3, Glasswing 135.0 -> 128.9, Couloir 138.1 -> 132.8), so medal pars tighten by the same
 share; the player gets the same extra hype.
+
+## Why nobody beats a rival (2026-12-13, after v0.38.0)
+
+Matt: "I have never once beaten a com." Compared with Tricky Madness (TM), from the IL-level notes in his mods folder
+(`tricky_mods/AI_BRAIN_PLAN.md`, sections 1.1 to 1.6, TM build 25638975):
+
+| | TM's COM riders | Our rivals |
+|---|---|---|
+| Decisions | coin flips on one `competence` scalar | the pro bot: every kicker, rail and crevasse known in advance |
+| Tuck (speed) | random each landing (100% only at top difficulty) | a slow rhythm at 45-85% of straights, never off by mistake |
+| Air | no air steering, spins while time-to-ground > 0.85 s, many failed landings | spins planned to the exact air time, 1-3 bails a run |
+| Jumps | never loads a pop on most maps | times every pop |
+| Boost | never board-presses to build it | spends hype on every straight past 0.3 |
+| Rails | no rail seeking | Pip takes nearly every rail |
+| Rubber band | ONE rival paired to the human: up to 10 u/s² pull (tuck is 1.5), braked if ahead, steered to your lane, no dead zone | only pushes rivals who are behind; ahead they get "showier", which v0.38 also made faster |
+
+So TM is beatable because its COMs are weak and one is held level with you for a duel. Ours ride like the machine
+that sets the medal pars.
+
+Rubber-band trial (`BAND=1 DZ=2`: a rival more than 2 s ahead of you stops tucking and boosting, past 2.5 s it carves
+down to your speed; not in the game), place of 6 and wins in 8 races:
+
+| Player | today FT / GW / NC / Pocket | rubber band FT / GW / NC / Pocket |
+|---|---|---|
+| good, boosts | 2.8 (1) / 2.6 (3) / 2.7 (0) / 3.1 (0) | 1.8 (3) / 1.6 (5) / 1.4 (4) / 2.1 (2) |
+| average, boosts | 4.5 (1) / 5.1 / 5.1 / 5.0 | 3.0 (2) / 3.1 (2) / 2.8 (1) / 4.3 |
+| average, never boosts | 6.0 / 6.0 / 6.0 / 6.0 | 6.0 / 6.0 / 5.5 / 6.0 |
+
+`BAND=1 DZ=0.8` was too strong (a good player won 7-8 of 8). `BAND=2` adds a TM-style pull on the nearest rival only.
+The human model still rides the bots' own planner (perfect lines), so real play sits below these rows.
+
+## Matt's own runs (play log, 2026-12-14, v0.39.1, pad, Pro rivals)
+
+`node tools/playlog.js` on four races (logs in project files `race/logs/`):
+
+| Course | Time | Place | Behind the winner | Tuck on snow | Full bar unspent | Bails (s down) |
+|---|---|---|---|---|---|---|
+| First Tracks | 129.8 | 5th | 10.9 s | 3% | 20.6 s | 4 (5.1 s), plus 10 s stopped off the piste in the alley (s 5770) |
+| Glasswing | 158.9 | 6th | 17.5 s | 2% | 2.1 s | 5 (6.4 s) |
+| Couloir | 161.5 | 3rd | 4.6 s | 4% | 28.3 s | 7 (8.9 s) |
+| Pocket Peak | 60.7 | 3rd | 1.6 s | 5% | 4.6 s | 2 (2.5 s) |
+
+He boosts 31-42% of each run and lands as many tricks as the rivals (34 a run vs 33), at the same average speed.
+What he does not do is tuck: on a pad tuck is stick up, and the steering thumb never goes there (touch auto-tucks
+when not steering; the pad does not). The human model without tuck (`PLAY=notuck`) loses 8-22 s a run:
+First Tracks 122.3 -> 135.2, Glasswing 140.2 -> 162.0, Couloir 164.1 -> 183.4, Pocket 62.2 -> 70.1.
+
+## Matt's logs with pad auto-tuck (v0.40.0, 2026-12-14)
+
+| Course | Before (v0.39.1) | After (v0.40.0) | Tuck |
+|---|---|---|---|
+| First Tracks | 129.8 s, 5th, 10.9 s behind | 122.6 s, 3rd, 1.2 s behind | 3% -> 79% |
+| Glasswing | 158.9 s, 6th, 17.5 s behind | 149.4 s, 4th, 6.7 s behind | 2% -> 84% |
+
+What still costs time: 5-6 bails a run (half are landing while still spinning or flipping), 6-9 s a run holding
+boost on an empty bar, 12-15 s of full bar unspent. First Tracks lost 5 s in 80-90% (three spin bails);
+Glasswing lost 6 s in 20-30% (crevasse bails).

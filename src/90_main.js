@@ -17,6 +17,10 @@ function readInput() {
   if (g) {
     if (g.steer) inp.steer = g.steer;
     inp.up = inp.up || g.up; inp.down = inp.down || g.down; inp.jump = inp.jump || g.jump; inp.grab = inp.grab || g.grab; inp.boost = inp.boost || g.boost;
+    // a pad tucks on its own on the snow unless you carve hard or brake (Matt 2026-12-14: stick up never happened while
+    // steering; his play logs showed 2-5% tuck, worth 8-22 s a run). Touch does the same (85_touch.js)
+    const r = GAME.G && GAME.G.run.rider;
+    if (PAD.active && r && !r.air && !r.rail && !inp.down && Math.abs(inp.steer) < PADCFG.TUCK) inp.up = true;
   }
   if (TOUCH.used) {
     const r = GAME.G && GAME.G.run.rider;
@@ -64,11 +68,13 @@ const GAME = {
     W.knocked.length = 0;
     const view = C.def.view || 1; if (V.view !== view) { V.view = view; fitView(); } // a course can pull the camera back
     const old = this.G;
+    if (old && PLOG.run) PLOG.end(old, 'quit'); // a run left for the menu or restarted: keep what was ridden
     const G = this.G = { C, W, run: makeRun(C, W), chunks: old && old.C === C ? old.chunks : new Map(), time: 0, attract: !!attract, mem: {}, rx: 0, ry: 0, rz: 0, rgz: 0, ra: 0, rflip: 0, ghostPos: null };
     if (old && old.C !== C) for (const ch of old.chunks.values()) ch.cv.width = 0;
     // Race: five rivals on a grid with you (the attract demo races them too); Time trial: the ghost
     const race = attract || SAVE.set.mode !== 'trial';
     if (race) { raceStart(G, (Math.random() * 1e9) >>> 0); G.run = makeRun(C, W, { grid: RACE_GRID[0] }); }
+    PLOG.start(G); // the play log (88_playlog.js, #log): off unless asked for
     G.ghost = !attract && !race && SAVE.set.ghost ? loadGhost(C.def.id) : null;
     P.n = 0;
     this.stats = { bails: 0, biggest: '', biggestPts: 0, grind: 0, grindT0: null, air: 0, combo: 0 };
@@ -116,6 +122,7 @@ const GAME = {
     const order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C) })) : null;
     let place = 0;
     if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); place = order.findIndex(e => e.you) + 1; if (!b.place || place < b.place) b.place = place; }
+    PLOG.end(G, 'finish', { place, bails: this.stats.bails, score: r.score });
     const st = this.stats;
     const rec = recordRun(C, { time, splits: G.run.splits, mode: order ? 'race' : 'trial', place, bails: st.bails, score: r.score,
       trick: st.biggest ? { name: st.biggest, pts: st.biggestPts } : null, grind: st.grind, air: st.air, combo: st.combo });
@@ -298,6 +305,7 @@ function frame(now) {
         G.nudgeT = Math.max(0, (G.nudgeT || 0) - DT);
         if (G.hypeIdle > 2 && !G.nudgeT && HUD.callT <= 0) { G.nudgeT = 10; HUD.call('FULL HYPE', 'BOOST ' + (TOUCH.used && !PAD.active ? '\u25B6 BUTTON' : $('h-hk').textContent), 0, false, 1.8); }
       }
+      if (PLOG.run) PLOG.step(G, inp);
       handleEvents(G);
       if (G.rvShow && G.rvShow.length) rivalShow(G);
       GAME.acc -= DT; steps++;
@@ -327,7 +335,7 @@ function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resiz
 function boot() {
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
-  HUD.init(); MENU.init(); LESSON.init();
+  HUD.init(); MENU.init(); LESSON.init(); PLOG.init();
   inputMode(matchMedia && matchMedia('(pointer: coarse)').matches ? 'touch' : 'key');
   fitView(); addEventListener('resize', fitView);
   applySettings();
