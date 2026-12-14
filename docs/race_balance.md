@@ -101,3 +101,19 @@ down to your speed; not in the game), place of 6 and wins in 8 races:
 
 `BAND=1 DZ=0.8` was too strong (a good player won 7-8 of 8). `BAND=2` adds a TM-style pull on the nearest rival only.
 The human model still rides the bots' own planner (perfect lines), so real play sits below these rows.
+
+## Matt's own runs (play log, 2026-12-14, v0.39.1, pad, Pro rivals)
+
+`node tools/playlog.js` on four races (logs in project files `race/logs/`):
+
+| Course | Time | Place | Behind the winner | Tuck on snow | Full bar unspent | Bails (s down) |
+|---|---|---|---|---|---|---|
+| First Tracks | 129.8 | 5th | 10.9 s | 3% | 20.6 s | 4 (5.1 s), plus 10 s stopped off the piste in the alley (s 5770) |
+| Glasswing | 158.9 | 6th | 17.5 s | 2% | 2.1 s | 5 (6.4 s) |
+| Couloir | 161.5 | 3rd | 4.6 s | 4% | 28.3 s | 7 (8.9 s) |
+| Pocket Peak | 60.7 | 3rd | 1.6 s | 5% | 4.6 s | 2 (2.5 s) |
+
+He boosts 31-42% of each run and lands as many tricks as the rivals (34 a run vs 33), at the same average speed.
+What he does not do is tuck: on a pad tuck is stick up, and the steering thumb never goes there (touch auto-tucks
+when not steering; the pad does not). The human model without tuck (`PLAY=notuck`) loses 8-22 s a run:
+First Tracks 122.3 -> 135.2, Glasswing 140.2 -> 162.0, Couloir 164.1 -> 183.4, Pocket 62.2 -> 70.1.

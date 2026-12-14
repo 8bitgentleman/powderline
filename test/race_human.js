@@ -24,6 +24,7 @@ function humanCtl(C, r, seed) {
     const want = botInput(C, r, 'pro', mem);
     if (PLAY === 'notrick' || PLAY === 'both') { if (r.air) { want.steer = 0; want.grab = false; want.down = false; } mem.plan = 0; }
     if (PLAY === 'noboost' || PLAY === 'both') want.boost = false;
+    if (PLAY === 'notuck') want.up = false; // Matt's logs: 2-5% tuck on a pad (stick up is tuck)
     q.push(want); if (q.length > 64) q.shift();
     let inp = Object.assign({}, q[Math.max(0, q.length - 1 - (r.rail ? dr : r.air ? 0 : d))]);
     if (!r.air && !r.rail) inp.jump = q[Math.max(0, q.length - 1 - Math.round(L.spinLate / DT))].jump;
