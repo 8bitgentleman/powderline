@@ -38,7 +38,7 @@ for new files; pick the slot by what the file needs at load time.
 | 51 | `src/51_bots.js` | the bot driver: `botInput`, `botRailPlan`/`botRailLat`, `solidProp`, `simulateBot`, `SIM_W`/`SIM_T` |
 | 51 | `src/51_run.js` | a run: `makeRun`, `gridPoint`, `stepRun` (countdown, gates, splits, finish), `corralFence`, `finishInput` |
 | 52 | `src/52_rivals.js` | CPU rivals: route map, brain hooks into `botInput`, skill, catch-up, the race (`raceStart`/`raceStep`/`raceBump`/`raceOrder`). See [rivals.md](rivals.md) |
-| 53 | `src/53_pars.js` | medal-time bot runs on one worker per course at boot, kept in localStorage by script hash (`parsStart`, `parTimes`, `parsWhen`); `GAME.par` turns them into medal times |
+| 53 | `src/53_pars.js` | medal-time bot runs: `PARS_BUILT`, ridden at build time by `tools/pars.js` (build.sh); else one worker per course at boot, kept in localStorage by script hash (`parsStart`, `parTimes`, `parsWhen`); `GAME.par` turns them into medal times |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
 | 59 | `src/59_light.js` | soft night light: light drawn in headroom, hue-kept soft cap, world-locked 4×4 Bayer bands (`LIGHTFX`, `LGAIN`; [glow.md](glow.md)) |
 | 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |

@@ -70,9 +70,13 @@ built all four worlds (baking every model) and rode two bot laps per course for 
 Now: worlds bake lazily (`bakeLazy`: on first draw, or a few ms a frame ahead of the rider in course order, `bakeOrder` /
 `bakePump`), a bake runs cell by cell into a CPU work atlas (same pixels as before, checked on 373 models), the medal
 times are ridden on one worker per course at boot and kept in localStorage keyed by a hash of the script (`53_pars.js`),
-and Pocket Peak's lift planner remembers its ground probes (world 6.7 -> 2.7 s headless, same world). Headless Chrome in
-the cloud, fresh profile: open -> title 4.0 -> 1.4 s, Play -> picker 19.3 -> 3.1 s (0.1 s once the times are stored),
-pick Pocket Peak -> on the slope 0.4 -> 3.4 s (the world is built there now, behind "Waxing boards"); 23.7 -> 8 s in all.
+and Pocket Peak's lift planner remembers its ground probes (world 6.7 -> 2.7 s headless, same world). Matt then asked
+why bots run in the browser at all: the medal times are now ridden at build time (`tools/pars.js`, cached in
+`build/pars.json`, ~5 s only when sim code changes, `PL_PARS=0` skips) and built into the game (`PARS_BUILT`); the
+worker stays as a fallback. Pre-baked model pixels were measured and dropped: ~50 MB of PNG for the 1251 models, and
+decoding them takes ~4.4 s, about what baking them costs. Headless Chrome in the cloud, fresh profile:
+open -> title 4.0 -> 1.0 s, Play -> picker 19.3 -> 0.07 s, pick Pocket Peak -> on the slope 0.4 -> 3.3 s (the world
+is built there now, behind "Waxing boards"); 23.7 -> 4.4 s in all.
 Bots, rivals, terrain, mountain and plaza tests print the same as before. Not checked on Matt's Mac or a phone.
 
 **Pocket Peak lengthened to the longest course (v0.45.0, 2026-12-14, on Pages):** Matt: as long as or longer than the
