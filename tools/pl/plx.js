@@ -256,8 +256,8 @@ var PLX = (() => {
           G.time += dtf; interp(G, 1);
           stepParticles(dtf); stepKnocked(G.W, dtf); stepEmitters(G.W, r, dtf); riderFx(G, dtf);
           updateCam(G, dtf, false); cam.shake = 0; cam.sx = cam.sy = 0; aimCam();
-          renderFrame(G, dtf);
-          film.push(V.cv.toDataURL('image/png'));
+          const t0 = performance.now(); renderFrame(G, dtf); film.ms = (film.ms || 0) + performance.now() - t0;
+          if (!o.noPng) film.push(V.cv.toDataURL('image/png')); else film.push('');
         }
       }
       // upscale (nearest) and draw the overlay crisp at the output size
@@ -266,7 +266,7 @@ var PLX = (() => {
       ox.imageSmoothingEnabled = false; ox.drawImage(V.cv, 0, 0, out.width, out.height);
       const meta = X.overlay(ox, G, sc, o.overlay || [], tgt, o);
       meta.course = C.def.id; meta.target = tgt.label; meta.s = Math.round(tgt.s); meta.lat = Math.round(tgt.lat);
-      meta.room = roomName(C, tgt.s); meta.riderS = Math.round(r.s); meta.view = [V.W, V.H]; meta.scale = sc; meta.tod = C.def.tod; meta.cam = camMode; if (film) { meta.stomps = G._plxStomps || []; G._plxStomps = null; }
+      meta.room = roomName(C, tgt.s); meta.riderS = Math.round(r.s); meta.view = [V.W, V.H]; meta.scale = sc; meta.tod = C.def.tod; meta.cam = camMode; if (film) { meta.renderMs = +(film.ms / film.length).toFixed(2); meta.stomps = G._plxStomps || []; G._plxStomps = null; }
       let fin = out;
       if (o.bezel) fin = X.bezel(fin);
       if (o.caption !== false) fin = X.caption(fin, o.title || [C.def.id, tgt.label, 's ' + meta.s + (tgt.lat ? ' lat ' + meta.lat : ''), meta.room && 'room ' + meta.room, 'zoom ' + z, C.def.tod, o.mock ? 'MOCK' : ''].filter(Boolean).join(' · '));
