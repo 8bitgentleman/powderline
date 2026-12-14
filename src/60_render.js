@@ -676,6 +676,7 @@ function renderFrame(G, dt) {
       const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
       // trees lean and pole flags turn in the shared wind (57_wind.js); everything else as baked
       if (!WIND.on || !windDraw(G, ctx, world, o, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, dt)) drawBaked(ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi);
+      if (m.def && m.def.clock) drawClock(G, ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, 0, false); // live run time (65_clock.js)
     } else if (o === -1) {
       if (fallA > 0.02) drawRider(ctx, 'player', G.rx, G.ry, fallZ, spinA, G.rflip, pose, fallA, fallP < 0.5, fallP >= 0 ? 0 : G.rz - G.rgz, fallK);
     } else if (o === -2) {

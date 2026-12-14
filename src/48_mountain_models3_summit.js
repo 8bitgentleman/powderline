@@ -7,17 +7,6 @@
 // The front faces -y (the run): lay them with 'in' (mtSet.put) so that face turns to the run. Both x ends are built,
 // since the camera sees an x end most. The built solids (the booth, the tower) wear the hazard band at their feet.
 
-// a little lit clock face: ink, a frame, lemon digits drawn with the gate's small font, on one face of a box
-function mtsDigits(v, txt, at) {
-  let u = 0;
-  for (const ch of txt) {
-    const rows = MTG_SMALL[ch].split(' ');
-    rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') at(u + i, 4 - j); });
-    u += rows[0].length + 1;
-  }
-  return u - 1;
-}
-
 // ---------- DJ booth ----------
 function vMtDj() {
   const W = 44, D = 32, v = new Vox(W, D, 36), DZ = 9, CZ = DZ + 18; // DZ the deck's top, CZ the canopy's foot
@@ -130,10 +119,14 @@ function vMtTiming() {
   v.box(0, 0, RZ + 2, S, S, RZ + 5, (x, y, z) => Math.min(x, y, S - 1 - x, S - 1 - y) < 1 && z > RZ + 2 ? -1 : z === RZ + 2 ? MT.snowD : z === RZ + 3 ? MT.snowB : MT.snow, 3);
   v.box(20, 20, RZ + 5, 21, 21, 50, MT.ink); v.box(19, 19, 48, 22, 22, 50, MT.rose, 2);
   // clock faces hung under the roof on the run side and both x ends: ink, lemon digits
-  const face = (put) => { for (let a = 0; a < 18; a++) for (let b = 0; b < 8; b++) put(a, b, a === 0 || a === 17 || b === 0 || b === 7 ? MTG.steelL : MT.ink, 1); mtsDigits(v, '0:00', (i, j) => put(3 + i, 1 + j + 1, MT.lemon, 2)); };
+  // the digits are the live run time as M:SS, drawn every frame (65_clock.js, the clock spec on def below)
+  const face = (put) => { for (let a = 0; a < 18; a++) for (let b = 0; b < 8; b++) put(a, b, a === 0 || a === 17 || b === 0 || b === 7 ? MTG.steelL : MT.ink, 1); };
   face((a, b, c, f) => v.set(S - 6 - a, 0, CZ + 4 + b, c, f));     // -y, read from the front: x runs right to left
   face((a, b, c, f) => v.set(0, 5 + a, CZ + 4 + b, c, f));         // -x end
   face((a, b, c, f) => v.set(S - 1, S - 6 - a, CZ + 4 + b, c, f)); // +x end
   return prHazard(v, 3);
 }
-def('mt_timing', { N: 48, col: [12, 12], outline: 'soft' }, () => vMtTiming());
+// the clock faces: where 0:00 used to be painted (digit column 3 of each face, top row CZ + 10 = 36)
+def('mt_timing', { N: 48, col: [12, 12], outline: 'soft', clock: { fmt: 's', font: 'small', k: 1, zt: 36, faces: [
+  { axis: 'x', at: 0, n: [0, -1], start: 28 - 9, dir: -1 }, { axis: 'y', at: 0, n: [-1, 0], start: 8, dir: 1 },
+  { axis: 'y', at: 27, n: [1, 0], start: 28 - 9, dir: -1 }] } }, () => vMtTiming());

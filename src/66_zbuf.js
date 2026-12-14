@@ -345,6 +345,7 @@ function zbItem(G, _u, i, S) {
     const x = _dx[i], y = _dy[i] - world.oz0[o] - hop, a = world.orot[o] + cam.phi, foot = scrY(ox[o], oy[o]);
     // trees lean and pole flags turn in the shared wind (57_wind.js), drawn through the buffer
     if (!WIND.on || !windDraw(G, S.ctx, world, o, m, x, y, a, S.dt, foot)) zbB(S.ctx, m, x, y, a, foot);
+    if (m.def && m.def.clock) drawClock(G, S.ctx, m, x, y, a, foot, true); // live run time (65_clock.js)
   } else if (o === -1) {
     if (S.fallA > 0.02) zbRider('player', G.rx, G.ry, S.fallZ, S.spinA, G.rflip, S.pose, S.fallA, S.fallP < 0.5, S.fallP >= 0 ? 0 : G.rz - G.rgz, S.fallP >= 0 ? 1 - 0.8 * S.fallP : 1, S.fallP < 0 ? ZB.xray : 0);
   } else if (o === -2) {
