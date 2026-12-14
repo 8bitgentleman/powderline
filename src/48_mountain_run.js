@@ -148,7 +148,7 @@ const MT_SUMMIT = {
 // drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
 const MT_GORGE = {
   ev: [
-    [0, 'Zgorge w380 g0.28'], [200, 'Pchev@-66:-1 Pchev@66:1'],
+    [0, 'Zgorge w380 g0.28'], [262, 'Pchev@-66:-1 Pchev@66:1'],
     [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [980, 'K3'],
     // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
     // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
