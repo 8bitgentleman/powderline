@@ -10,9 +10,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
+- **GitHub Pages:** **v0.45.0** (2026-12-14, Matt: "merge to main and bump the version number and tag the version so it
+  builds"): the merge of the Pocket Peak lengthen PR. The artifact stays at v0.39.0 (not asked).
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.45.0 | (Pages only) | merge of PR 21 | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
   | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
   | v0.38.0 | `1797192399-daad` | `4b295bc` | tricks fuel the race, trick teaching, stomp + HUD v2, Pocket Peak set pieces and voxel terrain |
   | v0.34.0 | `1797182137-abea` | `ec12a2d` | medal retune and records, Mill Row log jams and mock passes, sim split, per-slot scatter seeds, rival fixes, Pocket Peak lab work so far (lifts/gorge branch not included) |
@@ -61,6 +64,17 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Pocket Peak lengthened to the longest course (v0.45.0, 2026-12-14, on Pages):** Matt: as long as or longer than the
+others; he picked "stretch + 3 new rooms". Sections are stretched by `mtSection` (48_mountain_run.js: `k` = new/old length,
+`fix` ranges keep their spacing; G/E/Q lengths and bend radii scale with the local stretch) and three rooms were added:
+Cornice Ridge (summit -> gorge: ledges, lips, cornice drop, a slow packed run-in so the BIG AIR still lands clear),
+Mid Station (canyon -> gully: a grown village, villageGrow seed 7, between two roll-downs) and Larch Glades (slalom ->
+finish: larch clumps in the run, deadfall to ollie or grind, two creek crossings, wind lips). Lifts, falls and the snapped
+trestle are now placed by room (`roomAt`). 54k units, pro bot ~142 s, clean ~169 s (others 37-52k, 105-133 s). After Matt's
+play log ("several second patches of nothing") the gaps were filled: longest pro stretch with nothing to do 3.7 -> 2.6 s
+(others 3.7-4 s). Rivals 6/6 distinct lines, 0-1.2 bails a run. Plan: docs/courses/mountain/lengthen_plan.md. Images:
+project files `pocket/zoom/` (long_map_v1, new_rooms_v1, glades_before_after, dead_patches_before_after).
 
 **Pocket Peak at the normal zoom and speed (v0.44.2, 2026-12-14, unpublished):** Matt: zoomed out and slower than the rest.
 It was: camera `view: 0.7` (the others 1.0) and slope 0.17 (First Tracks 0.26, Glasswing 0.32, Couloir 0.34), so the pro bot

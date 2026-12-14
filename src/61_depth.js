@@ -23,6 +23,8 @@
 // Render only: the sim knows these holes through crackAt (Y) and ledgeAt (E) in 40_course.js.
 const DEPTH = { on: true, camH: 560, drop: 0.42, bands: 12 };
 
+// a course's falls or snapped: a list, or a function of the built course (Pocket Peak gives them per room, 48_mountain_run.js)
+const defList = (C, k) => { const v = C.def[k]; return typeof v === 'function' ? v(C) : v || []; };
 function depthInit(C) {
   const H = C.holes = [];
   reliefInit(C);
@@ -41,9 +43,9 @@ function depthInit(C) {
     for (let k = 0; k <= n; k++) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat), lat]); }
     for (let k = n; k >= 0; k--) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat) + c.w, lat]); }
     // a waterfall down the far wall (the face our camera sees): the course's falls [[s, lat0, lat1]] that land in this canyon
-    const falls = (C.def.falls || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    const falls = defList(C, 'falls').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
     // a trestle that once crossed here and broke (the course's snapped [[s, lat0, lat1]]): ends sticking out over the hole
-    const snaps = (C.def.snapped || []).filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
+    const snaps = defList(C, 'snapped').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
     H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n }));
   }
   for (const q of C.F.ledge) {

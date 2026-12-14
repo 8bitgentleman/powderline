@@ -12,13 +12,13 @@ let code = files.map(f => fs.readFileSync(path + '/' + f, 'utf8')).join('\n');
 code += `
 const C = buildCourse(MOUNTAIN), W = buildWorld(C), room = {};
 for (const z of C.F.room) room[z.name] = z.s;
-const at = (w) => room[w[0]] + w[1];
+const at = (w) => w[0] ? MOUNTAIN.roomAt(C, w[0], w[1]) : w[1]; // [room, ds] in the old layout, through the stretch (48_mountain_run.js mtSection)
 // lane: start at the first waypoint already on its lat, ride to the last one. min: grind length or air time needed
 const LANES = {
   'chute left': { way: [['summit', 250, -140], ['summit', 1000, -120]] },
   'chute middle': { way: [['summit', 250, 0], ['summit', 1000, 0]] },
   'chute right': { way: [['summit', 250, 140], ['summit', 1000, 120]] },
-  'left shelf, off the cliff': { way: [['gorge', 100, -140], ['gorge', 1600, -135]], air: 0.5 },
+  'left shelf, off the cliff': { way: [['gorge', 100, -140], ['gorge', 1200, -135], ['gorge', 1500, -60]], air: 0.5 },
   // past the break the grandstand's spine (gorge 1616..1772, lat -40..40) splits the run: this line takes the left side
   'trestle, over the break': { way: [['gorge', 100, 0], ['gorge', 1500, 0], ['gorge', 1600, 75], ['gorge', 1800, 75]], air: 0.9 },
   // the trestle's rope rail (bridgeRails, lat -39) spits you off its end just short of the big kicker: you still clear the break
@@ -61,7 +61,7 @@ for (const [name, L] of Object.entries(LANES)) {
   if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(28), 'air', o.air.toFixed(2), 'rail', o.rail | 0, o.done ? '' : 'never got there', o.bails.join(' '));
 }
-{ const q = C.F.ledge[0], s0 = q.s0 - room.canyon, o = ride([['canyon', s0 + 40, -60], ['canyon', s0 + 300, -400]], q.s1);
+{ const q = C.F.ledge[0], o = ride([[null, q.s0 + 40, -60], [null, q.s0 + 300, -400]], q.s1);
   const ok = o.bails.length > 0; if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', 'over the canyon ledge'.padEnd(28), o.bails[0] || 'no fall'); }
 process.exitCode = bad ? 1 : 0;
