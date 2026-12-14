@@ -394,7 +394,7 @@ function sourceLights(lx, G, r) {
     if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
     const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z), sz = q.L.sz;
     if (px < -260 || px > W + 260 || py < -200 || py > H + 200) continue;
-    lx.globalAlpha = q.L.a * lightK(q); lx.drawImage(roomGlow(q.L.c), px - 120 * sz, py - 80 * sz, 240 * sz, 160 * sz);
+    lx.globalAlpha = q.L.a * lightK(q) * LGAIN; lx.drawImage(roomGlow(q.L.c), px - 120 * sz, py - 80 * sz, 240 * sz, 160 * sz);
   }
   lx.globalAlpha = 1;
 }
@@ -407,7 +407,7 @@ function roomBloom(ctx, G, r) {
     if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
     const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z + q.L.dz), s = 14 + 16 * q.L.sz;
     if (px < -60 || px > W + 60 || py < -60 || py > H + 60) continue;
-    ctx.globalAlpha = 0.55 * lightK(q); ctx.drawImage(roomGlow(q.L.c), px - s, py - s * 0.7, s * 2, s * 1.4);
+    ctx.globalAlpha = 0.55 * lightK(q) * LGAIN; ctx.drawImage(roomGlow(q.L.c), px - s, py - s * 0.7, s * 2, s * 1.4);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -425,7 +425,7 @@ function roomLights(lx, G, r) {
       const lat = fr * hw, Pt = trackPoint(C, s, lat), px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(C, s, lat));
       if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
       const c = R.lightByLane ? R.light[(R.lightLats || [-0.7, 0.7]).indexOf(fr)] : Array.isArray(R.light) ? R.light[(Math.round(s / step) + (fr > 0 ? 1 : 0)) % R.light.length] : R.light, sz = R.lightSize || 1;
-      lx.globalAlpha = R.lightA || 0.8; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
+      lx.globalAlpha = (R.lightA || 0.8) * LGAIN; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
     }
   }
 }

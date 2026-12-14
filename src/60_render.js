@@ -689,13 +689,17 @@ function renderFrame(G, dt) {
   if (fallP < 0) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
   if (tod.amb) {
-    const lx = V.ltx;
-    lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over';
-    lx.fillStyle = 'rgb(' + tod.amb.join(',') + ')'; lx.fillRect(0, 0, W, H);
+    // soft night light (59_light.js): the same sources drawn in headroom, soft-capped and dithered
+    const soft = tod.lights && LIGHTFX.mode === 'soft';
+    const lx = soft ? softLightBegin(tod.amb) : V.ltx;
+    if (!soft) {
+      lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over';
+      lx.fillStyle = 'rgb(' + tod.amb.join(',') + ')'; lx.fillRect(0, 0, W, H);
+    }
     if (tod.lights) {
       lx.globalCompositeOperation = 'lighter';
       const gs = glowSprite();
-      if (!tod.roomLights || tod.baseLights) { lx.globalAlpha = 0.9; lx.drawImage(gs, rsx - 90, rsy - zLift(G.rgz) - 70, 180, 130); }
+      if (!tod.roomLights || tod.baseLights) { lx.globalAlpha = 0.9 * LGAIN; lx.drawImage(gs, rsx - 90, rsy - zLift(G.rgz) - 70, 180, 130); }
       // the piste is floodlit: pools along the edges every so often (or each room's own coloured light)
       if (tod.roomLights) roomLights(lx, G, r);
       else for (let s = Math.floor((r.s - 400) / 260) * 260; s < r.s + 900; s += 260) {
@@ -704,14 +708,19 @@ function renderFrame(G, dt) {
           const Pt = trackPoint(G.C, s, side * (G.C.hw[clamp(Math.round(s / STEP), 0, G.C.n - 1)] * 0.7));
           const px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(G.C, s, side * (G.C.hw[clamp(Math.round(s / STEP), 0, G.C.n - 1)] * 0.7)));
           if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
-          lx.globalAlpha = 0.7; lx.drawImage(gs, px - 110, py - 70, 220, 140);
+          lx.globalAlpha = 0.7 * LGAIN; lx.drawImage(gs, px - 110, py - 70, 220, 140);
         }
       }
       if (G.C.caves) caveLights(lx, G, r);
       lx.globalAlpha = 1;
     }
-    ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(V.lt, 0, 0); ctx.globalCompositeOperation = 'source-over';
-    if (tod.roomLights) roomBloom(ctx, G, r); // the lamps themselves glow (47_rooms.js)
+    if (soft) {
+      if (tod.roomLights) { LGAIN = 1 / LENC; roomBloom(LF.blx, G, r); }
+      softLightEnd(ctx);
+    } else {
+      ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(V.lt, 0, 0); ctx.globalCompositeOperation = 'source-over';
+      if (tod.roomLights) roomBloom(ctx, G, r); // the lamps themselves glow (47_rooms.js)
+    }
     if (G.C.caves) caveDraw(ctx, G, r); // the glacier roof over an ice cave, lit by the sky (63_cave.js)
   }
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
