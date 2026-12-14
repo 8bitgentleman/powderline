@@ -44,6 +44,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
 - [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
+- [ ] Pixel-exact depth (v0.44.0): rails over roofs, the creek bridge deck in one piece, Couloir lantern booths still right? Smooth on your phone, or does it need Settings > Pixel-exact depth off? (`#nozbuf` to compare)
 - [ ] The shared wind (v0.43.0): snow snakes, tree lean, flags, smoke. Subtle enough, or too busy? Smooth on a phone? (`#nowind` to compare, dev-lab slider)
 - [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
@@ -243,6 +244,11 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Per-pixel depth buffer** (2026-12-14, v0.44.0, unpublished): sprites are composited with a depth test instead of one
+  sort key each (`src/66_zbuf.js`), on by default, Settings "Pixel-exact depth" off for a slow phone. Fixes rails hidden
+  under rooftops (First Tracks village, Mill Row belt), sawtooth seams on bridge decks and chained pieces, rails cut by
+  bushes. Props built to overlap get a bias (`ZB_BIAS`). Costs +2 to +3.5 ms a frame on a 4x-throttled phone. Audit tool
+  `pl zscan`. Write-up docs/depth_buffer.md, images project files depth/.
 - **Shared wind field** (2026-12-14, v0.43.0, unpublished): one wind for the whole mountain, render only, in
   `src/57_wind.js`. It replaces five winds that disagreed. Gust fronts sweep the run, the rider's wake and the stomp ring
   push it. Spray, falling snow, spindrift and smoke follow it, pole flags turn downwind, tree tops lean 1-2 px, and snow
