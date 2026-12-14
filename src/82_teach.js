@@ -7,7 +7,7 @@
 //   TEACH.M               the moves, each with its three controls. One table for the card, the lessons and the book.
 //   TEACH.card()          the "How to ride" trick card (help screen): by moment (snow, air, landing, rail), with
 //                         KEYS / PAD / PHONE chips to look at the others.
-//   LESSON                first-run lessons on kickers: pop, spin, flip, grab, stomp, in order. A banner says
+//   LESSON                first-run lessons: tuck (on the snow), then on kickers pop, spin, flip, grab, stomp, in order. A banner says
 //                         what to try; in the air, tags next to the rider show the control; falling while still
 //                         holding says LET GO TO LAND. Done lessons are saved (SAVE.learn); Settings turns them off.
 //   BOOK                  the trick book (pause menu): 24 tricks in four columns, landed ones saved (SAVE.book);
@@ -31,6 +31,7 @@ const TEACH = {
   M: {
     carve: { n: 'Carve', k: () => kc('←', '→'), p: () => tpg('steer') + ' stick', t: () => 'Hold a side' },
     pop: { n: 'Load + pop', k: () => kc('Space') + ' hold, let go', p: () => tpg('jump') + ' hold, let go', t: () => 'Both thumbs down, lift one' },
+    tuck: { n: 'Tuck (your speed)', k: () => kc('↑') + ' hold on the straights', p: () => 'automatic: steer less, go faster', t: () => 'Automatic: lift your thumbs' },
     boost: { n: 'Boost (spends HYPE)', k: () => kc('Shift') + ' or ' + kc('K'), p: () => tpg('boost'), t: () => 'Push a thumb up' },
     brake: { n: 'Brake', k: () => kc('↓'), p: () => 'stick ▼ or ' + tpg('brake'), t: () => 'Pull a thumb down' },
     spin: { n: 'Spin', k: () => kc('←', '→'), p: () => 'stick ◀ ▶', t: () => 'Hold a side' },
@@ -57,7 +58,7 @@ const TEACH = {
     return `<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
       <div class="vchips">${chips}</div>
       <div class="tgrid">
-        ${sec('snow', 'On the snow', ['carve', 'pop', 'boost', 'brake'])}
+        ${sec('snow', 'On the snow', ['carve', 'tuck', 'pop', 'boost', 'brake'])}
         ${sec('air', 'In the air', ['spin', 'flip', 'cork', 'grab', 'grabd'])}
         ${sec('landg', 'Landing', ['land'])}
         ${sec('rail', 'On a rail', ['bal', 'press', 'hop'])}
@@ -79,6 +80,8 @@ const TEACH = {
 
 // ----- first-run lessons on kickers -----
 const LESSONS = [
+  // tuck is taught on the snow, not at a kicker: done after 3 s tucked (LESSON.update)
+  { id: 'tuck', name: 'TUCK', move: 'tuck', snow: true, say: { k: 'HOLD ↑ ON THE STRAIGHTS: TUCK FOR SPEED', p: 'STEER LESS AND YOU TUCK: THAT IS YOUR SPEED', t: 'LIFT YOUR THUMBS AND YOU TUCK: THAT IS YOUR SPEED' } },
   { id: 'pop', name: 'POP', move: 'pop', say: { k: 'HOLD SPACE, LET GO AT THE LIP', p: null, t: 'BOTH THUMBS DOWN, LIFT ONE AT THE LIP' } },
   { id: 'spin', name: 'SPIN', move: 'spin', say: { k: 'HOLD ← OR → IN THE AIR', p: 'PUSH THE STICK ◀ OR ▶ IN THE AIR', t: 'HOLD A SIDE IN THE AIR' } },
   { id: 'flip', name: 'FLIP', move: 'flip', say: { k: 'HOLD ↑ OR ↓ IN THE AIR', p: 'PUSH THE STICK ▲ OR ▼ IN THE AIR', t: 'PUSH UP OR PULL DOWN IN THE AIR' } },
@@ -133,7 +136,15 @@ const LESSON = {
     let html = '', key = '';
     if (this.finT) { key = 'fin'; html = `<div class="lh">ALL LESSONS DONE</div><div class="lb disp">TRICK BOOK IS IN THE PAUSE MENU</div>`; }
     else if (this.doneT) { key = 'ok' + this.doneName; html = `<div class="lh">LESSON DONE</div><div class="lb disp ok">✓ ${this.doneName}!</div>`; }
-    else if (k >= 0 && (near || airy)) {
+    else if (k >= 0 && LESSONS[k].snow && !r.air && !r.rail && run.t > 0.5) {
+      // the snow lesson: shown on the snow until you have tucked for 3 s (long enough to read it on a pad, which tucks itself)
+      this.tuckT = r.tuck ? (this.tuckT || 0) + dt : this.tuckT || 0;
+      if (this.tuckT > 3) { this.tuckT = 0; this.done(LESSONS[k].id); }
+      const L = LESSONS[k], dots = LESSONS.map((l, j) => `<i class="${SAVE.learn[l.id] ? 'd' : j === k ? 'c' : ''}"></i>`).join('');
+      key = 'l' + k + m + (r.tuck ? 't' : '');
+      html = `<div class="lh">LESSON ${k + 1} OF ${LESSONS.length} · ${L.name}<span class="ld">${dots}</span></div><div class="lb disp${r.tuck ? ' ok' : ''}">${L.say[m[0]] || L.say.k}</div>`;
+    }
+    else if (k >= 0 && !LESSONS[k].snow && (near || airy)) {
       const L = LESSONS[k], dots = LESSONS.map((l, j) => `<i class="${SAVE.learn[l.id] ? 'd' : j === k ? 'c' : ''}"></i>`).join('');
       const say = L.say[m[0]] || (m === 'pad' ? (L.id === 'pop' ? `HOLD ${tpg('jump')} LET GO AT THE LIP` : `HOLD ${tpg('grab')} IN THE AIR`) : L.say.k);
       key = 'l' + k + m + (typeof PAD !== 'undefined' ? PAD.kind : '');

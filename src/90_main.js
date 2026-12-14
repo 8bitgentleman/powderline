@@ -17,6 +17,10 @@ function readInput() {
   if (g) {
     if (g.steer) inp.steer = g.steer;
     inp.up = inp.up || g.up; inp.down = inp.down || g.down; inp.jump = inp.jump || g.jump; inp.grab = inp.grab || g.grab; inp.boost = inp.boost || g.boost;
+    // a pad tucks on its own on the snow unless you carve hard or brake (Matt 2026-12-14: stick up never happened while
+    // steering; his play logs showed 2-5% tuck, worth 8-22 s a run). Touch does the same (85_touch.js)
+    const r = GAME.G && GAME.G.run.rider;
+    if (PAD.active && r && !r.air && !r.rail && !inp.down && Math.abs(inp.steer) < PADCFG.TUCK) inp.up = true;
   }
   if (TOUCH.used) {
     const r = GAME.G && GAME.G.run.rider;

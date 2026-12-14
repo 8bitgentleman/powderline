@@ -45,7 +45,7 @@ button is ✕ on PlayStation and B on Switch.
 | | On snow | In the air | On a rail |
 |---|---|---|---|
 | Left stick / d-pad ← → | steer, carve (analog) | spin | balance |
-| Stick up | tuck | front flip (diagonal: cork) | nosepress |
+| Stick up | tuck (also automatic: the pad tucks on the snow unless you steer past `PADCFG.TUCK` 0.6 or brake) | front flip (diagonal: cork) | nosepress |
 | Stick down, or LT | brake | back flip (diagonal: cork) | tailpress |
 | Right stick | steer | trick stick: spins and flips, wins while pushed | balance |
 | A / ✕ (bottom) | jump, hold to load | | hop off |
@@ -155,3 +155,9 @@ the pink ↺ button (`#t-rew.on`, left of pause; hidden otherwise). At `STUCK_AU
 and grinds don't count; attract-mode demos and bots are untouched. Tested with a frozen rider (test harness wedge);
 holding a steer into the slope at the start no longer trips it.
 
+
+## Tuck is taught (2026-12-14)
+
+Matt didn't know tuck existed (his play logs: 2-5% of the snow tucked, on a pad). Now: the pad auto-tucks like
+touch; the How to ride card has a Tuck row for every input; the first lesson (before POP) is TUCK, taught on the snow
+and done after 3 s tucked; a cyan TUCK pill by the speed shows while you are tucked.
