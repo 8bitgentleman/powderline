@@ -35,7 +35,7 @@ image's density. The other four and their grey-box `pl_*` models were deleted in
 about 3000 units long, about 13 s for a bot from the plaza's start to past the chasm; `node test/plaza.js` checks it.
 
 - The pulled-back camera is a course setting, `view: 0.7` (1 is normal, smaller shows more). Only the plaza5 lab keeps it: Pocket Peak
-  dropped it in v0.44.1 (Matt: the zoom should match the other courses), and its slope went from 0.17 to 0.32 (0.28 into the BIG AIR).
+  dropped it in v0.44.2 (Matt: the zoom should match the other courses), and its slope went from 0.17 to 0.32 (0.28 into the BIG AIR).
 - A rail must never end at the chasm's lip: anyone it catches is dropped in. The outer one crosses, the inner one bends
   onto the left bridge.
 - It uses real models (`mt_*`, in `48_mountain_models.js` and the four `48_mountain_models2_*.js`).

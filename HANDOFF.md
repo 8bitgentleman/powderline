@@ -62,7 +62,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Pocket Peak at the normal zoom and speed (v0.44.1, 2026-12-14, unpublished):** Matt: zoomed out and slower than the rest.
+**Pocket Peak at the normal zoom and speed (v0.44.2, 2026-12-14, unpublished):** Matt: zoomed out and slower than the rest.
 It was: camera `view: 0.7` (the others 1.0) and slope 0.17 (First Tracks 0.26, Glasswing 0.32, Couloir 0.34), so the pro bot
 averaged 311 u/s against 352-403. Now no `view` (1.0) and slope 0.32, a touch gentler (0.28) through the gorge so the BIG AIR
 still lands before the grandstand spine; the big kicker sits 20 later so the trestle's rope rail (forced at speed by the rail
