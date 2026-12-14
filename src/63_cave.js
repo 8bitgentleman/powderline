@@ -330,7 +330,7 @@ function caveDrips(ctx, G) {
 // the light layer: meltwater glow under the roof, the skylight's warm pool, dusk coming in between the arches
 function caveLights(lx, G, r) {
   const C = G.C, K = caveAt(C, r.s) || caveAt(C, r.s + 700); if (!K) return;
-  const one = (s, lat, c, w, h, a) => { const q = caveSP(C, s, lat, 0); if (q[0] < -200 || q[0] > V.W + 200 || q[1] < -200 || q[1] > V.H + 200) return; lx.globalAlpha = a; lx.drawImage(roomGlow(c), q[0] - w / 2, q[1] - h / 2, w, h); };
+  const one = (s, lat, c, w, h, a) => { const q = caveSP(C, s, lat, 0); if (q[0] < -200 || q[0] > V.W + 200 || q[1] < -200 || q[1] > V.H + 200) return; lx.globalAlpha = a * LGAIN; lx.drawImage(roomGlow(c), q[0] - w / 2, q[1] - h / 2, w, h); };
   const mid = (K.melt[0] + K.melt[1]) / 2, A = K.arches.concat(K.window != null ? [K.window] : []);
   for (let s = Math.floor(r.s / 40) * 40 - 400; s < r.s + 900; s += 40) {
     const ds = s - K.s0; if (ds < 0 || ds > (K.window != null ? K.window : K.ds1) + 200) continue;
