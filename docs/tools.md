@@ -111,7 +111,7 @@ node tools/pl.js clip first --s 12000 --moment stomp                     # 4 s a
 node tools/pl.js clip first --s 12000 --moment stomp --hud --dpr 2       # the real game with its HUD (STOMPED!, trick names)
 node tools/pl.js clip couloir --prop mill#1 --frame landscape --secs 6   # fixed camera on a prop, rider riding through
 node tools/pl.js clip first --s 36750 --secs 3 --vs-ref a9ae034^ --labels before,after   # before/after a commit
-node tools/pl.js clip first --s 12000 --moment rail --vs '--tod night'   # same clip with one option changed
+node tools/pl.js clip couloir --room mill --tod night --vs '--glow classic' --labels soft,classic   # one option changed
 node tools/pl.js clip first --s 5000 --wind both                         # wind off / on (needs 57_wind.js in the build)
 ```
 
@@ -123,7 +123,7 @@ node tools/pl.js clip first --s 5000 --wind both                         # wind 
 | `--flip back\|front` | the bot holds a flip on every air (as `pl live`); flips often don't come round in time on small kickers, so expect bails |
 | `--rivals` | the five CPU rivals race too (seeded grid); they bump the bot, so the ride differs from a solo clip |
 | `--bot pro\|clean`, `--seed n` | which bot rides; the random seed (rival grid, particles, shake) |
-| `--hud` | the real game loop (`frame()`) in a page `--view 390x844` CSS px at `--dpr 1` (2 for README), screenshotted each frame, HUD and its CSS animations stepped on the same clock. Without it, the shoot renderer: the world only, the low-res canvas (one pixel a world unit), and all shoot view options (`--zoom`, `--frame`, `--view`, `--tod`, `--replace` ...) |
+| `--hud` | the real game loop (`frame()`) in a page `--view 390x844` CSS px at `--dpr 1` (2 for README), screenshotted each frame, HUD and its CSS animations stepped on the same clock. Without it, the shoot renderer: the world only, the low-res canvas (one pixel a world unit), and all shoot view options (`--zoom`, `--frame`, `--view`, `--tod`, `--glow`, `--replace` ...) |
 | `--vs '<opts>'` | a second panel on the right: the same clip with these options changed (`--vs '--tod night'`, `--vs "--replace 'a=>b'"`, `--vs '--bot clean'`) |
 | `--vs-ref <ref>` | a second panel on the left: the same clip in that commit's build. Built once into `build/ref/<sha>` (a detached `git worktree`; `git worktree prune` after deleting the folder) |
 | `--wind both` | wind off / wind on, on a build that has the shared wind field (`--wind on\|off` for one panel) |
