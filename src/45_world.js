@@ -22,10 +22,10 @@ function buildWorld(C) {
   const W = { C, t: 0, emit: [], movers: [], lifts: [], models: [], mIdx: {}, ox: [], oy: [], orot: [], om: [], ofl: [], ocol: [], oh: [], oph: [], oz: [], oz0: [] };
   const mi = (name) => {
     if (W.mIdx[name] != null) return W.mIdx[name];
-    const m = getModel(name, night); bakeLazy(m, m.Nang); // baked on first draw, or ahead of the rider (bakeOrder)
+    const m = getModel(name, night); bakeModel(m, m.Nang);
     W.models.push(m); return (W.mIdx[name] = W.models.length - 1);
   };
-  const mAdd = (m) => { bakeLazy(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
+  const mAdd = (m) => { bakeModel(m, m.Nang || 64); W.models.push(m); return W.models.length - 1; };
   // nothing stands in a canyon, pit or ledge drop (61_depth.js draws what is down there). A rail may cross one:
   // span = true keeps it (phase 0)
   const holes = C.F.ledge.length || C.F.tor.length || C.F.gorge.length || C.F.crack.some(c => c.deep);
@@ -237,24 +237,7 @@ function buildWorld(C) {
   for (let i = 0; i < n; i++) W.gitems[fill[cellOf(i)]++] = i;
   W.ofl = Uint16Array.from(W.ofl); W.oz = Float32Array.from(W.oz); W.oz0 = Float32Array.from(W.oz0);
   W.knocked = [];
-  W.bakeQ = bakeOrder(C, W); W.bakeK = 0;
   return W;
-}
-// The order to bake a world's models in the background (90_main pumps W.bakeQ a few ms a frame): walking down the
-// run from the start, the models of everything within reach of the camera, then the rest. Building a world bakes
-// nothing (bakeLazy), anything drawn before its turn is baked there and then, so this only decides what is ready early.
-function bakeOrder(C, W) {
-  const out = [], seen = new Uint8Array(W.models.length), cellSeen = new Uint8Array(W.gw * W.gh), R = 7;
-  const take = (mI) => { if (!seen[mI]) { seen[mI] = 1; out.push(W.models[mI]); } };
-  for (let i = 0; i < C.n; i += 8) {
-    const gx = Math.floor(C.x[i] / WG) - W.gx0, gy = Math.floor(C.y[i] / WG) - W.gy0;
-    for (let y = Math.max(0, gy - R); y <= Math.min(W.gh - 1, gy + R); y++) for (let x = Math.max(0, gx - R); x <= Math.min(W.gw - 1, gx + R); x++) {
-      const c = y * W.gw + x; if (cellSeen[c]) continue; cellSeen[c] = 1;
-      for (let k = W.gstart[c]; k < W.gstart[c + 1]; k++) take(W.om[W.gitems[k]]);
-    }
-  }
-  for (let mI = 0; mI < W.models.length; mI++) take(mI);
-  return out;
 }
 
 // visit objects near a point

@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const LOAD = require('../test/_load.js');
 
-function sandbox() { const sb = LOAD.sandbox({ __out: null }); vm.runInContext(LOAD.simCode(), sb); return sb; }
+function sandbox() { const sb = LOAD.sandbox({ __out: null }); vm.runInContext(LOAD.simCode() + '\nbakeModel = () => null; // layout only, no pixels\n', sb); return sb; }
 
 if (!isMainThread) {
   const sb = sandbox();

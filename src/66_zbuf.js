@@ -46,43 +46,45 @@ function zbKStrip(m) {
   return (m.kstrip = c);
 }
 // ---- baked models: a compact CPU copy, kept at bake time ----
-// bakeCell (vendor/10_stack.js) already reads each baked cell back to harden alpha and outline it; zbKeepCell takes
+// bakeModel (vendor/10_stack.js) already reads its finished atlas back to harden alpha and outline it; zbKeep takes
 // that pixel data before it is dropped and keeps only what is drawn: per atlas cell, per row, one run from the first to
 // the last coloured pixel, as palette indices (1 byte a pixel; a model has few colours). About a fifth of an atlas is
 // coloured, so this is ~0.2 bytes per atlas pixel. Slice heights (k) are worked out per cell the first time that cell is
 // drawn (zbCellK), by mapping each pixel back through the bake's transforms to the voxel slices: no second bake, no readback.
-// bakeCell (vendor/10_stack.js) hands over each cell's pixels as it bakes it, in cell order, so the palette comes out
-// the same as reading the whole atlas at once
-function zbKeepStart() { return { pal: [0], idx: new Map([[0, 0]]), cells: [] }; }
-function zbKeepCell(K, i, u32, cw, ch) {
-  const { pal, idx } = K;
-  const u0 = new Int16Array(ch), len = new Int16Array(ch), off = new Int32Array(ch + 1);
-  let n = 0;
-  for (let v = 0; v < ch; v++) {
-    const row = v * cw; let a = -1, e = -1;
-    for (let u = 0; u < cw; u++) if (u32[row + u]) { if (a < 0) a = u; e = u; }
-    off[v] = n; if (a >= 0) { u0[v] = a; len[v] = e - a + 1; n += e - a + 1; }
-  }
-  off[ch] = n;
-  const px = new Uint8Array(n); let q = 0, over = false;
-  for (let v = 0; v < ch; v++) {
-    const row = v * cw + u0[v];
-    for (let u = 0; u < len[v]; u++) {
-      const c = u32[row + u]; let j = idx.get(c);
-      if (j === undefined) { j = pal.length; pal.push(c); idx.set(c, j); }
-      if (j > 255) over = true;
-      px[q++] = j;
+function zbKeep(m, d, W, H) {
+  const b = m.bake;
+  if (!b) return;
+  const pal = [0], idx = new Map([[0, 0]]), wide = [];
+  const u32 = new Uint32Array(d.buffer, d.byteOffset, W * H);
+  const cells = new Array(b.N);
+  for (let i = 0; i < b.N; i++) {
+    const ax0 = (i % b.cols) * b.cw, ay0 = ((i / b.cols) | 0) * b.ch;
+    const u0 = new Int16Array(b.ch), len = new Int16Array(b.ch), off = new Int32Array(b.ch + 1);
+    let n = 0;
+    for (let v = 0; v < b.ch; v++) {
+      const row = (ay0 + v) * W + ax0; let a = -1, e = -1;
+      for (let u = 0; u < b.cw; u++) if (u32[row + u]) { if (a < 0) a = u; e = u; }
+      off[v] = n; if (a >= 0) { u0[v] = a; len[v] = e - a + 1; n += e - a + 1; }
     }
+    off[b.ch] = n;
+    const px = new Uint8Array(n); let q = 0, over = false;
+    for (let v = 0; v < b.ch; v++) {
+      const row = (ay0 + v) * W + ax0 + u0[v];
+      for (let u = 0; u < len[v]; u++) {
+        const c = u32[row + u]; let j = idx.get(c);
+        if (j === undefined) { j = pal.length; pal.push(c); idx.set(c, j); }
+        if (j > 255) over = true;
+        px[q++] = j;
+      }
+    }
+    if (over) { // more than 255 colours: store the cell 2 bytes a pixel
+      const px2 = new Uint16Array(n); q = 0;
+      for (let v = 0; v < b.ch; v++) { const row = (ay0 + v) * W + ax0 + u0[v]; for (let u = 0; u < len[v]; u++) px2[q++] = idx.get(u32[row + u]); }
+      cells[i] = { u0, len, off, px: px2, k: null };
+    } else cells[i] = { u0, len, off, px, k: null };
   }
-  if (over) { // more than 255 colours: store the cell 2 bytes a pixel
-    const px2 = new Uint16Array(n); q = 0;
-    for (let v = 0; v < ch; v++) { const row = v * cw + u0[v]; for (let u = 0; u < len[v]; u++) px2[q++] = idx.get(u32[row + u]); }
-    K.cells[i] = { u0, len, off, px: px2, k: null };
-  } else K.cells[i] = { u0, len, off, px, k: null };
-}
-function zbKeepEnd(K, b) {
-  b.zpal = Uint32Array.from(K.pal); b.zcells = K.cells;
-  ZB.keptPx += K.cells.reduce((t, c) => t + c.px.length, 0);
+  b.zpal = Uint32Array.from(pal); b.zcells = cells;
+  ZB.keptPx += cells.reduce((t, c) => t + c.px.length, 0);
 }
 // slice occupancy of a model: one bit per strip pixel (read once from the strip canvas, or from the voxels)
 function zbOcc(m) {
@@ -317,7 +319,7 @@ function zbWarm(G) {
   const W = G.W; if (!W || !W.models) return;
   if (W !== ZB.warmW) { ZB.warmW = W; ZB.warmM = 0; ZB.warmI = 0; }
   while (ZB.warmM < W.models.length && performance.now() - t0 < lim) {
-    const m = W.models[ZB.warmM], b = m && bakeReady(m); // never bakes: a model not baked yet is skipped
+    const m = W.models[ZB.warmM], b = m && m.bake;
     if (!b || !b.zcells || ZB.warmI >= b.N) { ZB.warmM++; ZB.warmI = 0; continue; }
     if (!b.zcells[ZB.warmI].k) zbCellK(m, b, ZB.warmI);
     ZB.warmI++;

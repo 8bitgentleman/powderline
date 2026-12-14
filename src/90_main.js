@@ -283,12 +283,6 @@ function stuckStep(G) {
 }
 
 let TOUCH_EL = null;
-// a world's models are baked in the background, in bakeOrder, within ms of each frame (a big model takes several frames)
-function bakePump(W, ms) {
-  if (!W || !W.bakeQ) return;
-  const until = performance.now() + ms;
-  while (W.bakeK < W.bakeQ.length && performance.now() < until) { if (bakeStep(W.bakeQ[W.bakeK], until)) W.bakeK++; }
-}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
@@ -334,8 +328,6 @@ function frame(now) {
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
-  // bake the scenery ahead of the rider (45_world bakeOrder): most in the countdown, a little in the run
-  bakePump(G.W, GAME.state !== 'race' ? 5 : G.run.t < 0 ? 12 : 3);
   if (GAME.state === 'race' || GAME.state === 'paused') { HUD.update(G, dt); LESSON.update(G, dt); }
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
