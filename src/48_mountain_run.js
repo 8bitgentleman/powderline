@@ -31,8 +31,40 @@ function runSeq(ev) {
 // The run bends here, so nothing is stood where the inside of a bend folds onto itself or another stretch of the run, and
 // nothing hangs over a hole
 const MT_RELIEF = true;
+// ---------- stretching a section (docs/courses/mountain/lengthen_plan.md, Matt 2026-12-14: as long as the others) ----------
+// A section may say k (its new length over its old one) and fix: ranges of ds that keep their own spacing (the summit
+// chutes, the pit rail, rails over rollers). mtMap gives old ds -> new ds: slope 1 inside fix, the rest stretched evenly.
+function mtMap(sec) {
+  const k = sec.k || 1, fix = (sec.fix || []).slice().sort((a, b) => a[0] - b[0]);
+  if (k === 1) return Object.assign((d) => d, { slope: () => 1 });
+  const F = fix.reduce((t, [a, b]) => t + b - a, 0), kf = (sec.len * k - F) / (sec.len - F);
+  const f = (d) => { let out = 0, at = 0; for (const [a, b] of fix) { if (d <= a) break; out += (a - at) * kf; if (d <= b) return out + d - a; out += b - a; at = b; } return out + (d - at) * kf; };
+  return Object.assign(f, { slope: (d) => fix.some(([a, b]) => d >= a && d < b) ? 1 : kf });
+}
+// a section from its old layout: events moved by mtMap, and the lengths inside tokens that are about distance along the run
+// (gorge walls G, ledges E, quarter-pipes Q, bend radii, an island's offset) stretched with it. Kickers, rails, holes, tors
+// keep their size. look is its mtDress options; every ds in it (lay, spans, lines) goes through the same map
+function mtSection(sec) {
+  const f = mtMap(sec);
+  const tok = (d, t) => {
+    const k = f.slope(d);
+    t = t.replace(/(^|\s)i(\d+)\+(\d+)/g, (m, p, n, off) => p + 'i' + n + '+' + Math.round(f(d + +off) - f(d)));
+    if (k === 1) return t;
+    return t.replace(/(^|\s)([GEQ])(\d+)/g, (m, p, c, n) => p + c + Math.round(n * k)).replace(/((?:^|\s)(?:b-?\d*)?[lr]\d+:)(\d+)/g, (m, p, r) => p + Math.round(r * k));
+  };
+  return { ev: sec.ev.map(([d, t]) => [Math.round(f(d)), tok(d, t)]), len: Math.round(f(sec.len)), f, dress: mtDress(Object.assign({}, sec.look, sec.k ? { f } : {})) };
+}
+// mtSet with every ds put through f (mtRow and mtBanners lay their own spacing from S.raw)
+function mtScaledSet(S, f) {
+  return Object.assign({}, S, { raw: S, f,
+    put: (sd, list) => S.put(sd, list.map(([m, ds, ...r]) => [m, f(ds), ...r])),
+    folk: (sd, ds, ...r) => S.folk(sd, f(ds), ...r), trees: (sd, ds, ...r) => S.trees(sd, f(ds), ...r),
+    rocks: (sd, ds, ...r) => S.rocks(sd, f(ds), ...r), lights: (sd, a, n) => S.lights(sd, f(a), n),
+    flags: (a, b, gap) => S.flags(f(a), f(b), gap * (f(b) - f(a)) / Math.max(1, b - a)) });
+}
 function mtDress(o) {
-  const tiers = cliffTiers(o.seed, o.spans), cliff = cliffs(tiers);
+  const f = o.f || ((d) => d), spans = o.f ? o.spans.map(([sd, a, b, ...r]) => [sd, Math.round(f(a)), Math.round(f(b)), ...r]) : o.spans;
+  const tiers = cliffTiers(o.seed, spans), cliff = cliffs(tiers);
   // MT_RELIEF: the plateaus are drawn as raised ground with rock faces (61_depth.js plateauReliefs), not rows of crags
   // a length of wall goes where it would stand in a hole (a gorge wall, a canyon) or where the inside of a bend folds the
   // ground out there to under a third of the run (the crags would pile up), and its plateau with it
@@ -45,7 +77,7 @@ function mtDress(o) {
     const idx = (ds) => clamp(Math.round((room.s0 + ds) / STEP), 0, C.n - 1), hw = (ds) => C.hw[idx(ds)];
     const bend = (ds) => { const i = clamp(idx(ds), 8, C.n - 9); return angDiff(C.a[i + 8], C.a[i - 8]) / (16 * STEP); };
     const S = mtSet(hw, o.seed), len = room.s1 - room.s0, rnd = mulberry32(o.seed + 1);
-    o.lay(S);
+    o.lay(o.f ? mtScaledSet(S, f) : S);
     const hand = S.rows.slice(); // the forest keeps clear of these
     for (let d = 10; d < len; d += 30) for (const sd of [-1, 1]) for (let out = 18; out < 520; out += out < 90 ? 24 : 34) {
       const dd = d + rnd() * 24, a = out + rnd() * 20, q = rnd(), rot = (rnd() * 4) | 0, lat = sd * (hw(dd) + a);
@@ -68,7 +100,7 @@ function mtDress(o) {
     // and rocks keep clear of the masts
     let out = objs;
     if (o.lines) {
-      const L = o.lines(hw), feet = L.filter(q => !q.fl);
+      const L = o.lines(hw, f), feet = L.filter(q => !q.fl);
       out = out.filter(q => !(/^snow(spruce|rock|pine)/.test(q.m) && feet.some(f => Math.abs(f.ds - q.ds) < 36 && Math.abs(f.lat - q.lat) < 44))).concat(L);
     }
     if (!o.gate) return out;
@@ -96,16 +128,17 @@ function mtGate(C, room, s, fin) {
 }
 // a row of banner boards (48_mountain_models4_canyon.js) along one side, from to to, turned to the camera like boards
 function mtBanners(S, sd, from, to, out) {
-  for (let d = from, k = 0; d <= to; d += 46, k++) S.put(sd, [['mt_banner_' + 'abc'[k % 3], d, out, 'sign']]);
+  const P = S.raw || S, f = S.f || ((d) => d);
+  for (let d = f(from), k = 0; d <= f(to); d += 46, k++) P.put(sd, [['mt_banner_' + 'abc'[k % 3], d, out, 'sign']]);
 }
 // both sides of a stretch lined with the market and stands, in this order, each in its own room along the run
 const MT_WIDE = { stand: 84, packed: 76, roof: 88, chalet: 92, board: 70, floodmast: 40, snowman: 34 };
 function mtRow(S, sd, from, list, out = 30) {
-  let d = from;
+  const P = S.raw || S; let d = S.f ? S.f(from) : from;
   for (const m of list) {
     const w = MT_WIDE[m] || 48, tent = /^[royb]$/.test(m);
-    S.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|packed|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
-    if (tent || m === 'stand' || m === 'packed') S.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
+    P.put(sd, [[tent ? 'mt_tent_' + m : m, d + w / 2, out + (tent ? (d * 7 | 0) % 5 : m === 'chalet' ? 14 : 4), /^(stand|packed|roof|chalet)$/.test(m) ? 'in' : m === 'board' ? 'sign' : 0]]);
+    if (tent || m === 'stand' || m === 'packed') P.folk(sd, d + w / 2, tent ? 4 : 3, w * 0.5, tent ? 10 : 11);
     d += w;
   }
   return d;
@@ -114,18 +147,18 @@ function mtRow(S, sd, from, list, out = 30) {
 // ---------- summit: the start, three chutes, the ice bowl ----------
 // Two rock bands cut the drop-in into three chutes: left (-180..-100), middle (-30..30), right (100..180), a small kicker
 // at the bottom of each. Then the first wall of ice, with a rail that swings across the run in front of it
-const MT_SUMMIT = {
+const MT_SUMMIT = mtSection({
   ev: [
     [0, 'Zsummit w360 g0.32 x'],
     [330, 'T36@-66^64 T36@66^64'], [406, 'T32@-68^54 T32@68^54'], [476, 'T26@-66^40 T26@66^40'], [640, 'K1 K1@-140 K1@140'],
     // out of the chutes the run swings right, then hard left round the ice wall (on the outside of the bend, as in the image)
     [720, 'w300 b20r36:500'], [1040, 'Q480r:45 R260@50,44,20,-15,-45,-60^b:gold b25l70:520'], [1700, 'K1@-40'],
   ],
-  len: 1880,
-  dress: mtDress({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1840, 250, 480], [1, 60, 1840, 250, 480]],
+  len: 1880, k: 1.6, fix: [[0, 200], [300, 700]], // the start and the chutes keep their spacing
+  look: ({ seed: 31, gate: 'start', wood: 0.5, pine: 0.1, spans: [[-1, 60, 1840, 250, 480], [1, 60, 1840, 250, 480]],
   // the gondola line crosses behind the start to its top station on the right; a wire on two poles crosses over the top of the
   // chutes (48_mountain_models4_start.js)
-  lines: (hw) => mtStartLines(0, 0, 0, 0, null, 318, hw(318) + 12), // the gondola itself is mtSkyLifts
+  lines: (hw, f) => mtStartLines(0, 0, 0, 0, null, f(318), hw(f(318)) + 12), // the gondola itself is mtSkyLifts
   lay(S) {
     S.flags(40, 300, 85); S.flags(1040, 1520, 160);
     // the start: the DJ booth and a pop-up tent left of the gate, a tent and the cairn right, speakers at the gate's feet,
@@ -140,13 +173,13 @@ const MT_SUMMIT = {
     mtRow(S, -1, 1620, ['roof', 'r', 'y', 'stand', 'stand', 'board']); S.put(1, [['floodmast', 990, 34], ['mt_bigscreen', 1200, 74, -0.9], ['floodmast', 1400, 34]]); // the jumbotron over the ice wall
     S.folk(1, 1090, 8, 50, 24); S.folk(1, 1320, 8, 50, 24); S.lights(-1, 1080, 8);
   } }),
-};
+});
 
 // ---------- gorge: three ways across ----------
 // left shelf (-190..-90) ends at a cliff and drops to the lower level; the trestle (-42..42) runs out between two slots and
 // off a big kicker over the break; the right shelf (90..190) stays up and crosses the break on a plank bridge (90..175) that
 // drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
-const MT_GORGE = {
+const MT_GORGE = mtSection({
   ev: [
     [0, 'Zgorge w380 g0.28'], [262, 'Pchev@-66:-1 Pchev@66:1'],
     [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [980, 'K3'],
@@ -157,20 +190,20 @@ const MT_GORGE = {
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
     [1260, 'g0.32 w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
-  len: 2290,
-  dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
+  len: 2290, k: 1.45, fix: [[0, 1260]], // the trestle, the break and the BIG AIR keep their spacing; below the landing doubles, so the spine stands well past it
+  look: ({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
     S.flags(60, 360, 100); S.flags(1460, 1980, 130);
     mtRow(S, 1, 420, ['chalet', 'o', 'b', 'stand'], 26); mtRow(S, -1, 900, ['snowman'], 24); S.folk(1, 1180, 8, 40, 14); S.folk(-1, 1180, 6, 40, 14);
     mtRow(S, -1, 1500, ['stand', 'r', 'o', 'board']); mtRow(S, 1, 1560, ['b', 'y', 'roof', 'floodmast']);
     S.lights(-1, 1570, 7);
   } }),
-};
+});
 
 // ---------- canyon: golden bends between drops ----------
 // Under the lift, then right round a pit: the floor opens from lat 50 out, and only the trestle rail (lat 86) crosses it. The
 // way round is the inside of the bank, -130..40. A bank left; a bend right with the ledge open on the left and the village on
 // the right; two rails over rollers; the small kicker beside the big one; ice on both sides
-const MT_CANYON = {
+const MT_CANYON = mtSection({
   ev: [
     [0, 'c Zcanyon w260 g0.32'], [60, 'G660l^90~60 G520r^80~40'], [260, 'Pliftx@0'], [340, 'R250@60,66,48,5,-35,-50^b:gold'],
     [740, 'l26:700'], [1140, 'R560@60,86,86,86,86,60^4,13,20,20,13,4'], [1200, 'Y420:160@50,600 b30r46:560'],
@@ -180,8 +213,8 @@ const MT_CANYON = {
     // the two walls on the outsides of an S are concrete, the rivals' tags all over them (wallPats graffiti)
     [3740, 'K1@-75 K3@20'], [4240, 'Q340l:45 b25r40:480'], [4580, 'Q340r:45 b25l40:480'], [4930, 'w150'],
   ],
-  len: 5130,
-  dress: mtDress({ seed: 73, wood: 0.5, pine: 0.35, spans: [[-1, 80, 2440, 190, 430], [1, 80, 1080, 190, 430], [1, 1670, 4140, 190, 430], [-1, 3120, 5070, 190, 430], [1, 4140, 5070, 190, 430]], lay(S) {
+  len: 5130, k: 1.6, fix: [[1140, 1700], [3100, 3500]], // the pit rail, the rails over rollers
+  look: ({ seed: 73, wood: 0.5, pine: 0.35, spans: [[-1, 80, 2440, 190, 430], [1, 80, 1080, 190, 430], [1, 1670, 4140, 190, 430], [-1, 3120, 5070, 190, 430], [1, 4140, 5070, 190, 430]], lay(S) {
     S.flags(60, 700, 160); S.flags(1690, 1860, 80); S.flags(3640, 4100, 120);
     mtRow(S, -1, 120, ['o', 'r', 'stand', 'chalet']); mtRow(S, 1, 380, ['stand', 'b', 'board']);
     S.rocks(-1, 800, 6, 20); S.rocks(1, 760, 5, 24); S.folk(1, 1130, 7, 30, 12); S.put(-1, [['floodmast', 1230, 34], ['board', 1420, 40, 'sign'], ['floodmast', 1600, 34]]); S.folk(-1, 1320, 9, 60, 26); S.folk(-1, 1520, 8, 50, 26);
@@ -200,22 +233,22 @@ const MT_CANYON = {
     S.put(-1, [['mt_stair', 3010, 44, PL_X], ['mt_walk', 3010, 92, PL_X], ['mt_walk', 3010, 140, PL_X]]);
     S.put(1, [['mt_ice_a', 4380, 22, 1], ['mt_ice_b', 4420, 30, 2], ['mt_ice_a', 4480, 26, 3], ['mt_ice_b', 4760, 24, 0], ['mt_ice_a', 4800, 30, 2]]);
   } }),
-};
+});
 
 // ---------- gully, slalom, finish ----------
-const MT_GULLY = {
+const MT_GULLY = mtSection({
   ev: [[0, 'Zgully w150'], [60, 'G420l^100 G420r^100'], [120, 'R230@-10,20,24,0,-22,-20^b:gold'], [470, 'w240']],
-  len: 560,
-  dress: mtDress({ seed: 83, wood: 0.4, spans: [], lay() {} }),
-};
+  len: 560, k: 1.6,
+  look: ({ seed: 83, wood: 0.4, spans: [], lay() {} }),
+});
 // the slalom's kickers are timber (K<n>w): planks on an open frame, and they pop harder than snow
-const MT_SLALOM = {
+const MT_SLALOM = mtSection({
   ev: [
     [0, 'c Zslalom w240'], [140, 'Pslalom@0:5'], [560, 'R240@-55,-60,-35,5,40,50^b:wood'],
     [940, 'K1w@40'], [1120, 'K2w@-45 b28l50:600'], [1660, 'b28r56:600 G560l^80~50'], [2260, 'R300@50,56,30,-5,-40,-55^b:wood'],
   ],
-  len: 2720,
-  dress: mtDress({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
+  len: 2720, k: 1.6,
+  look: ({ seed: 97, wood: 0.75, spans: [[-1, 20, 2680, 180, 420], [1, 20, 2680, 180, 420]], lay(S) {
     S.flags(60, 400, 150); S.flags(2240, 2680, 140);
     // the village slope: chalets in two clusters, open snow between, the crowd only round the big screen and the end
     mtRow(S, -1, 160, ['chalet', 'b', 'chalet', 'chalet'], 40); mtRow(S, 1, 560, ['chalet', 'chalet', 'o', 'chalet'], 40);
@@ -223,12 +256,12 @@ const MT_SLALOM = {
     S.put(-1, [['floodmast', 1660, 34], ['mt_screen', 1830, 42, -2.2], ['floodmast', 1990, 34]]); S.folk(-1, 1740, 8, 50, 26); S.folk(-1, 1920, 8, 50, 26); mtRow(S, 1, 1670, ['b', 'y', 'stand']);
     mtRow(S, 1, 2280, ['roof', 'r', 'y', 'board']); S.lights(1, 2370, 7);
   } }),
-};
+});
 // one last hit between the stands. The line is 520 before the end of the course
-const MT_FINISH = {
+const MT_FINISH = mtSection({
   ev: [[0, 'Zfinish w280 x'], [180, 'K2'], [760, 'g0.1']],
   len: 1200,
-  dress: mtDress({ seed: 101, gate: 'finish', wood: 0.75, spans: [[-1, 20, 1180, 210, 450], [1, 20, 1180, 210, 450]], lay(S) {
+  look: ({ seed: 101, gate: 'finish', wood: 0.75, spans: [[-1, 20, 1180, 210, 450], [1, 20, 1180, 210, 450]], lay(S) {
     S.flags(40, 1100, 75);
     // the rows break for the finish gate (its legs at 680) and the light towers beside it (48_mountain_run.js mtGate); past
     // it, the packed stands
@@ -239,36 +272,42 @@ const MT_FINISH = {
     S.put(1, [['mt_screen', 720, 84, -0.9]]);
     for (const sd of [-1, 1]) { S.folk(sd, 300, 16, 200, 10); S.folk(sd, 700, 16, 160, 10); S.lights(sd, 460, 14); }
   } }),
-};
+});
 
-// [base [s, lat], top [s, lat], car]: each lift runs straight from its base station up to its top station
+// [base [room, ds, lat], top [room, ds, lat], car]: each lift runs straight from its base station up to its top station
+// (room ds, before stretching: mtAt turns them into s on the built course)
 const MT_LIFTS = [
-  [[16300, 300], [10380, -300], 'gondola'], // valley gondola: crosses the run once, over the slalom
-  [[10250, -270], [4250, -390], 'chair'],   // canyon chair: climbs along the left, never over the run
-  [[4200, -510], [380, 195], 'gondola'],    // summit gondola: crosses the run once, below the chutes; its top station beside the chutes
+  [['finish', 836, 300], ['canyon', 3340, -300], 'gondola'], // valley gondola: crosses the run once, over the slalom
+  [['canyon', 3210, -270], ['plaza', 66, -390], 'chair'],     // canyon chair: climbs along the left, never over the run
+  [['plaza', 16, -510], ['summit', 380, 195], 'gondola'],     // summit gondola: crosses the run once, below the chutes; its top station beside the chutes
   // (Matt: the plaza hub sits out in the trees left of the plaza, below the crag step, so the lines stay clear of the lodge)
 ];
 const MOUNTAIN = (() => {
   const P = plazaBeats();
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
+  // a spot given as [room, ds] in the old layout -> s on the built course
+  const MAP = { summit: MT_SUMMIT.f, gorge: MT_GORGE.f, canyon: MT_CANYON.f, gully: MT_GULLY.f, slalom: MT_SLALOM.f, finish: MT_FINISH.f };
+  const mtAt = (C, name, ds) => { const z = C.F.room.find(q => q.name === name); return z.s + (MAP[name] ? MAP[name](ds) : ds); };
+  const lift = (C, [name, ds, lat]) => [mtAt(C, name, ds), lat];
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
   return {
     id: 'pocket', name: 'Pocket Peak', diff: 'Advanced', tod: 'day', seed: 59, cap: 8, wide: true, ownGates: true,
     // three straight lifts in a chain, every rope end a station seen from the run (docs/courses/mountain/setpieces_plan.md):
     // the valley gondola from the finish base up to the village hub (left, up on the canyon wall by the chalets), the canyon chair from there up to
     // the plaza hub (out in the trees left of the plaza), the summit gondola from there to the summit station by the start
-    sky: (C, W, h) => { for (const [a, b, car] of MT_LIFTS) mtSkyLifts(C, W, h, [a, b], { car }); },
+    sky: (C, W, h) => { for (const [a, b, car] of MT_LIFTS) mtSkyLifts(C, W, h, [lift(C, a), lift(C, b)], { car }); },
     // waterfalls down the far walls the camera sees all the way in (61_depth.js drawFalls): a broad one down the gorge break
     // right under the BIG AIR jump, and a tall one at the end of each slot beside the trestle. Matt: big, and the player must see it
-    falls: [[3040, -90, 60], [2760, -90, -42], [2760, 42, 90], [3150, 175, 280]], // the break, the far ends of the two slots beside the trestle, beside the drop bridge
+    falls: (C) => [[1152, -90, 60], [872, -90, -42], [872, 42, 90], [1262, 175, 280]].map(([ds, a, b]) => [mtAt(C, 'gorge', ds), a, b]), // the break, the far ends of the two slots beside the trestle, beside the drop bridge
     // the trestle used to cross the break: its ends stick out over it, snapped (61_depth.js drawSnapped)
-    snapped: [[3040, -40, 40]],
+    snapped: (C) => [[mtAt(C, 'gorge', 1152), -40, 40]],
+    roomAt: mtAt, // tests: a lane's waypoints are [room, ds] in the old layout (test/mountain.js)
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
-      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti', [0, 1, 2, 3]], [4240, 4580, 'graffiti', [4, 5, 6]], [4580, 4920, 'graffiti', [7, 8]]], amb: '#fff4ea' }),
+      canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti', [0, 1, 2, 3]], [4240, 4580, 'graffiti', [4, 5, 6]], [4580, 4920, 'graffiti', [7, 8]]].map(([a, b, ...r]) => [Math.round(MT_CANYON.f(a)), Math.round(MT_CANYON.f(b)), ...r]), amb: '#fff4ea' }),
       gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
