@@ -758,7 +758,7 @@ function scriptSeq(ev) {
 // with the lab course #lab=ice. Three openings in the snout, three lines through the hall: the colonnade (rails
 // between ice columns, left), the meltwater (fast glass, icicles drop on it, middle), the grotto (small kickers
 // under the low roof, right); the skylight's big air; the arch run; out through the window on the K3
-const GLASS_CAVE_ROOM = { col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0', light: '#40e0f0', lightLats: [-0.97, 0.97], lightStep: 260, lightA: 0.55, clear: true,
+const GLASS_CAVE_ROOM = { windK: 0.08, col: '#9ec4e8', tint: 0.55, pat: 'ice', amb: '#4a5aa0', light: '#40e0f0', lightLats: [-0.97, 0.97], lightStep: 260, lightA: 0.55, clear: true,
   lanes: [{ l0: -30, l1: 34, pat: 'glass', boost: 0.06, ds1: 1500 }],
   cave: { h: 64, ah: 52, wh: 120, ds1: 3560, sky: [[1460, 2150]], arches: [2280, 2530, 2780, 3030, 3280], window: 3500,
     piers: [[-56, 52], [60, 52]], melt: [-30, 34], drips: [300, 520, 760, 980, 1240],
