@@ -282,8 +282,8 @@ const MT_RIDGE = mtSection({
   ev: [
     [0, 'c Zridge w230 t:pow'], [150, 'E2200l:220:320'], [300, 'J1@50'], [700, 'R380@30,40,30,10,-10^b:gold'], [1300, 'J2@-20'],
     [1700, 'b20r40:900'],
-    [2330, 'D60'], [2400, 'w380 t:pack'], [3150, 'K2@0'], [3400, 'o6'], [3600, 'T32@-128^50 T28@130^40'], [3680, 'J1@-128 J1@130'],
-    [3900, 'R300@-40,-50,-40,-20^b:gold'],
+    [2330, 'D60'], [2400, 'w380 t:pack'], [2700, 'o6'], [3000, 'T32@-128^50 T28@130^40 T40@0^56'], [3080, 'J1@-128 J1@130 J1@0'],
+    [3500, 'R300@-40,-50,-40,-20^b:gold'], [3900, 'K2@0'],
     [4300, 'w240 t:pow E2000r:220:320'], [4500, 'J2@30'], [5000, 'b22l45:800'],
     [5700, 'K1@-50 K1@50'], [6200, 'R260@0,20,40,30^b:gold'], [6900, 'w380 t:pack g0.2'],
   ],
@@ -296,25 +296,22 @@ const MT_RIDGE = mtSection({
     mtRow(S, -1, 2180, ['stand', 'board']); mtRow(S, 1, 2200, ['roof', 'y']); S.folk(-1, 2300, 10, 80, 24); S.folk(1, 2300, 10, 80, 24);
   } }),
 });
-// Mid Station, after the canyon: a curved village on two levels, streets between chalets that open into a square, the lift
-// crossing overhead, string lights everywhere; it narrows into the gully
+// Mid Station, after the canyon: a street that rolls down a level into the grown village (47_rooms.js villageGrow, the
+// generator behind First Tracks' village: curved streets between houses, a rooftop line), out under the lift crossing
+// and down a second level, string lights along the streets; it narrows into the gully
 const MT_VILLAGE = mtSection({
   ev: [
-    [0, 'c Zvillage w220 t:pack'], [300, 'b18l35:700'], [800, 'R320@-40,-30,0,30,40^b:gold'], [1250, 'D30:240'],
-    [1600, 'w420'], [1700, 'K2@-60 K1@70'], [2200, 'o6'], [2700, 'R300@60,50,20,-20,-50^b:gold'],
-    [3100, 'w240 b20r50:700'], [3800, 'D30:240'], [4100, 'Pliftx@0'], [4300, 'K1@0'],
-    [4700, 'w380'], [4800, 'R240@-60,-60,-50^b R240@60,60,50^b'], [5400, 'o6'], [5600, 'b20l45:700'], [6300, 'K2'], [6900, 'w200'],
+    [0, 'c Zvillage w240 t:pack'], [300, 'b18l35:900'], [1000, 'R320@-40,-30,0,30,40^b:gold'], [1500, 'D30:240'], [1900, 'w560'],
+    [4900, 'w260 D30:240'], [5300, 'Pliftx@0'], [5500, 'K1@0'],
+    [5900, 'w380'], [6000, 'R240@-60,-60,-50^b R240@60,60,50^b'], [6700, 'o6'], [6900, 'b20l45:900'], [7800, 'K2'], [8600, 'w200'],
   ],
-  len: 7400, k: 1.25,
-  look: ({ seed: 127, wood: 0.5, pine: 0.3, spans: [[-1, 100, 7300, 200, 440], [1, 100, 7300, 200, 440]], lay(S) {
+  len: 9200,
+  look: ({ seed: 127, wood: 0.5, pine: 0.3, spans: [[-1, 100, 1800, 200, 440], [1, 100, 1800, 200, 440], [-1, 4900, 9100, 200, 440], [1, 4900, 9100, 200, 440]], lay(S) {
     mtRow(S, -1, 60, ['chalet', 'chalet', 'o', 'chalet', 'roof', 'chalet'], 24); mtRow(S, 1, 100, ['chalet', 'b', 'chalet', 'chalet', 'y', 'chalet'], 24);
-    S.lights(-1, 700, 10); S.lights(1, 900, 10);
-    mtRow(S, -1, 1600, ['stand', 'packed', 'board', 'stand'], 30); mtRow(S, 1, 1650, ['roof', 'r', 'o', 'stand', 'chalet'], 30);
-    S.folk(-1, 1800, 10, 120, 14); S.folk(1, 1900, 10, 120, 14); S.lights(-1, 2300, 10); S.lights(1, 2400, 10);
-    S.put(1, [['mt_stiltlodge', 3300, 62, 'in']]); mtRow(S, -1, 3200, ['chalet', 'chalet', 'chalet'], 24);
-    S.put(-1, [['floodmast', 4000, 34]]); S.put(1, [['floodmast', 4200, 34]]);
-    mtRow(S, -1, 4700, ['chalet', 'o', 'chalet', 'b', 'chalet'], 24); mtRow(S, 1, 4750, ['chalet', 'chalet', 'roof', 'chalet'], 24); S.lights(1, 5000, 10); S.lights(-1, 5200, 10);
-    mtRow(S, -1, 6100, ['stand', 'stand', 'board'], 26); mtRow(S, 1, 6200, ['packed', 'packed'], 26); S.folk(-1, 6250, 10, 100, 12); S.folk(1, 6300, 10, 100, 12);
+    S.lights(-1, 700, 10); S.lights(1, 900, 10); S.folk(-1, 1500, 8, 80, 12); S.folk(1, 1550, 8, 80, 12);
+    S.put(-1, [['floodmast', 5200, 34]]); S.put(1, [['floodmast', 5400, 34], ['mt_stiltlodge', 5700, 62, 'in']]);
+    mtRow(S, -1, 6000, ['chalet', 'o', 'chalet', 'b', 'chalet'], 24); mtRow(S, 1, 6100, ['chalet', 'chalet', 'roof', 'chalet'], 24); S.lights(1, 6400, 10); S.lights(-1, 6600, 10);
+    mtRow(S, -1, 7700, ['stand', 'stand', 'board'], 26); mtRow(S, 1, 7800, ['packed', 'packed'], 26); S.folk(-1, 7850, 10, 100, 12); S.folk(1, 7900, 10, 100, 12);
   } }),
 });
 // Larch Glades, after the slalom: soft powder among trees, islands that split the run into lanes, the frozen creek crossed on
@@ -364,11 +361,12 @@ const MOUNTAIN = (() => {
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
-      ridge: room(MT_RIDGE, { col: '#f2f4fb', tint: 0.3, pat: 'ice', wallPat: 'ice', amb: '#fbfcff' }),
+      ridge: room(MT_RIDGE, { col: '#f2f4fb', tint: 0.3, pat: 'cord', wallPat: 'ice', amb: '#fbfcff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
       canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti', [0, 1, 2, 3]], [4240, 4580, 'graffiti', [4, 5, 6]], [4580, 4920, 'graffiti', [7, 8]]].map(([a, b, ...r]) => [Math.round(MT_CANYON.f(a)), Math.round(MT_CANYON.f(b)), ...r]), amb: '#fff4ea' }),
-      village: room(MT_VILLAGE, { col: '#f3dcd8', tint: 0.55, pat: 'cord', amb: '#ffeedd' }),
+      village: room(MT_VILLAGE, { col: '#f3dcd8', tint: 0.55, pat: 'cord', amb: '#ffeedd',
+        village: { ds0: 2300, ds1: 4560, seed: 7, cores: [[220, -95], [900, 135], [1670, -40]], streets: [[-10, 48], [-175, 40], [165, 36]], roof: { ds0: 200, ds1: 2000, lat: -55 } } }),
       gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
       glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4' }),
