@@ -6,10 +6,10 @@ const SAVE = (() => {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
   // saves from before the records screen: the best run becomes the first entry of its top five
   for (const id in d.best) { const b = d.best[id]; if (b.t != null && !d.runs[id]) d.runs[id] = { n: 1, top: [{ t: b.t, mode: '', place: 0, bails: null, score: b.score || 0, d: null }], sec: b.splits ? sectionTimes(b.splits, b.t) : [] }; }
-  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true }, d.set);
+  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true }, d.set);
   return d;
 })();
-function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); RIVAL.level = SAVE.set.rivals; RIVAL.catchup = SAVE.set.catchup ? 'light' : 'off'; }
+function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); RIVAL.level = SAVE.set.rivals; RIVAL.catchup = SAVE.set.catchup ? 'light' : 'off'; ZB.on = ZB.force != null ? ZB.force : SAVE.set.depth !== false; }
 function saveNow() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
 function loadGhost(id) { try { const g = localStorage.getItem('powderline.ghost.' + id); return g ? JSON.parse(g) : null; } catch (e) { return null; } }
 function saveGhost(id, data) { try { localStorage.setItem('powderline.ghost.' + id, JSON.stringify(data)); } catch (e) { /* too big or blocked */ } }
@@ -347,12 +347,13 @@ const MENU = {
       <label class="chk"><input type="checkbox" id="o-cu" ${s.catchup ? 'checked' : ''}> Rivals keep the race close <span class="pix" style="opacity:.6">(light catch-up)</span></label>
       <label class="sld"><span>Thumb sensitivity</span><input type="range" min="50" max="150" step="10" data-k="touchSens" value="${Math.round(s.touchSens * 100)}"><b>${Math.round(s.touchSens * 100)}</b></label>
       <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration and controller rumble <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
+      <label class="chk"><input type="checkbox" id="o-zb" ${s.depth !== false ? 'checked' : ''}> Pixel-exact depth <span class="pix" style="opacity:.6">(rails over roofs, riders under bridges; off on a slow phone)</span></label>
       <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
       <label class="chk"><input type="checkbox" id="o-ls" ${s.lessons !== false ? 'checked' : ''}> Trick lessons on kickers <span class="pix" style="opacity:.6">(${LESSONS.filter((l) => SAVE.learn && SAVE.learn[l.id]).length} of ${LESSONS.length} done)</span></label>
       <button class="btn sec disp" data-go="relearn">Replay lessons</button>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
-    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-cu', 'catchup'); bind('o-ls', 'lessons');
+    bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-zb', 'depth'); bind('o-cu', 'catchup'); bind('o-ls', 'lessons');
     $('o-rv').addEventListener('change', (e) => { s.rivals = e.target.value; saveNow(); applySettings(); }); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
       s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();

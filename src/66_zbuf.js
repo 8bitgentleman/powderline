@@ -1,5 +1,5 @@
 // ==== 66_zbuf.js ====
-// RESEARCH PROTOTYPE (not wired on by default): a per-pixel depth buffer for the sprite pass.
+// A per-pixel depth buffer for the sprite pass (research: docs/depth_buffer.md).
 //
 // Today renderFrame sorts whole objects by one key (their foot on screen, with +-40 nudges for banners, rails
 // and riders in the air) and paints them back to front. A long or tall object has one key for its whole
@@ -7,16 +7,18 @@
 //
 // Here every sprite pixel carries its own depth instead. In this oblique view a voxel drawn at screen row Y,
 // lifted k px off its foot, stands on the ground at screen row Y + k: that foot row is its depth (bigger =
-// nearer the camera). The bake already paints slice k at oy - k, so a second bake with every slice filled with
-// the colour k gives k per atlas pixel. A pixel is written only if it is nearer than what is there.
+// nearer the camera). The bake paints slice k at oy - k, so mapping an atlas pixel back through those transforms
+// finds the slice that painted it (zbCellK). A pixel is written only if it is nearer than what is there.
 //
 // Sprites are composited in JS into one RGBA buffer (ZB.img) and put on the canvas in one blit. Things drawn
 // with canvas paths (rock reliefs, overpasses, line particles) flush the buffer and draw in sort order as before.
 //
-// Toggle: ZB.on (dev: #zbuf in the URL, or ZB.on = true in the console). ZB.ms: compositor time last frame.
-const ZB = { on: false, active: false, W: 0, H: 0, img: null, col: null, dep: null, cv: null, cx: null,
-  x0: 1e9, y0: 1e9, x1: -1, y1: -1, ms: 0, px: 0, prepMs: 0, xray: 0.28, probe: -1, log: [], keptPx: 0, miss: 0, budget: 1.5, warmW: null, warmM: 0, warmI: 0 };
-try { if (typeof location !== 'undefined' && /[#?&]zbuf/.test(location.href)) ZB.on = true; } catch (e) { /* worker */ }
+// ZB.on: set from the setting; ZB.ms: compositor time last frame; ZB.prepMs: slice-height work so far.
+const ZB = { on: false, force: null, active: false, W: 0, H: 0, img: null, col: null, dep: null, cv: null, cx: null,
+  x0: 1e9, y0: 1e9, x1: -1, y1: -1, ms: 0, px: 0, prepMs: 0, xray: 0.28, probe: -1, log: [], keptPx: 0, miss: 0, budget: 1.5, audit: false, pairs: {}, pairBox: {}, own: null, names: [], cur: -1, warmW: null, warmM: 0, warmI: 0 };
+// on by default (Settings > Pixel-exact depth, SAVE.set.depth, applied in applySettings). Dev: #zbuf forces it on,
+// #nozbuf off, whatever the setting
+try { if (typeof location !== 'undefined') { if (/[#?&]nozbuf/.test(location.href)) ZB.force = false; else if (/[#?&]zbuf/.test(location.href)) ZB.force = true; } } catch (e) { /* worker */ }
 
 function zbBegin(W, H) {
   if (ZB.W !== W || ZB.H !== H || !ZB.img) {
@@ -26,6 +28,7 @@ function zbBegin(W, H) {
     ZB.dep = new Float32Array(W * H);
   }
   ZB.col.fill(0); ZB.dep.fill(-1e9);
+  if (ZB.audit) { if (!ZB.own || ZB.own.length !== W * H) ZB.own = new Int32Array(W * H); ZB.own.fill(-1); ZB.names = []; ZB.cur = -1; }
   ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.px = 0;
   ZB.active = true; ZB.t0 = performance.now(); ZB.flushes = 0;
 }
@@ -126,6 +129,27 @@ function zbCellK(m, b, i) {
   ZB.prepMs += performance.now() - t0;
   return K;
 }
+// audit (pl zscan --pairs): a pixel the sort would have given to the current model but depth keeps for an earlier one
+function zbAud(si) {
+  const o = ZB.own[si]; if (o < 0 || o === ZB.cur) return;
+  const key = ZB.names[o] + ' > ' + ZB.names[ZB.cur]; ZB.pairs[key] = (ZB.pairs[key] || 0) + 1;
+  const x = si % ZB.W, y = (si / ZB.W) | 0, bx = ZB.pairBox[key] || (ZB.pairBox[key] = [x, y, x, y]);
+  if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y;
+}
+// Props built to overlap something solid, that read right only because they were drawn after it (the sort order they
+// were made under). A few px of depth bias keeps their look; keep it small, since a bias also pulls them in front of a
+// rider passing close by. Found with `pl zscan <course> --pairs --pair-shots <re>` (docs/depth_buffer.md).
+const ZB_BIAS = [
+  [/^prop_buriedfront/, 8],  // Pburied: the lit downhill wall under each roof kicker's lip stands 2 px inside the ramp
+  [/^prop_buriedgable/, 4],  // and the barge boards along its sides lean into the ramp
+  [/^prop_buriedroof/, -3],  // the roof skin sits a voxel proud of the kicker, which was drawn over it: its red eaves showed through
+  [/^gantrypost$/, 16],      // Couloir neon gantries: the legs stand inside the kickers under them
+];
+function zbBias(m) {
+  if (m.zbias !== undefined) return m.zbias;
+  let b = 0; const nm = m.name || ''; for (const [re, v] of ZB_BIAS) if (re.test(nm)) { b = v; break; }
+  return (m.zbias = b);
+}
 // draw a baked model into the buffer; one without a CPU copy goes straight on the canvas, in order
 function zbB(ctx, m, sx, sy, ang, foot) { if (!zbBaked(m, sx, sy, ang, foot)) { zbFlush(ctx); drawBaked(ctx, m, sx, sy, ang); } }
 function zbDirty(x0, y0, x1, y1) {
@@ -148,11 +172,12 @@ function zbBaked(m, sx, sy, ang, foot) {
   const C = b.zcells[i];
   if (!C.k) { const N = b.N; _zbQ.push([m, (i + 1) % N], [m, (i + N - 1) % N]); }
   const K = zbCellK(m, b, i), FLAG = C.flag, pal = b.zpal, px = C.px;
-  const X0 = Math.round(sx) - b.ax, Y0 = Math.round(sy) - b.ay, L = foot - Math.round(sy); // depth = Y + k + (foot - drawn y)
+  const X0 = Math.round(sx) - b.ax, Y0 = Math.round(sy) - b.ay, L = foot - Math.round(sy) + zbBias(m); // depth = Y + k + (foot - drawn y)
   const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep;
   const v0 = Math.max(0, -Y0), v1 = Math.min(b.ch, H - Y0);
   if (v0 >= v1 || X0 >= W || X0 + b.cw <= 0) return true;
   let dx0 = 1e9, dx1 = -1, dy0 = 1e9, dy1 = -1;
+  const aud = ZB.audit; if (aud) { ZB.cur = ZB.names.length; ZB.names.push(m.name || '?'); }
   for (let v = v0; v < v1; v++) {
     const len = C.len[v]; if (!len) continue;
     const ub = C.u0[v], ua = Math.max(ub, -X0), ue = Math.min(ub + len, W - X0); if (ua >= ue) continue;
@@ -161,7 +186,8 @@ function zbBaked(m, sx, sy, ang, foot) {
     for (let u = ua; u < ue; u++, o++, si++) {
       const c = pal[px[o]]; if (!c) continue;
       const k = K[o];
-      if (k < FLAG) { const d = Yd + k; if (d >= dep[si]) { dep[si] = d; col[si] = c; } }
+      if (ZB.probe === si) ZB.log.push([m.name, k, Yd + (k & ~FLAG), dep[si], (pal[px[o]] >>> 0).toString(16), i, px.constructor.name]);
+      if (k < FLAG) { const d = Yd + k; if (d >= dep[si]) { dep[si] = d; col[si] = c; if (aud) ZB.own[si] = ZB.cur; } else if (aud) zbAud(si); }
       else { const d = Yd + (k ^ FLAG); if (d >= dep[si]) zbBlend(si, c, c >>> 24); }
     }
     if (X0 + ua < dx0) dx0 = X0 + ua; if (X0 + ue > dx1) dx1 = X0 + ue; if (dy0 > Y0 + v) dy0 = Y0 + v; dy1 = Y0 + v + 1;
