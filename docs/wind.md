@@ -1,6 +1,6 @@
 # Shared wind field (prototype, src/57_wind.js)
 
-Status (2026-12-14): Matt said ship it ("let's do it"); PR from branch `claude/project-thread-lki8a2`, v0.40.0. On by
+Status (2026-12-14): Matt said ship it ("let's do it"); PR from branch `claude/project-thread-lki8a2`, v0.42.0. On by
 default. `#nowind` in the link turns it off; the dev lab's World section has a wind slider (off, 0.1x to 2x). Render only: the sim never reads it, so bots, pars, ghosts and rivals are unchanged.
 
 ## Why

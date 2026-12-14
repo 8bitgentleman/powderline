@@ -44,7 +44,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] Solid props on the piste (snowguns, pylon towers, sawmill sheds, groomer cab): fair or cheap?
 - [ ] Voice, SFX and music mix: do the announcer lines match what's on screen?
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
-- [ ] The shared wind (v0.40.0): snow snakes, tree lean, flags, smoke. Subtle enough, or too busy? Smooth on a phone? (`#nowind` to compare, dev-lab slider)
+- [ ] The shared wind (v0.42.0): snow snakes, tree lean, flags, smoke. Subtle enough, or too busy? Smooth on a phone? (`#nowind` to compare, dev-lab slider)
 - [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
 - [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
@@ -59,6 +59,17 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Soft night light (v0.41.0, 2026-12-14, unpublished):** night lamps no longer clip to white: `src/59_light.js` draws the
+light in headroom and soft-caps it with the hue kept (amber stays amber). Matt rejected the world-locked Bayer dither bands
+("more disruptive than smooth additive"), so they are off (`?glow=dither` still shows them); `?glow=classic` is the old
+light. Half-res light, about +0.3 ms a frame in a software canvas; not tried on a real phone. [docs/glow.md](docs/glow.md).
+
+**Pad auto-tuck, tuck taught, play log, finish arch (v0.40.0-v0.40.1, 2026-12-14, unpublished):** Matt's play logs
+(`#log`, src/88_playlog.js, `node tools/playlog.js logs/*.json`) showed he tucked 2-5% on a pad. The pad now tucks by itself
+unless you steer past PADCFG.TUCK or brake; tuck is the first lesson, a How to ride row and a TUCK pill. His next runs tucked
+~80% and placed 3rd/4th instead of 5th/6th (docs/race_balance.md). The finish arch, string lights, gantries and Pocket gate
+beams carry OB_OVER (render only) so riders pass under them instead of drawing on top.
 
 **Lab courses trimmed (v0.39.1, 2026-12-13, unpublished):** Matt picked from the lab audit: plaza1-4 (the unpicked plaza
 scales, their `pl_*` grey-box models, `plazaCourse`, `plazaWinding`) and the two props showrooms (`#lab=props`, `#lab=props2`;
@@ -232,7 +243,7 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
-- **Shared wind field** (2026-12-14, v0.40.0, unpublished): one wind for the whole mountain, render only, in
+- **Shared wind field** (2026-12-14, v0.42.0, unpublished): one wind for the whole mountain, render only, in
   `src/57_wind.js`. It replaces five winds that disagreed. Gust fronts sweep the run, the rider's wake and the stomp ring
   push it. Spray, falling snow, spindrift and smoke follow it, pole flags turn downwind, tree tops lean 1-2 px, and snow
   snakes skate over the snow under every sprite. Rooms can set `wind` / `windK`. `#nowind`, dev-lab slider. Write-up

@@ -45,7 +45,7 @@ const replaces = (v) => (v ? String(v).split(';;').map(p => p.split('=>')) : [])
 function shotOpts(a, course) {
   const o = { course: course || a.course };
   for (const k of ['s', 'pct', 'lat', 'zoom', 'ahead', 'px', 'riderLat', 'ang', 'frames', 'at', 'untilSkip', 'untilDelay']) if (a[k] != null) o[k] = num(a[k]);
-  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script', 'until']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
+  for (const k of ['room', 'prop', 'feat', 'model', 'tod', 'cam', 'bot', 'frame', 'title', 'script', 'until', 'glow']) if (a[k] != null && a[k] !== true) o[k] = String(a[k]);
   if (a['rider-lat'] != null) o.riderLat = num(a['rider-lat']);
   if (a['until-skip'] != null) o.untilSkip = num(a['until-skip']);
   if (a['until-delay'] != null) o.untilDelay = num(a['until-delay']);
@@ -243,7 +243,7 @@ async function withGame(a, fn) {
   finally { await browser.close(); }
 }
 const writePng = (file, url) => { fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true }); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); };
-const outName = (o) => [o.course, o.room || o.prop || o.feat || o.model || (o.s != null ? 's' + o.s : o.pct != null ? o.pct + 'pct' : ''), o.zoom && o.zoom !== 1 ? 'z' + o.zoom : '', o.tod || '', o.mock ? 'mock' : ''].filter(Boolean).join('_').replace(/[^\w.-]+/g, '-') + '.png';
+const outName = (o) => [o.course, o.room || o.prop || o.feat || o.model || (o.s != null ? 's' + o.s : o.pct != null ? o.pct + 'pct' : ''), o.zoom && o.zoom !== 1 ? 'z' + o.zoom : '', o.tod || '', o.glow || '', o.mock ? 'mock' : ''].filter(Boolean).join('_').replace(/[^\w.-]+/g, '-') + '.png';
 const defaultDir = () => (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/shots' : path.join(ROOT, 'build', 'shots'));
 
 async function shootMany(page, shots) {
@@ -384,7 +384,7 @@ Shot options:
                        target: the camera centred on the target, rider --ahead units before it (default otherwise)
   --zoom Z             2 = twice as close, 0.5 = twice as much ground (the frame is the phone's 236x509 world view)
   --frame phone|landscape|square, --view WxH (world units), --bezel (phone outline), --px N (output long side)
-  --tod day|dusk|night (rooms keep their own ambient and lights; add --no-room-light to drop them), --lat L (target lat), --rider-lat L, --ahead N, --bot pro|clean|none
+  --tod day|dusk|night (rooms keep their own ambient and lights; add --no-room-light to drop them), --glow classic|soft|full (night light path, 59_light.js), --lat L (target lat), --rider-lat L, --ahead N, --bot pro|clean|none
   --overlay line,edge,props,solids,s,rooms,inview|all  (line = where the pro (green) and clean (blue) bots ride)
   --replace 'old=>new;;old2=>new2' / --script '...'   try a course-script edit for this shot only (nothing saved)
   --anchor             with --prop: aim at the anchor point, not the middle of the prop's pieces

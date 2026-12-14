@@ -215,14 +215,14 @@ function roomDress(C, W, api) {
     if (r.strings) { const e = r.strings, [a, b] = span(e);
       for (let s = a + (e.off || 200); s < b; s += e.step) {
         const hw = hwAt(s), z = e.z || 28;
-        for (let l = -hw - 8; l <= hw + 8; l += 12) { const P = at(s + Math.sin(l * 0.02) * 6, l); add(mi('lstring'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+        for (let l = -hw - 8; l <= hw + 8; l += 12) { const P = at(s + Math.sin(l * 0.02) * 6, l); add(mi('lstring'), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL | OB_OVER, 0, undefined, z); }
         for (const sd of [-1, 1]) { const P = at(s, sd * (hw + 12)); add(mi('lanternpost'), P.x, P.y, P.a); }
         const P = at(s, 0); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: '#ff9a50', dz: 0, sz: hw / 125, a: 0.45 }, ph: 0 });
       } }
     // neon gantries over lanes: beam pieces at z 34 on two steel legs, a pool of the lane's colour under each
     for (const g of r.gantries || []) {
       const s = r.s0 + g.ds, z = g.z || 34, m = 'gantry_' + g.c, col = { m: '#ff50c8', a: '#ffb050', v: '#a070ff' }[g.c];
-      const np = Math.ceil((g.l1 - g.l0) / 38); for (let k = 0; k < np; k++) { const P = at(s, g.l0 + (k + 0.5) * (g.l1 - g.l0) / np); add(mi(m), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL, 0, undefined, z); }
+      const np = Math.ceil((g.l1 - g.l0) / 38); for (let k = 0; k < np; k++) { const P = at(s, g.l0 + (k + 0.5) * (g.l1 - g.l0) / np); add(mi(m), P.x, P.y, P.a + Math.PI / 2, OB_NOCOL | OB_OVER, 0, undefined, z); }
       for (const l of [g.l0 - 2, g.l1 + 2]) { const P = at(s, l); add(mi('gantrypost'), P.x, P.y, P.a); }
       const P = at(s, (g.l0 + g.l1) / 2); (W.lights || (W.lights = [])).push({ x: P.x, y: P.y, z: terrainAt(C, P.x, P.y) + z, L: { c: col, dz: 0, sz: (g.l1 - g.l0) / 90, a: 0.8, buzz: 1 }, ph: s * 0.01 });
     }
@@ -394,7 +394,7 @@ function sourceLights(lx, G, r) {
     if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
     const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z), sz = q.L.sz;
     if (px < -260 || px > W + 260 || py < -200 || py > H + 200) continue;
-    lx.globalAlpha = q.L.a * lightK(q); lx.drawImage(roomGlow(q.L.c), px - 120 * sz, py - 80 * sz, 240 * sz, 160 * sz);
+    lx.globalAlpha = q.L.a * lightK(q) * LGAIN; lx.drawImage(roomGlow(q.L.c), px - 120 * sz, py - 80 * sz, 240 * sz, 160 * sz);
   }
   lx.globalAlpha = 1;
 }
@@ -407,7 +407,7 @@ function roomBloom(ctx, G, r) {
     if (Math.abs(q.x - r.x) + Math.abs(q.y - r.y) > 1100) continue;
     const px = scrX(q.x, q.y), py = scrY(q.x, q.y) - zLift(q.z + q.L.dz), s = 14 + 16 * q.L.sz;
     if (px < -60 || px > W + 60 || py < -60 || py > H + 60) continue;
-    ctx.globalAlpha = 0.55 * lightK(q); ctx.drawImage(roomGlow(q.L.c), px - s, py - s * 0.7, s * 2, s * 1.4);
+    ctx.globalAlpha = 0.55 * lightK(q) * LGAIN; ctx.drawImage(roomGlow(q.L.c), px - s, py - s * 0.7, s * 2, s * 1.4);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
@@ -425,7 +425,7 @@ function roomLights(lx, G, r) {
       const lat = fr * hw, Pt = trackPoint(C, s, lat), px = scrX(Pt.x, Pt.y), py = scrY(Pt.x, Pt.y) - zLift(terrainSL(C, s, lat));
       if (px < -150 || px > W + 150 || py < -150 || py > H + 150) continue;
       const c = R.lightByLane ? R.light[(R.lightLats || [-0.7, 0.7]).indexOf(fr)] : Array.isArray(R.light) ? R.light[(Math.round(s / step) + (fr > 0 ? 1 : 0)) % R.light.length] : R.light, sz = R.lightSize || 1;
-      lx.globalAlpha = R.lightA || 0.8; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
+      lx.globalAlpha = (R.lightA || 0.8) * LGAIN; lx.drawImage(roomGlow(c), px - 110 * sz, py - 70 * sz, 220 * sz, 140 * sz);
     }
   }
 }
