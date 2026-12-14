@@ -10,11 +10,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.45.1** (2026-12-14, Matt: "Let's bump the version, tag the commit and get this published on
-  github"): the merge of PR 22, the load-time pass. The artifact stays at v0.39.0 (not asked).
+- **GitHub Pages:** **v0.45.2** (2026-12-14, Matt picked "Merge and publish now"): the merge of PR 23, the choppy-runs fix
+  (v0.45.1 baked models during the run and was choppy on Matt's desktop). The artifact stays at v0.39.0 (not asked).
+  Tags v0.45.1 and v0.45.2 are not on GitHub: cloud sessions can't create tags; Matt pushes them from his Mac.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.45.2 | (Pages only) | merge of PR 23 | choppy runs fixed: models baked at course load again; medal times stay built in |
   | v0.45.1 | (Pages only) | merge of PR 22 | load time: lazy model baking, medal times built in at build time (picker 19 s -> 0.07 s) |
   | v0.45.0 | (Pages only) | merge of PR 21 | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
   | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
@@ -66,7 +68,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Choppy runs fix (v0.45.2, 2026-12-14, unpublished):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
+**Choppy runs fix (v0.45.2, 2026-12-14, on Pages):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
 the start of the run. The lazy bakes (models baked as they came on screen, plus a background pump) were the change
 under the run, so they are reverted: a course's models are baked when its world is built, as in v0.45.0, behind
 "Waxing boards". Medal times stay built in (picker 0.07 s). Headless cloud, fresh profile: title 4 s, picker 0.07 s,
