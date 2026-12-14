@@ -60,9 +60,8 @@ view 236 x 509, Couloir, 60 frames each. "Pass" is the soft-cap + dither loop wi
 
 ## Video tip (README GIFs, trailers)
 
-The tweet's third tip is about encoding: dense dithered pixels smear into blocks under H.264. When `pl` grows a clip
-command (it has none today; `pl live` takes stills), encode the stepped frames with nearest-neighbour upscaling to an
-integer size and
+The tweet's third tip is about encoding: dense dithered pixels smear into blocks under H.264. `pl clip` (docs/tools.md,
+[Clips](tools.md#clips-pl-clip)) encodes its stepped frames this way: nearest-neighbour upscaling to an integer size and
 
 ```sh
 ffmpeg -framerate 60 -i f%04d.png -vf "scale=iw*4:ih*4:flags=neighbor" -c:v libx264 -crf 14 -tune animation -pix_fmt yuv420p clip.mp4

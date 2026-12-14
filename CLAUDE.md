@@ -59,9 +59,10 @@ node tools/pl.js shoot couloir --prop mill#1 --zoom 1.5 --overlay line,solids   
 node tools/pl.js mockcmp first --room village --mock <mock.png>                 # mock and game side by side
 node tools/pl.js audit                            # unplaced props, props on the line, crossings that stop at the edge
 node tools/pl.js line                             # per room: does the pro bot find a clean line?
+node tools/pl.js clip first --s 12000 --moment stomp --hud    # MP4 + GIF; --vs-ref <commit> for a before/after
 ```
 
-`list`, `audit` and `line` run anywhere with node. `shoot`, `shots`, `mockcmp`, `compare` and `sheet` need Chrome
+`list`, `audit` and `line` run anywhere with node. `shoot`, `shots`, `clip`, `mockcmp`, `compare` and `sheet` need Chrome
 and Playwright: from a cloud thread run `node tools/pl.js pack` on the device, stage `build/sync.tgz`, untar it in
 the container and run them there. Don't write a new screenshot harness; extend `pl` if it lacks something.
 In the game itself, `index.html?dev` (or a long press on the title logo) opens the **dev lab**: lab courses, jump,
