@@ -302,6 +302,11 @@ var PLX = (() => {
     if (K) X.clipEnd();
     const ci = X.courseIndex(o.course), fps = o.fps || 30, sub = Math.max(1, Math.round(120 / fps));
     K = { o, ci, fps, sub, dtf: sub / 120, log: [], undo: X.patch(ci, o), hud: !!o.hud };
+    // --glow for the clip only, as in shoot (59_light.js)
+    if (o.glow && typeof LIGHTFX !== 'undefined') {
+      K.glowKeep = [LIGHTFX.mode, LIGHTFX.res, LIGHTFX.dither]; const g = o.glow;
+      LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1;
+    }
     GAME._courses[ci] = null;
     const begin = () => {
       X.seed(o.seed || 1);
@@ -410,6 +415,7 @@ var PLX = (() => {
     if (meta && r) { meta.endS = Math.round(r.s); meta.events = K.log.filter(e => e.t >= 0 && /^(trick|bail|land|jump|grind)$/.test(e.k)).map(e => ({ t: e.t, s: e.s, k: e.k, name: e.name, stomp: e.stomp || undefined, msg: e.msg, on: e.on })); }
     if (K.readInput) readInput = K.readInput;
     if (K.handleEvents) handleEvents = K.handleEvents;
+    if (K.glowKeep) { LIGHTFX.mode = K.glowKeep[0]; LIGHTFX.res = K.glowKeep[1]; LIGHTFX.dither = K.glowKeep[2]; }
     K.undo(); X.unseed(); GAME._courses[K.ci] = null; K = null;
     return meta;
   };
