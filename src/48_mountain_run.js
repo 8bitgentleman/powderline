@@ -148,14 +148,14 @@ const MT_SUMMIT = {
 // drops a level as it goes. Waterfalls pour down the far walls of the break and of both slots (the course's falls)
 const MT_GORGE = {
   ev: [
-    [0, 'Zgorge w380'], [200, 'Pchev@-66:-1 Pchev@66:1'],
+    [0, 'Zgorge w380 g0.28'], [200, 'Pchev@-66:-1 Pchev@66:1'],
     [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [980, 'K3'],
     // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
     // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
     [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600'], [1110, 'Y90:300@-90,60'],
     // below the break the run swings left, then back right into the plaza; past the landing a rock spine with a grandstand on
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
-    [1260, 'w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
+    [1260, 'g0.32 w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
   len: 2290,
   dress: mtDress({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
