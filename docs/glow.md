@@ -72,8 +72,15 @@ ffmpeg -framerate 60 -i f%04d.png -vf "scale=iw*4:ih*4:flags=neighbor" -c:v libx
 that doesn't crawl between frames costs the encoder almost nothing. For GIFs, `palettegen`/`paletteuse` with
 `dither=none` (the frame is already dithered; a second dither on top muddies it).
 
+## Matt's call (2026-12-14)
+
+Matt found the dither bands more disruptive than the smooth pools. `LIGHTFX.dither` is now off by default: `soft` is
+the soft cap alone, as smooth as before (half-res light, upscaled smoothly, same small cost), and lamps keep their
+colour instead of clipping white. `?glow=dither` and `pl shoot --glow dither|full` still show the banded version.
+Sheets: project files `glow/smooth_*.png`.
+
 ## Open
 
-- Matt to pick: classic, soft half res, or soft full res (or soft on desktop only).
+- Matt to say whether the smooth soft cap is worth keeping over classic.
 - Not tried on phones by hand; the numbers above are from a software canvas.
 - `Q`, `dw` and the knee are first guesses from one sweep (Q 3/4/5/6, dw 0.35/0.5/1).

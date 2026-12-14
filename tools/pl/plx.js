@@ -178,9 +178,9 @@ var PLX = (() => {
   X.shoot = (o) => {
     const ci = X.courseIndex(o.course);
     const undo = X.patch(ci, o); let undoSL = () => {};
-    // --glow classic|soft|full: the night light path for this shot only (59_light.js)
-    const glowKeep = typeof LIGHTFX !== 'undefined' ? [LIGHTFX.mode, LIGHTFX.res] : null;
-    if (o.glow && glowKeep) { LIGHTFX.mode = o.glow === 'full' ? 'soft' : o.glow; if (o.glow === 'full') LIGHTFX.res = 1; }
+    // --glow classic|soft|dither|full: the night light path for this shot only (59_light.js)
+    const glowKeep = typeof LIGHTFX !== 'undefined' ? [LIGHTFX.mode, LIGHTFX.res, LIGHTFX.dither] : null;
+    if (o.glow && glowKeep) { const g = o.glow; LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1; }
     try {
       if (o.mockSrc) { window.SHOT = Object.assign({ after: true }, o.mockData || {}, o); (0, eval)(o.mockSrc); }
       GAME._courses[ci] = null; GAME.pars && (GAME.pars[ci] = null);
@@ -253,7 +253,7 @@ var PLX = (() => {
       if (o.bezel) fin = X.bezel(fin);
       if (o.caption !== false) fin = X.caption(fin, o.title || [C.def.id, tgt.label, 's ' + meta.s + (tgt.lat ? ' lat ' + meta.lat : ''), meta.room && 'room ' + meta.room, 'zoom ' + z, C.def.tod, o.glow ? 'glow ' + o.glow : '', o.mock ? 'MOCK' : ''].filter(Boolean).join(' · '));
       return { url: fin.toDataURL('image/png'), meta };
-    } finally { undo(); undoSL(); if (glowKeep) { LIGHTFX.mode = glowKeep[0]; LIGHTFX.res = glowKeep[1]; } GAME._courses[ci] = null; }
+    } finally { undo(); undoSL(); if (glowKeep) { LIGHTFX.mode = glowKeep[0]; LIGHTFX.res = glowKeep[1]; LIGHTFX.dither = glowKeep[2]; } GAME._courses[ci] = null; }
   };
   // overlay layers: line (pro bot green, clean bot blue), edge, props, solids, s (ticks), rooms, inview
   X.overlay = (ctx, G, sc, layers, tgt, o) => {

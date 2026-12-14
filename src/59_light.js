@@ -18,14 +18,16 @@
 //      fixed to the snow (screen pixel -> world through the inverse camera), so it doesn't crawl as you ride;
 //   4. the lamps' own bloom gets the same treatment with the plain soft cap V = m / (1 + 0.68 m) (it never sums past
 //      ~1.47 however many lamps overlap) and the same dither.
+// Matt (2026-12-14) found the dither bands more disruptive than the smooth pools, so LIGHTFX.dither is off by default:
+// soft then means the soft cap alone, pools as smooth as before, upscaled smoothly. ?glow=dither turns the bands on.
 // LIGHTFX.res 2 (the default) works the light at half resolution, so the dither cells are 2 x 2 art pixels: about a
 // fifth of the cost of res 1. ?glow=full picks res 1 (1 x 1 dither, crisper, ~3-5 ms a frame in a software canvas).
 // 'classic' is the old path. ?glow=classic (or #glow=classic) picks it for comparison; `pl shoot --glow` too.
 //
 // Cost: one pass over the light (W x H / res^2, ~118 x 255 on a phone) reading two small CPU canvases and writing
 // them back, then two drawImage calls. Measured in docs/glow.md. Only on courses with night lights (tod.lights); day and dusk skip it.
-const LIGHTFX = { mode: 'soft', res: 2, Q: 4, dw: 0.5, knee: 0.7, cap: 0.68, alb: 0.85, ms: 0 };
-(() => { try { const m = /[?#&]glow=(\w+)/.exec(location.href); if (m) { LIGHTFX.mode = m[1] === 'full' ? 'soft' : m[1]; if (m[1] === 'full') LIGHTFX.res = 1; } } catch (e) { /* node */ } })();
+const LIGHTFX = { mode: 'soft', res: 2, dither: false, Q: 4, dw: 0.5, knee: 0.7, cap: 0.68, alb: 0.85, ms: 0 };
+(() => { try { const m = /[?#&]glow=(\w+)/.exec(location.href); if (m) { const g = m[1]; LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1; } } catch (e) { /* node */ } })();
 // what every light draw multiplies its alpha by: 1 classic, 1 / LENC while a soft light layer is being drawn
 let LGAIN = 1;
 const LENC = 4;
@@ -59,7 +61,7 @@ function lfShoulder(m, K, c) { const x = (m - K) / (1 - K); return K + (1 - K) *
 function softLightEnd(ctx) {
   const t0 = performance.now();
   LGAIN = 1; LF.ltx.setTransform(1, 0, 0, 1, 0, 0); LF.blx.setTransform(1, 0, 0, 1, 0, 0);
-  const RS = LF.rs, W = LF.w, H = LF.h, ld = LF.ltx.getImageData(0, 0, W, H), bd = LF.blx.getImageData(0, 0, W, H), L = ld.data, B = bd.data;
+  const DI = LIGHTFX.dither, RS = LF.rs, W = LF.w, H = LF.h, ld = LF.ltx.getImageData(0, 0, W, H), bd = LF.blx.getImageData(0, 0, W, H), L = ld.data, B = bd.data;
   const k = LENC / 255, ar = LF.amb[0] / 255, ag = LF.amb[1] / 255, ab = LF.amb[2] / 255;
   const ar8 = LF.amb[0], ag8 = LF.amb[1], ab8 = LF.amb[2];
   const Q = LIGHTFX.Q, DW = LIGHTFX.dw, D0 = 0.5 - 0.5 * DW, K = LIGHTFX.knee, CAP = LIGHTFX.cap, ALB = LIGHTFX.alb * 255;
@@ -85,7 +87,7 @@ function softLightEnd(ctx) {
       let p = pr > pg ? pr : pg; if (pb > p) p = pb;
       let er = 0, eg = 0, eb = 0;
       if (p > 0.01) {
-        const pq = Math.floor(p * Q + t) / Q, sc = pq / p;
+        const sc = DI ? Math.floor(p * Q + t) / Q / p : 1;
         let tr = ar + pr * sc, tg = ag + pg * sc, tb = ab + pb * sc;
         let m = tr > tg ? tr : tg; if (tb > m) m = tb;
         if (m > K) { const s = lfShoulder(m, K, CAP) / m; tr *= s; tg *= s; tb *= s; }
@@ -98,14 +100,14 @@ function softLightEnd(ctx) {
       const br = B[i] * k, bg = B[i + 1] * k, bb = B[i + 2] * k;
       let bm = br > bg ? br : bg; if (bb > bm) bm = bb;
       if (bm > 0.01) {
-        const bq = Math.floor(bm * Q + t) / Q, s = bq / (1 + CAP * bq) / bm * 255;
+        const bq = DI ? Math.floor(bm * Q + t) / Q : bm, s = bq / (1 + CAP * bq) / bm * 255;
         er += br * s; eg += bg * s; eb += bb * s;
       }
       B[i] = er; B[i + 1] = eg; B[i + 2] = eb; B[i + 3] = 255;
     }
   }
   LF.ltx.putImageData(ld, 0, 0); LF.blx.putImageData(bd, 0, 0);
-  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !DI; // smooth light upscales smooth; bands stay crisp
   ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LF.lt, 0, 0, W * RS, H * RS);
   ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(LF.bl, 0, 0, W * RS, H * RS);
   ctx.imageSmoothingEnabled = sm;
