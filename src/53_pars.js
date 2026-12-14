@@ -82,6 +82,7 @@ function parsStart() {
 }
 // ----- in the worker -----
 function parServe() {
+  bakeModel = () => null; // the bot laps need the world's layout, not its pixels
   self.onmessage = ({ data: m }) => {
     const def = [...COURSES, ...Object.values(LAB)].find(c => c.id === m.id);
     if (!def) { self.postMessage({ none: m.i }); return; }

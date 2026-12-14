@@ -7,24 +7,43 @@ const SQ = 0.72;
 const OUTLINE = [22, 20, 34];
 const SH_DX = 0.55, SH_DY = 0.3;
 
-// A bake runs cell by cell (one cell = one angle): each cell's slices are stacked straight into a CPU-backed work atlas
-// (no GPU readback), that cell is read back, hardened, outlined and put back, and the finished work atlas is copied
-// once into the atlas that is drawn. Cells never touch each other (every cell keeps a clear 1 px margin), so this gives
-// the same pixels as baking the whole atlas at once.
-// bakeModel bakes now. bakeLazy only marks the model: its m.bake is baked the first time anything reads it, and
-// bakeStep bakes it a few cells at a time in the background (45_world queues a course's models, 90_main pumps them),
-// so building a world costs no baking at all. bakeReady(m) is m.bake if it is baked, else null (never bakes).
-function bakeStart(m, N) {
+function bakeModel(m, N) {
+  if (m.bake && m.bake.N === N) return m.bake;
   const { sw, sh, n, strip } = m;
   const R = Math.ceil(Math.hypot(sw, sh) / 2) + 1;
   const cw = 2 * R + 2, ch = Math.ceil(2 * R * SQ) + n + 3;
   const ax = R + 1, ay = ch - 2 - Math.ceil(R * SQ);
   const cols = Math.max(1, Math.min(N, Math.floor(1024 / cw)));
   const rows = Math.ceil(N / cols);
-  const work = makeCanvas(cols * cw, rows * ch), ctx = work.getContext('2d', { willReadFrequently: true });
+  const atlas = makeCanvas(cols * cw, rows * ch);
+  const ctx = atlas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  const J = { m, N, i: 0, work, ctx, cw, ch, ax, ay, cols, shadow: null, sil: null, zb: null };
+  for (let i = 0; i < N; i++) {
+    const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
+    const ox = (i % cols) * cw + ax, oy = Math.floor(i / cols) * ch + ay;
+    for (let k = 0; k < n; k++) {
+      ctx.setTransform(c, s * SQ, -s, c * SQ, ox, oy - k);
+      ctx.drawImage(strip, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // harden alpha and outline the finished stack once
+  const W = atlas.width, H = atlas.height;
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const solid = new Uint8Array(W * H);
+  for (let i = 0, p = 3; i < W * H; i++, p += 4) { if (d[p] > 110) { solid[i] = 1; d[p] = 255; } else d[p] = 0; }
+  if (m.outline !== false) {
+    const oa = m.outline === 'soft' ? 120 : 215;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (!solid[i] && (solid[i - 1] || solid[i + 1] || solid[i - W] || solid[i + W])) {
+        const p = i * 4; d[p] = OUTLINE[0]; d[p + 1] = OUTLINE[1]; d[p + 2] = OUTLINE[2]; d[p + 3] = oa;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   // shadow atlas: the silhouettes pushed sideways as they rise
+  let shadow = null;
   if (m.shadow !== false) {
     const sil = makeCanvas(strip.width, strip.height), sx = sil.getContext('2d');
     sx.drawImage(strip, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#000'; sx.fillRect(0, 0, sil.width, sil.height);
@@ -34,88 +53,20 @@ function bakeStart(m, N) {
     const scols = Math.max(1, Math.min(N, Math.floor(1024 / scw))), srows = Math.ceil(N / scols);
     const sat = makeCanvas(scols * scw, srows * sch), c2 = sat.getContext('2d');
     c2.imageSmoothingEnabled = false;
-    J.sil = sil; J.c2 = c2; J.shadow = { atlas: sat, cw: scw, ch: sch, ax: sax, ay: say, cols: scols };
-  }
-  if (typeof zbKeepStart === 'function') J.zb = zbKeepStart(); // a compact CPU copy for the depth-buffered sprite pass (66_zbuf.js)
-  return J;
-}
-function bakeCell(J) {
-  const { m, N, cw, ch, ax, ay, cols } = J, { sw, sh, n, strip } = m, i = J.i++;
-  const ctx = J.ctx, cx0 = (i % cols) * cw, cy0 = Math.floor(i / cols) * ch;
-  const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
-  for (let k = 0; k < n; k++) {
-    ctx.setTransform(c, s * SQ, -s, c * SQ, cx0 + ax, cy0 + ay - k);
-    ctx.drawImage(strip, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // harden alpha and outline the stack
-  const img = ctx.getImageData(cx0, cy0, cw, ch), d = img.data, W = cw, H = ch;
-  const solid = new Uint8Array(W * H);
-  for (let q = 0, p = 3; q < W * H; q++, p += 4) { if (d[p] > 110) { solid[q] = 1; d[p] = 255; } else d[p] = 0; }
-  if (m.outline !== false) {
-    const oa = m.outline === 'soft' ? 120 : 215;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const q = y * W + x;
-      if (!solid[q] && ((x > 0 && solid[q - 1]) || (x < W - 1 && solid[q + 1]) || (y > 0 && solid[q - W]) || (y < H - 1 && solid[q + W]))) {
-        const p = q * 4; d[p] = OUTLINE[0]; d[p + 1] = OUTLINE[1]; d[p + 2] = OUTLINE[2]; d[p + 3] = oa;
+    const step = n > 14 ? 2 : 1;
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
+      const ox = (i % scols) * scw + sax, oy = Math.floor(i / scols) * sch + say;
+      for (let k = 0; k < n; k += step) {
+        c2.setTransform(c, s * SQ, -s, c * SQ, ox + Math.round(k * SH_DX), oy + Math.round(k * SH_DY));
+        c2.drawImage(sil, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
       }
     }
+    shadow = { atlas: sat, cw: scw, ch: sch, ax: sax, ay: say, cols: scols };
   }
-  ctx.putImageData(img, cx0, cy0);
-  if (J.zb) zbKeepCell(J.zb, i, new Uint32Array(d.buffer, d.byteOffset, W * H), W, H);
-  if (J.shadow) {
-    const S = J.shadow, c2 = J.c2, step = n > 14 ? 2 : 1;
-    const ox = (i % S.cols) * S.cw + S.ax, oy = Math.floor(i / S.cols) * S.ch + S.ay;
-    for (let k = 0; k < n; k += step) {
-      c2.setTransform(c, s * SQ, -s, c * SQ, ox + Math.round(k * SH_DX), oy + Math.round(k * SH_DY));
-      c2.drawImage(J.sil, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
-    }
-  }
-}
-function bakeEnd(J) {
-  const { m, N, work, cw, ch, ax, ay, cols, shadow } = J;
-  if (shadow) J.c2.setTransform(1, 0, 0, 1, 0, 0);
-  const atlas = makeCanvas(work.width, work.height); atlas.getContext('2d').drawImage(work, 0, 0);
-  work.width = 0; // let the work copy go
-  const b = { atlas, cw, ch, ax, ay, cols, N, shadow };
-  if (J.zb) zbKeepEnd(J.zb, b);
-  return b;
-}
-function bakeModel(m, N) {
-  if (m._bakeN) { if (m._bakeN === N) return bakeFinish(m); bakeDrop(m); }
-  if (m.bake && m.bake.N === N) return m.bake;
-  const J = bakeStart(m, N);
-  while (J.i < N) bakeCell(J);
-  return (m.bake = bakeEnd(J));
-}
-// bake later: on first read of m.bake, or a little at a time from bakeStep
-function bakeLazy(m, N) {
-  if (m._bakeN) { if (m._bakeN === N) return; bakeDrop(m); }
-  if (m.bake && m.bake.N === N) return;
-  m._bakeN = N; m._bakeJ = null;
-  Object.defineProperty(m, 'bake', { configurable: true, enumerable: true, get() { return bakeFinish(m); } });
-}
-function bakeDrop(m) { delete m.bake; m.bake = null; m._bakeN = 0; m._bakeJ = null; }
-function bakeFinish(m) {
-  const N = m._bakeN, J = m._bakeJ || bakeStart(m, N);
-  while (J.i < N) bakeCell(J);
-  delete m.bake; m._bakeN = 0; m._bakeJ = null;
-  return (m.bake = bakeEnd(J));
-}
-// bake cells until performance.now() passes `until`; true once the model is baked
-function bakeStep(m, until) {
-  if (!m._bakeN) return true;
-  const J = m._bakeJ || (m._bakeJ = bakeStart(m, m._bakeN));
-  while (J.i < J.N && performance.now() < until) bakeCell(J);
-  if (J.i < J.N) return false;
-  bakeFinish(m); return true;
-}
-const bakeReady = (m) => m._bakeN ? null : m.bake;
-// a bake's anchor (ax, ay) worked out from the model's size, without baking it: for culling what is off screen
-function bakeBox(m) {
-  if (m._box) return m._box;
-  const R = Math.ceil(Math.hypot(m.sw, m.sh) / 2) + 1, ch = Math.ceil(2 * R * SQ) + m.n + 3;
-  return (m._box = { ax: R + 1, ay: ch - 2 - Math.ceil(R * SQ) });
+  m.bake = { atlas, cw, ch, ax, ay, cols, N, shadow };
+  if (typeof zbKeep === 'function') zbKeep(m, d, W, H); // a compact CPU copy for the depth-buffered sprite pass (66_zbuf.js)
+  return m.bake;
 }
 
 function drawBaked(ctx, m, sx, sy, ang) {
