@@ -1,6 +1,6 @@
 # Shared wind field (prototype, src/57_wind.js)
 
-Status (2026-12-14): Matt said ship it ("let's do it"); PR from branch `claude/project-thread-lki8a2`, v0.42.0. On by
+Status (2026-12-14): Matt said ship it ("let's do it"); PR from branch `claude/project-thread-lki8a2`, v0.43.0. On by
 default. `#nowind` in the link turns it off; the dev lab's World section has a wind slider (off, 0.1x to 2x). Render only: the sim never reads it, so bots, pars, ghosts and rivals are unchanged.
 
 ## Why
@@ -33,7 +33,7 @@ Snow snakes are drawn right after the shadows, under every sprite, so they never
 whose head runs into a kicker or a solid ends there. Screen FX off (Settings) means no snakes.
 
 ## Cost
-Measured with `pl film` (it now prints `renderMs`), desktop Chromium, software canvas, phone view: wind on vs off is
+Measured with a throwaway renderFrame timer, desktop Chromium, software canvas, phone view: wind on vs off is
 within the run-to-run noise (about +/-1 ms) at 1.5-7.5 ms a frame; at worst it looks like +0.5 ms on the busy Couloir
 night. Snakes draw as 8 batched paths, not a fillRect per pixel. Not yet measured on a real phone.
 

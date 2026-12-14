@@ -14,7 +14,8 @@
 //                            overlays, phone bezel, temporary script edits
 //   shots <file.json>        many shots in one browser, optional grid sheet
 //   live <course> --s N      the real game with HUD, pro bot riding, paused at a flip/grab/stomp/rail (hero shots)
-//   film <course> <target>   the pro bot riding for a few seconds as a GIF + MP4; --wind both = before/after side by side
+//   clip <course> <target>   a video clip (MP4 + GIF) of the bot riding, stepped clock, optional moment, A/B
+//                            side by side (--vs, --vs-ref, --wind both), --hud for the real game with its HUD
 //   mockcmp <course> <target> --mock <layer.js | image.png> [--mock-crop x,y,w,h]   mock and game side by side
 //   compare <a.png> <b.png> [...] --labels a,b               side-by-side any images
 //   sheet props              every prop on a flat strip, labelled, one contact sheet
@@ -226,7 +227,8 @@ function htmlPath(a) {
 async function withGame(a, fn) {
   const { chromium } = findPlaywright(), exe = findChrome();
   const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] }, exe ? { executablePath: exe } : {}));
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const [vw, vh] = a.viewport || [390, 844];
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: vw, height: vh }, deviceScaleFactor: a.dpr || 1 }, a.touch ? { isMobile: true, hasTouch: true } : {}));
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
@@ -305,36 +307,6 @@ async function cmdShots(a) {
     if (grid) { writePng(grid, await compose(page, res.map((r, i) => ({ url: r.url, label: shots[i].label || shots[i].name || '' })), { cols: num(a.cols) || spec.cols || Math.min(4, res.length), title: spec.title })); console.log(grid); }
   });
 }
-// pl film: the pro bot keeps riding and the clock runs; frames become a GIF (and an MP4 beside it). --secs, --fps,
-// --scale (nearest-neighbour upscale), --wind on|off|both (both: off and on side by side, same ride; 57_wind.js),
-// --lat-wind is not a thing: set a course's wind with --replace or def.wind
-async function cmdFilm(a) {
-  const o = shotOpts(a, a._[1]);
-  if (!o.course) throw new Error('usage: pl film <course> <target> [--secs 4] [--fps 20] [--scale 2] [--wind on|off|both] [shoot options] [--out f.gif]');
-  const fps = num(a.fps) || 20, secs = num(a.secs) || 4, scale = num(a.scale) || 2, mode = a.wind || 'on';
-  o.film = Math.round(fps * secs); o.fps = fps; o.caption = false;
-  const file = a.out || path.join(defaultDir(), outName(o).replace(/\.png$/, '_film.gif'));
-  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'plfilm-'));
-  await withGame(a, async (page) => {
-    const runs = mode === 'both' ? ['off', 'on'] : [mode];
-    for (const w of runs) {
-      await page.evaluate((on) => { WIND.on = on; WIND.snakes.length = 0; P.n = 0; SHOCK.list.length = 0; }, w === 'on');
-      const [r] = await shootMany(page, [Object.assign({}, o)]);
-      fs.mkdirSync(path.join(tmp, w));
-      r.film.forEach((u, i) => fs.writeFileSync(path.join(tmp, w, String(i).padStart(4, '0') + '.png'), Buffer.from(u.split(',')[1], 'base64')));
-      console.error('wind ' + w + ': ' + r.film.length + ' frames', JSON.stringify(r.meta));
-    }
-    const inp = runs.map(w => ['-framerate', String(fps), '-i', path.join(tmp, w, '%04d.png')]).flat();
-    const lab = (w, i) => '[' + i + ':v]scale=iw*' + scale + ':ih*' + scale + ':flags=neighbor,pad=iw+8:ih+28:4:24:0x14161f,drawtext=text=' + "'" + 'wind ' + w + "'" + ':x=8:y=4:fontsize=18:fontcolor=white[v' + i + ']';
-    let fc = runs.map(lab).join(';') + ';' + (runs.length > 1 ? runs.map((w, i) => '[v' + i + ']').join('') + 'hstack=inputs=' + runs.length + '[v]' : '[v0]copy[v]');
-    let ok = true;
-    try { cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc, '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-tune', 'animation', '-pix_fmt', 'yuv420p', file.replace(/\.gif$/, '.mp4')]); }
-    catch (e) { ok = false; fc = fc.replace(/,drawtext=[^\[]*/g, ''); cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc, '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-tune', 'animation', '-pix_fmt', 'yuv420p', file.replace(/\.gif$/, '.mp4')]); }
-    cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...inp, '-filter_complex', fc + ';[v]split[a][b];[a]palettegen=max_colors=192:stats_mode=full[p];[b][p]paletteuse=dither=none', file]);
-    console.log(file); console.log(file.replace(/\.gif$/, '.mp4'));
-    if (!ok) console.error('(ffmpeg has no drawtext: no labels)');
-  });
-}
 async function cmdMockcmp(a) {
   const o = shotOpts(a, a._[1]);
   if (!a.mock) throw new Error('usage: pl mockcmp <course> <target> --mock <layer.js | mock.png> [--out f]');
@@ -377,7 +349,7 @@ async function cmdSheet(a) {
   });
 }
 
-const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, 20).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
+const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, fs.readFileSync(__filename, 'utf8').split("\n").findIndex(l => l.startsWith("'use strict'"))).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
 Targets (pick one): --s N | --pct P | --room name [--at 0..1] | --prop tok[#n] | --feat kick#3 | --model lamppost[#n]
 Shot options:
   --cam rider|target   rider: the player's camera with the rider at the spot (default for --s/--pct);
@@ -448,9 +420,141 @@ async function cmdLive(a) {
   } finally { await browser.close(); }
 }
 
+// ---------- clips ----------
+// pl clip: a short video of the bot riding, filmed by stepping the clock (PLX.clipStart / clipFrames), so the same
+// options give the same ride in any build. Panels side by side for an A/B: --vs '<options>' (same clip with those
+// options changed), --vs-ref <git ref> (the same clip in that commit's build, on the left), --wind both.
+// ffmpeg: nearest-neighbour upscale; MP4 is H.264 CRF 14 -tune animation; GIF is palettegen/paletteuse with no
+// dither (the frame is already pixel art; a second dither muddies it). Settings from docs/glow.md.
+const CLIP_HELP = 'usage: pl clip <course> <target> [--secs 4] [--fps 30] [--moment ' + 'air|spin|grab|flip|rail|jump|land|stomp|trick|bail' + '] [--pre 1.5] [--skip n]\n' +
+  '  [--flip back|front] [--rivals] [--bot pro|clean] [--seed n] [--hud [--view 390x844] [--dpr 1]] [--scale 2] [--gif-fps 15] [--gif-scale s]\n' +
+  '  [--vs \'<options>\' | --vs-ref <git ref> | --wind both] [--labels a,b] [--format mp4,gif] [--keep] [shoot options] [--out f.mp4]';
+// split an option string like a shell would (quotes group)
+const argv = (str) => { const out = []; let cur = null, q = null; for (const ch of String(str)) { if (q) { if (ch === q) q = null; else cur += ch; } else if (ch === '"' || ch === "'") { q = ch; cur = cur || ''; } else if (/\s/.test(ch)) { if (cur != null) out.push(cur); cur = null; } else cur = (cur || '') + ch; } if (cur != null) out.push(cur); return out; };
+// build another commit's game once into build/ref/<sha> (a detached worktree; build/ is git-ignored)
+function refHtml(ref) {
+  const sha = cp.execFileSync('git', ['rev-parse', '--verify', ref + '^{commit}'], { cwd: ROOT }).toString().trim();
+  const dir = path.join(ROOT, 'build', 'ref', sha.slice(0, 12)), html = path.join(dir, 'index.html');
+  if (fs.existsSync(html)) return html;
+  if (!fs.existsSync(dir)) { fs.mkdirSync(path.dirname(dir), { recursive: true }); cp.execFileSync('git', ['worktree', 'add', '--detach', dir, sha], { cwd: ROOT, stdio: 'ignore' }); }
+  console.error('building ' + ref + ' (' + sha.slice(0, 7) + ') in ' + path.relative(ROOT, dir));
+  cp.execSync('./build.sh', { cwd: dir, stdio: 'ignore', env: Object.assign({}, process.env, { PL_MAPS: '0' }) });
+  return html;
+}
+// film one panel into dir/%04d.png; returns { meta, w, h }
+async function filmPanel(P, dir) {
+  const o = shotOpts(P, P._[1]);
+  if (!o.course) throw new Error(CLIP_HELP);
+  for (const k of ['fps', 'secs', 'pre', 'skip', 'within', 'seed']) if (P[k] != null && P[k] !== true) o[k] = num(P[k]);
+  for (const k of ['moment', 'flip']) if (P[k] != null && P[k] !== true) o[k] = String(P[k]);
+  if (P.flip === true) o.flip = 'back';
+  if (P.rivals) o.rivals = true;
+  if (P.hud) o.hud = true;
+  o.fps = o.fps || 30; o.secs = o.secs || 4;
+  if (120 % o.fps) throw new Error('--fps must divide 120 (15, 20, 24, 30, 40, 60): the sim steps at 120 Hz');
+  const G = Object.assign({}, P);
+  if (o.hud) { G.viewport = o.view || [390, 844]; delete o.view; G.dpr = num(P.dpr) || 1; G.touch = G.viewport[1] > G.viewport[0]; }
+  fs.mkdirSync(dir, { recursive: true });
+  const N = Math.round(o.fps * o.secs);
+  return withGame(G, async (page) => {
+    if (P.wind != null && P.wind !== true && !await page.evaluate((on) => { if (typeof WIND === 'undefined') return false; WIND.on = on; if (WIND.snakes) WIND.snakes.length = 0; return true; }, P.wind !== 'off')) throw new Error('--wind: this build has no wind field (57_wind.js)');
+    if (P.eval) await page.evaluate(String(P.eval));
+    const st = await page.evaluate((o) => { try { return PLX.clipStart(o); } catch (e) { return { error: e.message }; } }, o);
+    if (st.error) throw new Error(st.error);
+    let w = 0, h = 0, k = 0;
+    if (o.hud) {
+      await page.addStyleTag({ content: '#devchip,#devov,#devtoast,#devpanel{display:none!important}' });
+      for (; k < N; k++) {
+        await page.evaluate(() => PLX.clipFrames(1));
+        await page.screenshot({ path: path.join(dir, String(k).padStart(4, '0') + '.png') });
+      }
+      w = G.viewport[0] * G.dpr; h = G.viewport[1] * G.dpr;
+    } else {
+      while (k < N) {
+        const urls = await page.evaluate((n) => PLX.clipFrames(n), Math.min(30, N - k));
+        for (const u of urls) fs.writeFileSync(path.join(dir, String(k++).padStart(4, '0') + '.png'), Buffer.from(u.split(',')[1], 'base64'));
+      }
+      [w, h] = st.view;
+    }
+    const meta = await page.evaluate(() => PLX.clipEnd());
+    meta.frames = N;
+    if (P._label) {
+      const sc = num(P.scale) || (o.hud ? 1 : 2);
+      writePng(path.join(dir, 'label.png'), await page.evaluate(([w, t]) => PLX.labelStrip(w, t), [Math.round(w * sc), P._label]));
+    }
+    return { meta, w, h, fps: o.fps, hud: !!o.hud };
+  });
+}
+async function cmdClip(a) {
+  const base = Object.assign({}, a);
+  let panels = [base];
+  const labels = list(a.labels);
+  if (a['vs-ref']) {
+    const ref = String(a['vs-ref']);
+    panels = [Object.assign({}, base, { html: refHtml(ref), _label: labels[0] || ref }), Object.assign({}, base, { _label: labels[1] || 'now' })];
+  } else if (a.vs) {
+    const B = parseArgs(argv(a.vs)); delete B._;
+    for (const k of ['out', 'html', 'mock', 'mockdata']) if (typeof B[k] === 'string') B[k] = path.resolve(B[k]);
+    panels = [Object.assign({}, base, { _label: labels[0] || 'A' }), Object.assign({}, base, B, { _label: labels[1] || String(a.vs) })];
+  } else if (a.wind === 'both') {
+    panels = [Object.assign({}, base, { wind: 'off', _label: labels[0] || 'wind off' }), Object.assign({}, base, { wind: 'on', _label: labels[1] || 'wind on' })];
+  } else if (labels[0] || (a.title && a.title !== true)) panels[0]._label = labels[0] || String(a.title);
+  const o0 = shotOpts(base, base._[1]);
+  if (!o0.course) throw new Error(CLIP_HELP);
+  const stem = outName(o0).replace(/\.png$/, '') + (a.moment ? '_' + a.moment : '') + (a.hud ? '_hud' : '') + (panels.length > 1 ? '_ab' : '');
+  const out = a.out ? String(a.out).replace(/\.(mp4|gif)$/, '') : path.join(fs.existsSync('/mnt/project-files') ? '/mnt/project-files/clips' : path.join(ROOT, 'build', 'clips'), stem);
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'plclip-'));
+  const res = [];
+  for (let i = 0; i < panels.length; i++) {
+    const r = await filmPanel(panels[i], path.join(tmp, 'p' + i));
+    console.error((panels[i]._label ? panels[i]._label + ': ' : '') + r.meta.frames + ' frames ' + r.w + 'x' + r.h + ' ' + JSON.stringify(r.meta));
+    res.push(r);
+  }
+  if (panels.length > 1) {
+    const ss = res.map(r => r.meta.anchorS + '@' + r.meta.anchorT);
+    if (new Set(ss).size > 1) console.error('note: the panels ride differently (anchor s@t ' + ss.join(' vs ') + '): the change moved the bot');
+  }
+  const fps = res[0].fps, scale = num(a.scale) || (res[0].hud ? 1 : 2);
+  const fmts = a.format ? list(a.format) : ['mp4', 'gif'];
+  // one filter graph for both encodes: upscale each panel, stack its label on top, panels side by side, even size
+  const graph = (sc, rate) => {
+    const inputs = [], parts = [];
+    res.forEach((r, i) => {
+      const dir = path.join(tmp, 'p' + i), lab = fs.existsSync(path.join(dir, 'label.png'));
+      inputs.push('-framerate', String(fps), '-i', path.join(dir, '%04d.png'));
+      const vi = inputs.filter(x => x === '-i').length - 1;
+      let f = '[' + vi + ':v]' + (rate ? 'fps=' + rate + ',' : '') + 'scale=iw*' + sc + ':ih*' + sc + ':flags=neighbor';
+      if (lab) {
+        inputs.push('-loop', '1', '-framerate', String(rate || fps), '-i', path.join(dir, 'label.png'));
+        const li = vi + 1;
+        parts.push(f + '[v' + i + ']', '[' + li + ':v]scale=' + Math.round(r.w * sc) + ':-1:flags=neighbor[l' + i + ']', '[l' + i + '][v' + i + ']vstack=shortest=1[c' + i + ']');
+      } else parts.push(f + '[c' + i + ']');
+    });
+    const pad = res.length > 1 ? res.map((r, i) => '[c' + i + ']').join('') + 'hstack=inputs=' + res.length + ':shortest=1,' : '[c0]';
+    parts.push(pad + 'pad=ceil(iw/2)*2:ceil(ih/2)*2:0:0:0x14161f[v]');
+    return { inputs, fc: parts.join(';') };
+  };
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const made = [];
+  if (fmts.includes('mp4')) {
+    const g = graph(scale);
+    cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...g.inputs, '-filter_complex', g.fc, '-map', '[v]', '-c:v', 'libx264', '-crf', String(num(a.crf) || 14), '-tune', 'animation', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out + '.mp4']);
+    made.push(out + '.mp4');
+  }
+  if (fmts.includes('gif')) {
+    const gf = num(a['gif-fps']) || Math.min(fps, 15), gs = num(a['gif-scale']) || (res[0].hud ? ((num(a.dpr) || 1) >= 2 ? scale / 2 : scale) : 1);
+    const g = graph(gs, gf);
+    cp.execFileSync('ffmpeg', ['-y', '-v', 'error', ...g.inputs, '-filter_complex', g.fc.replace(/\[v\]$/, ',split[a][b];[a]palettegen=max_colors=' + (num(a.colors) || 256) + ':stats_mode=full[p];[b][p]paletteuse=dither=none[v]'), '-map', '[v]', '-loop', '0', out + '.gif']);
+    made.push(out + '.gif');
+  }
+  for (const f of made) console.log(f + '  (' + (fs.statSync(f).size / 1048576).toFixed(1) + ' MB)');
+  console.log(JSON.stringify(res.length > 1 ? res.map(r => r.meta) : res[0].meta));
+  if (a.keep) console.log('frames kept in ' + tmp); else fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, film: cmdFilm, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, clip: cmdClip, film: cmdClip, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir
