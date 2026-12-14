@@ -15,7 +15,7 @@
 //
 // Toggle: ZB.on (dev: #zbuf in the URL, or ZB.on = true in the console). ZB.ms: compositor time last frame.
 const ZB = { on: false, active: false, W: 0, H: 0, img: null, col: null, dep: null, cv: null, cx: null,
-  x0: 1e9, y0: 1e9, x1: -1, y1: -1, ms: 0, px: 0, prepMs: 0, xray: 0.28, probe: -1, log: [] };
+  x0: 1e9, y0: 1e9, x1: -1, y1: -1, ms: 0, px: 0, prepMs: 0, xray: 0.28, probe: -1, log: [], keptPx: 0, miss: 0, budget: 1.5, warmW: null, warmM: 0, warmI: 0 };
 try { if (typeof location !== 'undefined' && /[#?&]zbuf/.test(location.href)) ZB.on = true; } catch (e) { /* worker */ }
 
 function zbBegin(W, H) {
@@ -42,44 +42,92 @@ function zbKStrip(m) {
   x.putImageData(im, 0, 0);
   return (m.kstrip = c);
 }
-// CPU copies of a baked model: colour (Uint32 ABGR) and slice height per atlas pixel (0 = no voxel: outline)
-function zbPrep(m) {
+// ---- baked models: a compact CPU copy, kept at bake time ----
+// bakeModel (vendor/10_stack.js) already reads its finished atlas back to harden alpha and outline it; zbKeep takes
+// that pixel data before it is dropped and keeps only what is drawn: per atlas cell, per row, one run from the first to
+// the last coloured pixel, as palette indices (1 byte a pixel; a model has few colours). About a fifth of an atlas is
+// coloured, so this is ~0.2 bytes per atlas pixel. Slice heights (k) are worked out per cell the first time that cell is
+// drawn (zbCellK), by mapping each pixel back through the bake's transforms to the voxel slices: no second bake, no readback.
+function zbKeep(m, d, W, H) {
   const b = m.bake;
-  if (b.zc) return b;
-  const t0 = performance.now();
-  const W = b.atlas.width, H = b.atlas.height;
-  const cx = b.atlas.getContext('2d', { willReadFrequently: true });
-  b.zc = new Uint32Array(cx.getImageData(0, 0, W, H).data.buffer);
-  // the k bake: the same transforms as bakeModel, each slice filled with its k (later slices win, like the colour bake)
-  const ks = zbKStrip(m), kc = makeCanvas(W, H), kx = kc.getContext('2d', { willReadFrequently: true });
-  kx.imageSmoothingEnabled = false;
-  const { sw, sh, n } = m;
+  if (!b) return;
+  const pal = [0], idx = new Map([[0, 0]]), wide = [];
+  const u32 = new Uint32Array(d.buffer, d.byteOffset, W * H);
+  const cells = new Array(b.N);
   for (let i = 0; i < b.N; i++) {
-    const a = i / b.N * TAU, c = Math.cos(a), s = Math.sin(a);
-    const ox = (i % b.cols) * b.cw + b.ax, oy = Math.floor(i / b.cols) * b.ch + b.ay;
-    for (let k = 0; k < n; k++) { kx.setTransform(c, s * SQ, -s, c * SQ, ox, oy - k); kx.drawImage(ks, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh); }
+    const ax0 = (i % b.cols) * b.cw, ay0 = ((i / b.cols) | 0) * b.ch;
+    const u0 = new Int16Array(b.ch), len = new Int16Array(b.ch), off = new Int32Array(b.ch + 1);
+    let n = 0;
+    for (let v = 0; v < b.ch; v++) {
+      const row = (ay0 + v) * W + ax0; let a = -1, e = -1;
+      for (let u = 0; u < b.cw; u++) if (u32[row + u]) { if (a < 0) a = u; e = u; }
+      off[v] = n; if (a >= 0) { u0[v] = a; len[v] = e - a + 1; n += e - a + 1; }
+    }
+    off[b.ch] = n;
+    const px = new Uint8Array(n); let q = 0, over = false;
+    for (let v = 0; v < b.ch; v++) {
+      const row = (ay0 + v) * W + ax0 + u0[v];
+      for (let u = 0; u < len[v]; u++) {
+        const c = u32[row + u]; let j = idx.get(c);
+        if (j === undefined) { j = pal.length; pal.push(c); idx.set(c, j); }
+        if (j > 255) over = true;
+        px[q++] = j;
+      }
+    }
+    if (over) { // more than 255 colours: store the cell 2 bytes a pixel
+      const px2 = new Uint16Array(n); q = 0;
+      for (let v = 0; v < b.ch; v++) { const row = (ay0 + v) * W + ax0 + u0[v]; for (let u = 0; u < len[v]; u++) px2[q++] = idx.get(u32[row + u]); }
+      cells[i] = { u0, len, off, px: px2, k: null };
+    } else cells[i] = { u0, len, off, px, k: null };
   }
-  const kd = kx.getImageData(0, 0, W, H).data, zk = new Uint16Array(W * H);
-  for (let i = 0, p = 0; i < W * H; i++, p += 4) zk[i] = kd[p + 3] > 110 ? kd[p] : 0;
-  // outline pixels (colour but no voxel) take the height of the voxel beside them, flagged 0x8000: they test, never write
-  const zc = b.zc;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x; if (zk[i] || !zc[i]) continue;
-    let k = 0;
-    if (x > 0 && zk[i - 1] > k && zk[i - 1] < 0x8000) k = zk[i - 1];
-    if (x < W - 1 && zk[i + 1] > k && zk[i + 1] < 0x8000) k = zk[i + 1];
-    if (y > 0 && zk[i - W] > k && zk[i - W] < 0x8000) k = zk[i - W];
-    if (y < H - 1 && zk[i + W] > k && zk[i + W] < 0x8000) k = zk[i + W];
-    zk[i] = 0x8000 | (k || 1);
-  }
-  b.zk = zk;
-  // per atlas row: first and last coloured pixel (most of a cell is empty)
-  const r0 = new Int16Array(H), r1 = new Int16Array(H);
-  for (let y = 0; y < H; y++) { let a = -1, e = -1; for (let x = 0; x < W; x++) if (zc[y * W + x]) { if (a < 0) a = x; e = x; } r0[y] = a; r1[y] = e; }
-  b.zr0 = r0; b.zr1 = r1;
-  ZB.prepMs += performance.now() - t0;
-  return b;
+  b.zpal = Uint32Array.from(pal); b.zcells = cells;
+  ZB.keptPx += cells.reduce((t, c) => t + c.px.length, 0);
 }
+// slice occupancy of a model: one bit per strip pixel (read once from the strip canvas, or from the voxels)
+function zbOcc(m) {
+  if (m.zocc) return m.zocc;
+  const { sw, sh, n, strip } = m;
+  const x = strip.getContext('2d', { willReadFrequently: true }), d = x.getImageData(0, 0, sw * n, sh).data;
+  const occ = new Uint8Array(sw * n * sh);
+  for (let i = 0, p = 3; i < occ.length; i++, p += 4) occ[i] = d[p] > 0 ? 1 : 0;
+  return (m.zocc = occ);
+}
+// k for every pixel of one cell: walk the slices from the top down, mapping the pixel back through slice k's transform
+// (the same as bakeModel's: rotate by the cell's angle, squash by SQ, lift by k); the first slice with a voxel there
+// painted it last. Outline pixels (no voxel) take the highest k beside them, flagged 0x80 / 0x8000: they test, never write.
+function zbCellK(m, b, i) {
+  const C = b.zcells[i]; if (C.k) return C.k;
+  const t0 = performance.now();
+  const { sw, sh, n } = m, occ = zbOcc(m), SW = sw * n;
+  const a = i / b.N * TAU, c = Math.cos(a), s = Math.sin(a);
+  const big = n > 126, K = big ? new Uint16Array(C.px.length) : new Uint8Array(C.px.length), FLAG = big ? 0x8000 : 0x80;
+  for (let v = 0; v < b.ch; v++) {
+    const L = C.len[v]; if (!L) continue;
+    const o = C.off[v];
+    for (let j = 0; j < L; j++) {
+      const dx = C.u0[v] + j + 0.5 - b.ax;
+      let k = n - 1, hit = 0;
+      for (; k >= 0; k--) {
+        const dy = (v + 0.5 - b.ay + k) / SQ;
+        const su = Math.floor(c * dx + s * dy + sw / 2), sv = Math.floor(-s * dx + c * dy + sh / 2);
+        if (su >= 0 && su < sw && sv >= 0 && sv < sh && occ[sv * SW + k * sw + su]) { hit = k + 1; break; }
+      }
+      K[o + j] = hit; // 0: no voxel found (an outline pixel, or a rounding edge): fixed below
+    }
+  }
+  // pixels with no voxel: the highest k of a neighbour, flagged
+  const at = (v, u) => { if (v < 0 || v >= b.ch) return 0; const uu = u - C.u0[v]; if (uu < 0 || uu >= C.len[v]) return 0; const q = K[C.off[v] + uu]; return q & FLAG ? 0 : q; };
+  for (let v = 0; v < b.ch; v++) for (let j = 0; j < C.len[v]; j++) {
+    const o = C.off[v] + j; if (K[o]) continue;
+    const u = C.u0[v] + j, kk = Math.max(at(v, u - 1), at(v, u + 1), at(v - 1, u), at(v + 1, u), 1);
+    K[o] = FLAG | kk;
+  }
+  C.k = K; C.flag = FLAG;
+  ZB.prepMs += performance.now() - t0;
+  return K;
+}
+// draw a baked model into the buffer; one without a CPU copy goes straight on the canvas, in order
+function zbB(ctx, m, sx, sy, ang, foot) { if (!zbBaked(m, sx, sy, ang, foot)) { zbFlush(ctx); drawBaked(ctx, m, sx, sy, ang); } }
 function zbDirty(x0, y0, x1, y1) {
   if (x0 < ZB.x0) ZB.x0 = x0; if (y0 < ZB.y0) ZB.y0 = y0; if (x1 > ZB.x1) ZB.x1 = x1; if (y1 > ZB.y1) ZB.y1 = y1;
 }
@@ -94,31 +142,32 @@ function zbBlend(i, c, a) {
 }
 // a baked model at (sx, sy) like drawBaked; foot = the unlifted screen row of its ground point
 function zbBaked(m, sx, sy, ang, foot) {
-  const b = zbPrep(m);
+  const b = m.bake;
+  if (!b.zcells) { ZB.miss++; return false; } // baked before zb existed (or in a test sandbox): the caller draws it
   let i = Math.round(ang / TAU * b.N) % b.N; if (i < 0) i += b.N;
-  const ax0 = (i % b.cols) * b.cw, ay0 = ((i / b.cols) | 0) * b.ch, AW = b.atlas.width;
+  const C = b.zcells[i];
+  if (!C.k) { const N = b.N; _zbQ.push([m, (i + 1) % N], [m, (i + N - 1) % N]); }
+  const K = zbCellK(m, b, i), FLAG = C.flag, pal = b.zpal, px = C.px;
   const X0 = Math.round(sx) - b.ax, Y0 = Math.round(sy) - b.ay, L = foot - Math.round(sy); // depth = Y + k + (foot - drawn y)
-  const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep, zc = b.zc, zk = b.zk;
-  const u0 = Math.max(0, -X0), u1 = Math.min(b.cw, W - X0), v0 = Math.max(0, -Y0), v1 = Math.min(b.ch, H - Y0);
-  if (u0 >= u1 || v0 >= v1) return;
-  zbDirty(X0 + u0, Y0 + v0, X0 + u1, Y0 + v1);
-  const zr0 = b.zr0, zr1 = b.zr1;
+  const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep;
+  const v0 = Math.max(0, -Y0), v1 = Math.min(b.ch, H - Y0);
+  if (v0 >= v1 || X0 >= W || X0 + b.cw <= 0) return true;
+  let dx0 = 1e9, dx1 = -1, dy0 = 1e9, dy1 = -1;
   for (let v = v0; v < v1; v++) {
-    // the row's coloured run, clipped to this cell (the run spans the whole atlas row, so clamp to the cell)
-    const ar = ay0 + v; if (zr0[ar] < 0) continue;
-    const ua = Math.max(u0, zr0[ar] - ax0), ub = Math.min(u1, zr1[ar] - ax0 + 1); if (ua >= ub) continue;
-    let ai = ar * AW + ax0 + ua, si = (Y0 + v) * W + X0 + ua;
-    for (let u = ua; u < ub; u++, ai++, si++) {
-      const c = zc[ai]; if (!c) continue;
-      const k = zk[ai];
-      if (ZB.probe === si) ZB.log.push([m.name, k & 0x7fff, k >= 0x8000 ? 'outline' : 'vox', Y0 + v + ((k & 0x7fff) - 1) + L, dep[si], 'foot', foot, 'L', L]);
-      if (k < 0x8000) { const d = Y0 + v + (k - 1) + L; if (d >= dep[si]) { dep[si] = d; col[si] = c; } }
-      else { // outline: blends, never writes depth, hides behind nearer pixels
-        const d = Y0 + v + (k & 0x7fff) - 1 + L; if (d >= dep[si]) zbBlend(si, c, c >>> 24);
-      }
+    const len = C.len[v]; if (!len) continue;
+    const ub = C.u0[v], ua = Math.max(ub, -X0), ue = Math.min(ub + len, W - X0); if (ua >= ue) continue;
+    let o = C.off[v] + ua - ub, si = (Y0 + v) * W + X0 + ua;
+    const Yd = Y0 + v + L - 1;
+    for (let u = ua; u < ue; u++, o++, si++) {
+      const c = pal[px[o]]; if (!c) continue;
+      const k = K[o];
+      if (k < FLAG) { const d = Yd + k; if (d >= dep[si]) { dep[si] = d; col[si] = c; } }
+      else { const d = Yd + (k ^ FLAG); if (d >= dep[si]) zbBlend(si, c, c >>> 24); }
     }
+    if (X0 + ua < dx0) dx0 = X0 + ua; if (X0 + ue > dx1) dx1 = X0 + ue; if (dy0 > Y0 + v) dy0 = Y0 + v; dy1 = Y0 + v + 1;
   }
-  ZB.px += (u1 - u0) * (v1 - v0);
+  if (dx1 >= 0) zbDirty(dx0, dy0, dx1, dy1);
+  return true;
 }
 // live stack (riders): the same geometry as drawStackLive, into scratch canvases, then composited with depth.
 const _zbS = { cv: null, x: null, kc: null, kx: null };
@@ -214,7 +263,22 @@ function zbFlush(ctx) {
   }
   ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.flushes++;
 }
-function zbEnd(ctx) { zbFlush(ctx); ZB.active = false; ZB.ms = performance.now() - ZB.t0; }
+function zbEnd(ctx, G) { zbFlush(ctx); ZB.active = false; ZB.ms = performance.now() - ZB.t0; if (G) zbWarm(G); }
+// slice heights for cells not drawn yet, a little each frame (ZB.budget ms), so turning the camera into a new angle
+// finds them ready: first the angles either side of cells just drawn, then every model of the world in turn
+const _zbQ = [];
+function zbWarm(G) {
+  const t0 = performance.now(), lim = ZB.budget;
+  while (_zbQ.length && performance.now() - t0 < lim) { const [m, i] = _zbQ.pop(); const b = m.bake; if (b && b.zcells && !b.zcells[i].k) zbCellK(m, b, i); }
+  const W = G.W; if (!W || !W.models) return;
+  if (W !== ZB.warmW) { ZB.warmW = W; ZB.warmM = 0; ZB.warmI = 0; }
+  while (ZB.warmM < W.models.length && performance.now() - t0 < lim) {
+    const m = W.models[ZB.warmM], b = m && m.bake;
+    if (!b || !b.zcells || ZB.warmI >= b.N) { ZB.warmM++; ZB.warmI = 0; continue; }
+    if (!b.zcells[ZB.warmI].k) zbCellK(m, b, ZB.warmI);
+    ZB.warmI++;
+  }
+}
 function zbRider(look, x, y, z, a, flip, pose, alpha, outline, h, scl, xray) {
   // models stack their slices 1:1 above their base, but the rider is lifted by zLift(z), which squeezes heights over
   // 24: standing on a rail 30 up, the rider is drawn ~3 px lower than the rail top. Give the depth back what the
@@ -232,7 +296,7 @@ function zbItem(G, _u, i, S) {
       if (dxw * dxw + dyw * dyw < 320 * 320 && ((S.tAnim + world.oph[o] * 0.05) & 1)) m = models[om[o] + 1] || m;
     }
     const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
-    zbBaked(m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, scrY(ox[o], oy[o]));
+    zbB(S.ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, scrY(ox[o], oy[o]));
   } else if (o === -1) {
     if (S.fallA > 0.02) zbRider('player', G.rx, G.ry, S.fallZ, S.spinA, G.rflip, S.pose, S.fallA, S.fallP < 0.5, S.fallP >= 0 ? 0 : G.rz - G.rgz, S.fallP >= 0 ? 1 - 0.8 * S.fallP : 1, S.fallP < 0 ? ZB.xray : 0);
   } else if (o === -2) {
@@ -248,16 +312,16 @@ function zbItem(G, _u, i, S) {
     drawRelief(G, S.ctx, rf);
   } else if (o <= -9000) {
     const c = S.cars[-9000 - o];
-    zbBaked(c.m, _dx[i], _dy[i] - c.lift, c.a + cam.phi, _dy[i]);
+    zbB(S.ctx, c.m, _dx[i], _dy[i] - c.lift, c.a + cam.phi, _dy[i]);
   } else if (o <= -5000) {
     const k = -5000 - o, mv = S.mvs[k], m = S.mvState[k], md = models[mv.mF[Math.round(m.b * (mv.mF.length - 1))]];
     drawBakedShadow(S.ctx, md, _dx[i] + 2, _dy[i] + 1, m.a + cam.phi); // straight onto the snow, under the buffer
-    zbBaked(md, _dx[i], _dy[i], m.a + cam.phi, scrY(m.x, m.y));
+    zbB(S.ctx, md, _dx[i], _dy[i], m.a + cam.phi, scrY(m.x, m.y));
   } else if (o <= -4000) {
     const d = S.rvD[-4000 - o];
     zbRider(d.look, d.x, d.y, d.z, d.a, d.flip, d.pose, 1, false, d.z - d.gz);
   } else {
     const d = S.kn[-3 - o];
-    zbBaked(d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi, _dy[i]);
+    zbB(S.ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi, _dy[i]);
   }
 }

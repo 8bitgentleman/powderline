@@ -685,7 +685,7 @@ function renderFrame(G, dt) {
       drawBaked(ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi);
     }
   }
-  if (zb) { zbParticles(); zbEnd(ctx); drawParticles(ctx, true); } else
+  if (zb) { zbParticles(); zbEnd(ctx, G); drawParticles(ctx, true); } else
   drawParticles(ctx);
   if (G.C.caves) caveDrips(ctx, G); // icicles glinting and falling in an ice cave (63_cave.js)
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
