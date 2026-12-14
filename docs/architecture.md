@@ -42,6 +42,7 @@ for new files; pick the slot by what the file needs at load time.
 | 59 | `src/59_light.js` | soft night light: light drawn in headroom, hue-kept soft cap, world-locked 4×4 Bayer bands (`LIGHTFX`, `LGAIN`; [glow.md](glow.md)) |
 | 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
+| 66 | `src/66_zbuf.js` | per-pixel depth buffer for the sprite pass (on by default, Settings > Pixel-exact depth): compact atlas copies from `bakeModel` (`zbKeep`), slice heights per cell (`zbCellK`), the compositor, depth bias for props built to overlap (`ZB_BIAS`). See [depth_buffer.md](depth_buffer.md) |
 | 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
@@ -106,7 +107,9 @@ COURSES[i] (script string)
   inside a time limit (`paintAhead`, `CHUNK_MS`). Anything the painter calls runs for every pixel of ground, so keep
   it cheap. `trimChunks` evicts old ones.
 - Objects are sprite stacks: baked at 32 angles (`drawBaked`), or drawn live (`drawStackLive`) for
-  the rider. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
+  the rider. With `ZB.on` (the default) the sprite pass goes through `66_zbuf.js` instead: every sprite pixel
+  carries its own depth, so long and tall things (rails over roofs, bridge decks, banners) order per pixel. The
+  sort below still runs and decides ties and where canvas-drawn reliefs slot in. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
   ground.
 - `TOD` holds day, dusk and night palettes; night adds floodlights.
 - `FXLEVEL.v` (settings) scales shake, speed lines and boost tint. `CUE.on` and `FXD.on` toggle the

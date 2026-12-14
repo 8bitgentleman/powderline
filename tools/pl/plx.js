@@ -175,6 +175,65 @@ var PLX = (() => {
   const _orig = {};
   // one shot. o: { course, target spec fields, lat, zoom, view:[w,h] or frame name, tod, replace, script,
   //   cam: 'rider' | 'target', ahead, bot: 'pro'|'clean'|'none', overlay: [...], px, caption, mockSrc }
+  // ---- zscan: where does whole-object sorting disagree with a per-pixel depth buffer (src/66_zbuf.js)? ----
+  // Rides the attract race (pro bot + rivals) down a course at the phone view; every o.every s renders the frame
+  // both ways, counts the pixels that differ and times both. Returns the worst frames as side-by-side images.
+  X.zscan = (o) => {
+    const ci = X.courseIndex(o.course);
+    GAME._courses[ci] = null;
+    if (!_orig.render) _orig.render = renderFrame;
+    // seeded, so a scan repeats (the rivals' grid seed and the bots draw from Math.random)
+    const rndSys = Math.random; { let q = 777; Math.random = () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); }
+    GAME.start(ci, true); GAME.state = 'menu'; MENU.hide && MENU.hide(); HUD && HUD.show && HUD.show(false);
+    const G = GAME.G, r = G.run.rider;
+    const base = X.FRAMES[o.frame || 'phone'], z = +(o.zoom || 1); X.setView(base[0] / z, base[1] / z);
+    G.chunkBudget = 1e9;
+    const _sl = drawSpeedLines; drawSpeedLines = () => {};
+    const every = +(o.every || 1), reps = +(o.reps || 3), top = +(o.top || 6), out = [], times = { off: [], on: [] };
+    let nextT = +(o.from || 2), tick = 0; const pairsOut = {}; ZB.pairs = {};
+    const snap = () => V.ctx.getImageData(0, 0, V.W, V.H).data;
+    // the same frame both ways: weather and flicker draw from Math.random and V.frame, so both are pinned per render
+    const rnd0 = Math.random; let F0 = 0; // (the seeded one above)
+    const pin = () => { V.frame = F0; let q = 12345; Math.random = () => ((q = (q * 1103515245 + 12345) >>> 0) / 4294967296); };
+    const timeIt = (on) => { ZB.on = on; ZB.budget = 0; let best = 1e9; for (let k = 0; k < reps; k++) { pin(); const t0 = performance.now(); renderFrame(G, 1 / 60); best = Math.min(best, performance.now() - t0); } return best; };
+    try {
+      while (!G.run.done && G.run.t < (o.until || 400)) {
+        stepRun(G.run, botInput(G.C, r, 'pro', G.mem)); r.events.length = 0;
+        if (G.rivals) raceStep(G);
+        if (++tick % 2) continue;
+        G.time += 1 / 60; stepParticles(1 / 60); stepEmitters(G.W, r, 1 / 60); interp(G, 1); updateCam(G, 1 / 60, true); cam.shake = 0; cam.sx = cam.sy = 0;
+        if (G.run.t < nextT) continue;
+        nextT += every;
+        // render both ways (warm the zb atlases first so prep time isn't counted as frame time)
+        F0 = V.frame + 1; ZB.on = true; pin();
+        let fresh = null;
+        if (o.pairs) { ZB.audit = true; ZB.pairBox = {}; const before = Object.assign({}, ZB.pairs); renderFrame(G, 1 / 60); ZB.audit = false; fresh = {};
+          for (const k in ZB.pairs) { const dlt = ZB.pairs[k] - (before[k] || 0); if (dlt > 0) { const e = pairsOut[k] || (pairsOut[k] = { px: 0, frames: 0, s: [], best: 0 }); e.px += dlt; e.frames++; if (e.s.length < 4) e.s.push(Math.round(r.s)); fresh[k] = dlt; } } }
+        else renderFrame(G, 1 / 60);
+        const tOff = timeIt(false), a = snap(), A = V.cv.toDataURL();
+        const tOn = timeIt(true), b = snap(), B = V.cv.toDataURL();
+        times.off.push(tOff); times.on.push(tOn);
+        let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        const mask = new Uint8Array(V.W * V.H);
+        for (let i = 0, p = 0; i < V.W * V.H; i++, p += 4) {
+          if (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]) > 60) {
+            n++; mask[i] = 1; const x = i % V.W, y = (i / V.W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+        if (o.probe) { ZB.probe = o.probe[1] * V.W + o.probe[0]; ZB.log = []; ZB.on = true; pin(); renderFrame(G, 1 / 60); ZB.probe = -1; console.error('plx probe ' + JSON.stringify(ZB.log)); }
+        if (fresh && o.pairShots) { const re = new RegExp(o.pairShots);
+          for (const k in fresh) if (re.test(k) && fresh[k] > pairsOut[k].best) { pairsOut[k].best = fresh[k]; pairsOut[k].shot = { A, B, box: ZB.pairBox[k], s: Math.round(r.s) }; } }
+        out.push({ t: +G.run.t.toFixed(1), s: Math.round(r.s), room: roomName(G.C, r.s), n, box: [x0, y0, x1, y1], A, B, mask, ms: [tOff, tOn], zbMs: ZB.ms, zbPx: ZB.px, flushes: ZB.flushes });
+        out.sort((p, q) => q.n - p.n); if (out.length > top) out.length = top;
+        Math.random = rnd0;
+      }
+    } finally { ZB.on = false; drawSpeedLines = _sl; GAME._courses[ci] = null; Math.random = rndSys; }
+    const med = (L) => { const q = L.slice().sort((x, y) => x - y); return q.length ? q[q.length >> 1] : 0; };
+    const p90 = (L) => { const q = L.slice().sort((x, y) => x - y); return q.length ? q[Math.floor(q.length * 0.9)] : 0; };
+    return { course: G.C.def.id, pairs: pairsOut, frames: times.off.length, view: [V.W, V.H], prepMs: ZB.prepMs,
+      msOff: [med(times.off), p90(times.off)], msOn: [med(times.on), p90(times.on)],
+      worst: out.map(f => ({ t: f.t, s: f.s, room: f.room, n: f.n, box: f.box, A: f.A, B: f.B, ms: f.ms, zbMs: f.zbMs, flushes: f.flushes })) };
+  };
   X.shoot = (o) => {
     const ci = X.courseIndex(o.course);
     const undo = X.patch(ci, o); let undoSL = () => {};

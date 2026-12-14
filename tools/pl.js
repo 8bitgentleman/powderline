@@ -224,6 +224,34 @@ function htmlPath(a) {
   }
   return p;
 }
+// pl zscan <course> [--every 1] [--top 6] [--zoom 1] [--throttle 4]: whole-object sort vs per-pixel depth (src/66_zbuf.js)
+async function cmdZscan(a) {
+  const course = a._[1] || 'first';
+  const dir = a.outdir || path.join(defaultDir(), 'zscan');
+  fs.mkdirSync(dir, { recursive: true });
+  await withGame(a, async (page) => {
+    if (a.throttle) { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +a.throttle }); }
+    const r = await page.evaluate((o) => { try { return PLX.zscan(o); } catch (e) { return { error: e.message + ' ' + e.stack }; } }, { course, every: a.every, top: a.top, zoom: a.zoom, until: a.until, from: a.from, reps: a.reps, pairs: !!a.pairs, pairShots: a['pair-shots'] ? String(a['pair-shots']) : null, probe: a.probe ? String(a.probe).split(',').map(Number) : null });
+    if (r.error) throw new Error(r.error);
+    const sum = { course: r.course, frames: r.frames, view: r.view, throttle: +(a.throttle || 1), msSortMedP90: r.msOff.map(x => +x.toFixed(2)), msDepthMedP90: r.msOn.map(x => +x.toFixed(2)), firstBakeMs: Math.round(r.prepMs), worst: [] };
+    for (let k = 0; k < r.worst.length; k++) {
+      const f = r.worst[k], file = path.join(dir, r.course + '_' + String(k + 1).padStart(2, '0') + '_s' + f.s + '.png');
+      const url = await compose(page, [{ url: f.A, label: 'sorted (now)' }, { url: f.B, label: 'depth buffer' }], { height: r.view[1] * 2, title: r.course + ' s ' + f.s + ' (' + f.room + ') t ' + f.t + ' s: ' + f.n + ' px differ' });
+      writePng(file, url);
+      sum.worst.push({ file, s: f.s, room: f.room, t: f.t, px: f.n, box: f.box, ms: f.ms.map(x => +x.toFixed(2)), flushes: f.flushes });
+    }
+    if (a['pair-shots']) for (const [k, v] of Object.entries(r.pairs)) if (v.shot) {
+      const [x0, y0, x1, y1] = v.shot.box, pad = 24, crop = [Math.max(0, x0 - pad), Math.max(0, y0 - pad), 0, 0];
+      crop[2] = Math.min(r.view[0], x1 + pad) - crop[0]; crop[3] = Math.min(r.view[1], y1 + pad) - crop[1];
+      const file = path.join(dir, 'pair_' + r.course + '_' + k.replace(/[^\w]+/g, '_') + '.png');
+      writePng(file, await compose(page, [{ url: v.shot.A, crop, label: 'sorted' }, { url: v.shot.B, crop, label: 'depth' }], { height: Math.max(300, crop[3] * 4), title: r.course + ' s ' + v.shot.s + ': ' + k }));
+      v.file = file;
+    }
+    if (a.pairs) sum.pairs = Object.entries(r.pairs).sort((x, y) => y[1].px - x[1].px).slice(0, +(a.pairs) > 1 ? +a.pairs : 40).map(([k, v]) => k + '  ' + v.px + ' px in ' + v.frames + ' frames, s ' + v.s.join(' ') + (v.file ? '  ' + v.file : ''));
+    console.log(JSON.stringify(sum, null, 1));
+  });
+}
+
 async function withGame(a, fn) {
   const { chromium } = findPlaywright(), exe = findChrome();
   const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] }, exe ? { executablePath: exe } : {}));
@@ -554,7 +582,7 @@ async function cmdClip(a) {
 
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, clip: cmdClip, film: cmdClip, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, clip: cmdClip, film: cmdClip, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet, zscan: cmdZscan };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir
