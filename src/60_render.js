@@ -15,7 +15,7 @@ function resizeView(cssW, cssH, dpr) {
   let W = Math.ceil(cssW * dpr / k) + 2, H = Math.ceil(cssH * dpr / k) + 2;
   while (W * H > 700000) { k++; W = Math.ceil(cssW * dpr / k) + 2; H = Math.ceil(cssH * dpr / k) + 2; }
   V.k = k; V.W = W; V.H = H; V.portrait = portrait;
-  V.ay = Math.round(H * (portrait ? 0.80 : 0.70)); // PROTO look-ahead: rider lower on a phone, more road above
+  V.ay = Math.round(H * (portrait ? 0.74 : 0.70)); // PROTO look-ahead: rider lower on a phone, more road above
   const cv = V.cv;
   cv.width = W; cv.height = H;
   cv.style.width = (W * k / dpr) + 'px'; cv.style.height = (H * k / dpr) + 'px';
@@ -41,7 +41,7 @@ function updateCam(G, dt, snap) {
   cam.ang += angDiff(want, cam.ang) * k;
   // lead ahead with speed, further while airborne so the landing is visible
   const sp = r.speed || 0;
-  const leadT = Math.min(170, (V.portrait ? 0.30 : 0.16) * sp * (V.leadK || 1)) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
+  const leadT = Math.min(150, (V.portrait ? 0.28 : 0.16) * sp * (V.leadK || 1)) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
   // falling into a crevasse: the camera settles on the slot instead of looking ahead
   cam.lead += ((r.bail > 0 && r.bailCrack ? 0 : leadT) - cam.lead) * (snap ? 1 : Math.min(1, dt * (r.bail > 0 && r.bailCrack ? 4 : 2)));
   // follow the rider sideways but lag a bit so carving reads as movement
