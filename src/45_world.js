@@ -1,6 +1,7 @@
 // ==== 45_world.js ====
 // Scenery and furniture placed around a built course, in a flat grid for drawing and collisions.
-const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64, OB_SKY = 128; // OB_SKY: drawn after the rock walls (a lift's ropes and cabins, a tower up on a wall)
+const OB_KNOCK = 1, OB_GONE = 2, OB_NOCOL = 4, OB_FAN = 8, OB_HANG = 16, OB_BOUNCE = 32, OB_SPEAKER = 64, OB_SKY = 128, OB_OVER = 256; // OB_SKY: drawn after the rock walls (a lift's ropes and cabins, a tower up on a wall).
+// OB_OVER: overhead decor riders pass under (finish arch, string lights, gantry and gate beams): drawn over a rider on the snow, look only
 const WG = 96; // grid cell size
 // zLift (60_render) as a world-time helper, and its inverse: the z whose lift is p. Stacked terrain (a plateau's crags on the
 // tier below, things on a gorge's top) is placed by lift above the ground under it, so tiers meet on any slope
@@ -234,7 +235,7 @@ function buildWorld(C) {
   const fill = cnt.slice();
   // keep each cell's items sorted by nothing in particular; drawing sorts by screen y
   for (let i = 0; i < n; i++) W.gitems[fill[cellOf(i)]++] = i;
-  W.ofl = Uint8Array.from(W.ofl); W.oz = Float32Array.from(W.oz); W.oz0 = Float32Array.from(W.oz0);
+  W.ofl = Uint16Array.from(W.ofl); W.oz = Float32Array.from(W.oz); W.oz0 = Float32Array.from(W.oz0);
   W.knocked = [];
   return W;
 }
@@ -316,7 +317,7 @@ function bannerPostModel(z) {
 function finishCorral(C, W, add, mi, at, hwAt, rnd) {
   const F0 = C.finishS, F1 = C.len - 70, ARCH_Z = 34;
   if (!C.def.ownGates) { const hw = hwAt(F0), half = hw + 16, P0 = at(F0, 0), seg = mi('finish_banner'), post = mi('finish_post');
-    for (let l = -half + 6; l <= half - 6 + 0.1; l += 12) { const P = at(F0, l); add(seg, P.x, P.y, P0.a + Math.PI / 2, OB_NOCOL, 0, terrainSL(C, F0, l), ARCH_Z); }
+    for (let l = -half + 6; l <= half - 6 + 0.1; l += 12) { const P = at(F0, l); add(seg, P.x, P.y, P0.a + Math.PI / 2, OB_NOCOL | OB_OVER, 0, terrainSL(C, F0, l), ARCH_Z); }
     for (const side of [-1, 1]) { const P = at(F0, side * half); add(post, P.x, P.y, P0.a, 0, 3); } }
   // side fences, a little inside the edge from just past the line, then the end fence across the run
   for (let s = F0 + 60; s < F1; s += 18) for (const side of [-1, 1]) {

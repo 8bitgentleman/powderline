@@ -582,8 +582,8 @@ function renderFrame(G, dt) {
       if (sx < -b.ax || sx > W + b.ax || sy < -20 - world.oz0[o] || sy > H + b.ay) continue;
       if (n >= 7000) break;
       // kickers and rails are low and long: sort them by their near end so the rider stands on them;
-      // banners hang over the rider; lift ropes in the sky (OB_SKY) over everything. Sorting uses the unlifted foot so raised ground keeps its order
-      _item[n] = o; _dx[n] = sx; _dy[n] = sy; _key[n] = sy0 - (ofl[o] & OB_NOCOL ? 40 : 0) + (ofl[o] & OB_HANG ? 40 : 0) + (ofl[o] & OB_SKY ? 1e5 : 0); _ord[n] = n; n++;
+      // banners (OB_HANG) and overhead decor (OB_OVER: finish arch, gantries) hang over the rider; lift ropes in the sky (OB_SKY) over everything. Sorting uses the unlifted foot so raised ground keeps its order
+      _item[n] = o; _dx[n] = sx; _dy[n] = sy; _key[n] = sy0 + (ofl[o] & OB_OVER ? 60 : ofl[o] & OB_NOCOL ? -40 : 0) + (ofl[o] & OB_HANG ? 40 : 0) + (ofl[o] & OB_SKY ? 1e5 : 0); _ord[n] = n; n++;
     }
   }
   const nObj = n;

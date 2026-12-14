@@ -90,7 +90,7 @@ const FS_BTN = () => `<button class="btn sec disp" data-go="fs">${FS.on() ? 'Exi
 const HUD = {
   el: {}, callT: 0, msgT: 0, stripT: 0, hkGone: false,
   init() {
-    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk', 'h-stomp', 'h-airL', 'h-airR', 'h-send', 'h-edge', 'h-boost', 'h-new']) this.el[id] = $(id);
+    for (const id of ['hud', 'h-t', 'h-split', 'h-sv', 'h-strip', 'h-call', 'h-count', 'h-bal', 'h-hype', 'h-sp', 'touch', 'menu', 'h-hk', 'h-stomp', 'h-airL', 'h-airR', 'h-send', 'h-edge', 'h-boost', 'h-new', 'h-tk']) this.el[id] = $(id);
     this.callN = this.el['h-call'].querySelector('.n'); this.callP = this.el['h-call'].querySelector('.p');
     this.segs = [...this.el['h-hype'].querySelectorAll('.segs i')];
     this.segs.forEach((e, i) => e.style.setProperty('--c', `color-mix(in srgb, var(--hot) ${Math.round(i / 9 * 100)}%, var(--ice))`));
@@ -166,6 +166,7 @@ const HUD = {
       if (!this.airB && r.airT > 1.4) { this.airB = true; this.pop('h-airR'); }
     } else this.airA = this.airB = false;
     this.el['h-sp'].textContent = Math.round((r.speed || 0) * 0.22);
+    this.el['h-tk'].classList.toggle('on', run.live && r.tuck && !r.air && !r.rail); // you're tucked: the speed you're gaining
     const bal = this.el['h-bal'];
     bal.classList.toggle('hide', !r.rail);
     if (r.rail) {

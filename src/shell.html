@@ -140,6 +140,7 @@ body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-tou
 #h-speed{position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:last baseline;gap:5px;line-height:.8;opacity:.85}
 #h-sp{font-size:var(--fxl);min-width:3ch;text-align:right}
 #h-speed small{font-size:var(--fs)}
+#h-tk{font-size:var(--fs);padding:2px 5px;border-radius:4px;background:var(--ice);color:var(--ink);align-self:center;opacity:0;transition:opacity .15s}#h-tk.on{opacity:1}
 #h-call{position:absolute;left:50%;top:var(--st);transform:translateX(-50%);max-width:60vw;text-align:center;white-space:nowrap;opacity:0;transition:opacity .25s}
 #h-call.on{opacity:1}
 #h-call .n{font-size:var(--fc);line-height:1;color:var(--paper);text-shadow:var(--ol),0 0 14px rgba(255,61,127,.55)}
@@ -307,7 +308,7 @@ body.pad #menu .padbar{display:flex}
   <div id="h-edge" class="pix"></div>
   <div id="h-boost"><b class="loud">BOOST</b><b class="loud">BOOST</b></div>
   <div id="h-hype"><div class="l pix"><span>HYPE</span><span id="h-hk">K / SHIFT</span></div><div class="segs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div id="h-speed"><span id="h-sp" class="disp">0</span><small class="pix">KM/H</small></div>
+  <div id="h-speed"><b id="h-tk" class="pix">TUCK</b><span id="h-sp" class="disp">0</span><small class="pix">KM/H</small></div>
 </div>
 <div id="touch" class="hide">
   <div id="tz">
