@@ -190,7 +190,7 @@ const MT_GORGE = mtSection({
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
     [1260, 'g0.32 w260 i156+356@0:40:s b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
   ],
-  len: 2290, k: 1.45, fix: [[0, 1260]], // the trestle, the break and the BIG AIR keep their spacing; below the landing doubles, so the spine stands well past it
+  len: 2290, k: 2, fix: [[0, 1260]], // the trestle, the break and the BIG AIR keep their spacing; below the landing 3x, so the spine stands well past it
   look: ({ seed: 47, wood: 0.6, spans: [[-1, 40, 600, 255, 480], [-1, 1300, 2260, 200, 440], [1, 40, 1080, 255, 480], [1, 1300, 2260, 200, 440]], lay(S) {
     S.flags(60, 360, 100); S.flags(1460, 1980, 130);
     mtRow(S, 1, 420, ['chalet', 'o', 'b', 'stand'], 26); mtRow(S, -1, 900, ['snowman'], 24); S.folk(1, 1180, 8, 40, 14); S.folk(-1, 1180, 6, 40, 14);
@@ -274,6 +274,64 @@ const MT_FINISH = mtSection({
   } }),
 });
 
+// ---------- the three rooms added to lengthen the run (docs/courses/mountain/lengthen_plan.md, Matt 2026-12-14) ----------
+// Cornice Ridge, after the summit: a narrow powder ridge with the cornice falling away on the left, wind lips in the lee of
+// rock; the cornice drop (a cliff across the whole run) onto a shelf that opens round two outcrops, then the drop falls away
+// on the right; it ends on a gentler open run-in, so the gorge's BIG AIR is met at a speed it was built for
+const MT_RIDGE = mtSection({
+  ev: [
+    [0, 'c Zridge w230 t:pow'], [150, 'E2200l:220:320'], [300, 'J1@50'], [700, 'R380@30,40,30,10,-10^b:gold'], [1300, 'J2@-20'],
+    [1700, 'b20r40:900'],
+    [2330, 'D60'], [2400, 'w380 t:pack'], [3150, 'K2@0'], [3400, 'o6'], [3600, 'T32@-128^50 T28@130^40'], [3680, 'J1@-128 J1@130'],
+    [3900, 'R300@-40,-50,-40,-20^b:gold'],
+    [4300, 'w240 t:pow E2000r:220:320'], [4500, 'J2@30'], [5000, 'b22l45:800'],
+    [5700, 'K1@-50 K1@50'], [6200, 'R260@0,20,40,30^b:gold'], [6900, 'w380 t:pack g0.2'],
+  ],
+  len: 7600, k: 1.25,
+  look: ({ seed: 113, wood: 0.25, pine: 0.3, spans: [[1, 100, 2300, 220, 460], [-1, 4300, 6300, 220, 460]], lay(S) {
+    S.flags(100, 2200, 140); S.flags(4300, 6300, 140);
+    S.rocks(1, 600, 5, 30); S.rocks(-1, 4800, 5, 30);
+    mtRow(S, 1, 2780, ['o', 'r', 'stand']); S.folk(1, 2900, 8, 60, 14); S.put(-1, [['floodmast', 2700, 34], ['board', 2860, 40, 'sign']]);
+    // the crowd at the cornice drop
+    mtRow(S, -1, 2180, ['stand', 'board']); mtRow(S, 1, 2200, ['roof', 'y']); S.folk(-1, 2300, 10, 80, 24); S.folk(1, 2300, 10, 80, 24);
+  } }),
+});
+// Mid Station, after the canyon: a curved village on two levels, streets between chalets that open into a square, the lift
+// crossing overhead, string lights everywhere; it narrows into the gully
+const MT_VILLAGE = mtSection({
+  ev: [
+    [0, 'c Zvillage w220 t:pack'], [300, 'b18l35:700'], [800, 'R320@-40,-30,0,30,40^b:gold'], [1250, 'D30:240'],
+    [1600, 'w420'], [1700, 'K2@-60 K1@70'], [2200, 'o6'], [2700, 'R300@60,50,20,-20,-50^b:gold'],
+    [3100, 'w240 b20r50:700'], [3800, 'D30:240'], [4100, 'Pliftx@0'], [4300, 'K1@0'],
+    [4700, 'w380'], [4800, 'R240@-60,-60,-50^b R240@60,60,50^b'], [5400, 'o6'], [5600, 'b20l45:700'], [6300, 'K2'], [6900, 'w200'],
+  ],
+  len: 7400, k: 1.25,
+  look: ({ seed: 127, wood: 0.5, pine: 0.3, spans: [[-1, 100, 7300, 200, 440], [1, 100, 7300, 200, 440]], lay(S) {
+    mtRow(S, -1, 60, ['chalet', 'chalet', 'o', 'chalet', 'roof', 'chalet'], 24); mtRow(S, 1, 100, ['chalet', 'b', 'chalet', 'chalet', 'y', 'chalet'], 24);
+    S.lights(-1, 700, 10); S.lights(1, 900, 10);
+    mtRow(S, -1, 1600, ['stand', 'packed', 'board', 'stand'], 30); mtRow(S, 1, 1650, ['roof', 'r', 'o', 'stand', 'chalet'], 30);
+    S.folk(-1, 1800, 10, 120, 14); S.folk(1, 1900, 10, 120, 14); S.lights(-1, 2300, 10); S.lights(1, 2400, 10);
+    S.put(1, [['mt_stiltlodge', 3300, 62, 'in']]); mtRow(S, -1, 3200, ['chalet', 'chalet', 'chalet'], 24);
+    S.put(-1, [['floodmast', 4000, 34]]); S.put(1, [['floodmast', 4200, 34]]);
+    mtRow(S, -1, 4700, ['chalet', 'o', 'chalet', 'b', 'chalet'], 24); mtRow(S, 1, 4750, ['chalet', 'chalet', 'roof', 'chalet'], 24); S.lights(1, 5000, 10); S.lights(-1, 5200, 10);
+    mtRow(S, -1, 6100, ['stand', 'stand', 'board'], 26); mtRow(S, 1, 6200, ['packed', 'packed'], 26); S.folk(-1, 6250, 10, 100, 12); S.folk(1, 6300, 10, 100, 12);
+  } }),
+});
+// Larch Glades, after the slalom: soft powder among trees, islands that split the run into lanes, the frozen creek crossed on
+// three log bridges (pick one, or jump it), deadfall, a last kicker, then out to the finish stands
+const MT_GLADES = mtSection({
+  ev: [
+    [0, 'c Zglades w300 t:pow'], [200, 'i900@0:40'], [300, 'J1@-110 J1@110'], [1200, 'b18r40:800'],
+    [1900, 'w360'], [2000, 'Y200:70@-600,-110 Y200:70@-70,-20 Y200:70@20,70 Y200:70@110,600'],
+    [2500, 'w320 i500@-60:34 i500+650@60:30'], [3500, 'b20l45:900'], [4300, 'Plog@-60 Plog@60'], [4500, 'R300@-20,0,30,40^b:wood'],
+    [5000, 'K2@0'], [5600, 'o6'], [5900, 'i500@0:30'], [6000, 'w280 t:pack b18r35:800'],
+  ],
+  len: 7600, k: 1.25,
+  look: ({ seed: 139, wood: 0.95, pine: 0.6, spans: [], lay(S) {
+    for (const sd of [-1, 1]) for (let d = 100; d < 7400; d += 520) S.trees(sd, d, 8, 30);
+    S.folk(-1, 2050, 8, 60, 14); S.folk(1, 2050, 8, 60, 14); S.rocks(-1, 4300, 4, 30); S.rocks(1, 4350, 4, 30);
+  } }),
+});
 // [base [room, ds, lat], top [room, ds, lat], car]: each lift runs straight from its base station up to its top station
 // (room ds, before stretching: mtAt turns them into s on the built course)
 const MT_LIFTS = [
@@ -286,7 +344,7 @@ const MOUNTAIN = (() => {
   const P = plazaBeats();
   const room = (sec, r) => Object.assign({ clear: true }, r, sec.dress);
   // a spot given as [room, ds] in the old layout -> s on the built course
-  const MAP = { summit: MT_SUMMIT.f, gorge: MT_GORGE.f, canyon: MT_CANYON.f, gully: MT_GULLY.f, slalom: MT_SLALOM.f, finish: MT_FINISH.f };
+  const MAP = { summit: MT_SUMMIT.f, ridge: MT_RIDGE.f, village: MT_VILLAGE.f, glades: MT_GLADES.f, gorge: MT_GORGE.f, canyon: MT_CANYON.f, gully: MT_GULLY.f, slalom: MT_SLALOM.f, finish: MT_FINISH.f };
   const mtAt = (C, name, ds) => { const z = C.F.room.find(q => q.name === name); return z.s + (MAP[name] ? MAP[name](ds) : ds); };
   const lift = (C, [name, ds, lat]) => [mtAt(C, name, ds), lat];
   const script = (sec) => runSeq([...sec.ev, [sec.len, '']]);
@@ -305,13 +363,16 @@ const MOUNTAIN = (() => {
     blurb: 'A whole mountain in one short run: noon at the summit, dusk at the gate.',
     rooms: {
       summit: room(MT_SUMMIT, { col: '#fbfaf6', tint: 0.25, pat: 'cord', wallPat: 'ice', amb: '#ffffff' }),
+      ridge: room(MT_RIDGE, { col: '#f2f4fb', tint: 0.3, pat: 'ice', wallPat: 'ice', amb: '#fbfcff' }),
       gorge: room(MT_GORGE, { col: '#eff0f6', tint: 0.35, pat: 'cord', wallPat: 'ice', amb: '#fffaf6' }),
       plaza: P.room,
       canyon: room(MT_CANYON, { col: '#f4dfe2', tint: 0.6, pat: 'cord', wallPat: 'ice', wallPats: [[1860, 2460, 'graffiti', [0, 1, 2, 3]], [4240, 4580, 'graffiti', [4, 5, 6]], [4580, 4920, 'graffiti', [7, 8]]].map(([a, b, ...r]) => [Math.round(MT_CANYON.f(a)), Math.round(MT_CANYON.f(b)), ...r]), amb: '#fff4ea' }),
+      village: room(MT_VILLAGE, { col: '#f3dcd8', tint: 0.55, pat: 'cord', amb: '#ffeedd' }),
       gully: room(MT_GULLY, { col: '#e8d4e0', tint: 0.6, pat: 'ice', amb: '#fdeadf' }),
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
+      glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4' }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
-    script: [script(MT_SUMMIT), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_GULLY), script(MT_SLALOM), script(MT_FINISH)].join('\n'),
+    script: [script(MT_SUMMIT), script(MT_RIDGE), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_VILLAGE), script(MT_GULLY), script(MT_SLALOM), script(MT_GLADES), script(MT_FINISH)].join('\n'),
   };
 })();
