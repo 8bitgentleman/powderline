@@ -66,6 +66,14 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Choppy runs fix (v0.45.2, 2026-12-14, unpublished):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
+the start of the run. The lazy bakes (models baked as they came on screen, plus a background pump) were the change
+under the run, so they are reverted: a course's models are baked when its world is built, as in v0.45.0, behind
+"Waxing boards". Medal times stay built in (picker 0.07 s). Headless cloud, fresh profile: title 4 s, picker 0.07 s,
+pick Pocket Peak -> on the slope ~9 s (one course baked, not four); 13 s in all against 23.7 s in v0.45.0. The cloud
+browser rasterises in software and never showed the chop, so it is not confirmed which part of the lazy bake hurt
+on a GPU. Lesson: check frame times on real hardware before moving work into the run.
+
 **Load time (v0.45.1, 2026-12-14, on Pages):** Matt: "Waxing boards" for ~30 s before the course picker. The picker
 built all four worlds (baking every model) and rode two bot laps per course for the medal times, all on the main thread.
 Now: worlds bake lazily (`bakeLazy`: on first draw, or a few ms a frame ahead of the rider in course order, `bakeOrder` /
