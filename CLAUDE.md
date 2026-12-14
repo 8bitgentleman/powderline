@@ -38,7 +38,7 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 ## Quick start
 
 ```sh
-./build.sh                 # vendor/*.js + src/*.js -> index.html (the whole game), node --check
+./build.sh                 # vendor/*.js + src/*.js -> index.html (the whole game), node --check, medal times (tools/pars.js)
 node test/bots.js          # bots ride every course: times, bails, rails, beat gaps
 node test/terrain.js       # crevasses jumped, secret lanes found
 node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)

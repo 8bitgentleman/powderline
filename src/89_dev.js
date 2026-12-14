@@ -400,7 +400,7 @@ wind <input id="dv-wind" type="range" min="0" max="2" step="0.1" value="${WIND.o
     const ci = COURSES.indexOf(def);
     def.script = next;
     try { buildCourse(def); } catch (e) { def.script = old; D.toast('not applied: ' + e.message); return; }
-    GAME._courses[ci] = null; if (GAME.pars) GAME.pars[ci] = null;
+    GAME._courses[ci] = null; if (GAME.pars) GAME.pars[ci] = null; PARS.t[ci] = null;
     const att = G.attract; GAME.start(ci, att); if (!att) GAME.state = 'race';
     D.jump(keep.s, keep.lat); D.cx = keep.cx; D.cy = keep.cy; D.ca = keep.ca;
     try { localStorage.setItem('powderline.tweak.' + def.id, JSON.stringify({ orig: TW.orig[def.id], script: def.script })); } catch (e) {}

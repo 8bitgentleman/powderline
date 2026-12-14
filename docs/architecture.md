@@ -22,14 +22,14 @@ for new files; pick the slot by what the file needs at load time.
 | # | File | What it holds |
 |---|---|---|
 | 00 | `vendor/00_util_vox.js` | math (`clamp`, `lerp`), seeded rng, noise and `hashf`, colour helpers, `fmtTime`/`fmtDelta`, the `Vox` voxel builder (`set`, `box`, `snow`) |
-| 10 | `vendor/10_stack.js` | sprite-stack baking and drawing: `bakeModel`, `drawBaked`, `drawStackLive` (paints slices in reverse when inverted, so the board base shows in flips), shadows |
+| 10 | `vendor/10_stack.js` | sprite-stack baking and drawing: `bakeModel` (cell by cell: `bakeStart`/`bakeCell`/`bakeEnd`), `bakeLazy` (bake on first read of `m.bake`), `bakeStep` (a few cells within a time limit), `bakeReady`, `bakeBox`, `drawBaked`, `drawStackLive` (paints slices in reverse when inverted, so the board base shows in flips), shadows |
 | 20 | `vendor/20_models_base.js` | `def(name, opts, build)` model registry with `getModel` caching; base scenery (trees, rocks, cottages) |
 | 25 | `vendor/25_snow_models.js` | snow props: snowman, woodpile, blue cottage |
 | 30 | `src/30_models.js` | rider Kiko (`riderModel(look, pose)`, 13 poses), kickers (`KICK[1..4]`, `vKicker`), gates, fans, lodge. `vRail`/`railModel`/`RAIL_H` are dead code (rails are segment chains now) |
 | 35 | `src/35_props.js` | `PROPS` registry and the first 12 setpiece props; the contract comment at the top. See [props.md](props.md) |
 | 36 | `src/36_props_more.js` | second batch of 12 props, hanging pieces, `prHazard` bands, the groomer mover |
 | 40 | `src/40_course.js` | the course DSL: `buildCourse(def)`, `COURSES`, `PROP_TOK`, `SURF`, rail splines (`bakeRail`, `railAt`, `railProject`), terrain (`bakeTerrain`, `terrainAt`, `groundAt`), `locate`, `trackPoint`, `crackAt`, `secretAt`. See [course-dsl.md](course-dsl.md) |
-| 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers`. Scatter draws from `rndKey(seed, kind, slot...)`, one random stream per slot (forest step and side, room scatter candidate, edge row), so adding or rejecting a piece never moves the others |
+| 45 | `src/45_world.js` | `buildWorld(C)`: places trees, props, kickers, banners and rail segment chains; object flags `OB_*`; a CSR spatial grid with `forNear`; `W.movers`. Scatter draws from `rndKey(seed, kind, slot...)`, one random stream per slot (forest step and side, room scatter candidate, edge row), so adding or rejecting a piece never moves the others. Models are not baked here (`bakeLazy`); `bakeOrder` lists them in course order for `bakePump` (90_main) to bake a few ms a frame |
 | 48 | `src/48_mountain_cliffs.js` | `cliffs`, `cliffTiers`, `mtSet`, `mtStand`: the small mountain's cliffs and the helpers that set its scenery |
 | 48 | `src/48_mountain_run.js` | `MOUNTAIN`: the small mountain's course def, top to bottom round the plaza, the fourth course (`49_lab.js` pushes it onto `COURSES`). `runSeq`, `mtDress`: how its sections are written |
 | 48 | `src/48_mountain_plaza.js` | `plazaBeats`, `plazaLong`: its plaza at the picked scale, for Pocket Peak and on its own (`LAB.plaza5`) |
@@ -38,12 +38,13 @@ for new files; pick the slot by what the file needs at load time.
 | 51 | `src/51_bots.js` | the bot driver: `botInput`, `botRailPlan`/`botRailLat`, `solidProp`, `simulateBot`, `SIM_W`/`SIM_T` |
 | 51 | `src/51_run.js` | a run: `makeRun`, `gridPoint`, `stepRun` (countdown, gates, splits, finish), `corralFence`, `finishInput` |
 | 52 | `src/52_rivals.js` | CPU rivals: route map, brain hooks into `botInput`, skill, catch-up, the race (`raceStart`/`raceStep`/`raceBump`/`raceOrder`). See [rivals.md](rivals.md) |
+| 53 | `src/53_pars.js` | medal-time bot runs: `PARS_BUILT`, ridden at build time by `tools/pars.js` (build.sh); else one worker per course at boot, kept in localStorage by script hash (`parsStart`, `parTimes`, `parsWhen`); `GAME.par` turns them into medal times |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
 | 59 | `src/59_light.js` | soft night light: light drawn in headroom, hue-kept soft cap, world-locked 4×4 Bayer bands (`LIGHTFX`, `LGAIN`; [glow.md](glow.md)) |
 | 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
 | 65 | `src/65_clock.js` | live clocks on props: a model def with a `clock` spec (mt_fin_sign, mt_timing) shows the run time, the HUD's number, as per-digit baked models drawn after the host (render only) |
-| 66 | `src/66_zbuf.js` | per-pixel depth buffer for the sprite pass (on by default, Settings > Pixel-exact depth): compact atlas copies from `bakeModel` (`zbKeep`), slice heights per cell (`zbCellK`), the compositor, depth bias for props built to overlap (`ZB_BIAS`). See [depth_buffer.md](depth_buffer.md) |
+| 66 | `src/66_zbuf.js` | per-pixel depth buffer for the sprite pass (on by default, Settings > Pixel-exact depth): compact atlas copies from the bake (`zbKeepCell`), slice heights per cell (`zbCellK`), the compositor, depth bias for props built to overlap (`ZB_BIAS`). See [depth_buffer.md](depth_buffer.md) |
 | 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |

@@ -110,14 +110,19 @@ function mtSkyLifts(C, W, h, verts, o = {}) {
     const t = clamp(((W.ox[i] - cx0) * (cx1 - cx0) + (W.oy[i] - cy0) * (cy1 - cy0)) / cL2, 0, 1);
     if (Math.hypot(W.ox[i] - cx0 - (cx1 - cx0) * t, W.oy[i] - cy0 - (cy1 - cy0) * t) < MTL_ROPE + 60) crags.push({ x: W.ox[i], y: W.oy[i], top: dUnlift(dLift(W.oz[i]) + W.models[W.om[i]].h), nm: W.models[W.om[i]].name });
   }
-  // what stands under the line: the plateau, and gorge walls, tors and crags on top of it
+  // what stands under the line: the plateau, and gorge walls, tors and crags on top of it. Remembered per exact spot:
+  // the tower passes below probe the same points again and again (only the span that got a tower moves), and the
+  // planner was most of Pocket Peak's load time. Tors are placed once, not per probe. Same numbers either way.
+  const tors = C.F.tor.map(t => ({ P: trackPoint(C, t.s, t.lat), r: t.r * 0.6 + 8, top: terrainSL(C, t.s, t.lat) + t.h }));
+  const obMemo = new Map();
   const obst = (x, y) => {
-    const q = where(x, y); if (!q) return groundAt(x, y, 0, 0);
-    let z = mtGroundZ(C, q.s, q.lat); const out = Math.abs(q.lat) - q.hw;
+    const key = x + ',' + y, had = obMemo.get(key); if (had !== undefined) return had;
+    const q = where(x, y); if (!q) { const g = groundAt(x, y, 0, 0); obMemo.set(key, g); return g; }
+    let z = mtGroundZ(C, q.s, q.lat);
     const gt = mtGorgeTop(C, q.s, q.lat); if (gt) z = Math.max(z, gt);
-    for (const t of C.F.tor) { const P = trackPoint(C, t.s, t.lat); if (Math.hypot(P.x - x, P.y - y) < t.r * 0.6 + 8) z = Math.max(z, terrainSL(C, t.s, t.lat) + t.h); }
+    for (const t of tors) if (Math.hypot(t.P.x - x, t.P.y - y) < t.r) z = Math.max(z, t.top);
     for (const k of crags) if (Math.hypot(k.x - x, k.y - y) < 30) z = Math.max(z, k.top);
-    return z;
+    obMemo.set(key, z); return z;
   };
   // a station stands on the ground, or up on a gorge wall's top (the village above the canyon wall)
   const stationG = (p) => { const q = where(p.x, p.y); return Math.max(groundAt(p.x, p.y, 0, 0), q ? mtGorgeTop(C, q.s, q.lat) : 0); };

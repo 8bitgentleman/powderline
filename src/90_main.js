@@ -43,10 +43,9 @@ const GAME = {
   G: null, ci: 0, state: 'menu', acc: 0, last: 0, pars: {}, finishT: 0, stats: null,
   par(i) {
     if (this.pars[i]) return this.pars[i];
-    // bot times with the scenery in (the props they steer round cost them time too, as they do you)
-    const C = this.course(i).C, W = this.world(i);
-    const bot = (skill) => { const t = simulateBot(C, skill, 400, W).time; for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; return t; };
-    const clean = bot('clean') || 120, pro = bot('pro') || clean;
+    // bot times with the scenery in (the props they steer round cost them time too, as they do you): ridden on a worker
+    // at boot and kept between loads (53_pars.js), or here and now if they aren't ready
+    const [c0, p0] = parTimes(i), clean = c0 || 120, pro = p0 || clean;
     const r1 = (v) => Math.round(v * 10) / 10;
     // Tuned against test/human.js (docs/medals.md). The pro bot's time is the fourth tier, Pro: the machine's line.
     // Gold, a good rider's best runs (on Couloir a nearly clean one); silver, a decent rider's best, an average
@@ -86,7 +85,11 @@ const GAME = {
   },
   go(where, arg) {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
-    if (where === 'race') { this.start(+arg, false); this.state = 'race'; MENU.hide(); auMusic(true); return; }
+    if (where === 'race') { // a new course's world is built (and what the start shows baked) behind a word on screen
+      const fresh = !this._courses[+arg] || !this._courses[+arg].W;
+      const go = (first) => { this.start(+arg, false); if (first) renderFrame(this.G, 0); this.state = 'race'; MENU.hide(); auMusic(true); };
+      if (!fresh) { go(); return; }
+      MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading'); setTimeout(() => go(true), 30); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
     if (where === 'records') { MENU.records(arg); return; }
@@ -96,7 +99,10 @@ const GAME = {
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
       if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
-      if (where === 'courses') { MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading'); setTimeout(() => MENU.courses(), 30); return; }
+      if (where === 'courses') { // the medal times are usually ridden by now (53_pars.js); if not, wait for them
+        if (parsReady()) { MENU.courses(); return; }
+        MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading');
+        parsWhen(() => { if (MENU.screen === 'loading') MENU.courses(); }); return; }
       MENU[where]();
     }
   },
@@ -277,6 +283,12 @@ function stuckStep(G) {
 }
 
 let TOUCH_EL = null;
+// a world's models are baked in the background, in bakeOrder, within ms of each frame (a big model takes several frames)
+function bakePump(W, ms) {
+  if (!W || !W.bakeQ) return;
+  const until = performance.now() + ms;
+  while (W.bakeK < W.bakeQ.length && performance.now() < until) { if (bakeStep(W.bakeQ[W.bakeK], until)) W.bakeK++; }
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
@@ -322,6 +334,8 @@ function frame(now) {
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
+  // bake the scenery ahead of the rider (45_world bakeOrder): most in the countdown, a little in the run
+  bakePump(G.W, GAME.state !== 'race' ? 5 : G.run.t < 0 ? 12 : 3);
   if (GAME.state === 'race' || GAME.state === 'paused') { HUD.update(G, dt); LESSON.update(G, dt); }
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);
@@ -333,6 +347,7 @@ function frame(now) {
 function fitView() { const r = V.cv.parentElement.getBoundingClientRect(); resizeView(Math.max(200, r.width), Math.max(200, r.height), Math.min(3, window.devicePixelRatio || 1)); }
 
 function boot() {
+  parsStart(); // medal times ridden on a worker while the title shows (53_pars.js)
   V.cv = $('cv');
   TOUCH_EL = $('touch'); touchInit(); padInit();
   HUD.init(); MENU.init(); LESSON.init(); PLOG.init();

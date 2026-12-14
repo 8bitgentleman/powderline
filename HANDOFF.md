@@ -10,11 +10,12 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.45.0** (2026-12-14, Matt: "merge to main and bump the version number and tag the version so it
-  builds"): the merge of the Pocket Peak lengthen PR. The artifact stays at v0.39.0 (not asked).
+- **GitHub Pages:** **v0.45.1** (2026-12-14, Matt: "Let's bump the version, tag the commit and get this published on
+  github"): the merge of PR 22, the load-time pass. The artifact stays at v0.39.0 (not asked).
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.45.1 | (Pages only) | merge of PR 22 | load time: lazy model baking, medal times built in at build time (picker 19 s -> 0.07 s) |
   | v0.45.0 | (Pages only) | merge of PR 21 | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
   | v0.39.0 | `1797202032-6820` | `3c0445f` | Pocket Peak the fourth course, Pick a run fixed for four cards, respawn beside holes |
   | v0.38.0 | `1797192399-daad` | `4b295bc` | tricks fuel the race, trick teaching, stomp + HUD v2, Pocket Peak set pieces and voxel terrain |
@@ -64,6 +65,20 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Load time (v0.45.1, 2026-12-14, on Pages):** Matt: "Waxing boards" for ~30 s before the course picker. The picker
+built all four worlds (baking every model) and rode two bot laps per course for the medal times, all on the main thread.
+Now: worlds bake lazily (`bakeLazy`: on first draw, or a few ms a frame ahead of the rider in course order, `bakeOrder` /
+`bakePump`), a bake runs cell by cell into a CPU work atlas (same pixels as before, checked on 373 models), the medal
+times are ridden on one worker per course at boot and kept in localStorage keyed by a hash of the script (`53_pars.js`),
+and Pocket Peak's lift planner remembers its ground probes (world 6.7 -> 2.7 s headless, same world). Matt then asked
+why bots run in the browser at all: the medal times are now ridden at build time (`tools/pars.js`, cached in
+`build/pars.json`, ~5 s only when sim code changes, `PL_PARS=0` skips) and built into the game (`PARS_BUILT`); the
+worker stays as a fallback. Pre-baked model pixels were measured and dropped: ~50 MB of PNG for the 1251 models, and
+decoding them takes ~4.4 s, about what baking them costs. Headless Chrome in the cloud, fresh profile:
+open -> title 4.0 -> 1.0 s, Play -> picker 19.3 -> 0.07 s, pick Pocket Peak -> on the slope 0.4 -> 3.3 s (the world
+is built there now, behind "Waxing boards"); 23.7 -> 4.4 s in all.
+Bots, rivals, terrain, mountain and plaza tests print the same as before. Not checked on Matt's Mac or a phone.
 
 **Pocket Peak lengthened to the longest course (v0.45.0, 2026-12-14, on Pages):** Matt: as long as or longer than the
 others; he picked "stretch + 3 new rooms". Sections are stretched by `mtSection` (48_mountain_run.js: `k` = new/old length,
