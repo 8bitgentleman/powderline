@@ -335,9 +335,10 @@ const MT_GLADES = mtSection({
 // [base [room, ds, lat], top [room, ds, lat], car]: each lift runs straight from its base station up to its top station
 // (room ds, before stretching: mtAt turns them into s on the built course)
 const MT_LIFTS = [
-  [['finish', 836, 300], ['canyon', 3340, -300], 'gondola'], // valley gondola: crosses the run once, over the slalom
+  // (the run grew to 53k in v0.45: each lift now climbs one stretch of it, base to top, instead of the whole mountain)
+  [['finish', 836, 300], ['glades', 2600, -320], 'gondola'], // valley gondola: from the finish base up over the glades
   [['canyon', 3210, -270], ['plaza', 66, -390], 'chair'],     // canyon chair: climbs along the left, never over the run
-  [['plaza', 16, -510], ['summit', 380, 195], 'gondola'],     // summit gondola: crosses the run once, below the chutes; its top station beside the chutes
+  [['ridge', 1500, -330], ['summit', 380, 195], 'gondola'],   // summit gondola: from the ridge up to its top station beside the chutes
   // (Matt: the plaza hub sits out in the trees left of the plaza, below the crag step, so the lines stay clear of the lodge)
 ];
 const MOUNTAIN = (() => {
