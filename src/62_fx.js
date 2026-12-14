@@ -241,7 +241,7 @@ function drawShocks(G, ctx) {
   }
   for (const it of items) { it.sx = scrX(it.x, it.y); it.sy = scrY(it.x, it.y) - zLift(it.z); }
   items.sort((p, q) => p.sy - q.sy);
-  for (const it of items) drawBaked(ctx, it.m, it.sx, it.sy, it.a + cam.phi);
+  for (const it of items) { if (ZB.active) zbBaked(it.m, it.sx, it.sy, it.a + cam.phi, scrY(it.x, it.y)); else drawBaked(ctx, it.m, it.sx, it.sy, it.a + cam.phi); }
 }
 const shockEase = (f) => 1 - Math.pow(1 - f, 2.2); // fast out, slow settle
 function shockRing(items, M, cx, cy, o, t, seed, kind, lim, gzs) {

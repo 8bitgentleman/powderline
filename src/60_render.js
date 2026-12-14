@@ -112,8 +112,9 @@ function noteSprite(col, dbl) {
   }
   return (_puffs[key] = c);
 }
-function drawParticles(ctx) {
+function drawParticles(ctx, rest) {
   for (let i = 0; i < P.n; i++) {
+    if (rest && (P.kind[i] === 1 || P.kind[i] === 0)) continue; // drawn with depth (66_zbuf.js)
     const sx = scrX(P.x[i], P.y[i]), sy = scrY(P.x[i], P.y[i]) - zLift(P.z[i]);
     if (sx < -20 || sy < -20 || sx > V.W + 20 || sy > V.H + 20) continue;
     const t = P.life[i] / P.max[i];
@@ -645,11 +646,14 @@ function renderFrame(G, dt) {
   else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   if (rvs) for (const d of rvD) if (d) drawStackShadowLive(sx2, riderModel(d.look, d.pose), d.sx, d.sy - zLift(d.gz), d.a + cam.phi, 0, 1 - Math.min(0.3, (d.z - d.gz) / 500));
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
-  if (SHOCK.list.length) drawShocks(G, ctx); // the stomp shockwave (62_fx.js): on the snow, under every sprite
+  const zb = ZB.on; // per-pixel depth (66_zbuf.js, research prototype): sprites composited with a depth test
+  if (zb) zbBegin(W, H);
+  if (SHOCK.list.length) drawShocks(G, ctx); // the stomp shockwave (62_fx.js): on the snow, under every sprite (with zb: depth-tested)
   // --- sprites back to front ---
   const tAnim = G.time * 4;
   G.beat = auBeat(G.time);
   for (let q = 0; q < n; q++) {
+    if (zb) { zbItem(G, i0 => i0, _ord[q], { models, om, ofl, ox, oy, tAnim, world, fallA, fallP, fallZ, spinA, pose, gh, cars, mvs, mvState, rvD, kn, ctx }); continue; }
     const i = _ord[q], o = _item[i];
     if (o >= 0) {
       let m = models[om[o]];
@@ -681,12 +685,13 @@ function renderFrame(G, dt) {
       drawBaked(ctx, d.m, _dx[i], _dy[i] - d.z, d.rot + cam.phi);
     }
   }
+  if (zb) { zbParticles(); zbEnd(ctx); drawParticles(ctx, true); } else
   drawParticles(ctx);
   if (G.C.caves) caveDrips(ctx, G); // icicles glinting and falling in an ice cave (63_cave.js)
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
   if (G.C.over.length) drawOverpasses(G, r, gh, 1);
   // the rider shows faintly through trees in front
-  if (fallP < 0) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
+  if (fallP < 0 && !zb) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
   if (tod.amb) {
     const lx = V.ltx;

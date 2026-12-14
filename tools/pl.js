@@ -222,6 +222,26 @@ function htmlPath(a) {
   }
   return p;
 }
+// pl zscan <course> [--every 1] [--top 6] [--zoom 1] [--throttle 4]: whole-object sort vs per-pixel depth (src/66_zbuf.js)
+async function cmdZscan(a) {
+  const course = a._[1] || 'first';
+  const dir = a.outdir || path.join(defaultDir(), 'zscan');
+  fs.mkdirSync(dir, { recursive: true });
+  await withGame(a, async (page) => {
+    if (a.throttle) { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +a.throttle }); }
+    const r = await page.evaluate((o) => { try { return PLX.zscan(o); } catch (e) { return { error: e.message + ' ' + e.stack }; } }, { course, every: a.every, top: a.top, zoom: a.zoom, until: a.until, from: a.from, reps: a.reps, probe: a.probe ? String(a.probe).split(',').map(Number) : null });
+    if (r.error) throw new Error(r.error);
+    const sum = { course: r.course, frames: r.frames, view: r.view, throttle: +(a.throttle || 1), msSortMedP90: r.msOff.map(x => +x.toFixed(2)), msDepthMedP90: r.msOn.map(x => +x.toFixed(2)), firstBakeMs: Math.round(r.prepMs), worst: [] };
+    for (let k = 0; k < r.worst.length; k++) {
+      const f = r.worst[k], file = path.join(dir, r.course + '_' + String(k + 1).padStart(2, '0') + '_s' + f.s + '.png');
+      const url = await compose(page, [{ url: f.A, label: 'sorted (now)' }, { url: f.B, label: 'depth buffer' }], { height: r.view[1] * 2, title: r.course + ' s ' + f.s + ' (' + f.room + ') t ' + f.t + ' s: ' + f.n + ' px differ' });
+      writePng(file, url);
+      sum.worst.push({ file, s: f.s, room: f.room, t: f.t, px: f.n, box: f.box, ms: f.ms.map(x => +x.toFixed(2)), flushes: f.flushes });
+    }
+    console.log(JSON.stringify(sum, null, 1));
+  });
+}
+
 async function withGame(a, fn) {
   const { chromium } = findPlaywright(), exe = findChrome();
   const browser = await chromium.launch(Object.assign({ args: ['--no-sandbox'] }, exe ? { executablePath: exe } : {}));
@@ -419,7 +439,7 @@ async function cmdLive(a) {
 
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet, zscan: cmdZscan };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir
