@@ -17,6 +17,7 @@ node tools/pl.js help
 | `pl mockcmp <course> <target> --mock <mock.png\|layer.js>` | Chrome | Mock and game side by side at the same frame (Matt's rule for calling a mocked feature done) |
 | `pl compare a.png b.png [...] --labels a,b` | Chrome | Any images side by side, same height, labelled |
 | `pl live <course> --s N [--moment flip\|grab\|air\|stomp\|rail] [--flip back\|front] [--view 390x844]` | Chrome | The real game loop with the HUD (trick names, STOMPED!, hype), the pro bot riding the player and, with `--flip`, flipping on every air. Pauses at the moment and screenshots the page at 2x. For README and hero shots (shoot draws the world only). `--skip n` skips the first n matches |
+| `pl clip <course> <target> [--secs 4] [--moment stomp\|flip\|rail\|...] [--hud] [--vs '<opts>'\|--vs-ref <ref>]` | Chrome, ffmpeg | A video clip, MP4 + GIF, of the bot riding: clock stepped, so the same options film the same ride in any build. Around a moment, with the HUD, or as an A/B side by side (two settings, two commits, wind off/on). See [Clips](#clips-pl-clip). `pl film` is the same command |
 | `pl sheet props [--only a,b] [--tod night]` | Chrome | Contact sheet: every prop alone on a flat strip, in the real renderer |
 | `pl audit [--course c]` | node | Unplaced props and prop models, solid prop pieces on the natural line, crossings whose ends stop at the piste edge, what the bots hit |
 | `pl line [--course c] [--no-world]` | node | Clearable-line report: per room, does the pro bot ride it with 0 bails? |
@@ -75,7 +76,7 @@ for example `strip:w240 g0.25 s500 Pstilts s700`.
 | `--overlay ...` | `line` (where the pro bot (green) and the clean bot (blue) ride, bails marked ✗), `edge` (piste edges), `props` (ids and `s`), `solids` (red collision rings, on and beside the piste), `s` (ticks every 100), `rooms` (room starts), `inview` (legend of models in frame), or `all` |
 | `--replace 'old=>new;;a=>b'` / `--script '...'` | try a course-script edit for this shot only; nothing is saved. Errors if `old` isn't in the script |
 | `--mock layer.js [--mockdata f.json]` | evaluate a throwaway mock layer (like `tools/mockup/layer.js`) before the shot; the JSON is merged into `window.SHOT` |
-| `--until air\|spin\|grab\|flip\|rail` | keep riding the bot past the spot (up to 6 s) until that moment: well off the snow, mid-spin, grabbing, mid-flip or grinding. `--until-delay 0.3` rides that many seconds more, `--until-skip 1` skips the first match. For hero shots: `pl shoot couloir --s 48590 --cam target --ahead 170 --until grab --frame landscape` |
+| `--until air\|spin\|grab\|flip\|rail\|jump\|land\|stomp\|trick\|bail` | keep riding the bot past the spot (up to 6 s) until that moment: well off the snow, mid-spin, grabbing, mid-flip or grinding. `--until-delay 0.3` rides that many seconds more, `--until-skip 1` skips the first match. For hero shots: `pl shoot couloir --s 48590 --cam target --ahead 170 --until grab --frame landscape` |
 | `--px N` | output long side (default 1400; scaled up nearest-neighbour, so pixels stay crisp) |
 | `--html f`, `--out f`, `--no-caption`, `--title t` | |
 
@@ -97,6 +98,54 @@ A shots file (`pl shots shots.json --grid sheet.png`):
   "shots": [ { "name": "lantern", "room": "lantern" }, { "name": "mill", "room": "mill", "at": 0.3 },
              { "name": "mill-day", "room": "mill", "at": 0.3, "tod": "day" } ] }
 ```
+
+## Clips (`pl clip`)
+
+Video of the game for the README, a trailer, or a before/after in a PR. The bot rides, the clock is stepped (120 Hz
+sim, exactly `120/fps` steps a frame, `Math.random` seeded), so a clip is the same every time and two builds or two
+settings film the same ride frame for frame.
+
+```sh
+node tools/pl.js clip first --s 12000 --moment stomp                     # 4 s around the first stomp past s 12000
+node tools/pl.js clip first --s 12000 --moment stomp --hud --dpr 2       # the real game with its HUD (STOMPED!, trick names)
+node tools/pl.js clip couloir --prop mill#1 --frame landscape --secs 6   # fixed camera on a prop, rider riding through
+node tools/pl.js clip first --s 36750 --secs 3 --vs-ref a9ae034^ --labels before,after   # before/after a commit
+node tools/pl.js clip first --s 12000 --moment rail --vs '--tod night'   # same clip with one option changed
+node tools/pl.js clip first --s 5000 --wind both                         # wind off / on (needs 57_wind.js in the build)
+```
+
+| Option | Meaning |
+|---|---|
+| target | any shoot target: `--s`, `--pct`, `--room`, `--prop`, `--feat`, `--model`. `--s`/`--pct` follow the rider (the player's camera); the others hold the camera on the target with the rider coming from `--ahead` units before it, like `shoot` |
+| `--secs 4`, `--fps 30` | length and frame rate (fps must divide 120: 15, 20, 24, 30, 40, 60) |
+| `--moment m` | `air`, `spin`, `grab`, `flip`, `rail` (states) or `jump`, `land`, `stomp`, `trick`, `bail` (events): the clip is built round the first one after the target. `--pre 1.5` seconds before it (default 1.5 with a moment, 0 without), `--skip n` skips the first n, `--within 10` seconds to look |
+| `--flip back\|front` | the bot holds a flip on every air (as `pl live`); flips often don't come round in time on small kickers, so expect bails |
+| `--rivals` | the five CPU rivals race too (seeded grid); they bump the bot, so the ride differs from a solo clip |
+| `--bot pro\|clean`, `--seed n` | which bot rides; the random seed (rival grid, particles, shake) |
+| `--hud` | the real game loop (`frame()`) in a page `--view 390x844` CSS px at `--dpr 1` (2 for README), screenshotted each frame, HUD and its CSS animations stepped on the same clock. Without it, the shoot renderer: the world only, the low-res canvas (one pixel a world unit), and all shoot view options (`--zoom`, `--frame`, `--view`, `--tod`, `--replace` ...) |
+| `--vs '<opts>'` | a second panel on the right: the same clip with these options changed (`--vs '--tod night'`, `--vs "--replace 'a=>b'"`, `--vs '--bot clean'`) |
+| `--vs-ref <ref>` | a second panel on the left: the same clip in that commit's build. Built once into `build/ref/<sha>` (a detached `git worktree`; `git worktree prune` after deleting the folder) |
+| `--wind both` | wind off / wind on, on a build that has the shared wind field (`--wind on\|off` for one panel) |
+| `--labels a,b` | panel labels (defaults: the ref and `now`, `A` and the `--vs` text, `wind off`/`wind on`); `--title t` labels a single clip |
+| `--scale 2` | nearest-neighbour upscale for the MP4 (default 2 for world clips, 1 for `--hud`) |
+| `--gif-fps 15`, `--gif-scale s`, `--colors 256` | the GIF: 15 fps, native pixels for world clips (half size for `--hud --dpr 2`), one palette for the whole clip |
+| `--format mp4,gif`, `--crf 14`, `--out f`, `--keep` | which files; MP4 quality; output path without extension (default `/mnt/project-files/clips/` in the cloud, `build/clips/` locally); keep the PNG frames |
+
+It prints the files and a JSON line per panel: where the anchor was (`anchorS`, `anchorT` in run seconds), the room,
+and the clip's events with their times (tricks, stomps, landings, bails, grinds), so you can pick `--pre`/`--secs`.
+When A/B panels ride differently (the change moved the bot), it says so.
+
+Encoding follows the notes in docs/glow.md: integer nearest-neighbour upscale, H.264 at CRF 14 with `-tune animation`
+(flat colour and dither stay crisp), and for GIFs `palettegen` + `paletteuse=dither=none` (the frame is already pixel
+art; a second dither muddies it). Sizes seen: a 5 s fixed-camera world clip at 2x, 1 MB of MP4; a 3 s A/B over First Tracks' corduroy, 5 MB MP4
+and 4 MB GIF; a 4 s `--hud --dpr 2` clip, 5.5 MB MP4 and 6 MB GIF. Corduroy, snowfall and speed lines cost the most. For a README, prefer the MP4 (GitHub plays it) or a short GIF.
+
+How it works: `PLX.clipStart` rides the sim alone to find the anchor tick, restarts with the same seed,
+fast-forwards to the first warm-up frame (half a second, so particles and the camera settle) and returns.
+`PLX.clipFrames(n)` then steps and renders: world clips hand back the canvas as PNG data URLs in batches of 30,
+`--hud` clips call the game's own `frame(now)` with a stepped `now`, pause every `document.getAnimations()` entry
+and advance its `currentTime` by the frame time, and pl screenshots the page. ffmpeg (on the cloud container) does
+the rest; labels are drawn in the page, so no ffmpeg font support is needed.
 
 ## Mock vs game
 
