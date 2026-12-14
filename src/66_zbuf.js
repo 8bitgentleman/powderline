@@ -207,8 +207,20 @@ function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
   const c = Math.cos(ang), s = Math.sin(ang);
   const roll = o.roll || 0, pitch = o.pitch || 0, sc = o.scale || 1, spread = o.spread == null ? 1 : o.spread;
   const X = _zbS.x, KX = _zbS.kx;
-  for (const q of [X, KX]) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, LS, LS); q.imageSmoothingEnabled = false; }
   const inv = spread < 0;
+  // tight box: union of every slice's rotated rectangle, so only those pixels are cleared, read back and composited
+  const hx = (Math.abs(c) * sw + Math.abs(s) * sh) * sc / 2 + 1, hy = (Math.abs(s) * sw + Math.abs(c) * sh) * SQ * sc / 2 + 1;
+  let bx0 = LS, by0 = LS, bx1 = 0, by1 = 0;
+  for (let k = 0; k < n; k++) {
+    const lx = pitch * k * sc, ly = roll * k * sc, cx = LAX + lx * c - ly * s, cy = LAY - k * spread * sc + (lx * s + ly * c) * SQ;
+    if (cx - hx < bx0) bx0 = cx - hx; if (cx + hx > bx1) bx1 = cx + hx;
+    if (cy - hy < by0) by0 = cy - hy; if (cy + hy > by1) by1 = cy + hy;
+  }
+  bx0 = Math.max(0, Math.floor(bx0) - 1); by0 = Math.max(0, Math.floor(by0) - 1);
+  bx1 = Math.min(LS, Math.ceil(bx1) + 1); by1 = Math.min(LS, Math.ceil(by1) + 1);
+  if (bx1 <= bx0 || by1 <= by0) return;
+  const BW = bx1 - bx0, BH = by1 - by0;
+  for (const q of [X, KX]) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(bx0, by0, BW, BH); q.imageSmoothingEnabled = false; }
   for (let j = 0; j < n; j++) {
     const k = inv ? n - 1 - j : j, lx = pitch * k * sc, ly = roll * k * sc;
     const ox = lx * c - ly * s, oy = (lx * s + ly * c) * SQ;
@@ -217,32 +229,32 @@ function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
     KX.setTransform(c * sc, s * SQ * sc, -s * sc, c * SQ * sc, LAX + ox, LAY - k * spread * sc + oy);
     KX.drawImage(ks, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
   }
-  const cd = new Uint32Array(X.getImageData(0, 0, LS, LS).data.buffer), kd = KX.getImageData(0, 0, LS, LS).data;
-  const X0 = Math.round(sx) - LAX, Y0 = Math.round(sy) - LAY, L = foot - Math.round(sy);
+  const cd = new Uint32Array(X.getImageData(bx0, by0, BW, BH).data.buffer), kd = KX.getImageData(bx0, by0, BW, BH).data;
+  const X0 = Math.round(sx) - LAX + bx0, Y0 = Math.round(sy) - LAY + by0, L = foot - Math.round(sy);
   const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep, a8 = Math.round(alpha * 255), xa = Math.round((xray || 0) * 255);
   const outline = o.outline !== false, OL = (215 << 24) | (OUTLINE[2] << 16) | (OUTLINE[1] << 8) | OUTLINE[0];
-  zbDirty(Math.max(0, X0 - 1), Math.max(0, Y0 - 1), Math.min(W, X0 + LS + 1), Math.min(H, Y0 + LS + 1));
+  zbDirty(Math.max(0, X0 - 1), Math.max(0, Y0 - 1), Math.min(W, X0 + BW + 1), Math.min(H, Y0 + BH + 1));
   // per pixel depth: foot row of the slice that painted it (slice height scaled with the stack)
   const kAt = (p) => { const r = kd[p * 4]; return r ? (r - 1) * spread * sc : 0; };
-  for (let v = 0; v < LS; v++) {
+  for (let v = 0; v < BH; v++) {
     const Y = Y0 + v; if (Y < 0 || Y >= H) continue;
-    for (let u = 0; u < LS; u++) {
+    for (let u = 0; u < BW; u++) {
       const Xs = X0 + u; if (Xs < 0 || Xs >= W) continue;
-      const p = v * LS + u, cc = cd[p], si = Y * W + Xs;
+      const p = v * BW + u, cc = cd[p], si = Y * W + Xs;
       if (cc >>> 24 > 110) {
         const d = Y + kAt(p) + L; // Y + k + lift
         if (d >= dep[si]) { if (a8 >= 255) { dep[si] = d; col[si] = (cc | 0xff000000) >>> 0; } else zbBlend(si, cc, a8); }
         else if (xa) zbBlend(si, cc, xa); // seen faintly through what stands in front
       } else if (outline) {
         // outline: a transparent pixel beside an opaque one
-        const nb = (u > 0 && cd[p - 1] >>> 24 > 110) ? p - 1 : (u < LS - 1 && cd[p + 1] >>> 24 > 110) ? p + 1 : (v > 0 && cd[p - LS] >>> 24 > 110) ? p - LS : (v < LS - 1 && cd[p + LS] >>> 24 > 110) ? p + LS : -1;
+        const nb = (u > 0 && cd[p - 1] >>> 24 > 110) ? p - 1 : (u < BW - 1 && cd[p + 1] >>> 24 > 110) ? p + 1 : (v > 0 && cd[p - BW] >>> 24 > 110) ? p - BW : (v < BH - 1 && cd[p + BW] >>> 24 > 110) ? p + BW : -1;
         if (nb < 0) continue;
         const d = Y + kAt(nb) + L;
         if (d >= dep[si] - 1) zbBlend(si, OL, Math.round(215 * alpha));
       }
     }
   }
-  ZB.px += LS * LS;
+  ZB.px += BW * BH;
 }
 // particles with depth: square chips and puffs test against the sprites (they never write depth)
 function zbParticles() {
