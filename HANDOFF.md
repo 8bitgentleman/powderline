@@ -46,6 +46,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] A real phone: touch, haptics (Android; none in iOS Safari), stuck rewind button, smoothness
 - [ ] Pixel-exact depth (v0.44.0): rails over roofs, the creek bridge deck in one piece, Couloir lantern booths still right? Smooth on your phone, or does it need Settings > Pixel-exact depth off? (`#nozbuf` to compare)
 - [ ] The shared wind (v0.43.0): snow snakes, tree lean, flags, smoke. Subtle enough, or too busy? Smooth on a phone? (`#nowind` to compare, dev-lab slider)
+- [ ] Pocket Peak's finish-gate clock and timing tower now run with the HUD timer (v0.44.2): readable on a phone?
 - [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
 - [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
@@ -244,6 +245,11 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Live course clocks** (2026-12-14, v0.44.2, unpublished): the Pocket Peak finish gate's clock had `0:52.61` painted into
+  its voxels, and the summit timing tower `0:00`. Both now show the player's run time, the same number as the HUD (counting
+  from the go, frozen on the finish time): `src/65_clock.js` draws each digit as a tiny baked model at its spot on the
+  clock face, so it turns and depth-sorts with the prop. A model opts in with a `clock` spec on its `def`. `pl live
+  --moment gate|finish` shoots it. Images project files clock/.
 - **Per-pixel depth buffer** (2026-12-14, v0.44.0, unpublished): sprites are composited with a depth test instead of one
   sort key each (`src/66_zbuf.js`), on by default, Settings "Pixel-exact depth" off for a slow phone. Fixes rails hidden
   under rooftops (First Tracks village, Mill Row belt), sawtooth seams on bridge decks and chained pieces, rails cut by
