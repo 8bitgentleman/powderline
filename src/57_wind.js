@@ -174,8 +174,10 @@ function stepSnakes(G, dt) {
   const L = WIND.snakes, C = G.C;
   const inv = 1 / (cam.a * cam.d - cam.b * cam.c);
   const cap = SNAKE_MAX * Math.min(1, FXLEVEL.v) * Math.min(1, WIND.roomK * WIND.k); // Screen FX off or still air: none
-  for (let tries = 0; tries < 8 && L.length < cap; tries++) {
-    const px = Math.random() * V.W, py = Math.random() * (V.H + 40), ux = px - cam.e, uy = py - cam.f;
+  for (let tries = 0; tries < 10 && L.length < cap; tries++) {
+    // the camera runs downhill (up the screen), so snakes on the snow slide down the screen as they live: spawn them
+    // weighted toward the top and up to 120 px above it, or the top of the screen stays bare while the bottom piles up
+    const px = Math.random() * V.W, py = -120 + Math.pow(Math.random(), 1.8) * (V.H + 120), ux = px - cam.e, uy = py - cam.f;
     const x = (cam.d * ux - cam.c * uy) * inv, y = (cam.a * uy - cam.b * ux) * inv;
     const g = windGust(x, y, WIND.t);
     if (Math.random() > g * g * 2.2 + 0.02) continue;
@@ -190,7 +192,7 @@ function stepSnakes(G, dt) {
     const sx = scrX(s.x, s.y), sy = scrY(s.x, s.y);
     // gone: off screen, or (checked every third frame) its head ran into a kicker, a rail deck or a solid: loose snow
     // piles up against those, it doesn't skate under them
-    if (s.life <= 0 || sx < -60 || sx > V.W + 60 || sy < -80 || sy > V.H + 80 || ((i + V.frame) % 3 === 0 && snakeBlocked(G, s))) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    if (s.life <= 0 || sx < -60 || sx > V.W + 60 || sy < -160 || sy > V.H + 30 || ((i + V.frame) % 3 === 0 && snakeBlocked(G, s))) { L[i] = L[L.length - 1]; L.pop(); continue; }
     windAt(s.x, s.y);
     const sp = Math.hypot(WIND.u, WIND.v) || 1, wig = Math.sin(WIND.t * 5 + s.ph) * 0.45;
     s.x += (WIND.u - WIND.v * wig) * 1.7 * dt; s.y += (WIND.v + WIND.u * wig) * 1.7 * dt;
