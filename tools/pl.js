@@ -396,10 +396,11 @@ Guide: docs/tools.md`;
 
 // pl live: the real game loop in Chrome with the HUD, the pro bot riding the player (optionally forcing a flip on every
 // air), paused at a moment: flip (upside down mid-air), grab (grabbing mid-spin), air, stomp (just after a stomped
-// landing: ring, STOMPED!, trick name) or rail. For README and hero shots; shoot/shots draw the world only.
+// landing: ring, STOMPED!, trick name), rail, gate (nearing the finish
+// gate, its clock running) or finish (just over the line). For README and hero shots; shoot/shots draw the world only.
 async function cmdLive(a) {
   const course = a._[1] || a.course, s0 = num(a.s);
-  if (!course || s0 == null) throw new Error('usage: pl live <course> --s N [--moment flip|grab|air|stomp|rail] [--flip back|front] [--view 390x844] [--skip n] [--out f.png]');
+  if (!course || s0 == null) throw new Error('usage: pl live <course> --s N [--moment flip|grab|air|stomp|rail|gate|finish] [--flip back|front] [--view 390x844] [--skip n] [--out f.png]');
   const moment = a.moment || 'stomp', flip = a.flip === true ? 'back' : (a.flip || ''), skip = num(a.skip) || 0;
   const [vw, vh] = a.view ? String(a.view).split('x').map(Number) : [390, 844];
   const ci = Number.isFinite(+course) ? +course : course;
@@ -428,6 +429,8 @@ async function cmdLive(a) {
         air: (g, r) => r.air && r.airT > 0.5,
         stomp: (g) => SHOCK.list.length > 0 && g.time - SHOCK.list[SHOCK.list.length - 1].t0 > 0.28,
         rail: (g, r) => !!r.rail,
+        gate: (g, r) => !g.run.done && r.s > g.C.finishS - 260, // riding at the finish gate: its clock and the HUD timer
+        finish: (g) => g.run.done && g.run.t - g.run.time > 0.6, // just over the line: both frozen on the finish time
       }[moment];
       if (!want) return done({ err: 'unknown --moment ' + moment });
       const _f = frame;

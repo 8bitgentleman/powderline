@@ -115,7 +115,10 @@ def('mt_start_sign', { N: 32, col: 0, outline: 'soft' }, () => {
 });
 
 // the finish: a lit FINISH board standing on the beam between two checker flags, the race clock hung under it
-def('mt_fin_sign', { N: 32, col: 0, outline: 'soft' }, () => {
+// clock: the digits are not baked in; 65_clock.js draws the live run time on both faces of the clock box (front +y,
+// back -y mirrored), as M:SS.CC in MTG_SMALL at 2 px, centred on the beam like the old painted 0:52.61
+def('mt_fin_sign', { N: 32, col: 0, outline: 'soft', clock: { fmt: 'cs', font: 'small', k: 2, zt: 18, faces: [
+  { axis: 'x', at: 6, n: [0, 1], start: 49, dir: 1 }, { axis: 'x', at: 1, n: [0, -1], start: 144 - 1 - 49, dir: -1 }] } }, () => {
   const W = 144, v = new Vox(W, 8, 56), BZ = 22, TZ = BZ + 10;
   mtgTruss(v, 0, W, BZ);
   // FINISH board: ink with a cream border and a row of bulbs along the top
@@ -131,10 +134,8 @@ def('mt_fin_sign', { N: 32, col: 0, outline: 'soft' }, () => {
     const c = h === 0 || h === 17 ? MT.rose : ((u >> 2) + (h >> 2)) & 1 ? MT.ink : 0xf4f8fc;
     v.set(xx, 4, z, c); v.set(xx, 3, z, c);
   }
-  // the clock under the beam: 0:52.61, one second inside the pro bot's time, never a real one
+  // the clock under the beam: an ink box; its digits are the live run time, drawn every frame (65_clock.js)
   v.box(52, 2, 6, 92, 6, BZ, (x, y, z) => x === 52 || x === 91 || z === 6 || z === BZ - 1 ? MTG.steelL : MT.ink);
-  const cw = mtgTextW(MTG_SMALL, '0:52.61', 2);
-  mtgText(v, MTG_SMALL, '0:52.61', ((W - cw) / 2) | 0, 18, 2, 1, 6, MT.lemon);
   return v;
 });
 
