@@ -152,7 +152,10 @@ function zbBias(m) {
   return (m.zbias = b);
 }
 // draw a baked model into the buffer; one without a CPU copy goes straight on the canvas, in order
-function zbB(ctx, m, sx, sy, ang, foot) { if (!zbBaked(m, sx, sy, ang, foot)) { zbFlush(ctx); drawBaked(ctx, m, sx, sy, ang); } }
+function zbB(ctx, m, sx, sy, ang, foot, lean) {
+  if (zbBaked(m, sx, sy, ang, foot, lean)) return;
+  zbFlush(ctx); if (lean) drawBakedLean(ctx, m, sx, sy, ang, lean); else drawBaked(ctx, m, sx, sy, ang);
+}
 function zbDirty(x0, y0, x1, y1) {
   if (x0 < ZB.x0) ZB.x0 = x0; if (y0 < ZB.y0) ZB.y0 = y0; if (x1 > ZB.x1) ZB.x1 = x1; if (y1 > ZB.y1) ZB.y1 = y1;
 }
@@ -165,22 +168,26 @@ function zbBlend(i, c, a) {
   const da = d >>> 24, na = Math.min(255, a + da * g) | 0;
   ZB.col[i] = (r | (gg << 8) | (bb << 16) | (na << 24)) >>> 0;
 }
-// a baked model at (sx, sy) like drawBaked; foot = the unlifted screen row of its ground point
-function zbBaked(m, sx, sy, ang, foot) {
+// a baked model at (sx, sy) like drawBaked; foot = the unlifted screen row of its ground point.
+// lean (px, trees in the wind): rows shift like drawBakedLean's three bands (top lean px, middle half, base none)
+function zbBaked(m, sx, sy, ang, foot, lean) {
   const b = m.bake;
   if (!b.zcells) { ZB.miss++; return false; } // baked before zb existed (or in a test sandbox): the caller draws it
   let i = Math.round(ang / TAU * b.N) % b.N; if (i < 0) i += b.N;
   const C = b.zcells[i];
   if (!C.k) { const N = b.N; _zbQ.push([m, (i + 1) % N], [m, (i + N - 1) % N]); }
   const K = zbCellK(m, b, i), FLAG = C.flag, pal = b.zpal, px = C.px;
-  const X0 = Math.round(sx) - b.ax, Y0 = Math.round(sy) - b.ay, L = foot - Math.round(sy) + zbBias(m); // depth = Y + k + (foot - drawn y)
+  const X0b = Math.round(sx) - b.ax, Y0 = Math.round(sy) - b.ay, L = foot - Math.round(sy) + zbBias(m); // depth = Y + k + (foot - drawn y)
   const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep;
   const v0 = Math.max(0, -Y0), v1 = Math.min(b.ch, H - Y0);
-  if (v0 >= v1 || X0 >= W || X0 + b.cw <= 0) return true;
+  if (v0 >= v1 || X0b - 3 >= W || X0b + b.cw + 3 <= 0) return true;
   let dx0 = 1e9, dx1 = -1, dy0 = 1e9, dy1 = -1;
   const aud = ZB.audit; if (aud) { ZB.cur = ZB.names.length; ZB.names.push(m.name || '?'); }
+  let c1 = -1, c2 = -1, half = 0;
+  if (lean) { const n = m.n || 20; c2 = clamp(Math.round(b.ay - n * 0.42), 1, b.ch - 1); c1 = clamp(Math.round(b.ay - n * 0.75), 1, c2 - 1); half = (lean / 2) | 0; }
   for (let v = v0; v < v1; v++) {
     const len = C.len[v]; if (!len) continue;
+    const X0 = X0b + (v < c1 ? lean : v < c2 ? half : 0);
     const ub = C.u0[v], ua = Math.max(ub, -X0), ue = Math.min(ub + len, W - X0); if (ua >= ue) continue;
     let o = C.off[v] + ua - ub, si = (Y0 + v) * W + X0 + ua;
     const Yd = Y0 + v + L - 1;
@@ -335,7 +342,9 @@ function zbItem(G, _u, i, S) {
       if (dxw * dxw + dyw * dyw < 320 * 320 && ((S.tAnim + world.oph[o] * 0.05) & 1)) m = models[om[o] + 1] || m;
     }
     const hop = ofl[o] & OB_SPEAKER ? Math.round(G.beat.pulse * 3) : 0;
-    zbB(S.ctx, m, _dx[i], _dy[i] - world.oz0[o] - hop, world.orot[o] + cam.phi, scrY(ox[o], oy[o]));
+    const x = _dx[i], y = _dy[i] - world.oz0[o] - hop, a = world.orot[o] + cam.phi, foot = scrY(ox[o], oy[o]);
+    // trees lean and pole flags turn in the shared wind (57_wind.js), drawn through the buffer
+    if (!WIND.on || !windDraw(G, S.ctx, world, o, m, x, y, a, S.dt, foot)) zbB(S.ctx, m, x, y, a, foot);
   } else if (o === -1) {
     if (S.fallA > 0.02) zbRider('player', G.rx, G.ry, S.fallZ, S.spinA, G.rflip, S.pose, S.fallA, S.fallP < 0.5, S.fallP >= 0 ? 0 : G.rz - G.rgz, S.fallP >= 0 ? 1 - 0.8 * S.fallP : 1, S.fallP < 0 ? ZB.xray : 0);
   } else if (o === -2) {

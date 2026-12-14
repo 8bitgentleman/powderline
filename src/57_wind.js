@@ -133,7 +133,8 @@ function windKinds(W) {
 }
 
 // draw world object o (renderFrame's sprite loop). Returns false when the wind doesn't touch it.
-function windDraw(G, ctx, W, o, m, x, y, ang, dt) {
+// foot (with the depth buffer on, 66_zbuf.js): the object's ground row; the frame goes through the buffer
+function windDraw(G, ctx, W, o, m, x, y, ang, dt, foot) {
   const K = windKinds(W), k = K[W.om[o]];
   if (!k) return false;
   windAt(W.ox[o], W.oy[o]);
@@ -142,7 +143,8 @@ function windDraw(G, ctx, W, o, m, x, y, ang, dt) {
     const g = WIND.g, ph = W.oph ? W.oph[o] : o;
     const want = Math.atan2(WIND.v, WIND.u) + Math.sin(WIND.t * (7 + 9 * g) + ph * 1.7) * (0.12 + 0.22 * g);
     const off = -(m.sw / 2 - 0.5), d0 = W.orot[o], ex = (Math.cos(d0) - Math.cos(want)) * off, ey = (Math.sin(d0) - Math.sin(want)) * off;
-    drawBaked(ctx, m, x + cam.a * ex + cam.c * ey, y + cam.b * ex + cam.d * ey, want + cam.phi);
+    if (foot != null) zbB(ctx, m, x + cam.a * ex + cam.c * ey, y + cam.b * ex + cam.d * ey, want + cam.phi, foot);
+    else drawBaked(ctx, m, x + cam.a * ex + cam.c * ey, y + cam.b * ex + cam.d * ey, want + cam.phi);
     return true;
   }
   // a tree: the top leans with the wind's screen-x, on a spring, in whole pixels
@@ -152,7 +154,7 @@ function windDraw(G, ctx, W, o, m, x, y, ang, dt) {
   Lv[o] += ((want - L[o]) * 40 - Lv[o] * 5) * h; L[o] += Lv[o] * h;
   const px = Math.round(L[o]);
   if (!px) return false;
-  drawBakedLean(ctx, m, x, y, ang, px);
+  if (foot != null) zbB(ctx, m, x, y, ang, foot, px); else drawBakedLean(ctx, m, x, y, ang, px);
   return true;
 }
 // a baked frame in three bands: the base where it was, the middle shifted half, the top the whole lean
