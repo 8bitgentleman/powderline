@@ -320,15 +320,22 @@ const MT_GLADES = mtSection({
   ev: [
     [0, 'c Zglades w300 t:pow'], [200, 'i900@0:40'], [300, 'J1@-110 J1@110'], [1200, 'b18r40:800'],
     [1900, 'w360'], [2000, 'Y200:70@-600,-110 Y200:70@-70,-20 Y200:70@20,70 Y200:70@110,600'],
-    [2500, 'w320 i500@-60:34 i500+650@60:30'], [3500, 'b20l45:900'], [4300, 'Plog@-60 Plog@60'], [4500, 'R300@-20,0,30,40^b:wood'],
-    [5000, 'K2@0'], [5600, 'o6'], [5900, 'i500@0:30'], [6000, 'w280 t:pack b18r35:800'],
+    [2500, 'w320 i500@-60:34 i500+650@60:30'],
+    // the lower glades: clumps of larch in the run, deadfall, the creek again (two bridges, or jump the middle), wind lips by
+    // the rocks, and pairs of clumps like gates leading out to the finish (Matt: the first pass was empty here)
+    [3300, 'w280 b20l45:600 i180+100@50:20'], [3800, 'Plog@-60 Plog@60 T18@0^14'],
+    [4000, 'R300@-20,0,30,40^b:wood'], [4350, 'K1@0'], [4500, 'Y120:50@-600,-80 Y120:50@-40,40 Y120:50@80,600'],
+    [4900, 'J1@-90 J1@90 T16@-112^12 T16@112^12'], [5200, 'K2@0'], [5700, 'o6 i160@-100:20 i160@100:20'], [5950, 'i500@0:30'],
+    [6000, 'w240 t:pack b18r35:800'], [6600, 'i220@0:26'],
   ],
   len: 7600, k: 1.25,
   look: ({ seed: 139, wood: 0.95, pine: 0.6, spans: [], lay(S) {
-    for (const sd of [-1, 1]) for (let d = 100; d < 7400; d += 520) S.trees(sd, d, 8, 30);
-    S.folk(-1, 2050, 8, 60, 14); S.folk(1, 2050, 8, 60, 14); S.rocks(-1, 4300, 4, 30); S.rocks(1, 4350, 4, 30);
+    for (const sd of [-1, 1]) for (let d = 100; d < 7400; d += 300) S.trees(sd, d, 8, 22);
+    S.folk(-1, 2050, 8, 60, 14); S.folk(1, 2050, 8, 60, 14); S.folk(-1, 4550, 6, 40, 12); S.folk(1, 4550, 6, 40, 12);
+    S.rocks(-1, 3800, 4, 20); S.rocks(1, 3850, 4, 20); S.rocks(-1, 4900, 3, 16); S.rocks(1, 4950, 3, 16);
   } }),
 });
+
 // [base [room, ds, lat], top [room, ds, lat], car]: each lift runs straight from its base station up to its top station
 // (room ds, before stretching: mtAt turns them into s on the built course)
 const MT_LIFTS = [
