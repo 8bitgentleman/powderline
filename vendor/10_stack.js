@@ -65,6 +65,7 @@ function bakeModel(m, N) {
     shadow = { atlas: sat, cw: scw, ch: sch, ax: sax, ay: say, cols: scols };
   }
   m.bake = { atlas, cw, ch, ax, ay, cols, N, shadow };
+  if (typeof zbKeep === 'function') zbKeep(m, d, W, H); // a compact CPU copy for the depth-buffered sprite pass (66_zbuf.js)
   return m.bake;
 }
 
