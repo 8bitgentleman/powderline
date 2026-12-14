@@ -6,7 +6,10 @@
 //
 //   windAt(x, y)       the wind at a world point, units/s, into WIND.u / WIND.v (no allocation), WIND.g its gust 0..1
 //   prevailing         one world direction per course (def.wind in radians, else across the mean fall line and a
-//                      little downhill) at WIND.base units/s
+//                      little downhill) at def.windSpeed units/s (24). A room can turn it (rooms[name].wind, radians,
+//                      world) or scale it (windK: 0 still air, as in an ice cave; 1.6 a scoured ridge); the wind eases
+//                      to the room's over a couple of seconds as you ride in
+//   strength           WIND.k (dev lab slider, 0..2) scales the whole field
 //   gusts              fronts travelling downwind (bands along the wind, broken up across it): a gust is a patch that
 //                      sweeps over the run, so trees lean in a wave, plumes surge and snow snakes thicken as it passes
 //   sources            pushes rebuilt every frame from what is happening: the rider's and rivals' wakes (air dragged
@@ -25,7 +28,7 @@
 //                      the snow right after the shadows, under every sprite: never over a prop or a kicker
 // Cost: one windAt is ~40 flops plus ~4 per live source; a phone frame calls it ~1,000 times (particles, flakes,
 // snakes, trees and flags on screen), well under 0.2 ms. Trees cost two extra drawImage calls each, only when leaning.
-const WIND = { on: true, ang: 0, dx: 1, dy: 0, base: 24, u: 0, v: 0, g: 0, src: [], nsrc: 0, C: null, t: 0, lean: null, lv: null, kind: null, snakes: [], W: null };
+const WIND = { on: true, k: 1, ang: 0, ang0: 0, dx: 1, dy: 0, base: 24, base0: 24, roomK: 1, u: 0, v: 0, g: 0, src: [], nsrc: 0, C: null, t: 0, lean: null, lv: null, kind: null, snakes: [], W: null };
 (() => { if (typeof location !== 'undefined' && /[?#&]nowind\b/.test(location.search + location.hash)) WIND.on = false; })();
 
 // the course's prevailing wind: across the mean fall line, turned 18 deg downhill (it pours off the ridges)
@@ -34,9 +37,9 @@ function windInit(C) {
   let cx = 0, cy = 0;
   for (let i = 0; i < C.n; i += 4) { cx += Math.cos(C.a[i]); cy += Math.sin(C.a[i]); }
   const fall = Math.atan2(cy, cx);
-  WIND.ang = C.def.wind != null ? C.def.wind : fall + Math.PI / 2 - 0.32;
+  WIND.ang = WIND.ang0 = C.def.wind != null ? C.def.wind : fall + Math.PI / 2 - 0.32;
   WIND.dx = Math.cos(WIND.ang); WIND.dy = Math.sin(WIND.ang);
-  WIND.base = C.def.windSpeed || 24;
+  WIND.base = WIND.base0 = C.def.windSpeed || 24; WIND.roomK = 1; WIND.room = undefined;
   WIND.lean = null; WIND.W = null; WIND.snakes.length = 0;
 }
 
@@ -49,7 +52,7 @@ function windGust(x, y, t) {
 }
 
 function windAt(x, y) {
-  const g = windGust(x, y, WIND.t), m = WIND.base * (0.4 + 1.5 * g);
+  const g = windGust(x, y, WIND.t), m = WIND.base * WIND.roomK * WIND.k * (0.4 + 1.5 * g);
   let u = WIND.dx * m, v = WIND.dy * m;
   const S = WIND.src;
   for (let k = 0; k < WIND.nsrc; k++) {
@@ -79,6 +82,14 @@ function windTick(G, dt) {
   if (WIND.C !== G.C) windInit(G.C);
   WIND.t = G.time || 0; WIND.nsrc = 0;
   const r = G.run && G.run.rider;
+  // the room's own wind: turn and scale toward it (rooms[name].wind / windK)
+  if (r) {
+    const rm = typeof roomAt === 'function' ? roomAt(G.C, r.s) : null, f = Math.min(1, (dt || 0) * 0.8);
+    const wa = rm && rm.wind != null ? rm.wind : WIND.ang0, wk = rm && rm.windK != null ? rm.windK : 1;
+    if (WIND.room !== rm) { WIND.room = rm; if (G.time < 0.5) { WIND.ang = wa; WIND.roomK = wk; } }
+    WIND.ang += angDiff(wa, WIND.ang) * f; WIND.roomK += (wk - WIND.roomK) * f;
+    WIND.dx = Math.cos(WIND.ang); WIND.dy = Math.sin(WIND.ang);
+  }
   if (r && !r.air && r.bail <= 0) windWake(G.rx, G.ry, r.vx, r.vy);
   if (G.rivals && G.rvDraw) for (let k = 0; k < G.rivals.length; k++) { const d = G.rvDraw[k], q = G.rivals[k].run.rider; if (d && !q.air) windWake(d.x, d.y, q.vx, q.vy); }
   // the stomp rings (62_fx): same radius curve as drawShocks, a blast that fades as the ring settles
@@ -137,7 +148,7 @@ function windDraw(G, ctx, W, o, m, x, y, ang, dt) {
   // a tree: the top leans with the wind's screen-x, on a spring, in whole pixels
   const L = WIND.lean, Lv = WIND.lv, sx = (cam.a * WIND.u + cam.c * WIND.v) / WIND.base;
   // calm air leaves it upright; a gust front (or a rider's wake, or the stomp blast) pushes it over 1, then 2 px
-  const want = clamp(Math.sign(sx) * Math.max(0, Math.abs(sx) - 0.7) * 1.7, -2.6, 2.6), h = Math.min(dt, 1 / 30);
+  const want = clamp(Math.sign(sx) * Math.max(0, Math.abs(sx) - 0.7) * 1.7, -2.6, 2.6), h = Math.min(dt || 1 / 60, 1 / 30);
   Lv[o] += ((want - L[o]) * 40 - Lv[o] * 5) * h; L[o] += Lv[o] * h;
   const px = Math.round(L[o]);
   if (!px) return false;
@@ -162,7 +173,8 @@ const SNAKE_MAX = 70, SNAKE_PTS = 11;
 function stepSnakes(G, dt) {
   const L = WIND.snakes, C = G.C;
   const inv = 1 / (cam.a * cam.d - cam.b * cam.c);
-  for (let tries = 0; tries < 8 && L.length < SNAKE_MAX * Math.min(1, FXLEVEL.v + 0.2); tries++) {
+  const cap = SNAKE_MAX * Math.min(1, FXLEVEL.v) * Math.min(1, WIND.roomK * WIND.k); // Screen FX off or still air: none
+  for (let tries = 0; tries < 8 && L.length < cap; tries++) {
     const px = Math.random() * V.W, py = Math.random() * (V.H + 40), ux = px - cam.e, uy = py - cam.f;
     const x = (cam.d * ux - cam.c * uy) * inv, y = (cam.a * uy - cam.b * ux) * inv;
     const g = windGust(x, y, WIND.t);
@@ -176,7 +188,9 @@ function stepSnakes(G, dt) {
     const s = L[i];
     s.life -= dt;
     const sx = scrX(s.x, s.y), sy = scrY(s.x, s.y);
-    if (s.life <= 0 || sx < -60 || sx > V.W + 60 || sy < -80 || sy > V.H + 80) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    // gone: off screen, or (checked every third frame) its head ran into a kicker, a rail deck or a solid: loose snow
+    // piles up against those, it doesn't skate under them
+    if (s.life <= 0 || sx < -60 || sx > V.W + 60 || sy < -80 || sy > V.H + 80 || ((i + V.frame) % 3 === 0 && snakeBlocked(G, s))) { L[i] = L[L.length - 1]; L.pop(); continue; }
     windAt(s.x, s.y);
     const sp = Math.hypot(WIND.u, WIND.v) || 1, wig = Math.sin(WIND.t * 5 + s.ph) * 0.45;
     s.x += (WIND.u - WIND.v * wig) * 1.7 * dt; s.y += (WIND.v + WIND.u * wig) * 1.7 * dt;
@@ -184,21 +198,41 @@ function stepSnakes(G, dt) {
     if ((s.x - lx) * (s.x - lx) + (s.y - ly) * (s.y - ly) > 6.25) { s.px.push(s.x); s.py.push(s.y); if (n >= SNAKE_PTS) { s.px.shift(); s.py.shift(); } }
   }
 }
-// on the snow, after the shadows and before every sprite (renderFrame): whole pixels, a blue shade under each
+function snakeBlocked(G, s) {
+  const C = G.C, W = G.W, q = locateAny(C, s.x, s.y);
+  if (q.i < 0) return true;
+  const r = G.run.rider;
+  if (r.kicks && r.kicks.length && groundAt(C, s.x, s.y, q.i, r.kicks).kick) return true;
+  let hit = false;
+  forNear(W, s.x, s.y, 40, (o) => { if (hit || W.ofl[o] & (OB_GONE | OB_NOCOL)) return; const rad = W.ocol[o]; if (rad && Math.hypot(s.x - W.ox[o], s.y - W.oy[o]) < rad + 2) hit = true; });
+  return hit;
+}
+// on the snow, after the shadows and before every sprite (renderFrame): whole pixels, a blue shade under each.
+// Pixels go into 4 alpha buckets per colour and each bucket is one path and one fill (a fillRect per pixel cost ~0.4 ms)
+const _snB = [[], []];
 function drawSnakes(G, ctx) {
   const L = WIND.snakes; if (!L.length) return;
+  for (let pass = 0; pass < 2; pass++) { const B = _snB[pass]; for (let k = 0; k < 4; k++) (B[k] || (B[k] = [])).length = 0; }
   for (const s of L) {
     const f = s.life / s.max, a = Math.min(1, f * 3, (1 - f) * 5), lz = zLift(s.z);
-    const X = s.px.concat(s.x), Y = s.py.concat(s.y), n = X.length;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.fillStyle = pass ? '#ffffff' : '#9cb2d8';
-      for (let j = n - 1; j > 0; j--) {
-        const t = j / (n - 1); // 1 at the head
-        ctx.globalAlpha = a * (pass ? (s.hot ? 0.95 : 0.7) : 0.45) * (0.25 + 0.75 * t);
-        const x0 = scrX(X[j], Y[j]), y0 = scrY(X[j], Y[j]) - lz, x1 = scrX(X[j - 1], Y[j - 1]), y1 = scrY(X[j - 1], Y[j - 1]) - lz;
-        const k = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-        for (let q = 0; q < k; q++) { const u = q / k; ctx.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u) + (pass ? 0 : 1), 1, 1); }
-      }
+    const n = s.px.length + 1, X = (j) => j < n - 1 ? s.px[j] : s.x, Y = (j) => j < n - 1 ? s.py[j] : s.y;
+    let x1 = scrX(X(n - 1), Y(n - 1)), y1 = scrY(X(n - 1), Y(n - 1)) - lz;
+    for (let j = n - 1; j > 0; j--) {
+      const t = j / (n - 1), x0 = x1, y0 = y1; // t: 1 at the head
+      x1 = scrX(X(j - 1), Y(j - 1)); y1 = scrY(X(j - 1), Y(j - 1)) - lz;
+      const aw = a * (s.hot ? 0.95 : 0.7) * (0.25 + 0.75 * t), as = a * 0.45 * (0.25 + 0.75 * t);
+      const bw = _snB[1][Math.min(3, (aw * 4) | 0)], bs = _snB[0][Math.min(3, (as * 4) | 0)];
+      const k = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+      for (let q = 0; q < k; q++) { const u = q / k, px = Math.round(x0 + (x1 - x0) * u), py = Math.round(y0 + (y1 - y0) * u); bw.push(px, py); if (aw > 0.1) bs.push(px, py + 1); }
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.fillStyle = pass ? '#ffffff' : '#9cb2d8';
+    for (let k = 0; k < 4; k++) {
+      const P = _snB[pass][k]; if (!P.length) continue;
+      ctx.globalAlpha = (k + 0.75) / 4; ctx.beginPath();
+      for (let j = 0; j < P.length; j += 2) ctx.rect(P[j], P[j + 1], 1, 1);
+      ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
