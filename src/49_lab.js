@@ -5,8 +5,10 @@
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
 COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
-const LANTERN_COURSE = lanternCourse(); COURSES.push(LANTERN_COURSE); // Lantern Rampart (48_lantern_*.js), graduated from the lab v0.54.0
+COURSES.push(LAMPLINE); // the sixth course (48_town_lp_*.js)
+const LANTERN_COURSE = lanternCourse(); COURSES.push(LANTERN_COURSE); // Lantern Rampart (48_lantern_*.js), the seventh course, graduated from the lab v0.54.0
 const LAB = {
+  lampline: LAMPLINE, // the whole Lampline course, as it was found while it was lab only
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
   // gaps, a pair to transfer between, curved rails
   rails: {

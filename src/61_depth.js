@@ -39,7 +39,9 @@ function depthInit(C) {
     j += g.length;
     const lim = hwAt(c.s + c.w / 2) + 420, L0 = Math.max(g[0].l0, -lim), L1 = Math.min(g[g.length - 1].l1, lim);
     const bridges = [];
-    for (let k = 1; k < g.length; k++) bridges.push({ b0: g[k - 1].l1, b1: g[k].l0 });
+    // a room can build its bridges in stone (room deck: 'stone', Rime Temple's causeway): flags, stone piers
+    const rm = typeof roomAt === 'function' ? roomAt(C, c.s + 1) : null, stone = !!(rm && rm.deck === 'stone');
+    for (let k = 1; k < g.length; k++) bridges.push({ b0: g[k - 1].l1, b1: g[k].l0, stone });
     // the lip, round the hole: near edge left to right, then the far edge back
     const pts = [], n = Math.max(2, Math.ceil((L1 - L0) / 6));
     for (let k = 0; k <= n; k++) { const lat = L0 + (L1 - L0) * k / n; pts.push([crackEdge(c, lat), lat]); }
@@ -48,7 +50,7 @@ function depthInit(C) {
     const falls = defList(C, 'falls').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
     // a trestle that once crossed here and broke (the course's snapped [[s, lat0, lat1]]): ends sticking out over the hole
     const snaps = defList(C, 'snapped').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
-    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n, water: holeWater(C, c) }));
+    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n, noTrees: !!(rm && rm.holeTrees === false), water: holeWater(C, c) }));
   }
   for (const q of C.F.ledge) {
     const pts = [], n = Math.max(2, Math.ceil((q.s1 - q.s0) / 8));
@@ -93,7 +95,7 @@ function holeMake(C, h) {
   h.blot = []; h.rock = []; h.tree = [];
   for (let k = 0; k < len / 9; k++) h.blot.push([...toW(at(rnd(), rnd())), 6 + rnd() * 16, rnd()]);
   for (let k = 0; k < len / 40; k++) { const v = rnd() < 0.5 ? rnd() * 0.25 : 0.75 + rnd() * 0.25; h.rock.push([...toW(at(rnd(), v)), 2 + rnd() * 4]); }
-  for (let k = 0; k < len / 22; k++) { const v = rnd(); if (Math.abs(v - cv) < 0.14) continue; h.tree.push([...toW(at(rnd(), v)), rnd() < 0.6 ? 'snowspruce1' : 'snowspruce0', rnd() * TAU]); }
+  for (let k = 0; k < (h.noTrees ? 0 : len / 22); k++) { const v = rnd(); if (Math.abs(v - cv) < 0.14) continue; h.tree.push([...toW(at(rnd(), v)), rnd() < 0.6 ? 'snowspruce1' : 'snowspruce0', rnd() * TAU]); }
   h.mist = Array.from({ length: Math.ceil(len / 120) + 1 }, () => [rnd(), rnd(), 0.6 + rnd() * 0.6]);
   h.mistAt = at; h.toW = toW;
   return h;
@@ -111,7 +113,7 @@ function depthPaint(C, s, lat, n1, out) {
       if (lat < h.L0 - 3 || lat > h.L1 + 3) continue;
       const c = h.c, e = crackEdge(c, lat), us = s - e, uf = e + c.w - s;
       if (us <= 0 || uf <= 0) continue;
-      for (const b of h.bridges) if (lat >= b.b0 && lat <= b.b1) return planks(s - e, lat - b.b0, b.b1 - lat, n1, out);
+      for (const b of h.bridges) if (lat >= b.b0 && lat <= b.b1) return (b.stone ? stoneDeck : planks)(s - e, lat - b.b0, b.b1 - lat, n1, out);
       if (lat < h.L0 || lat > h.L1) continue;
       // open water (60_render.js waterPaint): painted in the ground, opaque; nothing is drawn below it
       if (h.water) { const g = crackAt(C, s, lat), W = g && holeWater(C, g); if (W) { const e2 = crackEdge(g, lat); waterPaint(g, W, s - e2, e2 + g.w - s, crackAt.e, s, lat, n1, out); return 255; } }
@@ -147,6 +149,17 @@ function planks(u, eL, eR, n1, out) {
   if (f < 0.9) { out[0] = 92; out[1] = 64; out[2] = 48; } // the gap between boards
   else if (n1 > 0.74 && e > 6) { const k = Math.min(0.6, (n1 - 0.74) * 5); out[0] += (242 - out[0]) * k; out[1] += (246 - out[1]) * k; out[2] += (252 - out[2]) * k; } // drifted snow
   if (e < 2.6) { out[0] *= 0.78; out[1] *= 0.78; out[2] *= 0.8; }
+  return 255;
+}
+
+// a stone causeway deck: big flags in a running bond, dark joints, a carved kerb along each edge, snow in the joints
+function stoneDeck(u, eL, eR, n1, out) {
+  const e = Math.min(eL, eR), row = Math.floor(u / 12), off = (row & 1) * 9, col = Math.floor((eL + off) / 18);
+  if (e < 3) { const k = e < 1.2 ? 0.55 : 0.8; out[0] = 196 * k; out[1] = 192 * k; out[2] = 200 * k; return 255; }
+  const hh = Math.sin(row * 12.9898 + col * 78.233) * 43758.5453, w = 0.86 + 0.14 * (hh - Math.floor(hh));
+  out[0] = 206 * w; out[1] = 202 * w; out[2] = 206 * w;
+  if (u - row * 12 < 1 || (eL + off) - col * 18 < 1) { out[0] = 120; out[1] = 116; out[2] = 128; }
+  else if (n1 > 0.7) { const k = Math.min(0.7, (n1 - 0.7) * 5); out[0] += (246 - out[0]) * k; out[1] += (248 - out[1]) * k; out[2] += (252 - out[2]) * k; }
   return 255;
 }
 
@@ -455,9 +468,27 @@ function drawFalls(G, ctx, h, PX, PY, N, t) {
   }
 }
 
+// A stone causeway's piers: square stone piers every ~110 under the deck, down to the floor, in courses (a darker band
+// every few metres), lit on the face the camera sees, with the deck's carved edge beam along both sides
+function drawPiers(G, ctx, h, b) {
+  const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0], latM = (b.b0 + b.b1) / 2;
+  const n = Math.max(1, Math.round(c.w / 110));
+  for (let k = 0; k < n; k++) {
+    const s = crackEdge(c, latM) + c.w * (k + 0.5) / n;
+    const q = (ds, lat, dd) => { const P = trackPoint(C, s + ds, lat); const p = depthProj(P.x, P.y, z0, dd); return [p.x, p.y]; };
+    const a = q(-8, b.b0 + 4, 2), bb = q(-8, b.b1 - 4, 2), cc = q(-8, b.b1 - 4, D), d = q(-8, b.b0 + 4, D);
+    ctx.fillStyle = 'rgb(112,110,128)'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(bb[0], bb[1]); ctx.lineTo(cc[0], cc[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgb(84,82,100)'; ctx.lineWidth = 1;
+    for (let j = 1; j < 8; j++) { const u = j / 8, l = [lerp(a[0], d[0], u), lerp(a[1], d[1], u)], r = [lerp(bb[0], cc[0], u), lerp(bb[1], cc[1], u)]; ctx.beginPath(); ctx.moveTo(Math.round(l[0]), Math.round(l[1]) + 0.5); ctx.lineTo(Math.round(r[0]), Math.round(r[1]) + 0.5); ctx.stroke(); }
+  }
+  ctx.strokeStyle = 'rgb(150,146,160)'; ctx.lineWidth = 3;
+  for (const lat of [b.b0 + 1, b.b1 - 1]) { ctx.beginPath(); for (let u = 0; u <= 1.0001; u += 0.1) { const s = crackEdge(c, lat) + c.w * u, P = trackPoint(C, s, lat), p = depthProj(P.x, P.y, z0, 4); u ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); }
+}
+
 // A plank bridge's trestles: pairs of legs under each edge of the deck every ~30 units, splaying outward as
 // they go down (so they show past the deck from above), braced, and the deck's edge beam.
 function drawTrestle(G, ctx, h, b) {
+  if (b.stone) return drawPiers(G, ctx, h, b);
   const C = G.C, c = h.c, D = h.deep, z0 = h.wz[0], DC = DEPTH_COL;
   const leg = (s, lat, spread) => {
     // the deck may slope (a drop across the bridge): the legs start under it wherever it is

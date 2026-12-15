@@ -224,6 +224,9 @@ function assemble(L, cols) {
   const x = text(img, PW, PH, PAD, 12, def.name, INK, 3);
   text(img, PW, PH, x + 18, 18, [def.diff, def.tod, Math.round(C.len) + ' units long', K + ' units a pixel', VER].filter(Boolean).join('  /  '), DIM);
   const file = path.join(OUT, def.id + '.png');
+  // the layout beside it, so a markup overlay (grid, labels) can find any (s, lat) on the poster:
+  // x = x0 + c * (colW + gap) + (LW - lat) / K, y = top + (s - c * colS) / K, c = floor(s / colS)
+  fs.writeFileSync(path.join(OUT, def.id + '.layout.json'), JSON.stringify({ x0: X0, top: TOP, colW, gap: GAP, colS, colH, ncol, LW, K, PW, PH, len: C.len }));
   fs.writeFileSync(file + '.tmp', png(PW, PH, img)); fs.renameSync(file + '.tmp', file);
   // a sidecar for markup sheets (grid, room names, features): where the columns sit, and what is where by s and lat.
   // A point (s, lat) is at x = X0 + c * (colW + GAP) + (LW - lat) / K, y = TOP + (s - c * colS) / K, c = floor(s / colS)
