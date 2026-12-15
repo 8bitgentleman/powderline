@@ -18,13 +18,21 @@ function botInput(C, r, skill, mem) {
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
   if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
-  for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
+  // (beside an island now: one that only starts after it ends is not this one's business yet, so a run of short stands
+  // set off from each other, Hoodoo's glade twist, is taken stand by stand)
+  const nowEnd = C.F.island.reduce((m, o) => r.s > o.s0 - 20 && r.s < o.s1 ? Math.min(m, o.s1) : m, Infinity);
+  for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1 && isl.s0 < nowEnd) {
+    // a three-way split: an island with another one (beside it, not a later stand) between it and the rider is not the one to ride beside
+    if (C.F.island.some(o => o !== isl && r.s + look > o.s0 - 200 && r.s < o.s1 && o.s0 < isl.s1 && o.s1 > isl.s0 && (o.lat - r.lat) * (o.lat - isl.lat) < 0)) continue;
     let side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
     // already beside it (put back there after a crash): stay on this side, never cut through the trees
     if (mem.R) side = mem.R.side(C, r, isl, side, mem);
     if (r.s > isl.s0 - (skill === 'pro' ? 20 : 300) && Math.abs(r.lat - isl.lat) > isl.hw) side = Math.sign(r.lat - isl.lat);
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
-    if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
+    if (skill !== 'pro') { // a kicker on this side: not one out in a secret lane, nor one past another island (a three-way split's far lane)
+      const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)]
+        && !C.F.island.some(o => o !== isl && r.s < o.s1 && k.s > o.s0 && (o.lat - r.lat) * (o.lat - k.lat) < 0));
+      lat = kk ? kk.lat : lat; }
   }
   // already out in an outer lane, past an off-centre island: hold the middle of that lane till the island ends,
   // whatever line the other island of a three-way split would pick
@@ -46,9 +54,13 @@ function botInput(C, r, skill, mem) {
   // solid pieces a prop lists (festival sculptures) and grandstand spines count as tors here
   if (!C.F.botSolid) { C.F.botSolid = []; for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
     // a grandstand island's spine (i...:s): its middle and its two craggy ends, as 45_world.js makes them solid
+    // solid set pieces a room lists (room.botSolids [{ ds, lat, r }]: Hoodoo's hoodoos, fins and boulders, 48_hoodoo_0_kit.js)
+    for (const R of roomsOf(C) || []) for (const q of R.botSolids || []) C.F.botSolid.push({ s: R.s0 + q.ds, lat: q.lat, r: q.r, ride: q.ride, near: q.near });
     for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); } }
   for (const t of C.F.botSolid) {
     if (t.s < r.s - 10 || t.s > r.s + 160 + sp * 0.7) continue;
+    if (t.ride && rq) continue; // a rock a rail runs along the top of (Hoodoo's fins): no obstacle to a bot heading for a rail
+    if (t.near && t.s > r.s + 60 + sp * 0.5) continue; // rows of slalom pillars: thread the next row, not every row in sight at once
     // drifting toward the line, the way to it can cross the piece: keep to the side the rider is on
     const band = t.r * 0.6 + 34, ref = Math.abs(r.lat - t.lat) < band ? r.lat : lat;
     if (Math.abs(ref - t.lat) < band || Math.sign(r.lat - t.lat) !== Math.sign(lat - t.lat)) lat = t.lat + (Math.sign(r.lat - t.lat) || 1) * (band + 6);
@@ -166,17 +178,19 @@ function botInput(C, r, skill, mem) {
 function solidProp(p) { const P = PROPS[p.kind], ro = P.role || []; return (ro.includes('obstacle') && !ro.includes('grindable')) || p.kind === 'sawmill' || !!P.botAvoid; } // botAvoid: a grindable prop with a solid core on its lat (wrap rail's boulder)
 
 function botRailPlan(C, r, mem) {
+  // a tree island in the way: only rails on our side of it
+  // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
+  const behindIsl = (c) => C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat));
   let q = mem.rail;
   if (q && r.s > q.s + 30) q = mem.rail = null; // ridden or missed: on to the next
+  if (q && behindIsl(q)) q = mem.rail = null; // picked before an island came between (Hoodoo's glade twist): drop it
   if (!q) for (const c of C.F.rail) {
     if (c.s < r.s + 40 || c.s > r.s + 1100) continue;
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)
     if (mem.R && mem.R.skipRail(C, r, c, mem)) continue; // a rival passes this one up
-    // a tree island in the way: only rails on our side of it
-    // (while still beside the island, a rail past its end on the far side would mean cutting through the trees)
-    if (C.F.island.some(isl => r.s > isl.s0 - 60 && c.s > isl.s0 && (c.s < isl.s1 || r.s < isl.s1 - 40) && Math.sign(c.lat0 - isl.lat) !== Math.sign(r.lat - isl.lat))) continue;
+    if (behindIsl(c)) continue;
     q = mem.rail = c; break;
   }
   return q;
