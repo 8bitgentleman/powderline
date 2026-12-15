@@ -45,6 +45,9 @@
 //   Y<w>:<depth>[@<lat0>,<lat1>][/<skew>]  canyon: a crevasse w long and depth deep, drawn with real depth (61_depth.js):
 //                     strata walls, a floor below with haze and mist. Two Y at the same spot with a gap between them leave a
 //                     plank bridge on trestles; a narrow span (@lat0,lat1 inside the piste) is a pit to ride round
+//   X...:w, Y...:w    the same hole drawn as open water in the ice (60_render.js waterPaint): dark sea with floating
+//                     brash and floes, a slush rim and a thin ice-shelf lip, sitting just below the ice. Looks only: it
+//                     is still a crevasse to the sim (fall in = bail). A room's water option does the same for every hole in it
 //   E<len><l|r>[:<depth>][:<width>]  ledge: for len units the run is a shelf, the off-piste on that side falls away
 //                     into a canyon depth deep and width wide just past the piste edge. Go over the edge and you fall
 //   T<r>[@lat][^h][:ice]  tor: a mass of rock (or ice) r across and h tall standing in the snow (61_depth.js draws it with
@@ -166,8 +169,8 @@ function buildCourse(def) {
     }
     else if ((m = tok.match(/^h(\d+)?(?:@(-?\d+))?(?:\^(\d+))?$/))) F.hang.push({ s, w: +(m[1] || 0), lat: +(m[2] || 0), z: +(m[3] || 30) });
     else if ((m = tok.match(/^B(\d+)?(?:@(-?\d+))?$/))) F.bounce.push({ s, r: +(m[1] || 13), lat: +(m[2] || 0) });
-    else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) });
-    else if ((m = tok.match(/^Y(\d+):(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?$/))) F.crack.push({ s, w: +m[1], deep: +m[2], l0: m[3] != null ? +m[3] : -1e4, l1: m[4] != null ? +m[4] : 1e4, sk: +(m[5] || 0) });
+    else if ((m = tok.match(/^X(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?(:w)?$/))) F.crack.push(Object.assign({ s, w: +m[1], l0: m[2] != null ? +m[2] : -1e4, l1: m[3] != null ? +m[3] : 1e4, sk: +(m[4] || 0) }, m[5] ? { water: true } : null));
+    else if ((m = tok.match(/^Y(\d+):(\d+)(?:@(-?\d+),(-?\d+))?(?:\/(-?[\d.]+))?(:w)?$/))) F.crack.push(Object.assign({ s, w: +m[1], deep: +m[2], l0: m[3] != null ? +m[3] : -1e4, l1: m[4] != null ? +m[4] : 1e4, sk: +(m[5] || 0) }, m[6] ? { water: true } : null));
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
