@@ -48,7 +48,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
 // the frozen falls: the plunge pool (slush) runs from the face's foot; a tucked, popped run-in must land past it
 {
   const k = vm.runInContext(`(() => { const C = buildCourse(LAMPLINE), R = roomsOf(C).find(q => q.name === 'lp_falls'); return { k: C.F.kick.find(q => q.s > R.s0 && q.s < R.s1).s, s0: R.s0 }; })()`, sb);
-  const pool = 1030 + 560 + k.s0 - k.k; // the slush lane's end, from the kicker
+  const pool = vm.runInContext('LP_FALLS_POOL', sb) + k.s0 - k.k; // the slush lane's end, from the kicker
   for (const m of [{}, { tuck: 1, pop: 1 }]) {
     const q = vm.runInContext(`lpTrial(LAMPLINE, ${k.k}, ${JSON.stringify(m)}, 700)`, sb);
     console.log(`falls ${JSON.stringify(m)}: speed ${q.v0.toFixed(0)} -> ${(q.vk || 0).toFixed(0)} at the lip, lands ${q.land == null ? '-' : q.land.toFixed(0)} past the kicker (slush ends ${pool.toFixed(0)}) ${q.out}`);
