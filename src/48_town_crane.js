@@ -530,16 +530,18 @@ Object.assign(LIGHT_SRC, {
 
 // ---------- the piece ----------
 // rails: [ds, len, lats, hs, items, mat, bays (0 none, 1 scaffold 13, 2 scaffold 17, 3 I-beam)]
+// rail items at least ~250 apart: a hop (for a token or a bar) carries you ~0.26 s x speed past it and the next hop needs
+// ~0.1 s to clear a bar, so at a course's pace (~550 on the rails) closer items knock the rider off the second
 const TN_CRANE_RAILS = [
   // scaffold A: two decks side by side, ride up the board ramps; transfer between them
-  [470, 640, [30, 34, 40, 46, 48, 44, 38, 36], [3, 10, 16, 16, 16, 16, 16, 14], 'tok230,bar360,gap480:56', 'gold', 1],
-  [560, 560, [100, 104, 110, 116, 114, 106, 100], [3, 11, 16, 16, 16, 16, 13], 'tok250,tok290,bar420', 'gold', 1],
+  [470, 640, [30, 34, 40, 46, 48, 44, 38, 36], [3, 10, 16, 16, 16, 16, 16, 14], 'tok140,bar390,gap590:40', 'gold', 1],
+  [560, 560, [100, 104, 110, 116, 114, 106, 100], [3, 11, 16, 16, 16, 16, 13], 'tok160,tok200,bar470', 'gold', 1],
   // the I-beams: two parallel curves on trestles
-  [1200, 470, [24, 34, 52, 72, 80, 74, 60], [4, 10, 12, 12, 12, 12, 10], 'tok150,gap250:52,tok400', 'metal', 3],
-  [1230, 450, [92, 104, 122, 140, 146, 138, 126], [4, 10, 12, 12, 12, 12, 10], 'bar190,tok300', 'metal', 3],
+  [1200, 470, [24, 34, 52, 72, 80, 74, 60], [4, 10, 12, 12, 12, 12, 10], 'tok120,gap380:52', 'metal', 3],
+  [1230, 450, [92, 104, 122, 140, 146, 138, 126], [4, 10, 12, 12, 12, 12, 10], 'bar150,tok400', 'metal', 3],
   // scaffold C along the tower: a high deck and a lower one inside it
-  [2180, 520, [112, 126, 132, 118, 98, 78, 62], [3, 12, 20, 20, 20, 20, 18], 'tok170,bar280,tok400', 'gold', 2],
-  [2220, 470, [60, 54, 42, 32, 24, 20], [3, 10, 16, 16, 16, 13], 'gap230:48', 'gold', 1],
+  [2180, 520, [112, 126, 132, 118, 98, 78, 62], [3, 12, 20, 20, 20, 20, 18], 'tok150,bar420', 'gold', 2],
+  [2220, 470, [34, 38, 36, 30, 24, 20], [3, 10, 16, 16, 16, 13], 'gap230:48', 'gold', 1], // starts on the K2w's landing line
 ];
 // the run is straight in ds (a gentle meander from M sways it), so real and script distance are the same
 function tnCraneBuild() {
@@ -598,7 +600,7 @@ function tnCraneBuild() {
   solidAt('tn_crane_bags', 1050, 158, -0.2, [[0, 10]]);
   for (let d = 1260; d < 1380; d += 16) solidAt('tn_crane_jersey', d, -4, 0, [[0, 6]]);
   solidAt('tn_crane_digger', 1585, 8, 0.15, [[-10, 12], [8, 12]]);
-  solidAt('tn_crane_bags', 2045, 18, 0.2, [[0, 10]]);
+  solidAt('tn_crane_bags', 2030, 122, 0.2, [[0, 10]]); // off the K2w's landing (at a course's pace it comes down ~1970 near lat 25, drifting left)
   solidAt('tn_crane_skip', 2100, 156, 0.1, [[-8, 10], [8, 10]]);
   solidAt('tn_crane_bags', 2625, 150, 0, [[0, 10]]);
   // where the lines rejoin: the site office in the run, a beam stack, cages on the snow
