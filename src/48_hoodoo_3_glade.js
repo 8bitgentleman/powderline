@@ -31,7 +31,7 @@ hoodooRoom({
     o('hd_hoodoo0', 8300, -180); o('hd_hoodoo2', 8700, 170); o('hd_boulder1', 9200, -120); o('hd_boulder0', 9500, 100);
     const ev = [
       [0, 'w420 g0.3 t:pack'],
-      [380, `Pchev@-${A}:-1 Pchev@${A}:1`],
+      [520, `Pchev@-${A}:-1 Pchev@${A}:1`],
       // stand A: ice | pack | pow
       [500, stand(500, 2100) + ' ' + braid(2100, ['ice', 'pack', 'pow'])],
       [700, 'R700@-150,-170,-160,-130,-140^3,8,10,8,4'],

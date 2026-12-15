@@ -29,7 +29,7 @@ const HD = {
   pine: [0x2a5a40, 0x24503a, 0x326848], bark: 0x6a3e2a,
   snow: 0xf7faff, snowB: 0xdde8f6, snowD: 0xbdcfe8, ink: 0x2a2436,
 };
-// a script from events [ds, tokens] (as 48_mountain_run.js runSeq): a bend among the tokens counts for its own length
+// a script from events [ds, tokens] (as 48_mountain_run.js runSeq): a bend or a straight among the tokens counts for its own length
 function hoodooSeq(ev) {
   let at = 0, out = '';
   for (const [d, t] of ev.slice().sort((a, b) => a[0] - b[0])) {
@@ -37,6 +37,7 @@ function hoodooSeq(ev) {
     if (d > at + 1) { out += ' s' + Math.round(d - at); at = d; }
     if (t) out += ' ' + t;
     for (const q of (t || '').matchAll(/(?:^|\s)(?:b-?\d*)?[lr](\d+):(\d+)/g)) at += +q[1] * Math.PI / 180 * +q[2];
+    for (const q of (t || '').matchAll(/(?:^|\s)s(\d+)(?=\s|$)/g)) at += +q[1]; // a straight inside the tokens moves on too
   }
   return out.trim();
 }
@@ -53,13 +54,16 @@ function hoodooScript(ids, rooms) {
   return parts.join(' ');
 }
 // the solid pieces a room stands near or on its piste, for the bots to steer round (51_bots.js botSolid): every obj whose
-// model has a collider of 5 or more (not trees) and that is not look-only, within 260 of the centre line
+// model has a collider of 5 or more (not trees) and that is not look-only, within 260 of the centre line. ride: a rail runs
+// along its top (a fin), so a bot heading for a rail may ride over it. br: the radius the bots keep from it, where the
+// default would leave no way between close neighbours (a row of slalom pillars); near: the bots only heed it when it is
+// close (rows of gates one behind another, where the far rows' pushes would undo the near one's)
 function hoodooBotSolids(room) {
   if (room.botSolids || !Array.isArray(room.objs)) return room;
   room.botSolids = [];
   for (const q of room.objs) {
     const d = MODEL_DEFS[q.m], c = d && d.col; if (!c || (typeof c === 'number' && c < 5) || q.low || q.fl || Math.abs(q.lat) > 260) continue;
-    room.botSolids.push({ ds: q.ds, lat: q.lat, r: typeof c === 'number' ? c : Math.max(c[0], c[1]) * 0.7 });
+    room.botSolids.push({ ds: q.ds, lat: q.lat, r: q.br != null ? q.br : typeof c === 'number' ? c : Math.max(c[0], c[1]) * 0.7, ride: q.ride, near: q.near });
   }
   return room;
 }
