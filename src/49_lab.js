@@ -4,6 +4,7 @@
 // places them on the real courses.
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
+COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
 const LAB = {
   // canyons, pits and ledges with depth (61_depth.js), rock and ice (docs/inspo_terrain.md)
   terrain: {
@@ -41,4 +42,6 @@ const LAB = {
   // Pocket Peak's plaza on its own, at the scale Matt picked (48_mountain_plaza.js)
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
+// Hoodoo's rooms, each alone (48_hoodoo_0_kit.js): #lab=hoodoo_<id>
+for (const id of HOODOO_ORDER) LAB['hoodoo_' + id] = hoodooLab(id);
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
