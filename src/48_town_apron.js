@@ -15,8 +15,9 @@
 //   560-790  jet 1 left of centre: grind either wing; de-icer 2 sprays it from the right lane
 //   840-1135 the jet bridge climbs from the left edge and curves over the apron to stand 2; a grind train under it
 //   1110-1330 jet 2 right of centre, its cab bridge reaching across the run overhead
-//   1500-1710 jet 3 dead centre: split left or right, or take a wing; de-icer 3 left, cart train C weaves the right
-//   1950-2160 jet 4 parked at the left edge (its outer wing over the banks, only the inner one grinds); a grind train along the right lane; de-icer 4
+//   1500-1710 jet 3 just left of centre, lined up so the bridge drops you onto its right wing line; de-icer 3 left, cart train C weaves the right
+//   1830-1960 a grind train curving out along the right lane
+//   1950-2160 jet 4 parked at the left edge (its outer wing over the banks, only the inner one grinds); de-icer 4
 //   2330-2600 K2 in the middle over the last cart train, floods and the apron's end
 //
 // Models (all new): tn_apron_nose, _fus, _fusd, _tail (fuselage in 20-long pieces, each its own solid circle so the hull
@@ -29,9 +30,9 @@
 
 const TN_APRON_HW = 210;
 // the four stands: nose ds, fuselage lat
-const TN_APRON_JETS = [[560, -70], [1110, 95], [1500, 0], [1950, -150]];
+const TN_APRON_JETS = [[560, -70], [1110, 95], [1500, -50], [1950, -150]];
 // bends, real ds: [ds, token, length]
-const TN_APRON_TURNS = [[470, 'l8:700'], [1360, 'r10:700'], [1760, 'l7:600']].map(([d, t]) => { const m = t.match(/(\d+):(\d+)/); return [d, t, +m[1] * Math.PI / 180 * +m[2]]; });
+const TN_APRON_TURNS = [[470, 'l8:700'], [1360, 'l10:700'], [1760, 'r7:600']].map(([d, t]) => { const m = t.match(/(\d+):(\d+)/); return [d, t, +m[1] * Math.PI / 180 * +m[2]]; });
 const TN_APRON_REAL = 2600;
 // the wing's leading edge past the strake: y (span out from the fuselage side) at 7 points spread over its 136 of length
 const TN_APRON_LE = [0, 1, 2, 3, 4, 5, 6].map(k => { const u = k / 6; return Math.round(30 + 50 * u * u * (3 - 2 * u)); });
@@ -73,7 +74,8 @@ function tnApronFuse(v, x0, x1, cy, R, cz, o) {
     }
     // snow along the crown, thicker toward the middle of the hull, and the drift against the belly
     const top = Math.floor(c + r - 0.5);
-    for (let y = Math.ceil(cy - r * 0.55); y < cy + r * 0.55; y++) if (hashf(x >> 1, y, 41) < 0.7) v.set(x, y, top + 1, hashf(x, y, 42) < 0.3 ? TN_APRON_C.snowB : TN_APRON_C.snow, 3);
+    if (o.crown !== false && r > 8) for (const s of [-1, 1]) { const y = Math.floor(cy + s * 3.5); for (let z = top; z > 0 && v.get(x, y, z); z--) if (!v.get(x, y, z + 1)) { v.set(x, y, z, s < 0 ? 0xff8a3c : 0xffd84a); break; } }
+    for (let y = Math.ceil(cy - r * 0.4); y < cy + r * 0.4; y++) if (hashf(x >> 2, y, 41) < 0.35) v.set(x, y, top + 1, hashf(x, y, 42) < 0.3 ? TN_APRON_C.snowB : TN_APRON_C.snow, 3);
     for (let y = Math.floor(cy - r - 2); y < cy + r + 2; y++) {
       const e = Math.abs(y + 0.5 - cy) - (r - 2), h = e < 0 ? 3 : Math.max(0, 3 - Math.round(e * 0.9));
       for (let z = 0; z < h; z++) v.set(x, y, z, z === h - 1 ? (hashf(x, y, 44) < 0.25 ? TN_APRON_C.snowB : TN_APRON_C.snow) : TN_APRON_C.snowD, 3);
@@ -93,8 +95,8 @@ def('tn_apron_nose', { N: 48, col: 12, outline: 'soft' }, () => {
   v.box(0, 11, 9, 2, 13, 11, 0x4fd8ff, 2); // the nose light
   return v;
 });
-def('tn_apron_fus', { N: 48, col: 12, outline: 'soft' }, () => tnApronFuse(new Vox(20, 24, 26), 0, 20, 12, () => 11, () => 13));
-def('tn_apron_fusd', { N: 48, col: 12, outline: 'soft' }, () => tnApronFuse(new Vox(20, 24, 26), 0, 20, 12, () => 11, () => 13, { door: 9 }));
+def('tn_apron_fus', { N: 48, col: 12, outline: false }, () => tnApronFuse(new Vox(20, 24, 26), 0, 20, 12, () => 11, () => 13));
+def('tn_apron_fusd', { N: 48, col: 12, outline: false }, () => tnApronFuse(new Vox(20, 24, 26), 0, 20, 12, () => 11, () => 13, { door: 9 }));
 // tail: the hull sweeps up and thins to the exhaust; a tall swept fin in our violet with the Powderline mark (a lemon sun
 // over a tangerine peak), cyan cap; swept tailplanes with violet tips. 34 x 72 x 60
 def('tn_apron_tail', { N: 48, col: 12, outline: 'soft' }, () => {
@@ -353,8 +355,8 @@ function tnApronWingRail(n0, lat, side) {
 }
 // paint: the lemon taxi line weaving between stands, its lead-ins to each nose, stop bars, stand numbers, the double edge
 // line, holding bars at the door, tangerine hatching round each de-icing pad, and the plough's faint stripes
-const TN_APRON_TAXI = [-20, 40, 110, 130, 120, 0, -70, -120, -150, -140, -40, 70, 100, 40, 0];
-const TN_APRON_PADS = [[400, 60], [640, 150], [1560, -150], [2250, 165]];
+const TN_APRON_TAXI = [-20, 40, 110, 130, 120, 0, -70, -30, 60, 75, -40, 70, 100, 40, 0];
+const TN_APRON_PADS = [[400, 60], [640, 150], [1520, -170], [2250, 165]];
 const TN_APRON_DIGITS = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '011', '001', '111'], 4: ['101', '101', '111', '001', '001'] };
 function tnApronPaint(ds, lat, cs) {
   const set = (c, k) => { cs[0] += (c[0] - cs[0]) * k; cs[1] += (c[1] - cs[1]) * k; cs[2] += (c[2] - cs[2]) * k; };
@@ -381,10 +383,10 @@ function tnApronPaint(ds, lat, cs) {
       if (Math.abs(lat - l) < 1.4) { set(LEM, 0.85); return; }
     }
     if (ds > n0 - 16 && ds < n0 - 12 && Math.abs(lat - fl) < 16) { set(LEM, 0.9); return; }
-    const bx = lat - (fl - 10), by = ds - (n0 - 52);
-    if (bx >= 0 && bx < 20 && by >= 0 && by < 22) {
-      const g = TN_APRON_DIGITS[k + 1], cx = Math.floor((bx - 1) / 6), cy = 4 - Math.floor((by - 2) / 4);
-      set(cx >= 0 && cx < 3 && cy >= 0 && cy < 5 && bx >= 1 && by >= 2 && g[cy][cx] === '1' ? LEM : INK, 0.85); return;
+    const bx = lat - (fl - 14), by = ds - (n0 - 66);
+    if (bx >= 0 && bx < 28 && by >= 0 && by < 40) {
+      const g = TN_APRON_DIGITS[k + 1], cx = Math.floor((bx - 3.5) / 7), cy = 4 - Math.floor((by - 4) / 6.4);
+      set(cx >= 0 && cx < 3 && cy >= 0 && cy < 5 && bx >= 3.5 && by >= 4 && g[cy][cx] === '1' ? LEM : INK, 0.85); return;
     }
   }
   // the taxi centreline: lemon, with a dark border
@@ -442,8 +444,8 @@ function tnApronBuild() {
     void n0; }
   ev.push([B.s, `R${B.len}@${B.lats.join(',')}^${B.hs.join(',')}`]);
   // grind trains parked along the run: dolly at the head, carts behind, a rail over their roofs. Under the bridge (left)
-  // and in jet 4's right lane
-  for (const [d0, lats] of [[1000, [-150, -156, -164, -168]], [2000, [110, 116, 126, 132]]]) {
+  // and curving out in the lane before jet 4
+  for (const [d0, lats] of [[1000, [-150, -156, -164, -168]], [1830, [55, 70, 100, 118]]]) {
     const len = 130;
     objs.push({ m: 'tn_apron_dolly', ds: d0 + 6, lat: lats[0], low: true });
     for (let k = 0; k < 6; k++) { const s = d0 + 24 + k * 18, l = splineAt(lats, (s - d0) / len); objs.push({ m: 'tn_apron_cart', ds: s, lat: l, rot: Math.atan2(splineAt(lats, (s + 4 - d0) / len) - splineAt(lats, (s - 4 - d0) / len), 8) }); }
@@ -458,9 +460,9 @@ function tnApronBuild() {
   for (let d = 20; d < TN_APRON_REAL; d += 44) for (const sd of [-1, 1]) objs.push({ m: 'tn_apron_taxilt', ds: d + (sd > 0 ? 22 : 0), lat: sd * (HW - 6), fl: OB_NOCOL });
   for (let d = 120; d < TN_APRON_REAL; d += 330) for (const sd of [-1, 1]) objs.push({ m: 'floodmast', ds: d + (sd > 0 ? 160 : 0), lat: sd * (HW + 26) });
   const rnd = mulberry32(73);
-  for (let d = 0; d < TN_APRON_REAL; d += 13) for (const sd of [-1, 1]) {
-    objs.push({ m: 'snowdrift', ds: d + rnd() * 6, lat: sd * (HW + 10 + rnd() * 8), rot: rnd() * TAU, low: true });
-    if (rnd() < 0.5) objs.push({ m: 'snowdrift', ds: d + rnd() * 6, lat: sd * (HW + 24 + rnd() * 14), rot: rnd() * TAU, low: true });
+  for (let d = 0; d < TN_APRON_REAL; d += 9) for (const sd of [-1, 1]) {
+    objs.push({ m: 'snowdrift', ds: d + rnd() * 3, lat: sd * (HW + 12 + rnd() * 3), rot: (rnd() - 0.5) * 0.3, low: true });
+    objs.push({ m: 'snowdrift', ds: d + 4 + rnd() * 3, lat: sd * (HW + 21 + rnd() * 4), rot: (rnd() - 0.5) * 0.3, low: true });
   }
   // the room's objs: the bot solids are appended to C.F.botSolid on the way (see the header)
   const room = {
