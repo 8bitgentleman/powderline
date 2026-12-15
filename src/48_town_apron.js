@@ -17,7 +17,7 @@
 //   1110-1330 jet 2 right of centre, its cab bridge reaching across the run overhead
 //   1500-1710 jet 3 just left of centre, lined up so the bridge drops you onto its right wing line; de-icer 3 left, cart train C weaves the right
 //   1830-1960 a grind train curving out along the right lane
-//   1950-2160 jet 4 parked at the left edge (its outer wing over the banks, only the inner one grinds); de-icer 4
+//   2050-2210 jet 4 left of centre, in from the edge so jet 3's left wing runs out past it on its left; de-icer 4
 //   2080-2150 a loose stair truck in the middle lane: ride up the treads and launch off the top
 //   2330-2600 K2 in the middle over the last cart train, floods and the apron's end
 //
@@ -31,7 +31,7 @@
 
 const TN_APRON_HW = 210;
 // the four stands: nose ds, fuselage lat
-const TN_APRON_JETS = [[560, -70], [1110, 95], [1500, -50], [1950, -150]];
+const TN_APRON_JETS = [[560, -70], [1110, 95], [1500, -50], [2050, -95]]; // jet 4: down from jet 3 and in from the edge, so jet 3's left wing tip (lat -141) runs out past it on its left
 // bends, real ds: [ds, token, length]
 const TN_APRON_TURNS = [[450, 'l8:700'], [1360, 'l10:700'], [1726, 'r7:600']].map(([d, t]) => { const m = t.match(/(\d+):(\d+)/); return [d, t, +m[1] * Math.PI / 180 * +m[2]]; });
 const TN_APRON_REAL = 2600;
@@ -403,7 +403,9 @@ function tnApronJet(objs, bots, n0, L) {
   objs.push({ m: 'tn_apron_tail', ds: n0 + 157, lat: L });
   objs.push({ m: 'tn_apron_wing_r', ds: n0 + 122, lat: L + 52, low: true }, { m: 'tn_apron_wing_l', ds: n0 + 122, lat: L - 51, low: true });
   for (const sd of [-1, 1]) objs.push({ m: 'tn_apron_engine', ds: n0 + 74, lat: L + sd * 26 });
-  for (let d = 10; d <= 160; d += 20) bots.push([n0 + d, L, 6]);
+  // for the bots the hull is wider by the engines (one wide solid, not three: a bot takes the last word on its line from
+  // the last solid it checks, 51_bots.js, and a row of three side by side pulls it into the middle one)
+  for (let d = 10; d <= 160; d += 20) bots.push([n0 + d, L, 20]);
 }
 // a train of carts behind a tug along a curve: pts [[ds, lat], ...] head first
 function tnApronTrain(objs, bots, pts, n, solidBots) {
@@ -432,13 +434,16 @@ function tnApronBuild() {
   objs.push({ m: 'tn_apron_tower', ds: 190, lat: 105, rot: 0.4 }); bots.push([190, 105, 18]);
   tnApronTrain(objs, bots, [[300, -30], [318, -80], [338, -130], [372, -175]], 5, true);
   ev.push([235, 'K2@-110']);
+  // the carts the K2 throws you over are no obstacle to a bot lined up on it (else their bands cover the kicker and the
+  // bot, kept off them, rides into the train beside it)
+  for (let k = bots.length - 1; k >= 0; k--) if (bots[k][0] > 290 && bots[k][0] < 390 && Math.abs(bots[k][1] + 110) < 50) bots.splice(k, 1);
   // the de-icers: each sprays toward the run's middle (boom over its +x end, turned across)
   for (const [pd, pl] of TN_APRON_PADS) { objs.push({ m: 'tn_apron_deicer', ds: pd, lat: pl, rot: pl > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5 }); bots.push([pd, pl, 12]); }
   // zone C: the jet bridge. Stairs up its first stretch, tunnel segments along the rest, legs, the cab across to jet 2
   const B = TN_APRON_BR, bLat = (s) => splineAt(B.lats, (s - B.s) / B.len), bAng = (s) => Math.atan2(bLat(s + 4) - bLat(s - 4), 8);
   { const s0 = B.s, s1 = B.s + 72, a = Math.atan2(bLat(s1) - bLat(s0), 72); objs.push({ m: 'tn_apron_stairs', ds: (s0 + s1) / 2 + 2, lat: (bLat(s0) + bLat(s1)) / 2, rot: a, fl: OB_NOCOL }); }
   for (let s = B.s + 82; s < B.s + B.len - 4; s += 19) objs.push({ m: 'tn_apron_bridge', ds: s, lat: bLat(s), rot: bAng(s), fl: OB_NOCOL });
-  for (const u of [0.36, 0.58, 0.8, 0.97]) { const s = B.s + u * B.len; objs.push({ m: 'tn_apron_bridgeleg', ds: s, lat: bLat(s), rot: bAng(s) }); bots.push([s, bLat(s), 4]); }
+  for (const u of [0.3, 0.58, 0.8, 0.97]) { const s = B.s + u * B.len; objs.push({ m: 'tn_apron_bridgeleg', ds: s, lat: bLat(s), rot: bAng(s) }); bots.push([s, bLat(s), 12]); }
   { const [n0, L] = TN_APRON_JETS[1], se = B.s + B.len + 4;
     objs.push({ m: 'tn_apron_cab', ds: se, lat: 8, rot: 0, fl: OB_NOCOL });
     for (let l = 25; l < L - 18; l += 19) objs.push({ m: 'tn_apron_bridge', ds: se, lat: l, rot: Math.PI / 2, fl: OB_NOCOL });
