@@ -204,6 +204,83 @@ function crackPaint(c, u, ed, lat, n1, out, L) {
   }
   out[0] += (1 - ends) * 40; out[1] += (1 - ends) * 40; out[2] += (1 - ends) * 30;
 }
+// Water holes: an X or Y with the :w flag, or any hole starting in a room with water (47_rooms.js), is open sea in the
+// ice rather than a slot or a canyon. Looks only: the sim still knows it as a crevasse (crackAt), so falling in is a bail.
+// The style comes from the room ({ col, floes }) over WATER_DEF; null for a dry hole. Kept per course, not on the hole
+const WATER_DEF = { col: '#14425a', floes: 0.3 };
+function holeWater(C, c) {
+  const M = C._water || (C._water = new Map());
+  if (M.has(c)) return M.get(c);
+  const R = typeof roomAt === 'function' ? roomAt(C, c.s + 1) : null, rw = R && R.water;
+  let w = null;
+  if (rw || c.water) {
+    const o = Object.assign({}, WATER_DEF, typeof rw === 'object' ? rw : null), b = hexRGB(o.col), f = clamp(+o.floes || 0, 0, 1);
+    // four water tones (deep, swell, crest, glint) stepped from the deep colour: pixel bands, never a gradient
+    w = { f, deep: b, mid: [b[0] * 1.22 + 6, b[1] * 1.2 + 10, b[2] * 1.16 + 12], hi: [b[0] * 1.6 + 14, b[1] * 1.45 + 24, b[2] * 1.32 + 28], glint: [150, 212, 226],
+      // floes: bigger and closer together as the lead chokes up
+      cell: 30 - 10 * f, rmin: 3 + 3 * f, rmax: 7 + 7 * f };
+  }
+  M.set(c, w);
+  return w;
+}
+const _wb = (o, c, k) => { o[0] = c[0] * k; o[1] = c[1] * k; o[2] = c[2] * k; };
+// is (s, lat) on a floe of water style W? Floes sit one per cell of a jittered grid (some cells empty), blocky on 2-unit
+// pixels. Returns 0 (water), else 1 + how far in from the floe's edge (for its rim)
+function waterFloe(W, s, lat, seed) {
+  const S = W.cell, ci = Math.floor(s / S), cj = Math.floor(lat / S), bs = Math.floor(s / 2) * 2 + 1, bl = Math.floor(lat / 2) * 2 + 1;
+  let best = 0;
+  for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) {
+    if (hashf(a, b, seed + 11) > W.f * 0.9 + 0.12) continue;
+    const r = W.rmin + (W.rmax - W.rmin) * hashf(a, b, seed + 12), cs = (a + 0.25 + 0.5 * hashf(a, b, seed + 13)) * S, cl = (b + 0.25 + 0.5 * hashf(a, b, seed + 14)) * S;
+    // a cut-cornered pan, not a disc: part square, part diamond, each floe its own mix and its own stretch
+    const dx = Math.abs(bs - cs), dy = Math.abs(bl - cl) * (0.75 + 0.5 * hashf(a, b, seed + 15)), q = 0.3 + 0.4 * hashf(a, b, seed + 18);
+    const d = Math.max(dx, dy) * (1 - q) + (dx + dy) * q * 0.75;
+    const R = r * (0.82 + 0.3 * hashf(bs >> 1, bl >> 1, seed + 16));
+    if (d < R) best = Math.max(best, 1 + R - d);
+  }
+  return best;
+}
+// one pixel of a water hole: c the hole, W its style, us / uf how far from the near (uphill) and far lips, ed from its
+// ends, s and lat where. Seen from up the slope: the near lip is a thin ice shelf whose shadow falls on the water just
+// past it, the far lip shows a low ice face (the water sits a few units below the ice), slush along every rim
+function waterPaint(c, W, us, uf, ed, s, lat, n1, out) {
+  const bs = Math.floor(s / 2), bl = Math.floor(lat / 2), h = hashf(bs, bl, 71), j = h < 0.35 ? 1 : 0; // a ragged pixel edge
+  // the rims: slush (grey-blue speckled snow), then the ice shelf's edge
+  if (us < 1.5 + j || uf < 1.2 + j || ed < 1.5 + j) { if (h < 0.22) { out[0] = 186; out[1] = 204; out[2] = 218; } else { out[0] = 232; out[1] = 240; out[2] = 248; } return; }
+  if (us < 3 + j) { if (us < 2.2 + j) { out[0] = 168; out[1] = 226; out[2] = 240; } else { out[0] = 84; out[1] = 146; out[2] = 172; } return; } // near shelf: lit edge, dark underside
+  if (uf < 3.6 + j) { if (uf < 2.4 + j) { out[0] = 190; out[1] = 232; out[2] = 244; } else { out[0] = 128; out[1] = 190; out[2] = 212; } return; } // far ice face, lit, darker toward the water
+  if (ed < 3 + j) { out[0] = 104; out[1] = 160; out[2] = 186; return; } // an end's face, side-lit
+  // floating ice: floes with a snow top, a bright rim on the sunny (left) side, a dark one on the other, a skirt of
+  // pale submerged ice round them and a hard shadow to the right; loose brash between
+  const sd = c.s | 0, fl = us > 3.5 && uf > 4 && ed > 3.5 ? waterFloe(W, s, lat, sd) : 0;
+  if (fl > 0) {
+    if (fl < 2) { const lit = waterFloe(W, s, lat - 2, sd) < fl; if (lit) { out[0] = 200; out[1] = 230; out[2] = 242; } else { out[0] = 120; out[1] = 168; out[2] = 192; } return; }
+    const snow = hashf(bs >> 1, bl >> 1, sd + 17) < 0.86;
+    if (snow) { out[0] = 236; out[1] = 243; out[2] = 250; } else { out[0] = 206; out[1] = 230; out[2] = 240; }
+    return;
+  }
+  // the water: deep, in broad slow patches of two tones, crossed by short ripple dashes running along the lead (a lighter
+  // dash with a crest pixel now and then), loose brash chips here and there with a dark pixel of shadow beside each
+  const patch = vnoise(bs * 0.06 + c.s, bl * 0.04, 73) > 0.56;
+  let col = patch ? W.mid : W.deep;
+  const row = bs + (Math.floor(lat / 14) & 1) * 2; // ripple rows every 6 units, staggered every 14 across
+  if (row % 3 === 0) {
+    const seg = Math.floor((lat + 4 * Math.sin(bs * 0.7)) / 8), hd = hashf(seg, row, 74);
+    if (hd < 0.55) { col = patch ? W.hi : W.mid; if (hd < 0.06 && (bl & 3) === 1) col = W.glint; }
+  }
+  out[0] = col[0]; out[1] = col[1]; out[2] = col[2];
+  if (us > 4 && uf > 4 && ed > 3 && hashf(bs >> 1, bl >> 1, 75) > 1 - 0.06 * (0.4 + W.f)) {
+    // brash: in a 4 x 4 cell, a chip of ice (one or two 2-unit pixels) with a pixel of its shadow to the right
+    const x = bs & 1, y = bl & 1;
+    if (!x && !y || x && !y && hashf(bs, bl, 76) < 0.5) { out[0] = 214; out[1] = 234; out[2] = 244; return; }
+    if (!x && y) { _wb(out, W.deep, 0.6); return; }
+  }
+  let k = 1;
+  if (us < 8 + j * 2) k = us < 5.5 + j ? 0.5 : 0.7; // the near shelf's shadow, in two hard steps
+  else if (us > 3.5 && uf > 4 && ed > 3.5 && (waterFloe(W, s + 1, lat - 2, sd) > 1 || waterFloe(W, s, lat - 1, sd) > 0)) k = 0.62; // a floe's shadow
+  else if (ed < 6) k = 0.78;
+  if (k !== 1) _wb(out, out, k);
+}
 // a spoil mound's paint: snow on its foot, dark ore rock with rust streaks breaking through toward the top,
 // shaded by its slope (the uphill face toward the camera bright, the back and the right flank in shade)
 function moundPaint(C, s, lat, mz, n1, out) {
@@ -377,7 +454,9 @@ function chunkJob(G, cx, cy) {
       if (C.F.crack.length) {
         const ck = crackAt(C, s, lat);
         const LK = crackLook(C);
-        if (ck) { crackPaint(ck, crackAt.u, crackAt.e, lat, n1, _col, LK); r = _col[0]; g = _col[1]; b = _col[2]; }
+        const wq = ck ? holeWater(C, ck) : null;
+        if (wq) { const u = crackAt.u, e = crackAt.e; waterPaint(ck, wq, u * ck.w, (1 - u) * ck.w, e, s, lat, n1, _col); r = _col[0]; g = _col[1]; b = _col[2]; }
+        else if (ck) { crackPaint(ck, crackAt.u, crackAt.e, lat, n1, _col, LK); r = _col[0]; g = _col[1]; b = _col[2]; }
         else if (LK) {
           // a sprayed hazard line on the snow just above the lip, dashed across the run
           for (let j = 0; j < C.F.crack.length; j++) {
