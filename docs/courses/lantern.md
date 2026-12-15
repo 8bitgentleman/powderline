@@ -1,6 +1,6 @@
 # Lantern Rampart — design doc
 
-Lab only: `#lab=lantern` (whole course), `#lab=lr_<room>` (one room). Not on the course list yet.
+On the course list since v0.54.0 (sixth, after Hoodoo). `#lab=lantern` finds it, `#lab=lr_<room>` rides one room.
 Code: `src/48_lantern_*.js` (kit, wall terrain, one file per room, `48_lantern_9_course.js` for the order).
 Test: `node test/lantern.js [lr_<room> ...|lantern]`. Board: project files `refcourses/lantern_ref_vs_game.jpg`.
 

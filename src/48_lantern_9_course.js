@@ -1,6 +1,6 @@
 // ==== 48_lantern_9_course.js ====
-// Lantern Rampart, the course: its rooms (48_lantern_<n>_*.js) in order, top to bottom. Lab only for now:
-// #lab=lantern rides it, #lab=lr_<id> one room alone (49_lab.js).
+// Lantern Rampart, the course: its rooms (48_lantern_<n>_*.js) in order, top to bottom. On the course list after
+// Hoodoo (49_lab.js); #lab=lantern finds it there, #lab=lr_<id> rides one room alone.
 const LR_ORDER = ['chasm', 'rampart', 'hall', 'yards', 'rings', 'fair'];
 function lanternCourse() {
   return lrCourse(LR_ORDER.filter(id => LR[id]), { id: 'lantern', name: 'Lantern Rampart', diff: 'Expert', tod: 'night', seed: 88,

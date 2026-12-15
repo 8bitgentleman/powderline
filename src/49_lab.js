@@ -5,6 +5,7 @@
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
 COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
+const LANTERN_COURSE = lanternCourse(); COURSES.push(LANTERN_COURSE); // Lantern Rampart (48_lantern_*.js), graduated from the lab v0.54.0
 const LAB = {
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
   // gaps, a pair to transfer between, curved rails
@@ -77,7 +78,7 @@ LAB.coast = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'qua
     's240 R220@30,10,-20,-40^3,4,4,3:metal s300 br70:700 s160 R220@-50,-30,0,20^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',   // hulls -> refinery
   ] });
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
-// Lantern Rampart (48_lantern_*.js): each room alone as #lab=lr_<id>, the whole course as #lab=lantern
+// Lantern Rampart (48_lantern_*.js): each room alone as #lab=lr_<id>; #lab=lantern still finds the course on the list
 for (const id in LR) LAB['lr_' + id] = lrCourse([id], { id: 'lab_lr_' + id, name: 'Lantern: ' + LR[id].name, diff: 'Test', blurb: LR[id].what, lead: 'w' + (LR[id].w || 300) + ' g0.3 s500' });
-LAB.lantern = Object.assign(lanternCourse(), { id: 'lab_lantern' }); // (its own ghost and save while it is a lab course)
-if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
+LAB.lantern = LANTERN_COURSE;
+if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L && !COURSES.includes(L)) COURSES.push(L); }
