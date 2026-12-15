@@ -101,6 +101,18 @@ A shots file (`pl shots shots.json --grid sheet.png`):
              { "name": "mill-day", "room": "mill", "at": 0.3, "tod": "day" } ] }
 ```
 
+## Markup maps (`tools/course-markup.py`)
+
+A whole course on one sheet for Matt to mark up after playing it: the course-map poster with a lettered grid (one letter
+per column, rows every 600 units, cells named like B7), room names at each door, and tags for kickers (K), rail starts
+(R), holes and water (W), drops (D) and checkpoints (CP). He draws on it or sends a list ("C4: ...") in one go.
+
+```sh
+node tools/course-map.js --lab coast --out build/maps        # poster + lab_coast.layout.json
+node tools/pl.js list lab:coast --json > build/maps/lab_coast.list.json
+python3 tools/course-markup.py build/maps/lab_coast --out /mnt/project-files/<dir>/coast_markup.png
+```
+
 ## Clips (`pl clip`)
 
 Video of the game for the README, a trailer, or a before/after in a PR. The bot rides, the clock is stepped (120 Hz

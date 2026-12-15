@@ -24,13 +24,41 @@ const TN = {
 };
 // the snow between pieces in a lab run
 const TOWN_LINK = { col: '#eef2fa', tint: 0.3, pat: 'cord', edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 14, rows: 3, gap: 22, skip: 0.25 }], clear: true };
-// pieces in a row, each in its own room with a checkpoint at its door and a short link after it
-function townCourse(ids, def) {
-  const rooms = { link: TOWN_LINK }, parts = ['Zlink w260 g0.3 s700'];
-  for (const id of ids) {
+// solids a room places itself (objs) that bots must steer round: [s, lat, r] in course s. Seeds C.F.botSolid the way
+// 51_bots.js does when it is still empty, so props elsewhere on the course keep theirs (48_town_hulls.js has the long form)
+function tnBotSolids(C, list) {
+  if (!C.F.botSolid) {
+    C.F.botSolid = [];
+    for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
+    for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
+  }
+  for (const [s, lat, r] of list) C.F.botSolid.push({ s, lat, r });
+}
+// the solid objs of a room inside the run (|lat| < hw(ds) + pad), as tnBotSolids takes them: radius from the model's col
+function tnObjSolids(objs, s0, hw, pad = 6, test = null) {
+  const out = [];
+  for (const q of objs) {
+    const d = MODEL_DEFS[q.m]; if (!d || !d.col || q.low || (q.fl & OB_NOCOL) || (test && !test(q))) continue;
+    const r = typeof d.col === 'number' ? d.col : Math.max(d.col[0], d.col[1]) * 0.7;
+    if (Math.abs(q.lat) - r < (typeof hw === 'function' ? hw(q.ds) : hw) + pad) out.push([s0 + q.ds, q.lat, r]);
+  }
+  return out;
+}
+// pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
+// opt: lead (snow before the first piece, default 700; or the lead's own script), link (snow between pieces, default 700; the next piece's width
+// eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room),
+// links (per gap k, the script of the link after piece k in place of its plain snow; the 300 to the next door follows),
+// sway ({ id: 'M<deg>:<wavelength>' }: a meander laid over that piece from its door, straightened again (M0) at its end,
+// for open pieces whose set piece rides the same on a winding run; the M token eases in and out over ~600)
+function townCourse(ids, def, opt = {}) {
+  const lead = opt.lead != null ? opt.lead : 700, link = opt.link != null ? opt.link : 700;
+  const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 ` + (typeof lead === 'string' ? lead : `s${lead}`)];
+  ids.forEach((id, k) => {
     const p = TOWN[id], b = p.build(), w = p.w || 260;
     rooms[id] = b.room;
-    parts.push(`w${w} s300 c Z${id} ` + scriptSeq([...b.ev, [p.len, '']]), 'Zlink w260 s700');
-  }
-  return Object.assign({ diff: 'Test', tod: 'day', seed: 71, cap: 8, rooms, script: parts.join(' ') + ' s500' }, def);
+    const sw = opt.sway && opt.sway[id];
+    parts.push(`w${w} s${Math.min(300, link)} ${k || !opt.first ? 'c ' : ''}Z${id} ` + (sw ? sw + ' ' : '') + scriptSeq([...b.ev, [p.len, '']]) + (sw ? ' M0' : ''));
+    if (k < ids.length - 1) parts.push(`Zlink w260 ` + (opt.links && opt.links[k] != null ? opt.links[k] : `s${Math.max(0, link - 300)}`));
+  });
+  return Object.assign({ diff: 'Test', tod: 'day', seed: 71, cap: 8, rooms, script: parts.join(' ') + ' Zlink w260 s700' }, def);
 }

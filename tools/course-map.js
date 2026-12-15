@@ -15,6 +15,7 @@
 // PL_MAPS=1 ./build.sh runs this after the bundle (opt-in: a plain ./build.sh skips it).
 // --lab <name>: add a dev-lab course (49_lab.js LAB, e.g. --lab plaza5) and draw it with the rest
 // (alone if no ids are given). The build never draws lab courses.
+// Each poster also gets <id>.layout.json (its columns' geometry) for overlays such as tools/course-markup.py.
 const fs = require('fs'), vm = require('vm'), zlib = require('zlib'), path = require('path'), crypto = require('crypto'), os = require('os');
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const OUT = arg('--out', 'build/maps'), K = Math.max(1, Math.round(+arg('--units', 2))), FORCE = argv.includes('--force');
@@ -231,6 +232,9 @@ function assemble(L, cols) {
     rooms: R,
     kick: F.kick.map(k => ({ s: k.s, lat: k.lat, size: k.size, lip: !!k.lip, cut: !!k.gap })), gap: (F.gap || []).map(g => ({ s: g.s, ls: g.ls, len: g.len })),
     rail: F.rail.map(q => ({ s: q.s, len: q.len, lat: q.lat, items: (q.items || []).length })), gate: F.gate.map(g => g.s) }));
+  // where things are on the poster, for overlays (tools/course-markup.py): column c shows s from c * colS, x = X0 +
+  // c * (colW + GAP) + (LW - lat) / K, y = TOP + (s - c * colS) / K
+  fs.writeFileSync(path.join(OUT, def.id + '.layout.json'), JSON.stringify({ id: def.id, name: def.name, len: C.len, X0, TOP, GAP, colW, colH, colS, ncol, LW, K, PW, PH }));
   return file + '  ' + PW + ' x ' + PH + ' px, ' + ncol + ' columns';
 }
 
