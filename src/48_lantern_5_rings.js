@@ -45,10 +45,15 @@ function lrgBuild() {
       if (Math.abs(a) > 30 && Math.round(a / 11) % 4 === 0) put('lr_lant', ds - 6, a, 0, { fl: NC });
     }
   }
-  // the aisles: a long curved handrail down each side, round the bowl, starting low (ride on from the snow)
+  // the aisles: a curved handrail down each side, in three lengths,, round the bowl, starting low (ride on from the snow)
   for (const sd of [-1, 1]) {
-    const lats = [176, 182, 184, 182, 176, 166, 150].map(x => sd * x), len = 1300;
-    ev.push([L.C - L.rings[0] - 120, `R${len}@${lats.join(',')}^2,6,8,8,8,6,3`]);
+    const lats = [176, 182, 184, 182, 176, 166, 150].map(x => sd * x), len = 1300, d0 = L.C - L.rings[0] - 120;
+    // three lengths with hop gaps between (no rail runs past ~2 s), each following the one curve
+    for (const [a, b] of [[0, 400], [460, 860], [920, 1300]]) {
+      const n = 4, ls = [];
+      for (let k = 0; k <= n; k++) ls.push(Math.round(splineAt(lats, (a + (b - a) * k / n) / len)));
+      ev.push([d0 + a, `R${b - a}@${ls.join(',')}^${a ? 4 : 2},7,8,7,4`]);
+    }
     for (let d = L.C - L.rings[0] - 100; d < L.C - L.rings[0] + len; d += 160) put('lr_lant', d, sd * (L.hw - 8), 0, { fl: NC });
   }
   // the pond and the drum stage on its far bank, a kicker each side of it

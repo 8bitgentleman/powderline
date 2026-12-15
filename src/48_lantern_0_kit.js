@@ -85,7 +85,7 @@ const lrBeamCol = (k) => k % 12 < 1 ? LRP.gold : lrPick(LRP.beam, Math.floor(k /
 const lrPick = (a, k) => a[((k % a.length) + a.length) % a.length];
 
 // ---------- the wall ----------
-// W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1, side]..], noFace / noMerlon: [[ds0, ds1]..],
+// W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1, side]..] (or lrRailPlan), noFace / noMerlon: [[ds0, ds1(, side)]..],
 //       face: the side's model where the top is full height (default lr_face<h>), look: the top's paint (WALL_LOOKS),
 //       merlon: the parapet model on both sides (default lr_merlon on the outer side, W.outer -1 or 1, lr_parapet inside), single: one row of it down the middle (a narrow garden wall) }
 // (towers, rails and noFace are ds from the room start)
@@ -115,14 +115,14 @@ function lrParapetRail(W, side, ds0, ds1, bh) {
 // the objs that make a wall read as one: faces on both sides (on the snow below, their tops at the wall's top),
 // merlons along both parapets, towers. put(m, ds, lat, rot, o)
 function lrWallDress(W, put) {
-  const skip = (d, L) => (L || []).some(([a, b]) => d > a && d < b);
+  const skip = (d, L, sd) => (L || []).some(([a, b, side]) => d > a && d < b && (!side || !sd || side === sd));
   for (let d = W.ds + 6; d < W.ds + W.len - 4; d += 11) {
     const mid = lrWallMid(W, d), sl = (lrWallMid(W, d + 4) - lrWallMid(W, d - 4)) / 8, rot = Math.atan(sl), top = lrWallTop(W, d);
     if (top < 3) continue;
     const fh = LR_FACES.reduce((b, x) => x <= top + 1 ? x : b, 4);
     for (const sd of [-1, 1]) {
       if (!skip(d, W.noFace)) put(W.face && top > W.h - 1.5 ? W.face : 'lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
-      if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon) && !(W.single && sd > 0))
+      if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon, sd) && !(W.single && sd > 0))
         put(W.merlon || (sd === (W.outer || -1) ? 'lr_merlon' : 'lr_parapet'), d, mid + (W.single ? 0 : sd * (W.hw - 1) / Math.cos(rot)), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
     }
   }
@@ -149,6 +149,25 @@ function lrWallShadow(W, ds, lat, cs) {
   const k = 0.62 + 0.3 * (e / reach) ** 2;
   cs[0] *= k; cs[1] *= k; cs[2] *= Math.min(1, k + 0.12);
   return true;
+}
+// parapet rails over stretches of a wall, laid so no rail runs much past 2 s (~450 u at wall-top speed): each
+// [ds0, ds1, side] stretch becomes short rails that hand over to the other parapet (the next one starts 140 before this
+// one ends, 44 across: a transfer) and, every third, a hop gap on the same parapet (its merlons left out so the gap
+// reads). Writes W.rails and W.noMerlon
+function lrRailPlan(W, stretches, seg = 450) {
+  W.rails = []; W.noMerlon = W.noMerlon || [];
+  for (const [a, b, s0] of stretches) {
+    let d = a, side = s0, k = 0;
+    while (d < b - 120) {
+      const e = Math.min(d + seg, b);
+      W.rails.push([Math.round(d), Math.round(e), side]);
+      if (e >= b) break;
+      if (k % 3 === 2 && e + 200 < b) { W.noMerlon.push([e + 8, e + 62, side]); d = e + 70; }
+      else { side = -side; d = e - 140; }
+      k++;
+    }
+  }
+  return W;
 }
 // the tokens for a wall: itself and its parapet rails (between the towers)
 function lrWallEv(W) {

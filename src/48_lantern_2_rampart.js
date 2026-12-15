@@ -17,13 +17,14 @@
 //             gatehouse ramp, rolling down to the hall's door (room 3).
 // Lab: #lab=lr_rampart.
 
-const LRR_A = { ds: 500, len: 2800, hw: 22, lats: [-10, -60, -70, -30, 40, 70, 40, 0], h: 22, rin: 0, rout: 0, towers: [1300, 2300],
-  rails: [[560, 1270, 1], [1340, 2260, -1], [2340, 3260, 1], [800, 1270, -1]] };
-const LRR_B = { ds: 3420, len: 3200, hw: 22, lats: [0, -40, -50, 0, 60, 80, 40, 10], h: 22, rin: 0, rout: 0, towers: [4200, 5600],
-  rails: [[3480, 4160, -1], [4240, 5560, 1], [5640, 6460, -1]] };
+const LRR_A = { ds: 500, len: 2800, hw: 22, lats: [-10, -60, -70, -30, 40, 70, 40, 0], h: 22, rin: 0, rout: 0, towers: [1300, 2300] };
+lrRailPlan(LRR_A, [[560, 1270, 1], [1330, 2270, -1], [2330, 3260, 1]]);
+const LRR_B = { ds: 3420, len: 3200, hw: 22, lats: [0, -40, -50, 0, 60, 80, 40, 10], h: 22, rin: 0, rout: 0, towers: [4200, 5600] };
+lrRailPlan(LRR_B, [[3480, 4170, -1], [4230, 5570, 1], [5630, 6460, -1]]);
 // wall C: glazed with ice, and it comes down the ridge in three great steps (D drops across the whole run)
-const LRR_C = { ds: 6730, len: 3700, hw: 22, lats: [10, 50, 80, 40, -30, -60, -30, 0], h: 22, rin: 0, rout: 260, towers: [7600, 8880], ice: true,
-  rails: [[6790, 7240, 1], [7340, 7560, -1], [7640, 8140, 1], [8240, 8840, -1], [8920, 9240, 1], [9340, 10160, -1]] };
+const LRR_C = { ds: 6730, len: 3700, hw: 22, lats: [10, 50, 80, 40, -30, -60, -30, 0], h: 22, rin: 0, rout: 260, towers: [7600, 8880], ice: true };
+// (the rails stop short of each step: you hop the step off the end)
+lrRailPlan(LRR_C, [[6790, 7240, 1], [7340, 7570, -1], [7630, 8140, 1], [8240, 8850, -1], [8910, 9240, 1], [9340, 10160, -1]]);
 const LRR_STEPS = [7290, 8190, 9290];
 
 function lrrBuild() {
