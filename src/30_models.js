@@ -166,6 +166,25 @@ def('gate_ice', { N: 32, col: 1.5 }, () => vGatePole(0x4fd8ff, 0x0f1420));
 def('gate_fin', { N: 32, col: 1.5 }, () => vGatePole(0x0f1420, 0xf4f8fc));
 def('netfence', { N: 48, col: [9, 1], knock: true }, () => { const v = new Vox(18, 1, 7); v.box(0, 0, 0, 18, 1, 7, (x, y, z) => (x === 0 || x === 17) ? 0x1b1b20 : ((x + z) & 1 ? 0xff8a2c : -1)); return v; });
 def('pad', { N: 32, col: 4, knock: true }, () => { const v = new Vox(8, 8, 9); v.cyl(4, 4, 0, 9, 3.6, (x, y, z) => z > 6 ? 0xffd23f : 0xff3d7f); return v; });
+// rail items (R token ~ suffix, 50_sim stepGrind): rail_bar, a bar across a rail on two posts, the hazard band along its
+// beam (solid: hop it); rail_tok, a gold diamond token hung at hop height (take it with a hop). A course swaps its own
+// in with def.railItems { bar, tok, tokName }.
+def('rail_bar', { N: 48, shadow: true }, () => {
+  const v = new Vox(5, 46, 30), HZ = (y) => ((y >> 2) & 1) ? 0xff8a2c : 0x1b1b20;
+  for (const y of [1, 2, 43, 44]) for (let z = 0; z < 28; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, HZ(z));
+  v.box(0, 0, 28, 5, 46, 30, 0xf4f8fc);
+  for (let y = 3; y < 43; y++) for (let z = 20; z < 27; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, HZ(y));
+  return v;
+});
+def('rail_tok', { N: 48, shadow: true }, () => {
+  const v = new Vox(13, 13, 5);
+  for (let x = 0; x < 13; x++) for (let y = 0; y < 13; y++) {
+    const d = Math.abs(x - 6) + Math.abs(y - 6);
+    if (d > 6) continue;
+    for (let z = 0; z < 5; z++) if (d <= 6 - Math.abs(z - 2)) v.set(x, y, z, d >= 5 - Math.abs(z - 2) ? 0xb8862a : d < 2 && z === 4 ? 0xfff4c0 : 0xffd23f);
+  }
+  return v;
+});
 def('speaker', { N: 48, col: [4, 4] }, () => { const v = new Vox(8, 8, 18); v.box(1, 1, 0, 7, 7, 12, 0x1b1b20); v.cyl(4, 1, 3, 5, 2, 0x55555c, 3); v.cyl(4, 1, 8, 10, 1.5, 0x55555c, 3); v.box(0, 0, 12, 8, 8, 13, 0xf4f8fc); v.box(3, 3, 13, 5, 5, 18, 0x3a3a42); return v; });
 def('lodge', { N: 96, col: [16, 11], night: true }, (n) => vHouse({ w: 32, d: 22, wallH: 10, roof: 'gable', wall: 0x6b4a30, trim: 0xf2efe6, band: 1, roofC: 0x3a3a42, door: 0xf2efe6, chimney: 1, seed: 31, snow: 0.95 }, n));
 for (let i = 0; i < 6; i++) def('fan' + i, { N: 16, col: 2 }, () => vPerson(i + 2, i & 1, { hat: [0xff3d7f, 0x4fd8ff, 0xffd23f, 0xf4f8fc][i % 4] }));

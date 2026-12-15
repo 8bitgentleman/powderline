@@ -135,10 +135,24 @@ function buildWorld(C) {
   }
   // rails: a chain of short straight pieces along the baked spline, each sloped end to end
   const segIdx = new Map();
+  const RI = Object.assign({ bar: 'rail_bar', tok: 'rail_tok' }, def.railItems || {});
   for (const r of C.F.rail) {
+    // rail items (50_sim stepGrind): a bar on its posts, a token hung at hop height; a gap leaves pieces out
+    const gaps = r.items ? r.items.filter(it => it.kind === 'gap') : [];
+    if (r.items) for (const it of r.items) {
+      if (it.kind === 'gap') continue;
+      const R = railAt(r, it.u, {}), g = terrainAt(C, R.x, R.y), ta = Math.atan2(R.ty, R.tx);
+      if (it.kind === 'bar') add(mi(RI.bar), R.x, R.y, ta, OB_NOCOL, 0, g, Math.max(0, R.z - g - 8), true);
+      else add(mi(RI.tok), R.x, R.y, ta, OB_NOCOL | OB_OVER, 0, R.z, 16, true);
+      it.oi = W.ox.length - 1;
+    }
     if (r.bar === false) continue; // a prop rail whose model draws its own bar
-    for (let k = 0; k < r.n - 1; k += 4) {
-      const e = Math.min(k + 4, r.n - 1), dx = r.px[e] - r.px[k], dy = r.py[e] - r.py[k];
+    const inGap = (u0, u1) => gaps.some(it => u1 > it.u && u0 < it.u + it.len);
+    for (let k = 0, st = 4; k < r.n - 1; k += st) {
+      // near a gap, pieces one sample long, so the gap's ends are where they are ridden
+      st = gaps.length && inGap(r.cum[k] - 40, r.cum[Math.min(k + 4, r.n - 1)] + 40) ? 1 : 4;
+      const e = Math.min(k + st, r.n - 1), dx = r.px[e] - r.px[k], dy = r.py[e] - r.py[k];
+      if (inGap(r.cum[k], r.cum[e])) continue;
       const mx = (r.px[k] + r.px[e]) / 2, my = (r.py[k] + r.py[e]) / 2, span = !!holes && inHole(mx, my);
       // over a hole there is no snow to stand posts on: a bare bar, hung at its own height
       const oz = span ? Math.min(r.pz[k], r.pz[e]) - 2 : terrainAt(C, mx, my);

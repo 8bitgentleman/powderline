@@ -167,6 +167,7 @@ function roomDress(C, W, api) {
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
         if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
         if (e.keep && (Array.isArray(e.keep[0]) ? e.keep : [e.keep]).some(q => Math.abs(lat - q[0]) < q[1])) continue; // lanes kept clear: the clean lines
+        if (C.F.lane && C.F.lane.some(L => s >= L.s0 && s < L.s1 && lat > L.l0 - 12 && lat < L.l1 + 12)) continue; // braid lanes (t<len>:<surf>@l0,l1) stay clean
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }
@@ -352,7 +353,7 @@ function roomTod(G, base) {
 const _rglow = {};
 function roomGlow(c) {
   if (_rglow[c]) return _rglow[c];
-  const cv = makeCanvas(64, 64), x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), [R, G, B] = hexRGB(c);
+  const cv = makeCanvas(64, 64), x = cv.getContext('2d', { willReadFrequently: true }), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), [R, G, B] = hexRGB(c);
   gr.addColorStop(0, `rgba(${R},${G},${B},1)`); gr.addColorStop(0.5, `rgba(${R},${G},${B},.45)`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   return (_rglow[c] = cv);

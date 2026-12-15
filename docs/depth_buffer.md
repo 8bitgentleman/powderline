@@ -32,8 +32,9 @@ every atlas pixel. A sprite pixel is written only if it is nearer than what is a
   course, so a model is usually ready before it shows. First use over a whole course: 0.2 to 0.6 s of CPU at 4x throttle,
   spread over frames (it was 7 to 20 s in the first prototype).
 - Depth of a pixel = its row + k + (foot - drawn row) + a per-model bias (`ZB_BIAS`, below).
-- Riders, rivals and the ghost (live stacks): drawn into scratch canvases with a k pass and read back through a tight box
-  around the stack, then composited. The rider's depth gets back what `zLift` squeezes off heights over 24, or a rail
+- Riders, rivals and the ghost (live stacks): rasterised in JS (`zbLive`, nearest texel at each pixel centre, as
+  drawImage does with smoothing off) into a tight box around the stack, with each pixel's slice k, then composited.
+  (Until v0.47.1 they were drawn to scratch canvases and read back with getImageData: ~3.4 ms a frame on a Mac.) The rider's depth gets back what `zLift` squeezes off heights over 24, or a rail
   would hide the feet of whoever grinds it. Player pixels that fail the test are blended at 28%: the "see the rider
   through trees" pass, now per pixel.
 - Square and puff particles test against the sprites (never write depth). Stomp shockwave blocks, wind-leaning trees and
@@ -98,6 +99,16 @@ baseline is slower than a real phone's GPU; the added JS time is what matters):
 
 (Before the tight rider box; it takes about 2 ms more off at 4x.) So +2 to +3.5 ms median on a slow phone. Load:
 `zbKeep` adds 5 to 15% to the bake. That is why Settings keeps the sorted draw as a fallback.
+
+**Real GPU (Matt's M1 Max, Brave, 1440x900, Pocket Peak, 8 spots, `renderFrame` median), v0.47.1:** main 10.5 ms ->
+5.4 ms (2.0 ms with the depth pass off). What it took, all found by CPU profiles on the Mac (the cloud's software
+canvas hides GPU stalls):
+- never read a GPU canvas back mid-frame: riders are rasterised in JS (above); slice occupancy (`zbOcc`) comes from the
+  voxels at `toModel` (`m.zocc`), not from the strip canvas; the night light's glow sprites are CPU canvases
+  (`willReadFrequently`), so drawing them into the CPU light layer doesn't stall (59_light: 3.0 -> 0.2 ms);
+- smooth night light at quarter resolution (`LIGHTFX.res` 4);
+- left as is: `ZB.cv` must stay GPU-backed (a CPU one cost +2.6 ms); flushing only dirty tiles saved nothing measurable.
+  The one big cost left is `zbPut`'s putImageData upload (~2.5 ms on Pocket, 11-19 flushes a frame).
 
 ## Options (Matt picked A, 2026-12-14)
 
