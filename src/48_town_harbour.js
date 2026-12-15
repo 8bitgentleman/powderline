@@ -10,17 +10,13 @@
 //  - the quay line (safe, slow): a curved timber quay along the left side, never cut by water. Its snow-on-planks drags
 //    (a lane with a negative boost), bollards and crab pots crowd it, a jetty swings out half way with the harbour
 //    light on its head, and a timber fender rail runs along its edge for the riders who stay dry.
-// In the engine: each lead is an X crevasse (fall in = bail; the X stops at the quay's edge, so the quay is dry), and
-// the open water is drawn by flat voxel tiles laid over the slot (tn_harbour_water*, placed by an objs function once
-// the course is built, so they follow each lead's jagged edges via crackAt). The quay's planks, its edge beam and the
-// sea ice are the room's paint hook. The bow-up boats are R rails (heights rising to the bow) beside NOCOL hull
+// In the engine: each lead is an X crevasse (fall in = bail; the X stops at the quay's edge, so the quay is dry), drawn
+// as open water with brash ice by the room's water option (60_render.js waterPaint). The quay's planks, its edge beam and
+// the sea ice are the room's paint hook. The bow-up boats are R rails (heights rising to the bow) beside NOCOL hull
 // models, each with a small collider round its wheelhouse.
 // Models: tn_harbour_trawler_a / _b (frozen-in fishing boats, rail on opposite gunwales), tn_harbour_skiff (heeled
 // skiff, solid), tn_harbour_light (harbour beacon), tn_harbour_bollard, tn_harbour_pots (crab pot stack),
-// tn_harbour_piles (quay fender piles), tn_harbour_slab (upturned pressure-ice slab), tn_harbour_shed (fish shed),
-// tn_harbour_water0..3 (open water with brash ice, one tile each).
-// Surprising: the crevasse paint still shows in the jagged margin round the water tiles; it reads as the dark
-// drop to the water. An engine 'water' look for X/Y (crackPaint, 60_render.js) would make the tiles unnecessary.
+// tn_harbour_piles (quay fender piles), tn_harbour_slab (upturned pressure-ice slab), tn_harbour_shed (fish shed).
 
 const TN_HARBOUR_HW = 190;
 // the quay's inner edge (a negative lat) at ds: it wanders, and swings out into a jetty half way down
@@ -333,29 +329,6 @@ for (const [k, wall] of [[0, [0xffd84a, 0xf2c83a, 0xffe06a]], [1, [0xe8507a, 0xd
   return v;
 });
 
-// Open water: flat dark sea with ripple bands, slush and floating brash ice. Four tiles 13 square, laid edge to edge over
-// the leads, always the same way round: the ripple bands repeat every tile, so they run on unbroken from one to the next
-const TN_HARBOUR_TILE = 8;
-for (let k = 0; k < 4; k++) def('tn_harbour_water' + k, { N: 64, outline: false, shadow: false }, () => {
-  const S = TN_HARBOUR_TILE, v = new Vox(S + 2, S + 2, 4), w = TAU / S;
-  for (let x = 0; x < S + 2; x++) for (let y = 0; y < S + 2; y++) {
-    // swell across the lead (bands along the run), a slower cross ripple
-    const b = Math.sin(x * w + Math.sin(y * w) * 1.2) + 0.3 * Math.sin(y * w * 2 + k);
-    v.set(x, y, 0, b > 1.2 ? TN_HARBOUR_C.seaL : b > 0.35 ? TN_HARBOUR_C.sea[2] : b > -0.7 ? TN_HARBOUR_C.sea[1] : TN_HARBOUR_C.sea[0], 3);
-  }
-  // brash: one or two chunks afloat on some tiles, a flat pan of new ice on the last
-  const rnd = mulberry32(900 + k), n = [0, 1, 1, 1][k];
-  for (let j = 0; j < n; j++) {
-    const pan = k === 3, cx = 2 + rnd() * (S - 4), cy = 2 + rnd() * (S - 4), r = pan ? 3.4 : 0.9 + rnd() * 1.1, h = pan ? 1 : 1 + (rnd() < 0.4 ? 1 : 0);
-    for (let x = Math.floor(cx - r); x <= cx + r; x++) for (let y = Math.floor(cy - r); y <= cy + r; y++) {
-      const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.2);
-      if (d > r * (0.8 + 0.3 * hashf(x, y, k))) continue;
-      for (let z = 0; z <= h; z++) v.set(x, y, z, z === h ? (d > r - 1 ? TN_HARBOUR_C.ice[0] : TN_HARBOUR_C.snow) : TN_HARBOUR_C.iceD, z === h ? 3 : 1);
-    }
-  }
-  return v;
-});
-
 // ---------- the piece ----------
 townPiece({
   id: 'harbour', name: 'Frozen Harbour', rule: 'route', tod: 'day', len: 2400, w: 2 * TN_HARBOUR_HW,
@@ -391,26 +364,13 @@ townPiece({
     // upturned slabs where the floes press together: off the line, mostly at the run's right edge and out on the sea ice
     for (const [d, l, r] of [[300, 176, 0.3], [520, 186, 2], [870, 176, 1], [1100, 182, 4], [1450, 176, 0.5], [1800, 186, 3], [2250, 172, 1.4], [1600, 30, 0.4], [2250, 70, 2.2]]) o('tn_harbour_slab', d, l, r);
     for (let d = 40; d < 2400; d += 70 + rnd() * 50) { const l = HW + 40 + rnd() * 200; o(rnd() < 0.7 ? 'tn_harbour_slab' : 'tn_harbour_skiff', d, l, rnd() * TAU); }
-    // the open water, laid once the course is built so it follows each lead's jagged edges
-    const water = (C, room) => {
-      const out = [], R = mulberry32(77), S = TN_HARBOUR_TILE;
-      for (const c of C.F.crack) {
-        if (c.s < room.s0 || c.s > room.s0 + 2400) continue;
-        for (let s = c.s - 12; s < c.s + c.w + 12; s += S) for (let lat = Math.max(c.l0, -HW - 30); lat < Math.min(c.l1, HW + 120); lat += S) {
-          let inside = true;
-          for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) if (!crackAt(C, s + a + S / 2, lat + b + S / 2)) { inside = false; break; }
-          if (!inside) continue;
-          const q = R(), m = q < 0.72 ? 0 : q < 0.86 ? 1 : q < 0.95 ? 2 : 3;
-          out.push({ m: 'tn_harbour_water' + m, ds: s + S / 2 - room.s0, lat: lat + S / 2, rot: 0, low: true });
-        }
-      }
-      return out;
-    };
     const room = {
       col: '#dcecf8', tint: 0.45, pat: 'ice', offTint: 0.35, amb: '#c8d8f0', clear: true,
       // the quay drags: snow on planks (a lane of the room's own, no paint of its own)
       lanes: [{ l0: -1000, l1: -112, boost: -0.06 }],
-      objs: (C, r) => objs.concat(water(C, r)),
+      objs,
+      // the leads are open water (the engine's water look for holes, 60_render.js waterPaint), the harbour's own sea blue
+      water: { col: '#1c3e58', floes: 0.5 },
       paint(ds, lat, cs) {
         const e = Q(ds);
         if (lat < e && lat > -HW - 16) {
