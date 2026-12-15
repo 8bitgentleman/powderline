@@ -40,7 +40,7 @@ cut, slot snow bridge (the safe way), fin-top rails.
 Solid room objs are invisible to the bots' line unless listed, so the kit fills `room.botSolids` (51_bots.js reads it) from
 every obj with a collider of 5 or more. Options on an obj: `ride` (a rail runs along its top: a bot heading for a rail may
 ride over it), `br` (the radius bots keep), `near` (rows of slalom pillars: only the next row counts), `nobot`.
-Numbers (v0.49.0): pro 101.2 s, 0 bails; clean 137 s. Rivals 0.2 to 1.5 bails a run (the others: 0.3 to 2.2); hotspots
+Numbers (v0.50.0): pro 101.4 s, 0 bails; clean 137 s. Rivals 0.2 to 1.5 bails a run (the others: 0.3 to 2.2); hotspots
 are the hoodoo gates and the cross fin, both meant to be hard.
 
 ## Open
