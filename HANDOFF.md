@@ -328,6 +328,23 @@ collar after a groomer launch (mine thread's room).
   `claude/project-thread-gd9u1h`, carries the town kit): the Antarctica-inspired course, eight rooms (temple steps,
   pillar hall, temple drop, cavern causeway, sump braid, dead lab, runway with one corner cut). Pro 111 s, all rooms
   clear. Room `botPath` hook and stone bridge decks added. [docs/courses/rime.md](docs/courses/rime.md).
+
+- **Rail moves** (2026-12-15, v0.49.0, unpublished, PR from `claude/project-thread-f9bhgy`): Matt found long rails (Lantern
+  Rampart) passive and picked four ideas ([rails_ideas.md](docs/rails_ideas.md)). On every rail: switch-ups (Z X C V / pad
+  grab + stick / touch flick), tap-jump hops that stay on the rail (spin them; hold still ollies off), transfers to a rail
+  beside you, and rail items via `R...~bar300,tok560,gap820:90` (bar: hop or knocked off; token: hype + rail speed; gap).
+  Trick card, rail tip banner, RAIL MOVES column in the book. `#lab=rails`, `node test/rails.js`. Bots never switch up or
+  transfer and only hop items, so pars on the four courses are unchanged (bots, rivals, terrain identical). **Not placed
+  on any course yet**: Lantern's placement and `railItems` look (lantern bars, gold lanterns) handed to its thread.
+
+- **Braids and a corner cut on the courses** (2026-12-15, v0.48.0, unpublished, PR from `claude/project-thread-v1mzsw`):
+  from [edges_placements.md](docs/edges_placements.md). First Tracks Logger's Cut has two pack ruts through the powder
+  (riding a rut is ~0.7 s faster over the room). The Couloir Trident's violet lane is real ice and its magenta rail lane powder,
+  so the ice lane is now the fastest line and the rails are how you keep speed in powder. Glasswing timber gets the one corner cut: after the mid K3 the
+  run snakes (`br85:110 s90 bl170:110 s90 br85:110`, w180) and `A970` lands on a deck past it. A plain pop at cruising
+  speed (~260-290 at the lip) makes it, no pop falls short. Sim: landing on the run in the bends short of the deck now counts as a miss
+  (`GAP_HOP`, `GAP_SHORT`). Room scatter keeps out of braid lanes. Pars: Glasswing +2.8 s pro, +3.7 s clean (the snake);
+  the others move by about 0.1 s. Images: docs/img/limits/built_*.jpg.
 - **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
   the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
   (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;
