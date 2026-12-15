@@ -359,7 +359,8 @@ function tnFenceBuild() {
   TN_FENCE_BENDS.forEach((B, bi) => {
     const inS = B.dir, outS = -B.dir, RL = tnFenceRailLen(B), R = TN_FENCE_RAIL;
     // the turn, and its outer fence rail starting with it (rail token first: it is placed before the turn walks)
-    ev.push([B.at, `R${RL}@${R.lats.map(l => outS * l).join(',')}^${R.hs.join(',')}:wood ${B.tok}`]);
+    // two tokens hung over the rail at the apex: hop for them round the corner (50_sim rail items)
+    ev.push([B.at, `R${RL}@${R.lats.map(l => outS * l).join(',')}^${R.hs.join(',')}:wood~tok${Math.round(RL * 0.42)},tok${Math.round(RL * 0.42) + 40} ${B.tok}`]);
     // the outer fence under the rail: low netting on lemon-capped posts, from a little way in (the rail's mount stays open)
     const railLat = (d) => outS * splineAt(R.lats, (d - B.at) / RL);
     tnFenceLine(objs, B.at + 34, B.at + RL - 6, railLat, 'tn_fence_low', 'tn_fence_postl', null);

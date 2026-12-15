@@ -402,7 +402,12 @@ townPiece({
           lats.push(Math.round(lerp(pts[q][1], pts[q + 1][1], u))); hs.push(Math.max(1, Math.round(lerp(pts[q][2], pts[q + 1][2], u))));
         }
         if (!pa0) hs[0] = Math.min(hs[0], 4);
-        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull`]);
+        // things on a whole hull's gunwales (50_sim rail items): one carries two tokens half way up, the other a
+        // cutter's stay across it near the bow to hop (late: a rider flown in off the hull before lands ~70 up it), so the
+        // deck between them is a transfer (hop + steer) to pick a side
+        // (o.land: a hull ridden in off the bow before it, landing anywhere up the gunwale: tokens on both, no stay)
+        const it = o.parts || len < 180 ? '' : sd < 0 || o.land ? `~tok${Math.round(len * 0.42)},tok${Math.round(len * 0.42) + 36}` : `~bar${Math.round(len * 0.72)}`;
+        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull${it}`]);
       }
       return { bow: P(L, 0), stern: P(0, 0) };
     };
@@ -431,7 +436,7 @@ townPiece({
     // 2. a trawler on the right, bow out: a short grind, then the lane
     hull('trawlC', 470, 125, -1, -1);
     // 3. the icebreaker in the middle-left: hull 1's bow flies onto its stern rail; the right lane goes by its starboard
-    hull('iceB', 800, -70, -1, 1);
+    hull('iceB', 800, -70, -1, 1, { land: true });
     // 4. a cargo ship on the right
     hull('cargoC', 1090, 110, -1, -1);
     // 5. the trawler lying across the run: a wall from lat -60 to the right. The kicker jumps it, the left lane goes round
