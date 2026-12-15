@@ -28,7 +28,7 @@ Each room rides alone at `#lab=hoodoo_<id>`; `node tools/pl.js shoot lab:hoodoo_
 | 1 | Cliff Band (`band`, 4600) | commit | two sandstone fins split three chutes 700 before the lip: low = ride-around ramp + rails, mid = K2 off a 56 cliff, high = timber K3 long launch over three hoodoos (land long) |
 | 2 | Glade Braid (`glade`, 9800) | route + surface | two pine stands, three lanes of ice (rails) / pack (kickers) / powder (lips, pillow mounds); surfaces swap at each clearing; a secret cat track out left in stand B |
 | 3 | Creek Town (`creek`, 9000) | surface | glare-ice creek (fast, slides at the four bends, three frozen falls = partial drops) or the street (grip, porch rails), split by a row of red-stone cabins with four alleys |
-| 4 | Turquoise Slot (`slot`, 6400) | commit | ice walls; the **Corner Cut** (`K3 A1164:220`, made with a pop) flies straight over the slot snaking round three buttresses; then g0.46 glare ice and a K3 over an ice gap, or the snow bridge on the right |
+| 4 | Turquoise Slot (`slot`, 6400) | commit | ice walls; the **Corner Cut** (`K3 A1110:220`, made with a pop) flies straight over the slot snaking round three buttresses; then g0.46 glare ice and a K3 over an ice gap, or the snow bridge on the right |
 | 5 | Hoodoo Fins (`fins`, 7000) | route + jib | fin tops are rails (z 21, over `hd_fin0`); five rows of hoodoo gates in powder (takes the slot's speed off); a fin across the run: fly it off the K2 or take one of two gaps |
 | 6 | Rock Amphitheatre (`amph`, 5600) | levels | nine tiers of stone seats (D9 partial drops) to pop for a chain of airs, or carve the banked wall (Q) round them; finish on the stage floor, the stage as backdrop past the corral |
 

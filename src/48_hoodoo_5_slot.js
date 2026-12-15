@@ -3,9 +3,9 @@
 // pitch of the course. As the player meets it (len 6400):
 //   0..1400     the entry: narrows to 240, turquoise ice walls rise on both sides (staggered benches), a roller and a
 //               small kicker to set the speed. Chevron board? no: the red run-in arrows of the big kicker say it.
-//   1400        THE SLOT LAUNCH: a K3 aimed straight down the canyon (A1164, a Corner Cut). Below it the slot snakes
+//   1400        THE SLOT LAUNCH: a K3 aimed straight down the canyon (A1110, a Corner Cut). Below it the slot snakes
 //               right, left, right round three red-rock buttresses; the launch carries straight over all of them to a
-//               painted deck 1164 further down the run. Pop off the lip (or boost) to make it, at any cruising speed; hit it
+//               painted deck 1110 further down the run. Pop off the lip (or boost) to make it, at any cruising speed; hit it
 //               without a pop and you fall short into the bends and go back before the kicker (Matt, 2026-12-15: the first
 //               cut asked for tuck + pop and he never made it). Go round the kicker (as the bots do) and you drop into the slot
 //               floor: three tight bends of glare ice, slower, but sure.
@@ -54,7 +54,7 @@ hoodooRoom({
       [100, 'G1200l^64:ice~18 G1200r^64:ice~18'],
       [500, 'o6'],
       [800, 'K1@0'],
-      [HD_SLOT_K, 'K3 A1164:220 s40 r60:200 s200 l120:200 s200 r60:200'],
+      [HD_SLOT_K, 'K3 A1110:220 s40 r60:200 s200 l120:200 s200 r60:200'],
       [snakeEnd + 60, 'g0.46 t:ice'],
       [snakeEnd + 120, 'G1900l^80:ice~14 G1900r^80:ice~14'],
       [snakeEnd + 500, 'o8'],
