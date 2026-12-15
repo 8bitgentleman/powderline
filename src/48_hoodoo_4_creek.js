@@ -7,7 +7,8 @@
 //                 creek:  glare ice (Braid lane), fastest, slides wide at every bend, three little frozen falls to pop
 //                         off (partial drops), nothing to grind.
 //                 street: packed snow, grip; porch rails along the cabins (curved), a kicker or two, a lemon box.
-//   7700..9000  the town ends at a timber footbridge over the creek; the bench narrows and steepens into the slot.
+//   7700..9000  the town ends at a timber footbridge over the creek; the creek runs on down the left of a red-rock knob
+//               (ice, a frozen fall, a kicker), the street's end down its right (wind lip, curved rail); then into the slot.
 // Play rule (surface): ice or grip, all the way down. The creek is quicker if you hold it round the bends; the street
 // scores (rails) and never slides.
 // Models (hd_creek_*): cabin_a/b/c (red-stone cabin, pitched roof under thick snow, porch, chimney; three trims),
@@ -83,13 +84,34 @@ hoodooRoom({
     const objs = [], o = (m, ds, lat, rot, ex) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, ex));
     const rnd = mulberry32(4401);
     const alley = (d) => HD_CK_ALLEYS.some(([a, b]) => d > a - 30 && d < b + 30);
-    // the divider: cabins every 52 down the middle, porches to the street (+lat: rot PI turns the porch to +y)
+    // the divider: cabins in little clusters of two to four, each set a touch off the line and turned its own way, the
+    // gaps between clusters filled with a woodpile, a ponderosa or a boulder (a town that grew, not a row; Matt
+    // 2026-12-15). Porches to the street (+lat: rot PI turns the porch to +y). The run can slip between clusters.
     let k = 0;
-    for (let d = 420; d < 7660; d += 52) { if (alley(d)) continue; o('hd_creek_cabin_' + 'abc'[k++ % 3], d, HD_CK_DIV, Math.PI); }
+    for (let d = 420; d < 7660;) {
+      if (alley(d)) { d += 40; continue; }
+      // each cluster sits back from the creek by its own amount and curves a little (lat -66 .. -34: never on the ice)
+      const n = 2 + (rnd() * 3 | 0), bend = (rnd() - 0.5) * 0.7, back = rnd() * 22;
+      for (let j = 0; j < n && d < 7660 && !alley(d); j++) {
+        o('hd_creek_cabin_' + 'abc'[k++ % 3], d, Math.min(-34, HD_CK_DIV - 4 + back + (rnd() - 0.5) * 6 + Math.sin(j * 1.3) * bend * 14), Math.PI + bend + (rnd() - 0.5) * 0.5);
+        d += 46 + rnd() * 14;
+      }
+      const gap = 50 + rnd() * 70;
+      if (!alley(d + gap / 2)) o(rnd() < 0.45 ? 'woodpile' : rnd() < 0.6 ? 'hd_ponderosa' + (rnd() * 2 | 0) : 'hd_boulder' + (rnd() * 3 | 0), d + gap / 2 - 20, HD_CK_DIV + (rnd() - 0.5) * 10, rnd() * TAU);
+      d += gap;
+    }
     // the creek's head: the frozen spring and its rocks
     o('hd_creek_icefall', 120, -250, 0, { fl: OB_NOCOL }); o('hd_boulder1', 260, -215); o('hd_hoodoo0', 60, -170);
-    // the far bank of the creek: boulders and ponderosas; the street's far side: more cabins and woodpiles (edge rows)
-    for (let d = 500; d < 7700; d += 70 + rnd() * 50) o(rnd() < 0.4 ? 'hd_boulder' + (rnd() * 3 | 0) : 'hd_ponderosa' + (rnd() * 2 | 0), d, -212 - rnd() * 40, rnd() * TAU);
+    // the far bank of the creek: past the ice, ponderosas and boulders in clumps of two to five, set back at different
+    // depths, with open snow between (not a line down the ice)
+    for (let d = 480; d < 7700;) {
+      const n = 2 + (rnd() * 4 | 0), back = 214 + rnd() * 70;
+      for (let j = 0; j < n; j++) o(rnd() < 0.35 ? 'hd_boulder' + (rnd() * 3 | 0) : 'hd_ponderosa' + (rnd() * 2 | 0), d + (rnd() - 0.5) * 60, -back - rnd() * 50, rnd() * TAU);
+      d += 140 + rnd() * 260;
+    }
+    // the town's last split: a red-rock knob between the creek and the street's end, a hoodoo standing on it
+    for (let d = 7920; d < 8560; d += 60) o('hd_bluff' + (d / 60 % 3 | 0), d, (rnd() - 0.5) * 10, (rnd() - 0.5) * 0.4);
+    o('hd_hoodoo2', 8300, 0);
     // the footbridge where the town ends, high over the creek (look only)
     o('hd_creek_bridge', 7740, -140, Math.PI / 2, { fl: OB_NOCOL });
     const ev = [
@@ -101,34 +123,45 @@ hoodooRoom({
       [1500, 'Pchev@' + (HD_CK_DIV + 6) + ':-1'],
       [1700, 'r20:1000'],
       [2049, 'R560@-30,-28,-30,-34^3,9,9,4'],                      // porch rail along the cabins
+      [2400, 'D10@-260,' + (HD_CK_DIV - 18)],                     // more frozen falls down the creek
       [2700, 'K2@60'],
       [2900, 'R420@150,160,140^3,9,4'],
       [3000, 'D12@-260,' + (HD_CK_DIV - 18)],                     // frozen fall 2
+      [3300, 'K1@-10'],
       [3500, 'l24:900'],
       [3877, 'o6'],
       [4100, 'R600@-28,-30,-26,-32^3,10,10,4'],
+      [4300, 'D10@-260,' + (HD_CK_DIV - 18)],
       [4400, 'K1@100'],
       [4800, 'D12@-260,' + (HD_CK_DIV - 18)],                     // frozen fall 3
       [5300, 'r18:1000'],
       [5614, 'R360@120,90,60^b'],
-      [6100, 'K2@30'],
+      [6100, 'K2@30 D10@-260,' + (HD_CK_DIV - 18)],
+      [6750, 'D12@-260,' + (HD_CK_DIV - 18)],
       [6400, 'R520@-30,-26,-30^3,10,4'],
       [7000, 'l20:900'],
       [7314, 'K1@40'],
-      [7700, 'w300 g0.34'],
-      [8200, 'o7'],
-      [8600, 'w260'],
+      // past the footbridge the creek runs on down the left of a red-rock knob (the town's last split): the creek side
+      // is glare ice with a frozen fall to pop, the right side wind lips and a curved rail; the run weaves round the knob
+      [7700, 'w340 g0.34 t1060:ice@-180,-50'],
+      [7760, 'i880+100@0:40 r24:900'],
+      [8150, 'J2@100 D14@-180,-50'],
+      [8180, 'R360@110,120,100^3,9,4'],
+      [8300, 'K1@-110 l24:900'],
+      [8800, 'w260'],
     ];
     const room = {
       col: '#fbf8f6', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_creek_cabin_b',
-      edge: [{ m: ['hd_creek_cabin_a', 'hd_creek_cabin_c', 'woodpile', 'hd_creek_cabin_b', 'hd_ponderosa1'], d0: 26, rows: 1, gap: 56, skip: 0.15, jit: 8, sides: [1], ds0: 300, ds1: 7700 },
+      edge: [{ m: ['hd_creek_cabin_a', 'hd_creek_cabin_c', 'woodpile', 'hd_creek_cabin_b', 'hd_ponderosa1'], d0: 30, rows: 2, gap: 62, rowGap: 34, skip: 0.3, jit: 26, sides: [1], ds0: 300, ds1: 7700 },
         { m: ['hd_ponderosa0', 'hd_bluff1', 'hd_ponderosa1', 'hd_bluff0'], d0: 90, rows: 2, gap: 50, rowGap: 40, skip: 0.3, jit: 20, sides: [1] },
         { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 40, rows: 1, gap: 64, skip: 0.1, ds0: 7700 }],
       paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         // the creek: glare turquoise ice with white cracks, snow banks along its edges
-        if (ds > 260 && ds < 7720 && lat < HD_CK_DIV - 16) {
-          const e = HD_CK_DIV - 16 - lat, n = vnoise(ds * 0.02, lat * 0.05, 71);
+        const bank = -(hw || 180) - 22 - 14 * Math.sin(ds * 0.006) - 8 * Math.sin(ds * 0.023 + 1); // the far bank wanders
+        const cR = ds < 7720 ? HD_CK_DIV - 16 : -50; // past the bridge the creek is the knob's left lane
+        if (ds > 260 && ds < 8760 && lat < cR && lat > bank) {
+          const e = Math.min(cR - lat, lat - bank), n = vnoise(ds * 0.02, lat * 0.05, 71);
           if (e < 6) { cs[0] = 226; cs[1] = 236; cs[2] = 248; return; }
           const c = n > 0.62 ? HD.tqL : n < 0.3 ? 0x7ccfd6 : 0x9adfe2;
           cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255;
