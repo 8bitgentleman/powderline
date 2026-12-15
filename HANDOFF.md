@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
 - [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
 - [ ] Medal spread after the 2026-12-13 retune (gold pro x1.15, silver x1.4, bronze x1.75, new Pro tier): fair now? Records screen and new results/course cards: by eye on a phone ([docs/medals.md](docs/medals.md))
@@ -70,6 +71,14 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Hoodoo, the fifth course (v0.51.0, 2026-12-15, unpublished):** Matt picked the red-rock reference first of three new
+courses. High noon: Ponderosa Rim, Cliff Band (three ledges), Glade Braid (ice / pack / powder lanes that swap), Creek Town
+(ice creek vs street), Turquoise Slot (a Corner Cut over the snaking slot), Hoodoo Fins (fin-top rails, slalom gates, a fin
+across the run), Rock Amphitheatre (tiers of seats as drops, finish on the stage floor). One file a room
+(`src/48_hoodoo_*.js`), each alone at `#lab=hoodoo_<id>`; doc [docs/courses/hoodoo.md](docs/courses/hoodoo.md). Pro bot
+117 s, 0 bails; rivals 0.2 to 1.5 bails a run. Bots now read `room.botSolids` (51_bots.js), and the clean bot no longer
+aims across one island of a three-way split at the far lane (Pocket Peak's clean time moved 0.7 s, so its medal times shift a little). Boards: project files `hoodoo/`.
 
 **Feel pass (v0.46.0, 2026-12-15, on Pages):** Matt felt something was off and couldn't name it. Five critic agents
 (game feel, level design, art, first-time player, reference games) reviewed 60 s of footage per course; report and
@@ -323,6 +332,17 @@ Known: `test/cave.js` pro bot clips a cave ice column (timing shift from upstrea
 collar after a groomer launch (mine thread's room).
 
 ## Recent passes
+
+- **Ice Coast and the town set pieces** (2026-12-15, v0.50.0, unpublished, PR from `claude/project-thread-8a0y3g`): Matt picked
+  set-piece ideas from top-down maps and beat strips of three snow-racing levels (ideas only, our own versions; boards in
+  project files `city/`). 13 set-piece rooms, one file each (`src/48_town_<id>.js`, kit `48_town_0_kit.js`): hot springs,
+  frozen harbour, dock drop, star fort, airport apron, star roundabout, hull graveyard, elevated line, fence switchbacks,
+  event arena, railway river, quay town, refinery finish; each rides alone at `#lab=town_<id>`. **Ice Coast** (`#lab=coast`,
+  lab only, not on the course list): nine of them in the reference's order, day into dusk, 51k units, winding 27 deg/km
+  like the other courses (berms between rooms, room sway); pro 113.5 s / 0 bails, clean 140 s / 1. Engine: holes can be
+  open water (`:w` on X/Y or room `water`, render only, splash FX). Tools: `tools/course-markup.py` (gridded markup map
+  over the course-map poster). Matt: "love it". Open: add to the course list (medal times)? hulls as more than obstacles
+  (half-pipe hull, capsized wall, bow transfers: offered); rail moves not placed on it yet; four rooms still straight inside.
 
 - **Rail moves** (2026-12-15, v0.49.0, unpublished, PR from `claude/project-thread-f9bhgy`): Matt found long rails (Lantern
   Rampart) passive and picked four ideas ([rails_ideas.md](docs/rails_ideas.md)). On every rail: switch-ups (Z X C V / pad

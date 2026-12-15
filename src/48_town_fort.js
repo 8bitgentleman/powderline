@@ -12,7 +12,8 @@
 //             the vaulted gate tunnel: ride under the arch, down the ramp and over the moat bridge (slower, safe).
 //             The curtain wall itself is solid all the way across (segments chained so there is no gap), so once you
 //             are on the kicker's lane there is no way out but up: that is the commit.
-//   1000-1180 the moat: a canyon pit across the whole run (Y) with a bridge gap at the gate lane, its floor painted ice.
+//   1000-1180 the moat: a pit across the whole run (Y) with a bridge gap at the gate lane, drawn as an ice-choked lead
+//             (the room's water option: dark water packed with floes, 60_render.js waterPaint), not a rock canyon.
 //   1180-2000 the glacis: down past the two corner bastions (cannons, sentry boxes on their points), a redan (a V of
 //             rampart pointing uphill) splits the run with a curved rail along each arm, palisade rails at the
 //             edges, out through the outer gate pillars into the link.
@@ -30,7 +31,7 @@
 //   tn_fort_mast      the flagstaff on a stepped plinth, a long pennant in our colours, lamps at its corners
 //   tn_fort_kegs      a stack of powder kegs (small solid)
 // Surprises: model colliders are circles (0.7 x the larger half-size), so the wall is chained every 20 units to have no
-// gap. The moat's ice is the room's paint on the pit floor area. No engine change needed.
+// gap. The moat is the engine's water look for holes (room water, floes 0.9).
 
 const TN_FORT_STONE = [0xb9b3c4, 0xa8a2b6, 0xc4bed0], TN_FORT_DARK = 0x8a8499, TN_FORT_MORT = 0x968fa6;
 const TN_FORT_WOOD = [0x8c5a34, 0x7e4f2c, 0x9a663c], TN_FORT_IRON = 0x2f2c3c, TN_FORT_IRONL = 0x4a4660;
@@ -338,7 +339,7 @@ townPiece({
       [RD - 160, 'w220'], [RD - 60, 'R240@-50,-30,10,40,46^2,7,9,9,3:gold'], [RD + 200, 'K1@-30'],
       [1380, 'o8'], [RD + 240, 'o10'], [RD + 160, 'w300'], [2000, 'w260'],
     ];
-    // ---- ground: the paved avenue down the middle, stone setts in the snow; masonry on the rampart slopes; ice in the moat
+    // ---- ground: the paved avenue down the middle, stone setts in the snow; masonry on the rampart slopes
     const paint = (ds, lat, cs) => {
       const al = Math.abs(lat);
       if (ds > 60 && ds < F.WALL - 10 && al < 34) {
@@ -365,9 +366,6 @@ townPiece({
         for (const t of [1380, 1960]) { const d = Math.abs(ds - t - 6); if (d < 3) { const c = d < 1.5 ? [150, 144, 166] : [196, 190, 210]; for (let q = 0; q < 3; q++) cs[q] += (c[q] - cs[q]) * 0.7; } }
         return;
       }
-      if (ds >= F.MOAT0 - 4 && ds < F.MOAT0 + F.MOAT + 4) { // moat ice (shows on its floor, if the pit draws ground paint)
-        const c = [150, 200, 228]; for (let q = 0; q < 3; q++) cs[q] += (c[q] - cs[q]) * 0.6;
-      }
     };
     return {
       ev,
@@ -376,6 +374,7 @@ townPiece({
         light: ['#ffc070', '#ffb060'], lightStep: 150, lightA: 0.5, lightLats: [-0.95, -0.3, 0.3, 0.95],
         edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 60, rows: 2, gap: 26, skip: 0.4, ds0: 1200 }],
         objs: rows, paint,
+        water: { col: '#1a3a56', floes: 0.9 }, // the moat: black water choked with ice pans
       },
     };
   },

@@ -23,6 +23,9 @@
 //                       (OB_NOCOL); oz0: hung that far above the ground (a gate's beam). Or a
 //                       function (C, room) that returns the list, for scenery that has to know the built course
 //   paint (ds, lat, cs) the room's last word on a pixel of ground: change cs, [r, g, b], in place (looks only)
+//   water               true or { col, floes }: every X/Y hole starting in this room draws as open water (60_render.js
+//                       waterPaint; the same as the :w token flag): col the deep water's hex (default #14425a), floes
+//                       0..1 how much floating ice (default 0.3; 0.8+ is an ice-choked lead). Looks only, still a hole to the sim
 //   threshold           a model set as a pair either side of the room's first metres: the doorway into it
 //   cornice { side, w, hold, boost }   a crumbling cornice along one edge (the 'risk' rule): the lip band w wide runs
 //                       fast (boost), cracks once you hold it, and gives way after hold seconds
@@ -76,7 +79,7 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
   const wall = on && wpat && i != null && C.xa[i] && Math.sign(lat) === Math.sign(C.xa[i]) && Math.abs(lat) > hw * (1 - (C.xw[i] || 1));
   if (wall && wpat === 'graffiti') { // concrete with our own pieces on it (48_mountain_models5_setpieces.js mtGraffPaint)
     const ww = hw * (C.xw[i] || 1), g = mtGraffPaint(s, (Math.abs(lat) - (hw - ww)) / ww, ww, R.s0 + wp[0], R.s0 + wp[1], wp[3] || [0, 1, 2, 3], Math.sign(lat));
-    if (g) { const e = clamp(Math.abs(C.xa[i]) * ww / 22 - 0.15, 0, 1); for (let j = 0; j < 3; j++) cs[j] += (g[j] - cs[j]) * e; if (R.paint) R.paint(s - R.s0, lat, cs); return; }
+    if (g) { const e = clamp(Math.abs(C.xa[i]) * ww / 22 - 0.15, 0, 1); for (let j = 0; j < 3; j++) cs[j] += (g[j] - cs[j]) * e; if (R.paint) R.paint(s - R.s0, lat, cs, on, hw); return; }
   }
   // a lane of its own surface (the Trident's bare-ice lane): painted here, run fast in roomRider
   const ln = on && R.lanes && R.lanes.find(q => lat >= q.l0 && lat <= q.l1);
@@ -119,7 +122,7 @@ function roomPaint(C, R, s, lat, on, hw, cs, i) {
     else if (dm < 5) f *= 0.9;
   }
   cs[0] = r * f; cs[1] = g * f; cs[2] = b * f;
-  if (R.paint) R.paint(s - R.s0, lat, cs);
+  if (R.paint) R.paint(s - R.s0, lat, cs, on, hw);
 }
 
 // the log yard's skid trails: long double ruts crossing the floor at a slant, each 800 long, a few to every
