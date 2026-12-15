@@ -14,8 +14,9 @@
 // scriptSeq does not count an arc's own length, so the hook (one ev string) shifts everything after it: ev positions
 // past the hook are written as real ds - RTR_HOOK (objs use real ds).
 
-// the hook: s40, r70 on radius 220, s260, l140 on radius 220, s260, r70 on radius 220 (an arc's number is its radius)
-const RTR_HOOK = Math.round(40 + 260 * 2 + 220 * (70 + 140 + 70) * Math.PI / 180), RTR_LEN = 4400 + RTR_HOOK, RTR_W = 300, RTR_K = 1500;
+// the hook: s40, r50 on radius 180, s160, l100 on radius 180, s160, r50 on radius 180 (an arc's number is its radius).
+// Tuned so a plain pop at cruising speed (250-330) makes the cut and no pop falls short (test/rime.js)
+const RTR_HOOK = Math.round(40 + 160 * 2 + 180 * (50 + 100 + 50) * Math.PI / 180), RTR_LEN = 4400 + RTR_HOOK, RTR_W = 300, RTR_K = 1500;
 const RTR_LIV = [[0xc8642a, 0xa84e1e], [0x3a8a96, 0x2a6a76], [0xb8b4ac, 0x96928c]]; // bronze-orange, teal, grey
 const vRtBox = (h, liv) => {
   const v = new Vox(32, 12, 12 * h), [c, d] = RTR_LIV[liv];
@@ -68,14 +69,14 @@ function rtrBuild() {
   for (let d = 820; d < 1080; d += 32) box(d + 16, 90, 1, 0, { fl: NC, low: true }); // the rail on its roof is the solid part
   ev.push([820, 'R260@90^12'], [960, 'K1@-70']);
   // ---- the hangar hook: K3 + corner cut, the hook itself (one string: see the banner)
-  ev.push([K - 260, 'w240 g0.3'], [K, `K3 A1520:220 s40 r70:220 s260 l140:220 s260 r70:220`]);
-  // two hangars end to end in the hook's pocket, square to the flight (measured off the hook's shape with the kicker at
-  // world (0, 0) flying along +x: (490, 0) is ds +285, lat -281 on the first leg, heading 64 degrees; (610, 0) is ds +1392,
-  // lat -267 on the last, heading -63). Off the piste, so no colliders: only the flight goes over them
+  ev.push([K - 260, 'w240 g0.3'], [K, `K3 A1000:220 s40 r50:180 s160 l100:180 s160 r50:180`]);
+  // the hangar in the hook's pocket, square to the flight, its middle under the flight 425 out from the kicker: that
+  // point is ds +308, lat -228 off the first leg, which runs 50 degrees off the kicker's heading (measured in the
+  // built course: the pocket is off the piste from about 300 to 550 out). No colliders: only the flight goes over it
   const deg = Math.PI / 180;
-  put('tn_rt_run_hangar', K + 285, -190, -64 * deg, { fl: NC }); put('tn_rt_run_hangar', K + 1392, -176, 63 * deg, { fl: NC }); // lats tuned by eye under the flight's cue
-  for (const [dd, l, m] of [[278, -165, 'tn_rt_run_box20'], [1400, -151, 'tn_rt_shelf_sledge'], [1469, -137, 'tn_rt_shelf_drum']]) put(m, K + dd, l, rnd() * TAU, { fl: NC });
-  for (const [dd, l] of [[120, -70], [180, 70], [520, 80], [900, -60], [1200, 70]]) put('tn_rt_shelf_drum', K + dd, l, rnd() * TAU);
+  put('tn_rt_run_hangar', K + 308, -228, -50 * deg, { fl: NC });
+  for (const [dd, l, m] of [[200, -150, 'tn_rt_run_box20'], [790, -170, 'tn_rt_shelf_sledge'], [820, -150, 'tn_rt_shelf_drum']]) put(m, K + dd, l, rnd() * TAU, { fl: NC });
+  for (const [dd, l] of [[120, -70], [180, 70], [480, 80], [760, 60], [1100, 70]]) put('tn_rt_shelf_drum', K + dd, l, rnd() * TAU);
   // ---- the runway (from RW): the plane on the right, wing over the edge; containers on the left; the arch
   ev.push([RW + 160 - H, `w${RTR_W} g0.24`], [RW + 900 - H, 'J1@-90'], [RW + 1500 - H, 'K1@40']);
   put('tn_rt_run_plane', RW + 700, hw + 12, Math.PI, { fl: NC });

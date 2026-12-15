@@ -19,7 +19,7 @@ each room has its own amb (peach midnight sun outside; dark blue cavern with war
 | 5 | Hollow Causeway (`48_town_rt_cave.js`) | levels + route | stone causeway over the void (fast, falls off) vs the column floor (slow, safe), switching sides halfway |
 | 6 | Sump Pool (`48_town_rt_sump.js`) | surface | braid: holed sheet ice / pump-pipe rails / powder lanes; hole rows leave a swinging path |
 | 7 | Dead Lab (`48_town_rt_lab.js`) | architecture | split dome gap, tile hall partition walls with doorways and bench rails, greenhouse bed rails (three lanes), walled corridor with a pipe rail |
-| 8 | Runway (`48_town_rt_run.js`) | finish | container chicanes and a roof rail; the hangar hook with the course's one **Corner Cut** (K3 + `A1520` straight over the hangar roofs); runway, cargo plane, octagon finish arch |
+| 8 | Runway (`48_town_rt_run.js`) | finish | container chicanes and a roof rail; the hangar hook with the course's one **Corner Cut** (`K3 A1000` straight over the hangar roof: a plain pop at 280-330 u/s makes it, no pop falls short); runway, cargo plane, octagon finish arch |
 
 Shared models and helpers: `48_town_rt_0.js`. Course glue: `49_lab_rime.js` (rooms in a row, a checkpoint at each
 door, no links).
@@ -30,11 +30,11 @@ door, no links).
 - `61_depth.js` / `40_course.js`: room `deck: 'stone'` draws Y-bridges as stone decks on piers with gold rails;
   `holeTrees: false` keeps trees out of canyon floors.
 
-**Checks (2026-12-15):** `pl line --course lab_rime`: pro 111.4 s, 0 bails, every room CLEAR; clean bot 150.5 s,
-2 bails (a hall pillar, a greenhouse bed). Each room alone: `#lab=town_rt_<room>`.
+**Checks (2026-12-15):** `node test/rime.js` (corner cut made with a plain pop at 280 and 330 u/s, missed without;
+bots finish). `pl line --course lab_rime`: pro 109.5 s, 0 bails, every room CLEAR; clean bot 147.5 s, 2 bails (a hall pillar, a greenhouse bed). Each room alone: `#lab=town_rt_<room>`.
 
 **Gotchas:** inside a town piece's ev, `scriptSeq` doesn't count an arc's length, and an arc's number is its
-**radius** (`r70:220` is 269 long). Use `M` meander inside pieces; Runway's hook is one ev string and everything
+**radius** (`r70:220` is 269 long). Use `M` meander inside pieces; Runway's hook is one ev string (s40 r50:180 s160 l100:180 s160 r50:180) and everything
 after it is written at `ds - RTR_HOOK`.
 
 **Open:** Matt to ride it; not on the course list (ask first); no medal times or rivals routes checked yet.
