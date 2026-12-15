@@ -192,3 +192,37 @@ if (has('--show')) {
   }
   if (has('--script')) console.log(def.script);
 }
+
+// ---------- --strip <seed> <theme> <out.svg>: beat strips, the generated course against the hand-made ones ----------
+if (has('--strip')) {
+  const i = process.argv.indexOf('--strip'), seed = +process.argv[i + 1], theme = process.argv[i + 2], out = process.argv[i + 3];
+  sb.__o = { seed, theme };
+  const gdef = vm.runInContext('genCourse(__o)', sb), g = evalDef(gdef);
+  const rows = [];
+  for (const id of ['first', 'couloir']) { const d = vm.runInContext('COURSES.find(c => c.id === ' + JSON.stringify(id) + ')', sb), e = evalDef(d); rows.push({ name: d.name + ' (hand-made)', e, T: e.o.T, beats: e.beats, airs: sb.beatList(e.o).airs }); }
+  const gl = sb.beatList(g.o);
+  rows.push({ name: gdef.name + ' (generated)', e: g, T: g.o.T, beats: g.beats, airs: gl.airs, rooms: g.o.roomS.map(([n, s0]) => [n, g.o.tAt[Math.round(s0 / g.o.step)]]) });
+  const ex = g.exemplar, V = 47;
+  const exB = ex.ev.filter(e => (e.k === 'jump' && e.s0 != null) || e.k === 'berm' || e.k === 'off-camber' || (e.k === 'rail' && e.s0 != null)).map(e => (e.s0 != null ? e.s0 : e.s) / V);
+  rows.push({ name: ex.game.replace('SSX ', '') + ': ' + ex.name + ' (closest reference)', T: ex.len / V, beats: exB.sort((a, b) => a - b), airs: ex.ev.filter(e => e.k === 'jump' && e.s0 != null).map(e => [e.s0 / V, (e.s1 - e.s0) / V]), ref: true });
+  const W = 1500, L = 330, R = 30, H = 92, top = 64, sx = (t, T) => L + (W - L - R) * t / T;
+  const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + (top + rows.length * H + 40) + '" font-family="sans-serif">', '<rect width="100%" height="100%" fill="#141824"/>',
+    '<text x="16" y="28" fill="#fff" font-size="20" font-weight="bold">Beat strips: generated vs hand-made vs the closest reference course</text>',
+    '<text x="16" y="50" fill="#9fb4d4" font-size="13">Time runs left to right, each strip scaled to its own run. Ticks: beats (jumps, rail runs, berms). Orange bars: airs, taller = longer. Shaded: rests of 7 s+. Generated strip: room starts labelled.</text>'];
+  rows.forEach((r, k) => {
+    const y = top + k * H, mid = y + 50, T = r.T;
+    o.push('<text x="16" y="' + (mid - 6) + '" fill="#fff" font-size="15">' + r.name.replace(/&/g, '&amp;') + '</text>');
+    const m = r.ref ? r.e : r.e.m;
+    const mm = r.ref ? ex.m : r.e.m;
+    o.push('<text x="16" y="' + (mid + 14) + '" fill="#9fb4d4" font-size="12">' + r1(T) + ' s' + (r.ref ? ' (est.)' : '') + ', ' + r1(mm.beatsPer10) + ' beats/10 s, p90 gap ' + r1(mm.gapP90) + ' s, ' + mm.rests + ' rests</text>');
+    o.push('<line x1="' + L + '" y1="' + mid + '" x2="' + (W - R) + '" y2="' + mid + '" stroke="#3a4560"/>');
+    const t = [0, ...r.beats, T];
+    for (let j = 1; j < t.length; j++) if (t[j] - t[j - 1] >= 7) o.push('<rect x="' + sx(t[j - 1], T).toFixed(1) + '" y="' + (mid - 26) + '" width="' + (sx(t[j], T) - sx(t[j - 1], T)).toFixed(1) + '" height="40" fill="#2f6f5a" opacity="0.45"/>');
+    for (const b of r.beats) o.push('<line x1="' + sx(b, T).toFixed(1) + '" y1="' + (mid - 12) + '" x2="' + sx(b, T).toFixed(1) + '" y2="' + (mid + 12) + '" stroke="#e8eef8" stroke-width="2"/>');
+    for (const [a, v] of r.airs) if (v > 0.3) { const h = Math.min(30, v * 9); o.push('<rect x="' + (sx(a, T) - 2).toFixed(1) + '" y="' + (mid - 14 - h).toFixed(1) + '" width="4" height="' + h.toFixed(1) + '" fill="#ffb020"/>'); }
+    if (r.rooms) r.rooms.forEach(([n, t0], j) => { const x = sx(t0, T); o.push('<line x1="' + x.toFixed(1) + '" y1="' + (mid - 40) + '" x2="' + x.toFixed(1) + '" y2="' + (mid + 22) + '" stroke="#ff3d7f" stroke-dasharray="3 3"/>', '<text x="' + (x + 3).toFixed(1) + '" y="' + (mid + (j % 2 ? 34 : -30)) + '" fill="#ff8fb4" font-size="11">' + n.replace('_', ' ') + '</text>'); });
+  });
+  o.push('</svg>');
+  fs.writeFileSync(out, o.join('\n'));
+  console.log('wrote ' + out);
+}

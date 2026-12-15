@@ -16,11 +16,18 @@ var PLX = (() => {
       if (k < 0) { COURSES.push({ id: 'plx:' + script, name: 'strip', diff: '', tod: 'day', seed: 1, cap: 8, blurb: '', script }); k = COURSES.length - 1; }
       return k;
     }
+    // a generated course (src/49_gen.js): 'gen:<theme>:<seed>', e.g. gen:night:36
+    if (/^gen:/.test(id) && typeof genCourse === 'function') {
+      const [, theme, seed] = id.split(':'), d = genCourse({ theme, seed: +seed });
+      let k = COURSES.findIndex(c => c.id === d.id);
+      if (k < 0) { COURSES.push(d); k = COURSES.length - 1; }
+      return k;
+    }
     const lo = String(id).toLowerCase();
     // lab courses (49_lab.js) by key or id: 'ice', 'lab_ice' or 'lab:ice'
     const lk = lo.replace(/^lab[:_]/, '');
     if (typeof LAB !== 'undefined' && LAB[lk] && /^lab[:_]/.test(lo) && !COURSES.includes(LAB[lk])) COURSES.push(LAB[lk]);
-    let k = COURSES.findIndex(c => c.id === lo || (/^lab:/.test(lo) && c.id === 'lab_' + lk));
+    let k = COURSES.findIndex(c => c.id === lo || (/^lab:/.test(lo) && (c.id === 'lab_' + lk || c === LAB[lk])));
     if (k < 0) k = COURSES.findIndex(c => c.name.toLowerCase().startsWith(lo) || c.id.startsWith(lo));
     if (k < 0) throw new Error('no course ' + id + ' (have ' + COURSES.map(c => c.id).join(', ') + ')');
     return k;

@@ -12,10 +12,11 @@
 //   3. A rhythm template (GEN_TEMPLATES) is a sequence of phrases read off the reference beat strips
 //      (docs/gen/README.md, tools/gen-course.js --templates): where the rests sit, when the big airs come, and that
 //      density does not build to the end. genCourse() fills each slot with a room of that phrase, under rules:
-//      no room twice, no two rooms in a row that were neighbours in their source, never two payoffs back to back,
+//      no room twice, never two rooms from the same course in a row, never two payoffs back to back,
 //      a theme's preferred sources first.
-//   4. A theme (GEN_THEMES) picks the time of day and which courses the rooms are drawn from first. At night a
-//      borrowed room with no lamps of its own gets a row of lampposts, so no room is pitch dark.
+//   4. A theme (GEN_THEMES) picks the time of day, its ambient light and which courses the rooms are drawn from first.
+//      A room borrowed from a course with another time of day takes the theme's ambient; at night one with no lamps
+//      of its own gets a row of lampposts, so no room is pitch dark.
 // tools/gen-course.js rides many seeds with the pro bot, scores each against the reference strips (beats per 10 s,
 // p90 gap, rests, biggest air position, density curve) and reports the best: that is the quality gate, since a seed
 // can pass the grammar and still ride badly.
@@ -65,9 +66,9 @@ const GEN_TEMPLATES = {
   C: ['start', 'build', 'release', 'payoff', 'build', 'release', 'build', 'payoff', 'finish'],
 };
 const GEN_THEMES = {
-  dawn: { name: 'Dawn Patrol', tod: 'day', prefer: ['first', 'glass'], blurb: 'First chair, low sun: a run stitched from the morning rooms.' },
-  dusk: { name: 'Sunset Traverse', tod: 'dusk', prefer: ['glass', 'first'], blurb: 'Gold to violet across the ridges, ice and timber.' },
-  night: { name: 'Graveyard Shift', tod: 'night', prefer: ['couloir', 'first'], blurb: 'After hours: the lamps are on and the mill is still running.' },
+  dawn: { name: 'Dawn Patrol', tod: 'day', amb: null, prefer: ['first', 'glass'], blurb: 'First chair, low sun: a run stitched from the morning rooms.' },
+  dusk: { name: 'Sunset Traverse', tod: 'dusk', amb: '#e8b8c8', prefer: ['glass', 'first'], blurb: 'Gold to violet across the ridges, ice and timber.' },
+  night: { name: 'Graveyard Shift', tod: 'night', amb: '#525894', prefer: ['couloir', 'first'], blurb: 'After hours: the lamps are on and the mill is still running.' },
 };
 
 let _genLib = null;
@@ -141,8 +142,8 @@ function genPick(rng, tpl, theme) {
   for (const slot of tpl) {
     const prev = seq[seq.length - 1];
     let cand = lib.filter(r => !used.has(r.key) && (slot === 'release' ? r.phrase === 'release' || r.canRelease : r.phrase === slot));
-    // rules: never the room that followed this one in its source (that would just rebuild the source course), never
-    // two payoffs back to back, never two rooms from the same source in a row
+    // rules: never two rooms from the same source in a row (that would just rebuild a stretch of the source course),
+    // never two payoffs back to back
     cand = cand.filter(r => !prev || (r.src !== prev.src));
     if (prev && prev.phrase === 'payoff') cand = cand.filter(r => r.phrase !== 'payoff');
     if (!cand.length) return null;
@@ -167,7 +168,12 @@ function genCourse(opt) {
   seq.forEach((r, k) => {
     const d = Object.assign({}, r.def);
     // night: a borrowed day or dusk room has no lamps, so it would be black; line it with lampposts
-    if (theme.tod === 'night' && r.tod !== 'night' && !d.lamps) { d.lamps = [{ m: ['lamppost', 'lamppost_w'], step: 420, d: 22 }]; if (!d.amb) d.amb = '#5a5e9c'; }
+    // a borrowed room keeps its ground, edge and kit but takes the theme's light: a day room's warm white ambient
+    // would glow like noon in the middle of a night run (seen in the first contact sheet)
+    if (r.tod !== theme.tod) {
+      if (theme.amb) d.amb = theme.amb; else delete d.amb;
+      if (theme.tod === 'night' && !d.lamps) d.lamps = [{ m: ['lamppost', 'lamppost_w'], step: 420, d: 22 }];
+    }
     rooms[r.key] = d;
     const e = r.entry;
     // the seam: ease to the width, grade and surface the room was built for over a short neck, then the room
