@@ -464,7 +464,9 @@ const TN_REF_TANKS = [
 const TN_REF_SPHERES = [[985, 150], [2050, -100]];
 const TN_REF_FLARE = [1680, 40];
 // rigs: middle ds, lat, rotation
-const TN_REF_RIGS = [[2990, 214, 0.35], [3190, 0, 0], [3430, -222, -0.3]];
+// (the one on the run stands between the jetty's line and the jetty pipeline: at lat 0 its front leg sat on the K2's
+// run-in, and a gap between two legs is too narrow to thread at finish speed; under its deck is the daring option)
+const TN_REF_RIGS = [[2990, 214, 0.35], [3190, 62, 0], [3430, -222, -0.3]];
 // rails (real ds): [ds, len, lats, heights]; low pipes start at 4, tall racks follow a K1
 const TN_REF_RAILS = [
   [230, 470, [-110, -120, -100, -70, -45, -38, -40, -46], [4, 6, 8, 10, 10, 10, 8, 5]], // the left pipeline round tank 1
@@ -522,16 +524,19 @@ townPiece({
     ev.push([2870, 'g0.22'], [2900, 't:ice'], [2660, 'T30@-190'], [2870, 'T24@186'], [2920, 'T16@-120'], [1990, 'T20@196']);
     for (const [d, l, rot] of TN_REF_RIGS) {
       const cs = Math.cos(rot), sn = Math.sin(rot), P = (a, b) => [d + a * cs - b * sn, l + a * sn + b * cs];
-      put('tn_refinery_rigdeck', d, l, rot, { fl: OB_NOCOL | OB_OVER, oz0: 36 });
+      put('tn_refinery_rigdeck', d, l, rot, { fl: OB_NOCOL | OB_OVER, oz0: 36 }); solids.push({ ds: d, lat: l, r: 50, rig: 1 }); // bots pass the whole rig, never thread its legs
       put('tn_refinery_rigderrick', ...P(10, 0), rot, { fl: OB_NOCOL | OB_OVER, oz0: 46 });
-      for (const [a, b] of TN_REF_RIGLEGS) { const [ld, ll] = P(a, b); put('tn_refinery_rigleg', ld, ll, rot, { fl: OB_NOCOL }); put('tn_refinery_riglegtop', ld, ll, rot, { fl: OB_NOCOL | OB_OVER, oz0: 48 }); put('tn_refinery_peg10', ld, ll); solids.push({ ds: ld, lat: ll, r: 22 }); }
+      for (const [a, b] of TN_REF_RIGLEGS) { const [ld, ll] = P(a, b); put('tn_refinery_rigleg', ld, ll, rot, { fl: OB_NOCOL }); put('tn_refinery_riglegtop', ld, ll, rot, { fl: OB_NOCOL | OB_OVER, oz0: 48 }); put('tn_refinery_peg10', ld, ll); solids.push({ ds: ld, lat: ll, r: 22, rig: 1 }); }
     }
     // marker buoys frozen into the ice, a navigation light on the rocks
-    for (const [d, l] of [[2960, -60], [3040, 70], [3110, -150], [3330, 40], [3500, -40]]) { put('tn_refinery_buoy', d, l, 0); solids.push({ ds: d, lat: l, r: 10 }); }
+    for (const [d, l] of [[2960, -60], [3040, 70], [3110, -150], [3560, 60], [3500, -40]]) { put('tn_refinery_buoy', d, l, 0); solids.push({ ds: d, lat: l, r: 10 }); }
     // the timber jetty in the middle up to the K2, boards under the pipeline on the right, piles along them
     for (let d = 3260; d < 3400; d += 24) put('tn_refinery_walk', d, 0, 0, { low: true });
     for (let d = 3290; d < 3530; d += 24) put('tn_refinery_walk', d, 108, 0, { low: true });
-    for (const [d, l] of [[3270, -16], [3330, 16], [3390, -16], [3300, 128], [3420, 128], [3510, 128]]) { put('tn_refinery_pile', d, l, 0); solids.push({ ds: d, lat: l, r: 8 }); }
+    for (const [d, l] of [[3270, -16], [3330, 16], [3390, -16]]) { put('tn_refinery_pile', d, l, 0); solids.push({ ds: d, lat: l, r: 8 }); }
+    // the pipeline's piles stand off its boards (at 128 a bot lined up for the pipe was pushed off it into the rig's
+    // legs); 22 clear of the line, so not bot solids: the bots' dodge band would push them off the pipe again
+    for (const d of [3300, 3420, 3510]) put('tn_refinery_pile', d, 140, 0);
     // ---- rails and kickers ----
     for (const [d, len, lats, hs] of TN_REF_RAILS) ev.push([d, `R${len}@${lats.join(',')}^${hs.join(',')}:refpipe`]);
     for (const [d, t] of TN_REF_KICK) ev.push([d, t]);
@@ -569,6 +574,7 @@ townPiece({
         for (const q of solids) C.F.botSolid.push({ s: s0 + q.ds, lat: q.lat, r: q.r });
       },
     };
+    solids.sort((a, b) => (a.rig || 0) - (b.rig || 0)); // the rigs' solids last, so the bots' dodging ends on them
     return { room, ev: tnRefEv(ev) };
   },
 });
