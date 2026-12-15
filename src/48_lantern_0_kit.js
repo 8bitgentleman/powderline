@@ -1,0 +1,227 @@
+// ==== 48_lantern_0_kit.js ====
+// Lantern Rampart: festival night on an old hill wall. Ride the wall's top over the peaks, through its gatehouse hall,
+// down three courtyards and a ring of terraces to a lantern fair on the frozen lake. Ideas from the board in project
+// files refcourses/board_lantern.jpg (taken from a top-down map of a snow-racing level: room order and pacing only).
+// Ours is an invented hill fort in Powderline's palette: no real wall, palace or temple, no copied layout or look.
+//
+// Each room is a file of its own (48_lantern_<n>_<id>.js) that registers itself here with lrRoom, so it can be ridden
+// alone (#lab=lr_<id>) or in the course (#lab=lantern, 48_lantern_9_course.js). The shape follows the town kit
+// (48_town_0_kit.js): build() -> { room, ev }, room a def.rooms entry (47_rooms.js), ev a list of [ds, 'tokens'].
+//   lrRoom({ id, name, rule, what, len, w, build })   rule: the room's play rule (docs/course_method.md)
+// The wall (W token, 48_lantern_0_wall.js) is the course's second level. lrWall() writes one: its token, and the
+// parapets, faces and rails that make it read as a wall, placed along its middle line.
+//
+// Shared models (lr_*): lr_face<h> (the wall's side, h high, brick courses on a hazard foot), lr_merlon (a parapet
+// segment), lr_tower (a watch loft standing on the wall, ridden under), lr_lant (a paper lantern on a pole), lr_string
+// (a lantern string hung across the run), lr_rubble (fallen wall at a breach), lr_pine (a snowy hill pine).
+
+const LR = {};
+function lrRoom(p) { if (LR[p.id]) throw new Error('lantern room ' + p.id + ' twice'); LR[p.id] = p; }
+// the palette: slate-blue brick, warm timber, festival red and gold against the blue night snow
+const LRP = {
+  brick: [0x5a6078, 0x4e546c, 0x666c86], brickD: [0x434860, 0x3a3e54], mort: 0x34374a, cope: [0x8a90a8, 0x7c829a],
+  wood: [0x7a4430, 0x6a3a28, 0x86503a], woodD: 0x4a2a1e, red: [0xc8342c, 0xb82c26, 0xd8443a], redD: 0x8a2020,
+  tang: 0xff8a3c, gold: 0xffc84a, lamp: 0xffa040, lampL: 0xffe0a0, ink: 0x221c2e, snow: 0xf4f8ff, snowB: 0xd8e4f6, ice: 0x9ad0ee,
+  stone: [0x9a96aa, 0x8a8698, 0xaaa6b8],
+};
+const lrPick = (a, k) => a[((k % a.length) + a.length) % a.length];
+
+// ---------- the wall ----------
+// W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1]..], noFace: [[ds0, ds1]..] }
+// (towers, rails and noFace are ds from the room start)
+const lrWallMid = (W, ds) => splineAt(W.lats, clamp((ds - W.ds) / W.len, 0, 1));
+function lrWallTop(W, ds) { // as wallTop in 48_lantern_0_wall.js, for placing things before the course is built
+  if (ds < W.ds || ds > W.ds + W.len) return 0;
+  let h = W.h;
+  if (W.rin > 0 && ds < W.ds + W.rin) h *= smooth((ds - W.ds) / W.rin);
+  if (W.rout > 0 && ds > W.ds + W.len - W.rout) h *= smooth((W.ds + W.len - ds) / W.rout);
+  return h;
+}
+const LR_FACES = [4, 8, 12, 16, 20, 24, 28, 32];
+// the token for the wall, its middle line sampled every 200 units or so
+function lrWallTok(W) {
+  return `W${Math.round(W.len)}:${W.hw}@${W.lats.map(Math.round).join(',')}^${W.h}/${W.rin},${W.rout}${W.ice ? ':ice' : ''}`;
+}
+// a grind rail along the parapet on one side, from ds0 to ds1, bar top bh above the wall top
+function lrParapetRail(W, side, ds0, ds1, bh) {
+  const n = Math.max(2, Math.round((ds1 - ds0) / 30)), lats = [], hs = [];
+  for (let k = 0; k <= n; k++) {
+    const d = ds0 + (ds1 - ds0) * k / n;
+    lats.push(Math.round(lrWallMid(W, d) + side * (W.hw - 3)));
+    hs.push(k === 0 || k === n ? Math.max(2, bh - 2) : bh);
+  }
+  return [ds0, `R${Math.round(ds1 - ds0)}@${lats.join(',')}^${hs.join(',')}`];
+}
+// the objs that make a wall read as one: faces on both sides (on the snow below, their tops at the wall's top),
+// merlons along both parapets, towers. put(m, ds, lat, rot, o)
+function lrWallDress(W, put) {
+  const skip = (d, L) => (L || []).some(([a, b]) => d > a && d < b);
+  for (let d = W.ds + 6; d < W.ds + W.len - 4; d += 11) {
+    const mid = lrWallMid(W, d), sl = (lrWallMid(W, d + 4) - lrWallMid(W, d - 4)) / 8, rot = Math.atan(sl), top = lrWallTop(W, d);
+    if (top < 3) continue;
+    const fh = LR_FACES.reduce((b, x) => x <= top + 1 ? x : b, 4);
+    for (const sd of [-1, 1]) {
+      if (!skip(d, W.noFace)) put('lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
+      if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon))
+        put('lr_merlon', d, mid + sd * (W.hw - 1) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
+    }
+  }
+  for (const t of W.towers || []) {
+    const mid = lrWallMid(W, t), rot = Math.atan((lrWallMid(W, t + 4) - lrWallMid(W, t - 4)) / 8);
+    put('lr_tower', t, mid, rot, { fl: OB_NOCOL });
+  }
+}
+// a stair ramp built against a wall's side (side -1 left, 1 right): a narrow wall of its own, hard against the face,
+// that climbs from the snow to the top over its length and ends there (its lats follow the wall's curve)
+function lrStair(W, ds, len, side) {
+  const n = Math.max(2, Math.round(len / 50)), lats = [];
+  for (let k = 0; k <= n; k++) lats.push(Math.round(lrWallMid(W, ds + len * k / n) + side * (W.hw + 9)));
+  return { ds, len, hw: 9, lats, h: W.h, rin: len - 30, rout: 0, side };
+}
+// the wall's shadow on the snow below (a room's paint calls it): a deep band on the right (the moon is up the run to the
+// left), a thin one on the left, so the top reads as standing up off the snow. True when it shaded the pixel
+function lrWallShadow(W, ds, lat, cs) {
+  if (ds < W.ds || ds > W.ds + W.len + 10) return false;
+  const top = lrWallTop(W, Math.min(ds, W.ds + W.len)), dl = lat - lrWallMid(W, ds), e = Math.abs(dl) - W.hw - 2.5;
+  if (top < 3 || e < 0) return false;
+  const reach = dl > 0 ? top * 0.75 : top * 0.25;
+  if (e > reach) return false;
+  const k = 0.62 + 0.3 * (e / reach) ** 2;
+  cs[0] *= k; cs[1] *= k; cs[2] *= Math.min(1, k + 0.12);
+  return true;
+}
+// the tokens for a wall: itself and its parapet rails (between the towers)
+function lrWallEv(W) {
+  const ev = [[W.ds, lrWallTok(W)]];
+  for (const [a, b, sd] of W.rails || []) ev.push(lrParapetRail(W, sd, a, b, 5));
+  return ev;
+}
+
+// ---------- shared models ----------
+// brick in staggered courses (u along the face, z up): a tone per brick, mortar joints
+function lrBrick(u, z, seed) {
+  const row = z >> 1, k = u + (row & 1) * 2;
+  if ((z & 1) === 1 && hashf(k >> 2, row, seed) < 0.18) return LRP.mort;
+  if (((k % 4) + 4) % 4 === 0) return LRP.mort;
+  return lrPick(LRP.brick, Math.floor(hashf(k >> 2, row, seed + 3) * 3));
+}
+// the side of the wall: 12 long (x), 3 thick (y, +y faces out), h high; a hazard foot (solid from below), a drip
+// course near the top, snow on the ledge, icicles here and there, a red festival banner on every third one
+function vLrFace(h) {
+  const v = new Vox(12, 4, h + 1);
+  for (let z = 0; z < h; z++) for (let y = 0; y < 3; y++) for (let x = 0; x < 12; x++) {
+    let c = y === 2 ? lrBrick(x, z, 11) : LRP.brickD[(x + z) & 1];
+    if (z === h - 3 && y === 2) c = LRP.cope[x & 1];
+    if (z < 2 && y === 2) c = (((x + z) >> 1) & 1) ? LRP.tang : LRP.ink;
+    v.set(x, y, z, c);
+  }
+  // a little batter: the foot steps out one
+  for (let x = 0; x < 12; x++) for (let z = 0; z < Math.min(4, h); z++) v.set(x, 3, z, z < 2 ? ((((x + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.brickD[0]);
+  for (let x = 0; x < 12; x++) { v.set(x, 3, 4, LRP.snowB, 3); }
+  for (let x = 1; x < 12; x += 3) if (hashf(x, h, 7) < 0.5) { v.set(x, 3, h - 4, 0xcfe6f6); if (hashf(x, h, 8) < 0.5) v.set(x, 3, h - 5, 0xe6f4fc); }
+  if (h >= 16) { // a banner hung down the face: red, a gold band and a tassel
+    for (let z = h - 13; z < h - 3; z++) for (let x = 4; x < 8; x++) v.set(x, 3, z, z === h - 5 ? LRP.gold : lrPick(LRP.red, x + z));
+    v.set(5, 3, h - 14, LRP.gold); v.set(6, 3, h - 14, LRP.gold);
+  }
+  return v;
+}
+for (const h of LR_FACES) def('lr_face' + h, { N: 48, outline: 'soft' }, () => vLrFace(h));
+// a parapet segment on the wall's edge: a low breastwork and one merlon, 11 long, both capped in snow
+def('lr_merlon', { N: 48, outline: 'soft' }, () => {
+  const v = new Vox(11, 3, 8);
+  for (let x = 0; x < 11; x++) for (let y = 0; y < 3; y++) {
+    const hi = x >= 2 && x < 7, top = hi ? 6 : 2;
+    for (let z = 0; z < top; z++) v.set(x, y, z, z === top - 1 ? LRP.cope[(x + y) & 1] : lrBrick(x, z, 21 + y));
+    v.set(x, y, top, y === 1 || hashf(x, y, 9) < 0.7 ? LRP.snow : LRP.snowB, 3);
+    if (hi && y === 1) v.set(x, y, top + 1, LRP.snow, 3);
+  }
+  return v;
+});
+// a watch loft that stands on the wall: two timber trestles on the parapets, a planked loft over the walk (you ride
+// under it), a shingled roof under thick snow, red lanterns hung at its four corners. 24 long, 48 across
+function vLrTower() {
+  const L = 24, D = 50, H = 46, v = new Vox(L, D, H);
+  const post = (x, y, z0, z1) => { for (let z = z0; z < z1; z++) v.set(x, y, z, LRP.wood[(z >> 2) & 1]); };
+  for (const y of [1, 2, D - 3, D - 2]) for (const x of [2, 3, L - 4, L - 3]) post(x, y, 0, 30);
+  // stone feet on the parapets
+  for (const y0 of [0, D - 4]) v.box(0, y0, 0, L, y0 + 4, 6, (x, y, z) => lrBrick(x + y, z, 31));
+  // braces across each trestle
+  for (const y0 of [1, D - 3]) { v.line(3, y0, 8, L - 4, y0, 22, LRP.woodD); v.line(L - 4, y0, 8, 3, y0, 22, LRP.woodD); }
+  // the loft: a beam over the walk, its floor at 22, rails, the cabin over it
+  v.box(1, 0, 22, L - 1, D, 25, (x, y, z) => z === 22 ? LRP.woodD : LRP.wood[(x >> 1) & 1]);
+  v.box(2, 3, 25, L - 2, D - 3, 35, (x, y, z) => {
+    const edge = y === 3 || y === D - 4 || x === 2 || x === L - 3;
+    if (!edge) return null;
+    if (z > 27 && z < 32 && ((x === 2 || x === L - 3) ? (y % 8 > 2 && y % 8 < 6) : (x % 7 > 2 && x % 7 < 5))) return LRP.lampL; // lit windows
+    return lrPick(LRP.red, (x + y) >> 2);
+  });
+  // a shingled hip roof under snow
+  for (let z = 35; z < 43; z++) { const i = z - 35; v.box(1 + i, 1 + i * 2, z, L - 1 - i, D - 1 - i * 2, z + 1, (x, y) => (x === 1 + i || x === L - 2 - i || y === 1 + i * 2 || y === D - 2 - i * 2) ? (z < 37 ? LRP.woodD : LRP.snowB) : LRP.snow, 3); }
+  // lanterns at the corners, hung from the roof's eaves
+  for (const [x, y] of [[0, 2], [L - 1, 2], [0, D - 3], [L - 1, D - 3]]) { v.set(x, y, 33, LRP.woodD); v.box(x, y, 29, x + 1, y + 1, 32, LRP.lamp, 2); v.set(x, y, 28, LRP.gold); }
+  return v;
+}
+def('lr_tower', { N: 64, outline: 'soft', shadow: false }, () => vLrTower());
+// a paper lantern on a bamboo-ish pole: red with gold bands, lit from inside
+def('lr_lant', { N: 16, col: 1.5 }, () => {
+  const v = new Vox(7, 7, 22);
+  for (let z = 0; z < 20; z++) v.set(3, 3, z, z % 5 === 4 ? LRP.woodD : 0x8a6a3a);
+  v.box(1, 3, 19, 6, 4, 20, LRP.woodD);
+  for (const x of [1, 5]) { v.set(x, 3, 18, LRP.woodD); v.ell(x + 0.5, 3.5, 15.5, 1.6, 1.6, 2.4, (xx, yy, zz) => zz === 13 || zz === 17 ? LRP.gold : LRP.lamp, 2); }
+  return v;
+});
+// a string of lanterns hung across the run: a slack rope between two poles and lanterns along it. 8 x 120 x 34,
+// hung (oz0 0, OB_NOCOL|OB_OVER): the rider rides under it
+function vLrString(w, seed) {
+  const v = new Vox(5, w, 36), rnd = mulberry32(seed);
+  for (const y of [1, w - 2]) for (let z = 0; z < 34; z++) v.set(2, y, z, z % 6 === 5 ? LRP.woodD : 0x7a5a34);
+  const sag = (y) => 32 - 6 * Math.sin(Math.PI * y / (w - 1));
+  for (let y = 1; y < w - 1; y++) v.set(2, y, Math.round(sag(y)), 0x3a3040);
+  for (let y = 6; y < w - 6; y += 7 + ((rnd() * 3) | 0)) {
+    const z = Math.round(sag(y)), c = rnd() < 0.7 ? LRP.lamp : rnd() < 0.5 ? 0xff5a5a : LRP.gold;
+    v.set(2, y, z - 1, 0x3a3040);
+    v.box(1, y - 1, z - 5, 4, y + 2, z - 1, (x, yy, zz) => zz === z - 5 || zz === z - 2 ? LRP.redD : c, 2);
+  }
+  return v;
+}
+for (const w of [80, 120, 160, 220]) def('lr_string' + w, { N: 48, shadow: false }, () => vLrString(w, w));
+// fallen wall at a breach: tumbled bricks under snow, a low heap (scenery on the snow below; not solid)
+def('lr_rubble', { N: 32, outline: 'soft' }, () => {
+  const v = new Vox(26, 30, 10), rnd = mulberry32(5);
+  for (let k = 0; k < 40; k++) {
+    const x = 2 + rnd() * 20, y = 2 + rnd() * 24, z = rnd() * 5 * (1 - Math.abs(y - 15) / 15), r = 1.5 + rnd() * 2;
+    v.box(Math.floor(x), Math.floor(y), Math.floor(z), Math.floor(x + r * 1.4), Math.floor(y + r), Math.floor(z + r * 0.8) + 1, (xx, yy, zz) => lrPick(LRP.brick, xx + yy + zz));
+  }
+  return v.snow(0.55, 3);
+});
+// a hill pine, bent and snow-loaded (edge scenery on the peaks)
+def('lr_pine', { N: 24, col: 4, outline: 'soft' }, () => {
+  const v = new Vox(19, 19, 34);
+  for (let z = 0; z < 10; z++) v.set(9, 9, z, 0x5a3a2a);
+  for (let t = 0; t < 4; t++) {
+    const z0 = 7 + t * 6, r = 8 - t * 1.6, dx = t * 0.7;
+    v.ell(9.5 + dx, 9.5, z0 + 2, r, r * 0.85, 2.6, (x, y, z) => z >= z0 + 3 ? (hashf(x, y, z) < 0.75 ? LRP.snow : LRP.snowB) : hashf(x, y, t) < 0.5 ? 0x24483e : 0x2e5a4a, 0);
+  }
+  v.box(9, 9, 30, 11, 11, 33, LRP.snow, 3);
+  return v;
+});
+if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
+  lr_lant: { c: '#ffa040', dz: 16, sz: 0.7, a: 0.8, night: 1 }, lr_tower: { c: '#ffb060', dz: 30, sz: 1.2, a: 0.7, night: 1 },
+  lr_string80: { c: '#ff9a40', dz: 28, sz: 1.0, a: 0.5 }, lr_string120: { c: '#ff9a40', dz: 28, sz: 1.3, a: 0.5 },
+  lr_string160: { c: '#ff9a40', dz: 28, sz: 1.6, a: 0.5 }, lr_string220: { c: '#ff9a40', dz: 28, sz: 2.0, a: 0.5 },
+});
+
+// ---------- courses from rooms ----------
+// the rooms in a row, each opened with its own Z mark, with a checkpoint at each door but the first; def.lead is
+// written before the first room (a lab's run-in)
+function lrCourse(ids, def) {
+  const rooms = {}, parts = [];
+  ids.forEach((id, k) => {
+    const p = LR[id], b = p.build();
+    rooms[id] = b.room;
+    parts.push((k ? 'c ' : '') + `Z${id} ` + scriptSeq([...b.ev, [p.len, '']]));
+  });
+  const o = Object.assign({ diff: 'Expert', tod: 'night', seed: 88, cap: 8, rooms, script: (def.lead ? def.lead + ' ' : '') + parts.join(' ') + ' s700' }, def);
+  delete o.lead;
+  return o;
+}

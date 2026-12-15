@@ -44,4 +44,7 @@ const LAB = {
 // town set pieces (48_town_*.js): each alone as #lab=town_<id>, all of them in a row as #lab=town
 for (const id in TOWN) LAB['town_' + id] = townCourse([id], { id: 'lab_town_' + id, name: 'Town: ' + TOWN[id].name, tod: TOWN[id].tod || 'day', blurb: TOWN[id].what });
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
+// Lantern Rampart (48_lantern_*.js): each room alone as #lab=lr_<id>, the whole course as #lab=lantern
+for (const id in LR) LAB['lr_' + id] = lrCourse([id], { id: 'lab_lr_' + id, name: 'Lantern: ' + LR[id].name, diff: 'Test', blurb: LR[id].what, lead: 'w' + (LR[id].w || 300) + ' g0.3 s500' });
+LAB.lantern = lanternCourse();
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }

@@ -225,7 +225,7 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
   if ((gvz - prev < -40 || r.fallN >= 4) && (nearDrop(C, gnd.j * STEP) || (r.gvz0 >= 40 && lipAt(C, gnd.j, side) > 8 && Math.abs(Math.abs(lat) - hw) < 8) ||
     (r.gvz0 >= 45 && C.mb && moundZ(C, r.s, lat) > 1 && !moundZ.q.wall) || (C.mbWall && wallNear(C, gnd.j * STEP, lat)))) {
     // only real drops and wall tops launch: section blends and tilts just carry you over them
-    const vz = Math.max(0, r.gvz0);
+    const vz = Math.max(0, C.mbWall && wallNear(C, gnd.j * STEP, lat) ? Math.min(r.gvz0, 40) : r.gvz0); // off a rampart's top: a step off, never a throw
     launch(r, vz, vz >= 40 ? 'lip' : 'drop');
     return true;
   }

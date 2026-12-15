@@ -81,6 +81,7 @@ function botInput(C, r, skill, mem) {
     break;
   }
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
+  if (C.mbWall) lat = wallBotLat(C, r, lat, sl, skill); // ramparts: ride the top, or keep off the faces (48_lantern_0_wall.js)
   if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);

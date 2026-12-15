@@ -61,6 +61,15 @@ function wallAt(C, s, lat, m) {
   }
   return null;
 }
+// the wall standing highest at s, lat (where two meet, a stair against a wall, the one you are on or under), or null
+function wallOn(C, s, lat) {
+  if (!C.mbWall) return null;
+  const L = C.mb[Math.floor(s / MB)];
+  if (!L) return null;
+  let best = null, bz = 0;
+  for (let k = 0; k < L.length; k++) { const q = L[k]; if (!q.wall) continue; const z = wallZ(q, s, lat); if (z > bz) { bz = z; best = q; } }
+  return best;
+}
 // just off a wall's top (down its side or past its sheer end): ground falling away here is its edge, and terrainAir
 // launches you. On the top itself (the ramps included) it never does
 function wallNear(C, s, lat) {
@@ -78,7 +87,7 @@ function wallSurf(C, s, lat) {
 // Returns true when it shoved. Above the top (in the air, or riding it) passes; so does the ramp's low end
 function wallShove(C, r) {
   if (!wallAt(C, r.s, r.lat, 40)) return false; // cheap test first, on last step's place
-  const p = locate(C, r.x, r.y, r.i), q = wallAt(C, p.s, p.lat, 0); // where the rider is now (r.s, r.lat lag a step)
+  const p = locate(C, r.x, r.y, r.i), q = wallOn(C, p.s, p.lat); // where the rider is now (r.s, r.lat lag a step)
   if (!q) return false;
   const top = wallTop(q, p.s), z = wallZ(q, p.s, p.lat);
   if (top < 6 || z <= 0) return false;
@@ -112,4 +121,30 @@ function wallPaint(q, s, lat, u, out) {
   const sw = [236, 240, 250];
   for (let k = 0; k < 3; k++) out[k] = c[k] + (sw[k] - c[k]) * snow;
   if (e < 4) for (let k = 0; k < 3; k++) out[k] *= 0.86; // the inside of the parapet in its own shade
+}
+// The bots (51_bots.js botInput): up on a wall, ride its middle and cross onto a wall that carries on from it (a stair
+// onto the wall, the far side of a breach); below one, keep to the side you are on and never steer into its face; the
+// pro climbs a wall whose ramp starts just ahead. lat is the line planned so far, sl how far ahead it aims
+function wallBotLat(C, r, lat, sl, skill) {
+  const L = C.F.mound, on = wallOn(C, r.s, r.lat);
+  const top = on ? wallZ(on, r.s, r.lat) : 0;
+  if (on && top > 4 && Math.abs(r.lat - wallMid(on, r.s)) <= on.hw + 1) {
+    // the wall that is under the line ahead and goes on furthest (this one, or one it runs into)
+    let best = on;
+    for (const q of L) if (q.wall && q !== on && q.s <= sl + 40 && q.s1 > best.s1 && q.s > r.s - 400 && Math.abs(wallMid(q, Math.max(q.s, r.s)) - r.lat) < q.hw + on.hw + 30) best = q;
+    // cross over only once this top has climbed level with the other one
+    if (best !== on && wallTop(on, r.s) < wallTop(best, clamp(r.s, best.s, best.s1)) - 3) return wallMid(on, clamp(sl, on.s, on.s1));
+    if (best !== on && sl < best.s) return wallMid(best, best.s + 30);
+    return wallMid(best, clamp(sl, best.s, best.s1));
+  }
+  // below: a ramp that starts just ahead (pro only), else stay clear of every face near the line
+  if (skill === 'pro') for (const q of L) if (q.wall && q.rin > 0 && q.s > r.s + 40 && q.s < r.s + 380 && Math.abs(q.lats[0] - r.lat) < 90 && wallTop(q, q.s + q.rin) > 10) return wallMid(q, q.s + 4);
+  for (const q of L) {
+    if (!q.wall || q.s1 < r.s - 10 || q.s > sl + 60) continue;
+    const at = clamp(sl, q.s, q.s1), m = wallMid(q, at), mr = wallMid(q, clamp(r.s, q.s, q.s1)), band = q.hw + WALL_EDGE + 16;
+    if (r.s < q.s - 30 && q.rin > 0) continue; // a ramp ahead: riding onto it is fine
+    const side = Math.sign(r.lat - mr) || 1;
+    if (Math.abs(lat - m) < band || Math.sign(lat - m) !== side) lat = m + side * band;
+  }
+  return lat;
 }
