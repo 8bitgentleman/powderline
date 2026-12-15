@@ -33,19 +33,6 @@ function zbBegin(W, H) {
   ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.px = 0;
   ZB.active = true; ZB.t0 = performance.now(); ZB.flushes = 0;
 }
-// k-coded copy of a model's strip: every opaque pixel of slice k becomes rgb(k + 1, 0, 0)
-function zbKStrip(m) {
-  if (m.kstrip) return m.kstrip;
-  const { sw, sh, n, strip } = m, c = makeCanvas(strip.width, strip.height), x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(strip, 0, 0);
-  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-  for (let y = 0; y < c.height; y++) for (let X = 0; X < c.width; X++) {
-    const p = (y * c.width + X) * 4, k = Math.min(254, (X / sw) | 0);
-    if (d[p + 3] > 0) { d[p] = k + 1; d[p + 1] = 0; d[p + 2] = 0; }
-  }
-  x.putImageData(im, 0, 0);
-  return (m.kstrip = c);
-}
 // ---- baked models: a compact CPU copy, kept at bake time ----
 // bakeModel (vendor/10_stack.js) already reads its finished atlas back to harden alpha and outline it; zbKeep takes
 // that pixel data before it is dropped and keeps only what is drawn: per atlas cell, per row, one run from the first to
@@ -208,16 +195,20 @@ function zbBaked(m, sx, sy, ang, foot, lean) {
   return true;
 }
 // live stack (riders): the same geometry as drawStackLive, into scratch canvases, then composited with depth.
-const _zbS = { cv: null, x: null, kc: null, kx: null };
+const _zbS = { cd: new Uint32Array(0), kd: new Uint8Array(0) };
+// a live model's strip as 32-bit pixels, read once
+function zbStripPx(m) {
+  if (m.stripPx) return m.stripPx;
+  const st = m.strip, x = st.getContext ? st.getContext('2d', { willReadFrequently: true }) : null;
+  let d;
+  if (x) d = x.getImageData(0, 0, st.width, st.height).data;
+  else { const c = makeCanvas(st.width, st.height), cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(st, 0, 0); d = cx.getImageData(0, 0, st.width, st.height).data; }
+  return (m.stripPx = new Uint32Array(d.buffer.slice(0)));
+}
 function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
-  if (!_zbS.cv) {
-    _zbS.cv = makeCanvas(LS, LS); _zbS.x = _zbS.cv.getContext('2d', { willReadFrequently: true });
-    _zbS.kc = makeCanvas(LS, LS); _zbS.kx = _zbS.kc.getContext('2d', { willReadFrequently: true });
-  }
-  const { sw, sh, n, strip } = m, ks = zbKStrip(m);
+  const { sw, sh, n, strip } = m;
   const c = Math.cos(ang), s = Math.sin(ang);
   const roll = o.roll || 0, pitch = o.pitch || 0, sc = o.scale || 1, spread = o.spread == null ? 1 : o.spread;
-  const X = _zbS.x, KX = _zbS.kx;
   const inv = spread < 0;
   // tight box: union of every slice's rotated rectangle, so only those pixels are cleared, read back and composited
   const hx = (Math.abs(c) * sw + Math.abs(s) * sh) * sc / 2 + 1, hy = (Math.abs(s) * sw + Math.abs(c) * sh) * SQ * sc / 2 + 1;
@@ -231,22 +222,36 @@ function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
   bx1 = Math.min(LS, Math.ceil(bx1) + 1); by1 = Math.min(LS, Math.ceil(by1) + 1);
   if (bx1 <= bx0 || by1 <= by0) return;
   const BW = bx1 - bx0, BH = by1 - by0;
-  for (const q of [X, KX]) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(bx0, by0, BW, BH); q.imageSmoothingEnabled = false; }
+  // rasterise the slices in JS, as canvas drawImage does with smoothing off (nearest texel at each pixel centre):
+  // a canvas draw plus getImageData stalls on the read back, which cost ~3 ms a frame on a Mac
+  const sp = zbStripPx(m), SW = strip.width, NP = BW * BH;
+  if (_zbS.cd.length < NP) { _zbS.cd = new Uint32Array(NP * 2); _zbS.kd = new Uint8Array(NP * 2); }
+  const cd = _zbS.cd, kd = _zbS.kd; cd.fill(0, 0, NP); kd.fill(0, 0, NP);
+  const A = c * sc, B = s * SQ * sc, Cm = -s * sc, D = c * SQ * sc, det = A * D - B * Cm;
+  if (Math.abs(det) < 1e-9) return;
+  const ia = D / det, ib = -B / det, ic = -Cm / det, id = A / det; // u = ia*dx + ic*dy, v = ib*dx + id*dy
   for (let j = 0; j < n; j++) {
     const k = inv ? n - 1 - j : j, lx = pitch * k * sc, ly = roll * k * sc;
-    const ox = lx * c - ly * s, oy = (lx * s + ly * c) * SQ;
-    X.setTransform(c * sc, s * SQ * sc, -s * sc, c * SQ * sc, LAX + ox, LAY - k * spread * sc + oy);
-    X.drawImage(strip, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
-    KX.setTransform(c * sc, s * SQ * sc, -s * sc, c * SQ * sc, LAX + ox, LAY - k * spread * sc + oy);
-    KX.drawImage(ks, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    const ex = LAX + lx * c - ly * s, ey = LAY - k * spread * sc + (lx * s + ly * c) * SQ;
+    const x0 = Math.max(bx0, Math.floor(ex - hx)), x1 = Math.min(bx1, Math.ceil(ex + hx));
+    const y0 = Math.max(by0, Math.floor(ey - hy)), y1 = Math.min(by1, Math.ceil(ey + hy));
+    const kb = k + 1, sx0 = k * sw;
+    for (let y = y0; y < y1; y++) {
+      const dy = y + 0.5 - ey, row = (y - by0) * BW - bx0;
+      let u = ia * (x0 + 0.5 - ex) + ic * dy + sw / 2 + 1e-3, v = ib * (x0 + 0.5 - ex) + id * dy + sh / 2 - 1e-3; // the nudge matches Skia's nearest texel on ties
+      for (let x = x0; x < x1; x++, u += ia, v += ib) {
+        if (u < 0 || v < 0 || u >= sw || v >= sh) continue;
+        const px = sp[(v | 0) * SW + sx0 + (u | 0)];
+        if (px >>> 24) { cd[row + x] = px; kd[row + x] = kb; }
+      }
+    }
   }
-  const cd = new Uint32Array(X.getImageData(bx0, by0, BW, BH).data.buffer), kd = KX.getImageData(bx0, by0, BW, BH).data;
   const X0 = Math.round(sx) - LAX + bx0, Y0 = Math.round(sy) - LAY + by0, L = foot - Math.round(sy);
   const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep, a8 = Math.round(alpha * 255), xa = Math.round((xray || 0) * 255);
   const outline = o.outline !== false, OL = (215 << 24) | (OUTLINE[2] << 16) | (OUTLINE[1] << 8) | OUTLINE[0];
   zbDirty(Math.max(0, X0 - 1), Math.max(0, Y0 - 1), Math.min(W, X0 + BW + 1), Math.min(H, Y0 + BH + 1));
   // per pixel depth: foot row of the slice that painted it (slice height scaled with the stack)
-  const kAt = (p) => { const r = kd[p * 4]; return r ? (r - 1) * spread * sc : 0; };
+  const kAt = (p) => { const r = kd[p]; return r ? (r - 1) * spread * sc : 0; };
   for (let v = 0; v < BH; v++) {
     const Y = Y0 + v; if (Y < 0 || Y >= H) continue;
     for (let u = 0; u < BW; u++) {
