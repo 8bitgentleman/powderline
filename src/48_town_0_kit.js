@@ -46,7 +46,8 @@ function tnObjSolids(objs, s0, hw, pad = 6, test = null) {
 }
 // pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
 // opt: lead (snow before the first piece, default 700), link (snow between pieces, default 700; the next piece's width
-// eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room)
+// eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room),
+// links (per gap k, the script of the link after piece k in place of its plain snow; the 300 to the next door follows)
 function townCourse(ids, def, opt = {}) {
   const lead = opt.lead != null ? opt.lead : 700, link = opt.link != null ? opt.link : 700;
   const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 s${lead}`];
@@ -54,7 +55,7 @@ function townCourse(ids, def, opt = {}) {
     const p = TOWN[id], b = p.build(), w = p.w || 260;
     rooms[id] = b.room;
     parts.push(`w${w} s${Math.min(300, link)} ${k || !opt.first ? 'c ' : ''}Z${id} ` + scriptSeq([...b.ev, [p.len, '']]));
-    if (k < ids.length - 1) parts.push(`Zlink w260 s${Math.max(0, link - 300)}`);
+    if (k < ids.length - 1) parts.push(`Zlink w260 ` + (opt.links && opt.links[k] != null ? opt.links[k] : `s${Math.max(0, link - 300)}`));
   });
   return Object.assign({ diff: 'Test', tod: 'day', seed: 71, cap: 8, rooms, script: parts.join(' ') + ' Zlink w260 s700' }, def);
 }

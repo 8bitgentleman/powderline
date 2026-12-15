@@ -384,6 +384,9 @@ townPiece({
       // pegs down the keel line, sized to the beam there; none over the first metres of a railed stern
       for (let x = hx0 + (side && !pa0 ? 22 : 8); x < Math.min(L - 6, hx1 - 4); x += 18) {
         const hb = tnHullsHB(T, x), r = [8, 12, 16, 20, 24, 28].reduce((a, b) => Math.abs(b - (hb - 3)) < Math.abs(a - (hb - 3)) ? b : a);
+        // a railed stern stays open to the rail's start: a peg whose ring reached back over it wiped out riders lining up
+        // for the gunwale (Ice Coast run, peg24 at x 22 covered x -6..50)
+        if (side && !pa0 && x - r < 8) continue;
         const [d, l] = P(x, 0); put('tn_hulls_peg' + r, d, l, 0);
         // the bots: a railed hull's pegs are told to them shifted off the rail side, so the line onto the gunwale stays open
         solids.push({ ds: d, lat: l, r: side ? 0 : r });
@@ -444,7 +447,7 @@ townPiece({
     hull('cargoA', 2180, -70, -1, 1);
     hull('trawlC', 2160, 150, 0, 1);
     // cut sections the torches have already freed: a sunk stern to grind, a bow and a midbody standing alone
-    hull('iceA', 1100, -112, 2, 1, { parts: [0, 0] });
+    hull('iceA', 1100, -112, 0, 1, { parts: [0, 0] }); // (square to the run: turned 15 deg its rail's end threw a fast rider across the run into hull 6)
     hull('trawlC', 700, 140, 0, 1, { parts: [2, 2] });
     hull('cargoA', 1720, -148, 2, 1, { parts: [2, 2] });
     hull('cargoC', 1960, 150, 1, 1, { parts: [1, 1] });

@@ -8,7 +8,7 @@
 //  - the ROOF LINE (water side, right): a row of canneries, net lofts, a smokehouse and the harbour bar, all on stilts,
 //    all with flat snow roofs edged in cyan with lemon chevrons (rideable), each with a red or teal pitched tin annex
 //    on its water side (pitched = never rideable). A timber kicker at the door pops you up onto the first roof; plank bridges join
-//    the roofs; a gangway climbs onto the tall smokehouse and another drops off it. Twice the row breaks over a drop:
+//    the roofs; a gangway climbs onto the tall smokehouse at the second row's end. Twice the row breaks over a drop:
 //    the last roof kicks up, you fly the gap and land on the next row lower down, or a K1 in the gap launches street
 //    riders up onto it. The line ends on the bar's roof, kicking you back into the street.
 //  - the STREET (left and middle): busy and slower to read: fish crates, sleds, parked pickups, net racks, stalls and
@@ -28,6 +28,8 @@
 // (two-storey smokehouse, two stacks), bar (the Salt Fish harbour bar: neon fish sign on its annex), house0..3 (hill
 // houses, always pitched), terr1/terr2 (stone terraces), plank, gang (roof-to-roof gangway that climbs), box
 // (pier / boardwalk deck), pierhead, lamp, pickup0/1, crates, sled, rack (net-drying rack), peg<r>, null.
+// (Ice Coast tuning: row 2 ends on the smokehouse, up its gangway; with a gangway down off it the pro bot, set on
+// hopping to row 3's higher roof, let go on the down slope and fell under the row.)
 // Surprising: drops lift the ground before them (40_course), so buildings near a drop stand on rising ground; each
 // building sits on the lowest corner of its footprint and the stilts bury into the uphill side.
 
@@ -409,8 +411,10 @@ Object.assign(PROP_TOK, { tnquayfx: ['tn_quay_fx', null] });
 // Each starts a little past a kicker at the roofs' lat (a timber K1 at the door, a K1 in each drop's gap)
 const TN_QUAY_RUNS = [
   { at: 250, b: [['can0', 0], ['loft1', 22], ['can1', 26], ['loft0', 22], ['can0', 40], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22]] },
-  { at: 1262, b: [['can1', 0], ['loft0', 22], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22], ['can0', 22], ['smoke', 32, 'up'], ['can1', 32, 'down'], ['loft0', 22], ['can0', 22]] },
-  { at: 2400, b: [['can0', 0], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 22], ['can1', 40], ['loft0', 22], ['bar', 30]] },
+  { at: 1262, b: [['can1', 0], ['loft0', 22], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22], ['can0', 22], ['loft0', 22], ['can1', 22], ['smoke', 32, 'up']] },
+  // (row 3 starts at 2470, not 2400: there its first roof stood 6 above row 2's, and the pro bot, set on hopping up
+  // to the higher row, let go of row 2 early and fell into the street)
+  { at: 2470, b: [['can0', 0], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 22], ['can1', 40], ['loft0', 22], ['bar', 30]] },
 ];
 // the street's hand-placed things: [model, ds, lat, rot]
 const TN_QUAY_STREET = [

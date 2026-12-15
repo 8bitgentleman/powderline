@@ -378,6 +378,8 @@ function tnArenaBuild() {
     k++; d += 64;
   }
   for (let s = SP.s0; s <= SP.s1; s += 24) bots.push([s, SP.lat, 18]);
+  // and its barrier faces: a pro cutting the bend's inside at full speed shaved the arena face (Ice Coast run)
+  for (let s = SP.s0; s <= SP.s1; s += 48) bots.push([s, SP.lat + SP.hw - 2, 8], [s, SP.lat - SP.hw + 2, 8]);
   // barrier sections down both faces, the nose and the tail closed off
   for (let s = SP.s0 - 6; s < SP.s1 + 6; s += 24) {
     o('tn_arena_barrier_' + 'ab'[((s / 24) | 0) & 1], s, SP.lat + SP.hw - 2, 0);

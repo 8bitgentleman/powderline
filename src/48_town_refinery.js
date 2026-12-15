@@ -533,10 +533,11 @@ townPiece({
     // the timber jetty in the middle up to the K2, boards under the pipeline on the right, piles along them
     for (let d = 3260; d < 3400; d += 24) put('tn_refinery_walk', d, 0, 0, { low: true });
     for (let d = 3290; d < 3530; d += 24) put('tn_refinery_walk', d, 108, 0, { low: true });
-    for (const [d, l] of [[3270, -16], [3330, 16], [3390, -16]]) { put('tn_refinery_pile', d, l, 0); solids.push({ ds: d, lat: l, r: 8 }); }
+    // the jetty's piles, look only (as the dock's pilings): solid at +-16 they left a lane 8 wide down a 20 wide jetty
+    for (const [d, l] of [[3270, -14], [3330, 14], [3390, -14]]) put('tn_refinery_pile', d, l, 0, { fl: OB_NOCOL });
     // the pipeline's piles stand off its boards (at 128 a bot lined up for the pipe was pushed off it into the rig's
-    // legs); 22 clear of the line, so not bot solids: the bots' dodge band would push them off the pipe again
-    for (const d of [3300, 3420, 3510]) put('tn_refinery_pile', d, 140, 0);
+    // legs); look only, like the jetty's (a rider thrown off the pipe's end came down on one)
+    for (const d of [3300, 3420, 3510]) put('tn_refinery_pile', d, 140, 0, { fl: OB_NOCOL });
     // ---- rails and kickers ----
     for (const [d, len, lats, hs] of TN_REF_RAILS) ev.push([d, `R${len}@${lats.join(',')}^${hs.join(',')}:refpipe`]);
     for (const [d, t] of TN_REF_KICK) ev.push([d, t]);

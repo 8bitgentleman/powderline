@@ -279,7 +279,9 @@ townPiece({
       col: '#dbe8f4', tint: 0.4, pat: 'ice', offTint: 0.4, clear: true, objs,
       lanes: [{ l0: TN_DOCK_SPLIT + 4, l1: 400, boost: -0.32, ds0: 650, ds1: 1250 }],
       // bots don't see room objs: the planes, shacks and drum stacks out in the run go on C.F.botSolid (kit tnBotSolids)
-      cliffPrep(C, s0) { tnBotSolids(C, objs.filter(q => /plane|shack|drums/.test(q.m) && !q.fl && Math.abs(q.lat) < hw(q.ds) + 8).map(q => [s0 + q.ds, q.lat, /plane/.test(q.m) ? 16 : 10])); },
+      cliffPrep(C, s0) { tnBotSolids(C, objs.filter(q => (/plane|shack|drums/.test(q.m) || q.m === 'tn_dock_bollard' && q.lat === TN_DOCK_SPLIT) && !q.fl && Math.abs(q.lat) < hw(q.ds) + 8).map(q => [s0 + q.ds, q.lat, /plane/.test(q.m) ? 16 : /bollard/.test(q.m) ? 4 : 10])
+        // the split's line drawn on up the deck, so a bot picks deck or slipway before the first bollard, not at it
+        .concat([540, 575, 610].map(d => [s0 + d, TN_DOCK_SPLIT, 4]))); },
       paint(ds, lat, cs) {
         // the shore before the dock: trodden snow, warm
         if (ds < 150) { // the shore: trodden snow, churned grey where the fuel trucks turn
