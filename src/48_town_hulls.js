@@ -20,7 +20,7 @@
 //   tn_hulls_wall, tn_hulls_gatepost, tn_hulls_gateleaf   the yard wall (concrete panels, mesh and wire), the gate
 //   tn_hulls_box_<r|b|v>, tn_hulls_boxjib, tn_hulls_plates, tn_hulls_scrap, tn_hulls_lamp, tn_hulls_bollard
 //   tn_hulls_peg<r>       invisible colliders (radius r) laid down each hull
-// Surprising: the room's cliffPrep hook (run once the course is built) marks its hull rails bar:false and adds the
+// Surprising: the room's cliffPrep hook (run once the course is built) marks its hull rails (mat 'hull' in the script) bar:false and adds the
 // hull pegs to C.F.botSolid (seeding it the way 51_bots.js does when it is still empty). Hull rotations are kept to
 // multiples of 7.5 degrees so the 48 baked angles of the three sections line up without seams on a straight run.
 
@@ -366,7 +366,7 @@ townPiece({
   id: 'hulls', name: 'Hull Graveyard', rule: 'jib', len: 2600, w: 400, tod: 'dusk',
   what: 'A breaker\'s yard: old ship hulls frozen into the basin are the jib field. Ride up a sunk stern and grind the gunwale to the bow, transfer hull to hull, or thread the ice lanes between them.',
   build() {
-    const objs = [], ev = [], solids = [], myRails = [];
+    const objs = [], ev = [], solids = [];
     const HW = 200;
     const put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
     // a hull: variant, where its middle lies (ds, lat), its turn off the fall line in 7.5 degree steps, the gunwale
@@ -399,7 +399,7 @@ townPiece({
           lats.push(Math.round(lerp(pts[q][1], pts[q + 1][1], u))); hs.push(Math.max(1, Math.round(lerp(pts[q][2], pts[q + 1][2], u))));
         }
         if (!pa0) hs[0] = Math.min(hs[0], 4);
-        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}`]); myRails.push({ ds: Math.round(d0), lat: lats[0] });
+        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull`]);
       }
       return { bow: P(L, 0), stern: P(0, 0) };
     };
@@ -459,7 +459,7 @@ townPiece({
       } }
     // the sunk container box in the middle lane, boxes and plates on the ice beside the lanes
     put('tn_hulls_boxjib', 1980, 30, 0, { fl: OB_NOCOL });
-    ev.push([1955, 'R50@30^6']); myRails.push({ ds: 1955, lat: 30 });
+    ev.push([1956, 'R50@30^6:hull']);
     for (const [m, d, l, r] of [['tn_hulls_box_r', 640, 150, 0.15], ['tn_hulls_plates', 990, -150, 0.4], ['tn_hulls_box_b', 1590, -150, -0.1], ['tn_hulls_scrap', 1560, 160, 0], ['tn_hulls_plates', 2440, 120, 1.2], ['tn_hulls_box_v', 2470, -150, 0.05]]) {
       put(m, d, l, r); solids.push({ ds: d, lat: l, r: 14 });
     }
@@ -475,7 +475,7 @@ townPiece({
         if (Math.abs(lat) > HW + 22) { cs[0] *= 0.92; cs[1] *= 0.92; cs[2] *= 0.95; }
       },
       cliffPrep(C, s0) {
-        for (const q of C.F.rail) if (myRails.some(m => Math.abs(q.s - s0 - m.ds) < 9 && Math.abs(q.lats[0] - m.lat) < 2)) q.bar = false;
+        for (const q of C.F.rail) if (q.mat === 'hull') { q.bar = false; q.mat = 'metal'; } // the hull model draws the gunwale
         if (!C.F.botSolid) { // as 51_bots.js seeds it, so props elsewhere on the course keep theirs
           C.F.botSolid = [];
           for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
@@ -484,6 +484,7 @@ townPiece({
         for (const q of solids) C.F.botSolid.push({ s: s0 + q.ds, lat: q.lat, r: q.r });
       },
     };
-    return { room, ev };
+    // every distance a multiple of the course STEP, so the script's straights don't drift from the room's ds
+    return { room, ev: ev.map(([d, t]) => [Math.round(d / STEP) * STEP, t]) };
   },
 });
