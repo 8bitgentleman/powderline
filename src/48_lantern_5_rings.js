@@ -21,10 +21,11 @@ def('lr_ring', { N: 48, outline: 'soft' }, () => {
   return v;
 });
 def('lr_stage', { N: 48, col: [24, 40], outline: 'soft', night: true }, () => {
-  const v = new Vox(40, 70, 40);
+  const v = new Vox(40, 70, 46);
   v.box(0, 0, 0, 40, 70, 8, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 7 ? LRP.wood[(x >> 1) & 1] : 0x8a8698);
   for (const [x, y] of [[2, 2], [37, 2], [2, 67], [37, 67]]) v.box(x, y, 8, x + 2, y + 2, 30, (xx, yy, z) => lrPick(LRP.red, z >> 2));
-  for (let z = 30; z < 40; z++) { const i = z - 30; v.box(i, i, z, 40 - i, 70 - i, z + 1, (x, y) => (x === i || y === i || x === 39 - i || y === 69 - i) && z < 33 ? 0x3a4056 : LRP.snow, 3); }
+  v.box(1, 1, 30, 39, 69, 31, (x, y) => lrBeamCol(x + y));
+  lrRoof(v, 1, 1, 39, 69, 31, { tile: LRP.gilt, ridge: LRP.ridgeG, rise: 10, snow: 0.35 });
   for (const y of [18, 35, 52]) { v.cyl(20, y, 8, 18, 6, (x, yy, z) => z === 8 || z === 17 ? LRP.gold : lrPick(LRP.red, z)); v.cyl(20, y, 18, 19, 5.6, 0xf0e2c2); }
   for (const [x, y] of [[0, 10], [0, 60], [39, 10], [39, 60]]) v.box(x, y, 24, x + 1, y + 1, 28, LRP.lamp, 2);
   return v;

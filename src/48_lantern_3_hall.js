@@ -22,13 +22,13 @@ def('lr_hcol', { N: 24, col: 4.5, outline: 'soft' }, () => {
   v.box(0, 0, 0, 10, 10, 4, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.stone[(x + y) % 3]);
   v.cyl(5, 5, 4, LRH.h - 6, 3.4, (x, y, z) => z % 9 === 0 ? LRP.gold : lrPick(LRP.red, x + (z >> 2)));
   // the bracket on top: stepped timber arms along the run
-  for (let k = 0; k < 3; k++) v.box(Math.round(4 - k * 1.5), 3, LRH.h - 6 + k * 2, Math.round(6 + k * 1.5), 7, LRH.h - 4 + k * 2, k === 2 ? LRP.gold : LRP.wood[k & 1]);
+  for (let k = 0; k < 3; k++) v.box(Math.round(4 - k * 1.5), 3, LRH.h - 6 + k * 2, Math.round(6 + k * 1.5), 7, LRH.h - 4 + k * 2, k === 2 ? LRP.gold : LRP.beam[k & 1]); // a dougong bracket set, painted
   return v;
 });
 // a cross beam: the hall's width, 4 deep, with lanterns hung under it every 30 (hung at the column tops)
 function vLrHBeam(w, seed) {
   const v = new Vox(6, w, 14), rnd = mulberry32(seed);
-  v.box(0, 0, 10, 6, w, 14, (x, y, z) => z === 13 ? (hashf(y >> 2, x, 4) < 0.7 ? LRP.snow : LRP.snowB) : z === 10 ? LRP.woodD : (y % 24 < 2 ? LRP.gold : LRP.wood[(y >> 3) & 1]));
+  v.box(0, 0, 10, 6, w, 14, (x, y, z) => z === 13 ? (hashf(y >> 2, x, 4) < 0.7 ? LRP.snow : LRP.snowB) : z === 10 ? LRP.woodD : (x === 0 || x === 5 ? lrBeamCol(y) : LRP.beamD));
   for (let y = 14; y < w - 10; y += 26 + ((rnd() * 8) | 0)) {
     v.set(3, y, 9, 0x3a3040); v.set(3, y, 8, 0x3a3040);
     v.box(1, y - 2, 2, 5, y + 2, 8, (x, yy, z) => z === 2 || z === 7 ? LRP.redD : LRP.lamp, 2);
@@ -40,9 +40,9 @@ def('lr_hbeam', { N: 48, shadow: false }, () => vLrHBeam(LRH.hw * 2 + 20, 3));
 // an eave over a side wall: a strip of grey tiles under snow, ridge outward, 48 long and 26 deep
 def('lr_heave', { N: 48, outline: 'soft' }, () => {
   const v = new Vox(48, 26, 14);
-  for (let y = 0; y < 26; y++) { const z = 3 + Math.round(y * 0.42); v.box(0, y, Math.max(0, z - 3), 48, y + 1, z, (x, yy, zz) => zz === z - 1 ? (y > 22 || hashf(x >> 2, y, 7) < 0.82 ? LRP.snow : 0x5a6074) : (x % 4 === 0 ? 0x3a4056 : 0x4c5268)); }
-  for (let x = 0; x < 48; x++) { v.set(x, 0, 0, LRP.woodD); v.set(x, 0, 1, (x % 12 < 2) ? LRP.gold : LRP.red[0]); if (x % 6 === 3) v.set(x, 0, 0, 0xcfe6f6); }
-  // the wall under it, down to the snow: brick, lit lattice windows
+  for (let y = 0; y < 26; y++) { const z = 3 + Math.round(y * 0.3 + y * y * 0.012); v.box(0, y, Math.max(0, z - 3), 48, y + 1, z, (x, yy, zz) => zz === z - 1 ? (y > 23 ? LRP.ridgeJ : (x & 1) && hashf(x >> 1, y, 7) < 0.45 ? LRP.snow : LRP.jade[x & 1]) : LRP.jade[1]); }
+  for (let x = 0; x < 48; x++) { v.set(x, 0, 0, lrBeamCol(x)); v.set(x, 0, 1, LRP.red[1]); v.set(x, 0, 2, LRP.ridgeJ); if (x % 6 === 3) v.set(x, 0, 0, 0xcfe6f6); }
+  for (let y = 22; y < 26; y++) for (let x = 0; x < 48; x++) v.set(x, y, 14 - 1, LRP.gilt[(x >> 2) & 1]); // the ridge: gold glaze
   return v;
 });
 def('lr_hwall', { N: 48, outline: 'soft', night: true }, (n) => {
@@ -58,16 +58,18 @@ def('lr_hwall', { N: 48, outline: 'soft', night: true }, (n) => {
 // the gate's doorway: two great posts at the walls, a lintel with the hall's board, open door leaves folded back
 // against the walls, a roof over the doorway. Spans the run (rot PI/2), hung over the rider
 function vLrHDoor(w) {
-  const v = new Vox(16, w, 58);
+  const v = new Vox(16, w, 62);
   for (const y0 of [0, w - 12]) v.box(2, y0, 0, 14, y0 + 12, 46, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z % 10 === 0 ? LRP.gold : lrPick(LRP.red, x + y));
   v.box(0, 0, 44, 16, w, 50, (x, y, z) => z === 44 ? LRP.woodD : (y % 20 < 2 ? LRP.gold : LRP.wood[(y >> 2) & 1]));
   // the board over the door: gold frame, ink field, a lantern mark of ours (three gold rings)
   const c = w >> 1;
   v.box(1, c - 18, 36, 2, c + 18, 44, (x, y, z) => (y === c - 18 || y === c + 17 || z === 36 || z === 43) ? LRP.gold : LRP.ink);
   for (const o of [-10, 0, 10]) for (let a = 0; a < 16; a++) { const yy = Math.round(c + o + Math.cos(a / 16 * TAU) * 3), zz = Math.round(40 + Math.sin(a / 16 * TAU) * 2.4); v.set(1, yy, zz, LRP.gold, 2); }
-  // roof: tiles stepping up to a ridge along the doorway, snow over them
-  for (let z = 50; z < 58; z++) { const i = z - 50; v.box(i, 0, z, 16 - i, w, z + 1, (x, y) => (x === i || x === 15 - i) && z < 53 ? 0x3a4056 : LRP.snow, 3); }
-  return v;
+  // the gate's roof: imperial gold glaze, swept eaves
+  const V = lrPad(v, 8, 0);
+  V.box(8, 0, 50, 24, w, 51, (x, y) => lrBeamCol(y));
+  lrRoof(V, 3, 3, 29, w - 3, 51, { tile: LRP.gilt, ridge: LRP.ridgeG, rise: 10, snow: 0.35 });
+  return V;
 }
 def('lr_hdoor', { N: 64, outline: 'soft', shadow: false }, () => vLrHDoor(LRH.hw * 2 + 24));
 def('lr_drum', { N: 24, col: 6, outline: 'soft' }, () => {

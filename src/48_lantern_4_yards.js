@@ -43,12 +43,20 @@ def('lr_moon', { N: 48, outline: 'soft', shadow: false }, () => {
   for (const y0 of [0, 64]) v.box(1, y0, 0, 11, y0 + 6, 8, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : 0xd8d4e4);
   return v;
 });
+// a pailou gate over a lane: two red posts on stone drums, a painted lintel, a name board, a jade tile roof with
+// swept eaves and two little side roofs lower down, lanterns under the lintel
 def('lr_gate', { N: 48, outline: 'soft', shadow: false, night: true }, () => {
-  const v = new Vox(16, 130, 54);
-  for (const y0 of [0, 118]) v.box(2, y0, 0, 14, y0 + 12, 40, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : lrPick(LRP.red, (z >> 3) + x));
-  v.box(0, 0, 38, 16, 130, 44, (x, y, z) => z === 38 ? LRP.woodD : (y % 26 < 3 ? LRP.gold : LRP.wood[(y >> 2) & 1]));
-  for (let z = 44; z < 54; z++) { const i = z - 44; v.box(Math.max(0, i - 1), 0, z, 16 - Math.max(0, i - 1), 130, z + 1, (x, y) => (z < 47 && (x === Math.max(0, i - 1) || x === 15 - Math.max(0, i - 1))) ? 0x3a4056 : LRP.snow, 3); }
-  for (const y of [14, 40, 65, 90, 116]) { v.set(0, y, 37, 0x3a3040); v.box(0, y - 1, 31, 2, y + 2, 36, (x, yy, z) => z === 31 || z === 35 ? LRP.redD : LRP.lamp, 2); }
+  const v = new Vox(28, 136, 62), X = 6; // posts and lintel at x 6..22, roofs overhang to x 3..25
+  for (const y0 of [3, 121]) {
+    v.box(2 + X, y0, 0, 14 + X, y0 + 12, 6, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : 0xd8d4e4);
+    v.box(4 + X, y0 + 2, 6, 12 + X, y0 + 10, 44, (x, y, z) => z % 12 === 0 ? LRP.gold : lrPick(LRP.red, (z >> 3) + x));
+    lrRoof(v, 4, y0 - 1, 24, y0 + 13, 40, { tile: LRP.jade, ridge: LRP.ridgeJ, rise: 5, snow: 0.4, orn: false, ext: 1 });
+  }
+  v.box(X, 3, 36, 16 + X, 133, 42, (x, y, z) => z === 36 ? LRP.woodD : lrBeamCol(y + z));
+  v.box(X, 53, 30, 2 + X, 83, 36, (x, y, z) => (y === 53 || y === 82 || z === 30) ? LRP.gold : LRP.beamD);
+  v.box(X, 3, 42, 16 + X, 133, 43, (x, y) => lrBeamCol(y));
+  lrRoof(v, 3, 16, 25, 120, 43, { tile: LRP.jade, ridge: LRP.ridgeJ, rise: 9, snow: 0.4 });
+  for (const y of [25, 47, 89, 111]) { v.set(X, y, 35, 0x3a3040); v.box(X, y - 1, 29, 2 + X, y + 2, 34, (x, yy, z) => z === 29 || z === 33 ? LRP.redD : LRP.lamp, 2); }
   return v;
 });
 def('lr_planter', { N: 32, outline: 'soft' }, () => {
