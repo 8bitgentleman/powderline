@@ -171,10 +171,10 @@ function genCourse(opt) {
       for (let t = 0; t < 30; t++) {
         f = forgeRoom(rng, { phrase: slot, k, tod: theme.tod, amb: theme.amb });
         const prev = seq[seq.length - 1], id = f.recipe.rules.join('+');
-        // and no rule in more than three rooms, the lane split in at most two
+        // and no rule in more than three rooms (the canyon four), the lane split in at most two
         const uses = k => seq.filter(q => q.recipe.rules.includes(k)).length;
         if (!seen.has(id) && !(prev && prev.recipe.rules[0] === f.recipe.rules[0]) && !(prev && prev.recipe.mat === f.recipe.mat)
-          && f.recipe.rules.every(k => uses(k) < (k === 'lanes' ? 2 : 3))) break;
+          && f.recipe.rules.every(k => uses(k) < (k === 'lanes' ? 2 : k === 'canyon' ? 4 : 3))) break;
       }
       seen.add(f.recipe.rules.join('+'));
       seq.push(Object.assign({ slot }, f));

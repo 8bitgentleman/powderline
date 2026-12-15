@@ -34,7 +34,7 @@ const LAB = {
   // the default is one of the best seeds tools/gen-course.js --search found
   gen: (() => {
     const h = typeof location !== 'undefined' ? location.hash || '' : '', sd = h.match(/gseed=(\d+)/), th = h.match(/theme=(\w+)/), md = h.match(/gmode=(\w+)/);
-    const d = genCourse({ seed: sd ? +sd[1] : 14, theme: th ? th[1] : 'dawn', mode: md ? md[1] : 'forge' });
+    const d = genCourse({ seed: sd ? +sd[1] : 17, theme: th ? th[1] : 'dawn', mode: md ? md[1] : 'forge' });
     return Object.assign(d, { id: 'lab_gen', name: d.name });
   })(),
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),

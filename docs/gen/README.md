@@ -24,6 +24,11 @@ rooms by smashing together rules and elements from different rooms." So now ever
   rules (two thirds from the rule's home, a third anywhere), with its own doorway model and, at night, its own lamp.
 - **Course rules:** never the same primary rule or material twice in a row, never one recipe twice, no rule in more
   than three rooms, lanes in at most two.
+- **Canyon Run** (Matt, 2026-12-15, on the first forge sheet: "the twisty jagged canyon runs... are hard and fun!"):
+  its own rule, picked 2.5x as often, in up to four rooms; any room without lanes or a ledge becomes a canyon a third
+  of the time; every gorge now snakes (the snow between elements is a bend, some banked) between tall staggered
+  benches (amp 50-80, height 130-170, ice walls in icy rooms). Default lab course: dawn 17, six canyon rooms of nine.
+  Sheet: project files gen/forge_dawn17_canyons.png.
 - The first version is still there: `#lab=gen&gmode=shuffle`, `--mode shuffle`.
 
 First forge search: 180 courses, all 180 finished by the pro bot; best scores 0.4-0.6 (as good as the hand-made
