@@ -447,7 +447,8 @@ function tnApronBuild() {
   { const [n0, L] = TN_APRON_JETS[1], se = B.s + B.len + 4;
     objs.push({ m: 'tn_apron_cab', ds: se, lat: 8, rot: 0, fl: OB_NOCOL });
     for (let l = 25; l < L - 18; l += 19) objs.push({ m: 'tn_apron_bridge', ds: se, lat: l, rot: Math.PI / 2, fl: OB_NOCOL });
-    objs.push({ m: 'tn_apron_bridgeleg', ds: se, lat: 52, rot: Math.PI / 2 }); bots.push([se, 52, 4]);
+    // its leg stands out by the jet's door, clear of the line into jet 2's left wing (that rail starts at lat 54, 30 below)
+    objs.push({ m: 'tn_apron_bridgeleg', ds: se, lat: 72, rot: Math.PI / 2 }); bots.push([se, 72, 4, true]);
     void n0; }
   ev.push([B.s, `R${B.len}@${B.lats.join(',')}^${B.hs.join(',')}`]);
   // grind trains parked along the run: dolly at the head, carts behind, a rail over their roofs. Under the bridge (left)
@@ -483,7 +484,7 @@ function tnApronBuild() {
         for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
         for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
       }
-      if (!C.F.botSolid.tnApron) { C.F.botSolid.tnApron = true; for (const [d, l, r] of bots) C.F.botSolid.push({ s: R.s0 + d, lat: l, r }); }
+      if (!C.F.botSolid.tnApron) { C.F.botSolid.tnApron = true; for (const [d, l, r, ride] of bots) C.F.botSolid.push({ s: R.s0 + d, lat: l, r, ride }); }
       return objs;
     },
   };
