@@ -25,6 +25,8 @@ hoodooRoom({
     o('hd_hoodoo1', 820, -HD_BAND_FIN - 4); o('hd_hoodoo0', 826, HD_BAND_FIN + 4);
     // the high line's landing: three hoodoos in the right half of the apron (land long)
     o('hd_hoodoo3', 1760, 110); o('hd_hoodoo0', 1900, 60); o('hd_hoodoo2', 2040, 130);
+    // talus under the cliff: red blocks fallen at its foot, out past the piste edge
+    for (const [d, l, k] of [[1610, 172, 1], [1640, 196, 0], [1620, 228, 2], [1660, 260, 1]]) o('hd_boulder' + k, d, l, d);
     // the apron's scatter: boulders fallen from the band, off the lines
     for (const [d, l, k] of [[1700, -150, 1], [1850, -40, 2], [2200, -120, 0], [2350, 150, 1], [2600, 20, 2], [3100, -140, 0], [3550, 150, 1], [3900, -60, 2], [4300, 120, 0]]) o('hd_boulder' + k, d, l, d);
     const ev = [
@@ -42,6 +44,7 @@ hoodooRoom({
       [2800, 'br30:800'],
       [2800 + 419, 'o7'],
       [3420, 'J2@90'],
+      [3600, 'R360@-80,-100,-90^3,9,4'],
       [3800, 'o6'],
       [4000, 'K2@-40'],
       [4300, 'w300'],
@@ -53,7 +56,22 @@ hoodooRoom({
       paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         // the band itself: a strip of bare rock along the lip, and the apron below it ragged with rock
-        if (Math.abs(ds - HD_BAND_LIP) < 10 && lat > -HD_BAND_FIN - 8) { const c = ds < HD_BAND_LIP - 4 ? HD.rim[0] : HD.deep[0]; cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
+        // the band's top: the last 30 before the lip is bare sandstone in strata rows (4 units each, red, pale, deep,
+        // with a white rim rock at the very edge), ragged on its uphill side where the snow lies over it, so the cliff
+        // edge reads as a red rock edge across the drop and stops at the fin where the ramp begins (Matt, 2026-12-15)
+        const e = HD_BAND_LIP + 3 - ds, sideIn = lat > -HD_BAND_FIN + 3;
+        if (sideIn && e > 0 && e < 34 - 10 * vnoise(lat * 0.06, 1, 62)) {
+          const row = Math.floor(e / 4), cell = Math.floor(lat / 4);
+          const c = row === 0 ? HD.rim[cell & 1] : row === 1 ? HD.deep[cell % 3 & 1] : [HD.red, HD.pale, HD.red, HD.deep][row % 4][(((cell + row) % 3) + 3) % 3];
+          if (row >= 6 && hashf(cell, row, 63) < 0.5) return; // snow patches over the top rows
+          cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return;
+        }
+        // under the lip, the cliff's foot in its shadow: red scree in blocky cells, thinning out down the apron
+        const f = ds - HD_BAND_LIP;
+        if (sideIn && f > 0 && f < 110) {
+          const cell = hashf(Math.floor(ds / 5), Math.floor(lat / 5), 64), t = f / 110;
+          if (cell > 0.05 + t * 0.95) { const c = cell > 0.85 ? HD.deep[0] : cell > 0.6 ? HD.pale[0] : cell > 0.35 ? HD.red[1] : HD.red[0]; cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
+        }
         hdRockShow(ds, lat, cs, on, hw, ds < 800 ? 0.6 : ds < 2800 ? 1 : 0.7, 62);
       },
     };
