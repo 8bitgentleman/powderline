@@ -2,7 +2,10 @@
 // Lantern Rampart: festival night on an old hill wall. Ride the wall's top over the peaks, through its gatehouse hall,
 // down three courtyards and a ring of terraces to a lantern fair on the frozen lake. Ideas from the board in project
 // files refcourses/board_lantern.jpg (taken from a top-down map of a snow-racing level: room order and pacing only).
-// Ours is an invented hill fort in Powderline's palette: no real wall, palace or temple, no copied layout or look.
+// The look is the Great Wall of China and Chinese buildings (Matt, 2026-12-15), in our own voxels: grey brick wall over
+// granite footings, crenellated battlements on the outer side and a low parapet on the inner, square brick watchtowers
+// with a pavilion on top; halls, gates and stalls under glazed tile roofs with upturned eaves (lrRoof), red columns,
+// painted beams. No copied layout or look from the reference game.
 //
 // Each room is a file of its own (48_lantern_<n>_<id>.js) that registers itself here with lrRoom, so it can be ridden
 // alone (#lab=lr_<id>) or in the course (#lab=lantern, 48_lantern_9_course.js). The shape follows the town kit
@@ -11,25 +14,80 @@
 // The wall (W token, 48_lantern_0_wall.js) is the course's second level. lrWall() writes one: its token, and the
 // parapets, faces and rails that make it read as a wall, placed along its middle line.
 //
-// Shared models (lr_*): lr_face<h> (the wall's side, h high, brick courses on a hazard foot), lr_merlon (a parapet
-// segment), lr_tower (a watch loft standing on the wall, ridden under), lr_lant (a paper lantern on a pole), lr_string
+// Shared models (lr_*): lr_face<h> (the wall's side, h high, brick courses on granite footings and a hazard foot),
+// lr_merlon (the outer battlement: merlons with a peep hole and gaps), lr_parapet (the inner low parapet), lr_tower (a
+// brick watchtower astride the wall, ridden through its arched passage, a pavilion on its roof), lr_lant (a paper lantern on a pole), lr_string
 // (a lantern string hung across the run), lr_rubble (fallen wall at a breach), lr_pine (a snowy hill pine).
 
 const LR = {};
 function lrRoom(p) { if (LR[p.id]) throw new Error('lantern room ' + p.id + ' twice'); LR[p.id] = p; }
 // the palette: slate-blue brick, warm timber, festival red and gold against the blue night snow
 const LRP = {
-  brick: [0x5a6078, 0x4e546c, 0x666c86], brickD: [0x434860, 0x3a3e54], mort: 0x34374a, cope: [0x8a90a8, 0x7c829a],
+  brick: [0x6a6874, 0x5e5c68, 0x767480], brickD: [0x4a4854, 0x403e4a], mort: 0x3a3842, cope: [0x9a98a2, 0x8c8a94],
   wood: [0x7a4430, 0x6a3a28, 0x86503a], woodD: 0x4a2a1e, red: [0xc8342c, 0xb82c26, 0xd8443a], redD: 0x8a2020,
   tang: 0xff8a3c, gold: 0xffc84a, lamp: 0xffa040, lampL: 0xffe0a0, ink: 0x221c2e, snow: 0xf4f8ff, snowB: 0xd8e4f6, ice: 0x9ad0ee,
-  stone: [0x9a96aa, 0x8a8698, 0xaaa6b8],
+  stone: [0x9a96aa, 0x8a8698, 0xaaa6b8], granite: [0x8e8678, 0x807a6e, 0x9a9284],
+  // glazed roof tiles (jade, imperial gold, slate), ridge tiles, painted beams (blue and green with gold)
+  jade: [0x3a9a72, 0x1c5440], gilt: [0xecbc44, 0x9a661c], slate: [0x5e647c, 0x30364a], ridgeJ: 0x123a2c, ridgeG: 0x6a3e12, ridgeS: 0x22242e,
+  beam: [0x2a6a92, 0x2f8a6e], beamD: 0x1e4a66,
 };
+// a Chinese roof over the box x0..x1, y0..y1 (half open), its eave at z0: a hip roof whose slopes curve (flat at the
+// eave, steep near the ridge), tile rows running down each slope, hip and main ridges in ridge tiles, the four corners
+// swept up and out (flying eaves), a red fascia under the eave, snow lying in the tile troughs.
+// o: { rise, tile: [a, b], ridge, snow (0..1), flare (corner lift), ext (how far the corners sweep out), fascia,
+//      orn (raised ridge-end ornaments) }. Leave ext + 1 voxels of room round the box for the corners
+function lrRoof(v, x0, y0, x1, y1, z0, o = {}) {
+  const tile = o.tile || LRP.slate, ridge = o.ridge != null ? o.ridge : LRP.ridgeS, snow = o.snow != null ? o.snow : 0.45;
+  const hx = (x1 - x0 - 1) / 2, hy = (y1 - y0 - 1) / 2, dm = Math.min(hx, hy), rise = o.rise || Math.max(4, Math.round(dm * 0.9));
+  const flare = o.flare != null ? o.flare : 2, fascia = o.fascia != null ? o.fascia : LRP.red[1];
+  const H = (dx, dy) => { const t = Math.min(1, Math.min(dx, dy) / dm); return z0 + rise * (0.25 * t + 0.75 * t * t); };
+  for (let x = x0 - 1; x < x1 + 1; x++) for (let y = y0 - 1; y < y1 + 1; y++) {
+    const dx = Math.min(x - x0, x1 - 1 - x), dy = Math.min(y - y0, y1 - 1 - y);
+    const out = dx < 0 || dy < 0;
+    // the swept corners stick out one beyond the eave line; the rest of the overhang ring stays empty
+    if (out && !(dx < 0 && dy < 0) && !(dx < 0 && dy < 2) && !(dy < 0 && dx < 2)) continue;
+    const ddx = Math.max(0, dx), ddy = Math.max(0, dy), d = Math.min(ddx, ddy);
+    const corner = Math.max(0, 1 - (ddx + ddy) / 5), lift = out ? flare + 1 : flare * corner * corner;
+    const z = Math.round(H(ddx, ddy) + lift);
+    const ridgeL = d >= dm - 0.6, hip = Math.abs(ddx - ddy) < 1.2 && d < dm, k = ddx < ddy ? y : x;
+    let c = (k & 1) ? tile[1] : tile[0], fl = 1;
+    if (ridgeL || hip || out) c = ridge;
+    else if (d < 1) c = fascia;
+    else if ((k & 1) && hashf(x, y, z0 + 5) < snow * (0.4 + 0.6 * Math.min(1, d / dm))) { c = LRP.snow; fl = 3; }
+    v.set(x, y, z, c, fl);
+    if (z - 1 >= z0 && !out) v.set(x, y, z - 1, d < 1 ? fascia : tile[1]);
+    if (ridgeL) v.set(x, y, z + 1, ridge);
+  }
+  // the flying eaves: each corner sweeps out and up along its diagonal, ridge tiles on a red underside
+  const ext = o.ext != null ? o.ext : 2;
+  for (const [cx, cy, sx, sy] of [[x0, y0, -1, -1], [x1 - 1, y0, 1, -1], [x0, y1 - 1, -1, 1], [x1 - 1, y1 - 1, 1, 1]])
+    for (let k = 1; k <= ext + 1; k++) {
+      const z = Math.round(H(0, 0) + flare + k);
+      v.set(cx + sx * k, cy + sy * k, z, ridge); v.set(cx + sx * k, cy + sy * k, z - 1, fascia);
+      if (k <= ext) { v.set(cx + sx * k, cy + sy * (k - 1), z - 1, ridge); v.set(cx + sx * (k - 1), cy + sy * k, z - 1, ridge); }
+    }
+  // ornaments at the main ridge's ends
+  if (o.orn !== false) {
+    const zt = Math.round(H(dm, dm)) + 2;
+    if (hx >= hy) for (const x of [x0 + Math.round(hy), x1 - 1 - Math.round(hy)]) { v.set(x, Math.round(y0 + hy), zt, ridge); v.set(x, Math.round(y0 + hy), zt + 1, ridge); }
+    else for (const y of [y0 + Math.round(hx), y1 - 1 - Math.round(hx)]) { v.set(Math.round(x0 + hx), y, zt, ridge); v.set(Math.round(x0 + hx), y, zt + 1, ridge); }
+  }
+  return v;
+}
+// a copy of v in a bigger box, px more on each side in x and py in y (room for a roof that overhangs)
+function lrPad(v, px, py) {
+  const V = new Vox(v.sx + 2 * px, v.sy + 2 * py, v.sz);
+  for (let z = 0; z < v.sz; z++) for (let y = 0; y < v.sy; y++) for (let x = 0; x < v.sx; x++) { const i = v.i(x, y, z); if (v.f[i]) V.set(x + px, y + py, z, v.c[i], v.f[i]); }
+  return V;
+}
+// a painted beam (caihua) along x or y: blue and green panels in gold frames
+const lrBeamCol = (k) => k % 12 < 1 ? LRP.gold : lrPick(LRP.beam, Math.floor(k / 12));
 const lrPick = (a, k) => a[((k % a.length) + a.length) % a.length];
 
 // ---------- the wall ----------
 // W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1, side]..], noFace / noMerlon: [[ds0, ds1]..],
 //       face: the side's model where the top is full height (default lr_face<h>), look: the top's paint (WALL_LOOKS),
-//       merlon: the parapet model (default lr_merlon), single: one row of it down the middle (a narrow garden wall) }
+//       merlon: the parapet model on both sides (default lr_merlon on the outer side, W.outer -1 or 1, lr_parapet inside), single: one row of it down the middle (a narrow garden wall) }
 // (towers, rails and noFace are ds from the room start)
 const lrWallMid = (W, ds) => splineAt(W.lats, clamp((ds - W.ds) / W.len, 0, 1));
 function lrWallTop(W, ds) { // as wallTop in 48_lantern_0_wall.js, for placing things before the course is built
@@ -65,7 +123,7 @@ function lrWallDress(W, put) {
     for (const sd of [-1, 1]) {
       if (!skip(d, W.noFace)) put(W.face && top > W.h - 1.5 ? W.face : 'lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
       if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon) && !(W.single && sd > 0))
-        put(W.merlon || 'lr_merlon', d, mid + (W.single ? 0 : sd * (W.hw - 1) / Math.cos(rot)), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
+        put(W.merlon || (sd === (W.outer || -1) ? 'lr_merlon' : 'lr_parapet'), d, mid + (W.single ? 0 : sd * (W.hw - 1) / Math.cos(rot)), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
     }
   }
   for (const t of W.towers || []) {
@@ -114,11 +172,12 @@ function vLrFace(h) {
   for (let z = 0; z < h; z++) for (let y = 0; y < 3; y++) for (let x = 0; x < 12; x++) {
     let c = y === 2 ? lrBrick(x, z, 11) : LRP.brickD[(x + z) & 1];
     if (z === h - 3 && y === 2) c = LRP.cope[x & 1];
+    else if (z < 6 && y === 2) c = (z === 4 || (x + (z >> 2) * 3) % 6 === 0) ? 0x6a6458 : lrPick(LRP.granite, (x / 6 | 0) + z); // granite footing
     if (z < 2 && y === 2) c = (((x + z) >> 1) & 1) ? LRP.tang : LRP.ink;
     v.set(x, y, z, c);
   }
   // a little batter: the foot steps out one
-  for (let x = 0; x < 12; x++) for (let z = 0; z < Math.min(4, h); z++) v.set(x, 3, z, z < 2 ? ((((x + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.brickD[0]);
+  for (let x = 0; x < 12; x++) for (let z = 0; z < Math.min(4, h); z++) v.set(x, 3, z, z < 2 ? ((((x + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.granite[2]);
   for (let x = 0; x < 12; x++) { v.set(x, 3, 4, LRP.snowB, 3); }
   for (let x = 1; x < 12; x += 3) if (hashf(x, h, 7) < 0.5) { v.set(x, 3, h - 4, 0xcfe6f6); if (hashf(x, h, 8) < 0.5) v.set(x, 3, h - 5, 0xe6f4fc); }
   if (h >= 16) { // a banner hung down the face: red, a gold band and a tassel
@@ -128,39 +187,65 @@ function vLrFace(h) {
   return v;
 }
 for (const h of LR_FACES) def('lr_face' + h, { N: 48, outline: 'soft' }, () => vLrFace(h));
-// a parapet segment on the wall's edge: a low breastwork and one merlon, 11 long, both capped in snow
+// the outer battlement on the wall's edge, 11 long: a breastwork with one tall merlon (a peep hole through it, an
+// arrow slit under), then the crenel gap; capped in snow
 def('lr_merlon', { N: 48, outline: 'soft' }, () => {
-  const v = new Vox(11, 3, 8);
+  const v = new Vox(11, 3, 10);
   for (let x = 0; x < 11; x++) for (let y = 0; y < 3; y++) {
-    const hi = x >= 2 && x < 7, top = hi ? 6 : 2;
-    for (let z = 0; z < top; z++) v.set(x, y, z, z === top - 1 ? LRP.cope[(x + y) & 1] : lrBrick(x, z, 21 + y));
+    const hi = x >= 1 && x < 7, top = hi ? 8 : 3;
+    for (let z = 0; z < top; z++) {
+      if (hi && (x === 3 || x === 4) && (z === 6 || (z === 2 && x === 3))) continue; // the peep hole, the slit
+      v.set(x, y, z, z === top - 1 ? LRP.cope[(x + y) & 1] : lrBrick(x, z, 21 + y));
+    }
     v.set(x, y, top, y === 1 || hashf(x, y, 9) < 0.7 ? LRP.snow : LRP.snowB, 3);
-    if (hi && y === 1) v.set(x, y, top + 1, LRP.snow, 3);
   }
   return v;
 });
-// a watch loft that stands on the wall: two timber trestles on the parapets, a planked loft over the walk (you ride
-// under it), a shingled roof under thick snow, red lanterns hung at its four corners. 24 long, 48 across
+// the inner parapet: a low plain wall, coping on top, snow
+def('lr_parapet', { N: 48, outline: 'soft' }, () => {
+  const v = new Vox(11, 3, 5);
+  for (let x = 0; x < 11; x++) for (let y = 0; y < 3; y++) {
+    for (let z = 0; z < 4; z++) v.set(x, y, z, z === 3 ? LRP.cope[(x + y) & 1] : lrBrick(x, z, 25 + y));
+    v.set(x, y, 4, hashf(x, y, 19) < 0.75 ? LRP.snow : LRP.snowB, 3);
+  }
+  return v;
+});
+// a Great Wall watchtower astride the walk: two brick piers on the parapets with arched windows, the passage between
+// them (you ride through it) under a round arch, a brick deck over it ringed by battlements, and on the deck a small
+// pavilion on red columns under a slate tile roof with swept eaves, lanterns at its corners. 30 long, 50 across
 function vLrTower() {
-  const L = 24, D = 50, H = 46, v = new Vox(L, D, H);
-  const post = (x, y, z0, z1) => { for (let z = z0; z < z1; z++) v.set(x, y, z, LRP.wood[(z >> 2) & 1]); };
-  for (const y of [1, 2, D - 3, D - 2]) for (const x of [2, 3, L - 4, L - 3]) post(x, y, 0, 30);
-  // stone feet on the parapets
-  for (const y0 of [0, D - 4]) v.box(0, y0, 0, L, y0 + 4, 6, (x, y, z) => lrBrick(x + y, z, 31));
-  // braces across each trestle
-  for (const y0 of [1, D - 3]) { v.line(3, y0, 8, L - 4, y0, 22, LRP.woodD); v.line(L - 4, y0, 8, 3, y0, 22, LRP.woodD); }
-  // the loft: a beam over the walk, its floor at 22, rails, the cabin over it
-  v.box(1, 0, 22, L - 1, D, 25, (x, y, z) => z === 22 ? LRP.woodD : LRP.wood[(x >> 1) & 1]);
-  v.box(2, 3, 25, L - 2, D - 3, 35, (x, y, z) => {
-    const edge = y === 3 || y === D - 4 || x === 2 || x === L - 3;
-    if (!edge) return null;
-    if (z > 27 && z < 32 && ((x === 2 || x === L - 3) ? (y % 8 > 2 && y % 8 < 6) : (x % 7 > 2 && x % 7 < 5))) return LRP.lampL; // lit windows
-    return lrPick(LRP.red, (x + y) >> 2);
-  });
-  // a shingled hip roof under snow
-  for (let z = 35; z < 43; z++) { const i = z - 35; v.box(1 + i, 1 + i * 2, z, L - 1 - i, D - 1 - i * 2, z + 1, (x, y) => (x === 1 + i || x === L - 2 - i || y === 1 + i * 2 || y === D - 2 - i * 2) ? (z < 37 ? LRP.woodD : LRP.snowB) : LRP.snow, 3); }
-  // lanterns at the corners, hung from the roof's eaves
-  for (const [x, y] of [[0, 2], [L - 1, 2], [0, D - 3], [L - 1, D - 3]]) { v.set(x, y, 33, LRP.woodD); v.box(x, y, 29, x + 1, y + 1, 32, LRP.lamp, 2); v.set(x, y, 28, LRP.gold); }
+  const L = 30, D = 50, P = 7, v = new Vox(L, D, 54), c = (D - 1) / 2, hw = c - P + 0.5;
+  // piers and the deck
+  v.box(0, 0, 0, L, P, 22, (x, y, z) => lrBrick(x + y, z, 31));
+  v.box(0, D - P, 0, L, D, 22, (x, y, z) => lrBrick(x + y, z, 33));
+  v.box(0, 0, 22, L, D, 30, (x, y, z) => z === 22 || z === 29 ? LRP.cope[(x + y) & 1] : lrBrick(x + y, z, 35));
+  // granite footings and the hazard foot on the piers
+  for (const [y0, y1] of [[0, P], [D - P, D]]) v.box(0, y0, 0, L, y1, 5, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : lrPick(LRP.granite, (x >> 2) + z));
+  // the arch at both ends of the passage: brick spandrels down to a round arch
+  for (const x of [0, 1, L - 2, L - 1]) for (let y = P; y < D - P; y++) {
+    const t = (y - c) / hw, top = 16 + 6 * Math.sqrt(Math.max(0, 1 - t * t));
+    for (let z = Math.ceil(top); z < 22; z++) v.set(x, y, z, Math.abs(z - top) < 1 ? LRP.cope[0] : lrBrick(x + y, z, 37));
+  }
+  // arched windows on the piers' outer faces, dark inside, a lamp glow in one
+  for (const y of [0, D - 1]) for (const x0 of [6, 18]) for (let x = x0; x < x0 + 5; x++) for (let z = 9; z < 17; z++) {
+    const t = (x - x0 - 2) / 2.5; if (z > 14 + 2 * Math.sqrt(Math.max(0, 1 - t * t))) continue;
+    v.set(x, y, z, x0 === 18 && y === 0 ? LRP.lampL : 0x22202a, x0 === 18 && y === 0 ? 2 : 1);
+  }
+  // the deck: snow, battlements round its edge
+  v.box(1, 1, 30, L - 1, D - 1, 31, (x, y) => hashf(x, y, 3) < 0.8 ? LRP.snow : LRP.snowB, 3);
+  for (let x = 0; x < L; x++) for (let y = 0; y < D; y++) {
+    if (x > 0 && x < L - 1 && y > 0 && y < D - 1) continue;
+    const k = (x === 0 || x === L - 1) ? y : x, hi = (k % 5) < 3;
+    for (let z = 30; z < (hi ? 35 : 32); z++) v.set(x, y, z, z === (hi ? 34 : 31) ? LRP.cope[k & 1] : lrBrick(k, z, 39));
+    v.set(x, y, hi ? 35 : 32, LRP.snow, 3);
+  }
+  // the pavilion: red columns, a lit lattice screen at its back, the roof
+  for (const [x, y] of [[8, 15], [L - 9, 15], [8, D - 16], [L - 9, D - 16]]) v.box(x, y, 31, x + 2, y + 2, 39, (xx, yy, z) => z === 38 ? LRP.gold : lrPick(LRP.red, z));
+  v.box(9, D - 15, 31, L - 9, D - 14, 37, (x, y, z) => (x + z) % 3 === 0 ? LRP.woodD : LRP.lampL, 0);
+  v.box(7, 14, 39, L - 7, D - 14, 40, (x, y) => lrBeamCol(x + y));
+  lrRoof(v, 5, 11, L - 5, D - 11, 40, { tile: LRP.slate, ridge: LRP.ridgeS, rise: 7, snow: 0.5 });
+  // lanterns hung at the pavilion's corners
+  for (const [x, y] of [[5, 11], [L - 6, 11], [5, D - 12], [L - 6, D - 12]]) { v.set(x, y, 38, LRP.woodD); v.box(x, y, 34, x + 1, y + 1, 38, LRP.lamp, 2); v.set(x, y, 33, LRP.gold); }
   return v;
 }
 def('lr_tower', { N: 64, outline: 'soft', shadow: false }, () => vLrTower());

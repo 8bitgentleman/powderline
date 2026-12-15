@@ -102,19 +102,19 @@ function wallShove(C, r) {
   if (vo > 0) { r.vx += nx * vo * 1.3; r.vy += ny * vo * 1.3; r.vx *= 0.9; r.vy *= 0.9; emit(r, { k: vo > 80 ? 'knock' : 'scrape' }); }
   return true;
 }
-// paint of the wall (moundPaint hands it here): the top is old flagstones under a skin of snow, worn clear down the
+// paint of the wall (moundPaint hands it here): the top is grey square paving bricks (as on the Great Wall's walk) under a skin of snow, worn clear down the
 // middle where everyone rides, the edges a darker coping line; the side band is the face's top course, in shade
 // other tops by name (W...:<look>): WALL_LOOKS[look](q, s, lat, u, out), registered by the rooms that use them
 const WALL_LOOKS = {};
-const WALL_STONE = [[146, 134, 150], [132, 120, 138], [158, 146, 160]], WALL_FACE = [[74, 62, 84], [64, 54, 74]];
+const WALL_STONE = [[148, 144, 148], [134, 130, 136], [160, 156, 158]], WALL_FACE = [[84, 80, 90], [72, 68, 78]]; // grey square paving bricks
 function wallPaint(q, s, lat, u, out) {
   if (q.look && WALL_LOOKS[q.look]) return WALL_LOOKS[q.look](q, s, lat, u, out);
   const mid = wallMid(q, s), dl = lat - mid, e = q.hw - Math.abs(dl);
   if (u > 0) { const c = WALL_FACE[(Math.floor(s / 6) + (dl > 0 ? 1 : 0)) & 1]; out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; return; }
-  if (e < 2.2) { out[0] = 92; out[1] = 80; out[2] = 104; return; } // the coping
-  // flagstones: rows across, joints staggered, each stone its own tone
-  const row = Math.floor((s - q.s) / 9), off = (row & 1) * 7, col = Math.floor((dl + 400 + off) / 14);
-  const js = ((s - q.s) % 9 + 9) % 9, jl = ((dl + 400 + off) % 14 + 14) % 14;
+  if (e < 2.2) { out[0] = 100; out[1] = 96; out[2] = 104; return; } // the coping
+  // paving bricks: rows across, joints staggered, each stone its own tone
+  const row = Math.floor((s - q.s) / 8), off = (row & 1) * 4, col = Math.floor((dl + 400 + off) / 8);
+  const js = ((s - q.s) % 8 + 8) % 8, jl = ((dl + 400 + off) % 8 + 8) % 8;
   const st = WALL_STONE[Math.floor(hashf(row, col, 41) * 3)];
   // snow lies thicker toward the edges and in drifts; the middle is ridden bare
   const drift = vnoise(s * 0.05, dl * 0.12, 43), snow = clamp((drift - 0.35) * 1.6 + (1 - e / q.hw) * 0.9 - 0.25, 0, 1) * (q.ice ? 0.5 : 1);
