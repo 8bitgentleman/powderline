@@ -10,12 +10,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.46.0** (2026-12-15, Matt: "make a PR and get this new version built on GitHub pages"): the merge of PR 24,
-  the feel pass. The artifact stays at v0.39.0 (not asked). Tags v0.45.1, v0.45.2 and v0.46.0 are not on GitHub: cloud
-  sessions can't create tags; Matt pushes them from his Mac.
+- **GitHub Pages:** **v0.46.2** (2026-12-15, Matt picked "Merge and publish now"): the merge of PR 28, the 60 fps cap
+  for 120 Hz displays (also carries v0.46.1, quieter default audio). The artifact stays at v0.39.0 (not asked).
+  Tags v0.45.1, v0.45.2, v0.46.0 and v0.46.2 are not on GitHub: cloud sessions can't create tags; Matt pushes them from his Mac.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.46.2 | (Pages only) | merge of PR 28 | 60 fps cap on 120 Hz displays (the chop on Matt's Mac); v0.46.1 quieter default audio |
   | v0.46.0 | (Pages only) | merge of PR 24 | feel pass: look further ahead (rider lower, edge tells), rails 1.25x entry speed with side sparks, speed marks across the snow, landing punch/squash/shake |
   | v0.45.2 | (Pages only) | merge of PR 23 | choppy runs fixed: models baked at course load again; medal times stay built in |
   | v0.45.1 | (Pages only) | merge of PR 22 | load time: lazy model baking, medal times built in at build time (picker 19 s -> 0.07 s) |
@@ -80,6 +81,13 @@ short shake on stomps (he rejected a freeze-frame). Pro bot 87/122/119/125 s (wa
 re-ridden by the build. Known: the props lab's pro bot now meets the moving groomer at 3792 (test/props_ride.js
 fails on that timing; lab only). Still open from the report: rivals rarely on screen, the First Tracks opener (rail
 magnet + balance bail at 5 s, touch steering slows you), the "BOOST ▶ BUTTON" hint with no touch boost button.
+
+**120 Hz chop (v0.46.2, 2026-12-15, on Pages):** the v0.45.2 fix didn't help. Measured on Matt's M1 Max (Brave,
+real GPU): his display runs at 120 Hz, so a frame has 8.3 ms; Pocket Peak's renderFrame takes ~11 ms (depth buffer ~half,
+soft glow ~3 ms, wind ~0), so frames swung 8-17 ms. First Tracks (3.9 ms) was fine. The cloud's headless browser runs at
+60 Hz and never showed it. Fix: `frame` (90_main) draws at most ~60 times a second (skips a refresh closer than 11 ms
+to the last drawn one); `#fps=max` lifts the cap. Matt picked "cap at 60 fps, then speed up depth": a cheaper depth pass
+is next, to get 120 fps back. The lazy bakes reverted in v0.45.2 were not the cause.
 
 **Choppy runs fix (v0.45.2, 2026-12-14, on Pages):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
 the start of the run. The lazy bakes (models baked as they came on screen, plus a background pump) were the change
@@ -306,6 +314,12 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
+  the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
+  (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;
+  plain riding falls short (back before the kicker), tuck+pop or a short boost makes it. Only on `#lab=edges` so far:
+  **not placed on a course yet** (Matt: corner cuts sparingly). Bots and rivals ride a corner-cut kicker as a plain
+  kicker and never take the gap. Pars on the four courses unchanged (bots identical). Test: `node test/edges.js`.
 - **Live course clocks** (2026-12-14, v0.44.1, unpublished): the Pocket Peak finish gate's clock had `0:52.61` painted into
   its voxels, and the summit timing tower `0:00`. Both now show the player's run time, the same number as the HUD (counting
   from the go, frozen on the finish time): `src/65_clock.js` draws each digit as a tiny baked model at its spot on the

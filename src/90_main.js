@@ -246,6 +246,7 @@ function handleEvents(G) {
       case 'knock': SFX.knock(); break;
       case 'bump': SFX.knock(); haptic('land'); break;
       case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
+      case 'gap': SFX.gate(); HUD.trick('CORNER CUT', '+' + e.pts.toLocaleString(), '', false); break;
       case 'split': {
         SFX.gate();
         const best = SAVE.best[G.C.def.id];
@@ -287,8 +288,15 @@ function stuckStep(G) {
 }
 
 let TOUCH_EL = null;
+// At most ~60 frames a second: on a 120 Hz (or faster) display every other refresh is skipped, so a frame has 16 ms
+// instead of 8. Pocket Peak's sprite pass with the depth buffer takes ~11 ms on an M1 Max, which at 120 Hz swung
+// between one and two sim steps a frame (the chop Matt saw). 90 Hz and slower displays draw every refresh.
+// #fps=max lifts the cap (dev, measuring).
+const FRAME_MIN_MS = /[?#&]fps=max\b/.test(typeof location !== 'undefined' ? location.href : '') ? 0 : 11;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (GAME.drawn && now - GAME.drawn < FRAME_MIN_MS) return;
+  GAME.drawn = now;
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
   const G = GAME.G; if (!G) return;
   padPoll(dt);
