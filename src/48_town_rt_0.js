@@ -34,8 +34,18 @@ const RT_THEMES = {
   jade: { pave: 0.36, stone: [0x34303e, 0x2a2734, 0x403a4c], stoneB: [0x1e1b26, 0x18151e], stoneD: 0x121018, carve: 0x3ce0a0,
     bronze: [0x3ce0a0, 0x2cc890, 0x5cf0b8], bronzeD: 0x147a58, verd: [0xff6aa8, 0xe8508e, 0xff8cc0], verdD: 0x7a2448,
     room: { col: '#cfe8e0', tint: 0.45, offTint: 0.45, amb: '#a8d8cc' } },
+  // warm takes (Matt 2026-12-15: Lapis "too blue, more warm colours"): blue kept as an accent, warm stone and light
+  sunlit: { pave: 0.36, stone: [0x3a4ea8, 0x30428e, 0x4a60c0], stoneB: [0x232e6a, 0x1c2658], stoneD: 0x161c44, carve: 0xffd070,
+    bronze: [0xf2b438, 0xe09a2c, 0xffcc58], bronzeD: 0x8a5418, verd: [0xe0643c, 0xc8522e, 0xf47c50], verdD: 0x7a2c18,
+    room: { col: '#f8dcbc', tint: 0.5, offTint: 0.45, amb: '#ffc890' } },
+  saffron: { pave: 0.36, stone: [0xe09a48, 0xcc863c, 0xeeac5a], stoneB: [0xa0582c, 0x8a4a24], stoneD: 0x5a2e1c, carve: 0x2a48b8,
+    bronze: [0xffd060, 0xf0b840, 0xffe080], bronzeD: 0x8a5a18, verd: [0x2ab0b8, 0x2098a0, 0x44c8cc], verdD: 0x146068,
+    room: { col: '#fad8b0', tint: 0.5, offTint: 0.45, amb: '#ffc080' } },
+  carnelian: { pave: 0.36, stone: [0xb83a3a, 0xa03030, 0xcc4a44], stoneB: [0x6e2028, 0x5a1a22], stoneD: 0x3a1018, carve: 0xffc850,
+    bronze: [0xffc850, 0xf0b038, 0xffdc78], bronzeD: 0x8a5a18, verd: [0x2e9ad0, 0x2484b8, 0x48b4e8], verdD: 0x14507a,
+    room: { col: '#f8d4c0', tint: 0.5, offTint: 0.45, amb: '#ffb4a0' } },
 };
-const RT_PAL_DEFAULT = 'lapis'; // Matt picked Lapis (2026-12-15)
+const RT_PAL_DEFAULT = 'sunlit'; // Matt: Lapis too blue (2026-12-15); sunlit, saffron, carnelian offered
 const RT_PAL = RT_THEMES[(typeof location !== 'undefined' && /rtpal=(\w+)/.test(location.hash || '') && RT_THEMES[RegExp.$1]) ? RegExp.$1 : RT_PAL_DEFAULT];
 for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'verd', 'verdD']) if (RT_PAL[k] != null) RT[k] = RT_PAL[k];
 // a temple room's own look under the theme: its ground colour, tint and light (the base look when the theme has none)
