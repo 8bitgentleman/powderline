@@ -23,7 +23,7 @@ try { if (typeof location !== 'undefined') { if (/[#?&]nozbuf/.test(location.hre
 function zbBegin(W, H) {
   if (ZB.W !== W || ZB.H !== H || !ZB.img) {
     ZB.W = W; ZB.H = H;
-    ZB.cv = makeCanvas(W, H); ZB.cx = ZB.cv.getContext('2d', PERFX.zbcpu ? { willReadFrequently: true } : undefined);
+    ZB.cv = makeCanvas(W, H); ZB.cx = ZB.cv.getContext('2d'); // GPU: a CPU-backed one cost +2.6 ms a frame on a Mac
     ZB.img = ZB.cx.createImageData(W, H); ZB.col = new Uint32Array(ZB.img.data.buffer);
     ZB.dep = new Float32Array(W * H);
     ZB.tw = Math.ceil(W / ZB_TS); ZB.th = Math.ceil(H / ZB_TS); ZB.tile = new Uint8Array(ZB.tw * ZB.th);
@@ -335,7 +335,6 @@ function zbFlush(ctx, bx0, by0, bx1, by1) {
 function zbPut(ctx, x0, y0, w, h) {
   ZB.cx.putImageData(ZB.img, 0, 0, x0, y0, w, h);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ZB.cv, x0, y0, w, h, x0, y0, w, h);
-  if (!PERFX.noclr) ZB.cx.clearRect(x0, y0, w, h);
   for (let y = y0; y < y0 + h; y++) ZB.col.fill(0, y * ZB.W + x0, y * ZB.W + x0 + w);
 }
 function zbEnd(ctx, G) { zbFlush(ctx); ZB.active = false; ZB.ms = performance.now() - ZB.t0; if (G) zbWarm(G); }
