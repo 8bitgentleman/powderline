@@ -157,11 +157,29 @@ function genPick(rng, tpl, theme) {
 // the course definition for a seed, theme and template (each picked from the seed when not given)
 function genCourse(opt) {
   opt = opt || {};
-  const seed = opt.seed != null ? opt.seed : 1, rng = genRng(seed * 7919 + 17);
+  const seed = opt.seed != null ? opt.seed : 1, rng = genRng(seed * 7919 + 17 + (opt.theme ? 131 * (Object.keys(GEN_THEMES).indexOf(opt.theme) + 1) : 0));
   const themeKey = opt.theme || Object.keys(GEN_THEMES)[Math.floor(rng() * 3)], theme = GEN_THEMES[themeKey];
   const tplKey = opt.tpl || Object.keys(GEN_TEMPLATES)[Math.floor(rng() * 3)], tpl = GEN_TEMPLATES[tplKey];
+  const mode = opt.mode || 'forge';
   let seq = null;
-  for (let k = 0; k < 40 && !seq; k++) seq = genPick(rng, tpl, theme);
+  if (mode === 'shuffle') { for (let k = 0; k < 40 && !seq; k++) seq = genPick(rng, tpl, theme); }
+  else {
+    // forge: every room is new (49_gen_forge.js); never the same primary rule or material twice in a row, never one recipe twice
+    seq = []; const seen = new Set();
+    tpl.forEach((slot, k) => {
+      let f = null;
+      for (let t = 0; t < 30; t++) {
+        f = forgeRoom(rng, { phrase: slot, k, tod: theme.tod, amb: theme.amb });
+        const prev = seq[seq.length - 1], id = f.recipe.rules.join('+');
+        // and no rule in more than three rooms, the lane split in at most two
+        const uses = k => seq.filter(q => q.recipe.rules.includes(k)).length;
+        if (!seen.has(id) && !(prev && prev.recipe.rules[0] === f.recipe.rules[0]) && !(prev && prev.recipe.mat === f.recipe.mat)
+          && f.recipe.rules.every(k => uses(k) < (k === 'lanes' ? 2 : 3))) break;
+      }
+      seen.add(f.recipe.rules.join('+'));
+      seq.push(Object.assign({ slot }, f));
+    });
+  }
   if (!seq) return null;
   const rooms = {}, parts = [];
   let t = 0, head = 0; // heading so far, degrees right of straight down the mountain
@@ -170,7 +188,7 @@ function genCourse(opt) {
     // night: a borrowed day or dusk room has no lamps, so it would be black; line it with lampposts
     // a borrowed room keeps its ground, edge and kit but takes the theme's light: a day room's warm white ambient
     // would glow like noon in the middle of a night run (seen in the first contact sheet)
-    if (r.tod !== theme.tod) {
+    if (r.src !== 'forge' && r.tod !== theme.tod) {
       if (theme.amb) d.amb = theme.amb; else delete d.amb;
       if (theme.tod === 'night' && !d.lamps) d.lamps = [{ m: ['lamppost', 'lamppost_w'], step: 420, d: 22 }];
     }
@@ -189,9 +207,9 @@ function genCourse(opt) {
     t += r.len;
   });
   return {
-    id: 'gen_' + themeKey + '_' + seed, name: theme.name + ' #' + seed, diff: 'Generated', tod: theme.tod, seed: 100 + seed, cap: 6,
+    id: 'gen_' + (mode === 'shuffle' ? 'mix_' : '') + themeKey + '_' + seed, name: theme.name + ' #' + seed, diff: 'Generated', tod: theme.tod, seed: 100 + seed, cap: 6,
     blurb: theme.blurb + ' (generated, seed ' + seed + ', rhythm ' + tplKey + ')',
-    gen: { seed, theme: themeKey, tpl: tplKey, rooms: seq.map(r => ({ key: r.key, slot: r.slot, phrase: r.phrase, len: r.len })) },
+    gen: { seed, theme: themeKey, tpl: tplKey, mode, rooms: seq.map(r => ({ key: r.key, name: r.name || r.key, recipe: r.recipe, slot: r.slot, phrase: r.phrase, len: r.len })) },
     rooms, script: parts.join('\n'),
   };
 }

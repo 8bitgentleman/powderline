@@ -153,14 +153,14 @@ if (has('--search')) {
   }
   const t0 = Date.now();
   for (const theme of themes) for (let seed = 1; seed <= N; seed++) {
-    sb.__o = { seed, theme };
+    sb.__o = { seed, theme, mode: arg('--mode', 'forge') };
     const def = vm.runInContext('genCourse(__o)', sb);
     if (!def) { res.push({ seed, theme, e: { bad: 'rules not met' } }); continue; }
-    res.push({ seed, theme, id: def.id, name: def.name, tpl: def.gen.tpl, rooms: def.gen.rooms.map(r => r.key), e: evalDef(def) });
+    res.push({ seed, theme, id: def.id, name: def.name, tpl: def.gen.tpl, rooms: def.gen.rooms.map(r => r.name || r.key), e: evalDef(def) });
   }
   const ok = res.filter(r => !r.ref && !r.e.bad).sort((a, b) => a.e.tot - b.e.tot), refs = res.filter(r => r.ref), bad = res.filter(r => !r.ref && r.e.bad);
   const row = r => { const e = r.e, m = e.m; return '| ' + (r.ref ? '**' + r.name + '**' : r.theme + ' ' + r.seed + ' (' + r.tpl + ')') + ' | ' + r1(e.tot) + ' | ' + r1(e.o.T) + ' | ' + r1(m.beatsPer10) + ' | ' + r1(m.gapP90) + ' | ' + r1(m.gapMax) + ' | ' + m.rests + ' | ' + r1(e.bigPos) + ' | ' + m.quart[3] + ' | ' + e.bails + ' | ' + (e.exemplar ? e.exemplar.name : '-') + ' |'; };
-  const L = ['# Generated course search (generated)', '', 'By `node tools/gen-course.js --search ' + N + '`: ' + (res.length - 3) + ' courses, ' + ok.length + ' rideable, ' + bad.length + ' thrown out. Pro bot. Score: lower is better (0 = every metric inside the reference band and the density curve matches a reference course exactly). Exemplar = the reference course with the closest beat-density curve.', '',
+  const L = ['# Generated course search (generated)', '', 'By `node tools/gen-course.js --search ' + N + ' --mode ' + arg('--mode', 'forge') + '` (' + (arg('--mode', 'forge') === 'forge' ? 'every room forged new' : 'hand-built rooms shuffled') + '): ' + (res.length - 3) + ' courses, ' + ok.length + ' rideable, ' + bad.length + ' thrown out. Pro bot. Score: lower is better (0 = every metric inside the reference band and the density curve matches a reference course exactly). Exemplar = the reference course with the closest beat-density curve.', '',
     '| Course | Score | Time (s) | Beats/10 s | p90 gap | Longest quiet | Rests 7 s+ | Biggest air (%) | Last quarter (%) | Bails | Exemplar |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|'];
   for (const r of refs) if (!r.e.bad) L.push(row(r));
   for (const r of ok.slice(0, 15)) L.push(row(r));
@@ -180,9 +180,9 @@ if (has('--search')) {
 // ---------- --show ----------
 if (has('--show')) {
   const i = process.argv.indexOf('--show'), seed = +process.argv[i + 1], theme = process.argv[i + 2];
-  sb.__o = { seed, theme };
+  sb.__o = { seed, theme, mode: arg('--mode', 'forge') };
   const def = vm.runInContext('genCourse(__o)', sb), e = evalDef(def);
-  console.log(def.name, def.gen.tpl, '\n' + def.gen.rooms.map(r => r.slot.padEnd(8) + ' ' + r.key + ' (' + r.phrase + ')').join('\n'));
+  console.log(def.name, def.gen.tpl, '\n' + def.gen.rooms.map(r => r.slot.padEnd(8) + ' ' + r.key.padEnd(22) + ' ' + r.name + (r.recipe ? '  [' + r.recipe.mods.join(',') + ' w' + r.recipe.w + ' ' + r.recipe.surf + ']' : '')).join('\n'));
   if (e.bad) { console.log('BAD', e.bad); } else {
     console.log('score', r1(e.tot), JSON.stringify(Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, +v.toFixed(2)]))));
     console.log('T', r1(e.o.T), 'beats/10', r1(e.m.beatsPer10), 'p90', r1(e.m.gapP90), 'max', r1(e.m.gapMax), 'rests', e.m.restPos.join(','), 'bigAir', r1(e.bigPos), 'quart', e.m.quart.join('/'), 'bails', e.bails, 'exemplar', e.exemplar && e.exemplar.name);
@@ -196,7 +196,7 @@ if (has('--show')) {
 // ---------- --strip <seed> <theme> <out.svg>: beat strips, the generated course against the hand-made ones ----------
 if (has('--strip')) {
   const i = process.argv.indexOf('--strip'), seed = +process.argv[i + 1], theme = process.argv[i + 2], out = process.argv[i + 3];
-  sb.__o = { seed, theme };
+  sb.__o = { seed, theme, mode: arg('--mode', 'forge') };
   const gdef = vm.runInContext('genCourse(__o)', sb), g = evalDef(gdef);
   const rows = [];
   for (const id of ['first', 'couloir']) { const d = vm.runInContext('COURSES.find(c => c.id === ' + JSON.stringify(id) + ')', sb), e = evalDef(d); rows.push({ name: d.name + ' (hand-made)', e, T: e.o.T, beats: e.beats, airs: sb.beatList(e.o).airs }); }

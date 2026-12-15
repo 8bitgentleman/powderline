@@ -3,7 +3,34 @@
 Matt (2026-12-15): could new courses be generated and stay as fun as the hand-made ones, using the beat strips as
 templates? This is the prototype. It is a lab course (`index.html#lab=gen`), not on the course list, not published.
 
-## How it works
+## Forge mode (the default since 2026-12-15)
+
+Matt played the first version: "you really just took existing rooms and jumbled them up... we need to be creating new
+rooms by smashing together rules and elements from different rooms." So now every room is forged new
+(`src/49_gen_forge.js`):
+
+- **Elements** (`FORGE_EL`): the hand-built rooms taken apart into 2-4 s stretches of play: curved gold rails, braided
+  box rails, wood rails, kinks, kickers (snow or timber), wind lips behind tors, bridged crevasses, inflatables, spoil
+  mounds, log decks with a grind, tor pairs, rollers, quarter-pipe walls, a half-pipe, berm chicanes (some off-camber),
+  fences, deadfall and snowpipes.
+- **Rules** (`FORGE_RULES`): Rail Braid, Crevasse Field, Rock Garden, Spoil Pump, Chicane, Split Lanes, Wall Run, Cliff
+  Shelf, Jib Yard. Each is an element palette plus shape modifiers (ice, powder, neck, bowl, staggered gorge benches,
+  a ledge, meander, lane split).
+- **A room = two rules smashed together:** their elements interleaved, their modifiers merged (clashes resolved: a
+  bowl beats a neck at random, lanes drop the neck). With Split Lanes each lane gets its own discipline from a
+  different rule. Payoff rooms build to a big moment (K3 over a crevasse, a mega air, a partial-cliff huck); release
+  rooms space a few elements with open snow; start and finish add stands, a crowd and the finale.
+- **Material** (`FORGE_MAT`: Pines, Crags, Seracs, Spoil Works, Park, Timber Yard, Glass) is drawn apart from the
+  rules (two thirds from the rule's home, a third anywhere), with its own doorway model and, at night, its own lamp.
+- **Course rules:** never the same primary rule or material twice in a row, never one recipe twice, no rule in more
+  than three rooms, lanes in at most two.
+- The first version is still there: `#lab=gen&gmode=shuffle`, `--mode shuffle`.
+
+First forge search: 180 courses, all 180 finished by the pro bot; best scores 0.4-0.6 (as good as the hand-made
+courses on pacing). Runs are shorter (86-112 s). Default lab course: dawn 14 (`#lab=gen`), both bots clean with
+scenery. Sheet: project files gen/forge_dawn14_rooms.png.
+
+## How the shuffle version works
 
 `src/49_gen.js` strings **hand-built rooms** together. Nothing is made from noise:
 

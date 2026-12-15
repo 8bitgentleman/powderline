@@ -29,11 +29,12 @@ const LAB = {
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
   // Pocket Peak's plaza on its own, at the scale Matt picked (48_mountain_plaza.js)
-  // a generated course (49_gen.js): hand-built rooms strung together by a beat-strip rhythm. #lab=gen&gseed=N&theme=dawn|dusk|night;
-  // the default is the best seed tools/gen-course.js --search found
+  // a generated course (49_gen.js): forged rooms (49_gen_forge.js) strung together by a beat-strip rhythm.
+  // #lab=gen&gseed=N&theme=dawn|dusk|night, &gmode=shuffle for the first prototype (hand-built rooms reshuffled);
+  // the default is one of the best seeds tools/gen-course.js --search found
   gen: (() => {
-    const h = typeof location !== 'undefined' ? location.hash || '' : '', sd = h.match(/gseed=(\d+)/), th = h.match(/theme=(\w+)/);
-    const d = genCourse({ seed: sd ? +sd[1] : 36, theme: th ? th[1] : 'night' });
+    const h = typeof location !== 'undefined' ? location.hash || '' : '', sd = h.match(/gseed=(\d+)/), th = h.match(/theme=(\w+)/), md = h.match(/gmode=(\w+)/);
+    const d = genCourse({ seed: sd ? +sd[1] : 14, theme: th ? th[1] : 'dawn', mode: md ? md[1] : 'forge' });
     return Object.assign(d, { id: 'lab_gen', name: d.name });
   })(),
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
