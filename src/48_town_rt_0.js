@@ -45,7 +45,7 @@ const RT_THEMES = {
     bronze: [0xffc850, 0xf0b038, 0xffdc78], bronzeD: 0x8a5a18, verd: [0x2e9ad0, 0x2484b8, 0x48b4e8], verdD: 0x14507a,
     room: { col: '#f8d4c0', tint: 0.5, offTint: 0.45, amb: '#ffb4a0' } },
 };
-const RT_PAL_DEFAULT = 'sunlit'; // Matt: Lapis too blue (2026-12-15); sunlit, saffron, carnelian offered
+const RT_PAL_DEFAULT = 'sunlit'; // Matt picked Sunlit Lapis (2026-12-15): Lapis was too blue
 const RT_PAL = RT_THEMES[(typeof location !== 'undefined' && /rtpal=(\w+)/.test(location.hash || '') && RT_THEMES[RegExp.$1]) ? RegExp.$1 : RT_PAL_DEFAULT];
 for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'verd', 'verdD']) if (RT_PAL[k] != null) RT[k] = RT_PAL[k];
 // a temple room's own look under the theme: its ground colour, tint and light (the base look when the theme has none)

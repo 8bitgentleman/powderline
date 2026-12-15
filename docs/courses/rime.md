@@ -7,7 +7,7 @@ Ideas only: every layout, model and colour is ours.
 
 **Story:** midnight sun over a temple buried in the ice. A polar station dug down into it and was left. You leave
 the station, ride the temple, jump into the dig, cross the cavern on the old causeway, cross the flooded sump, get
-out through the dead lab and finish down the station's runway. **Motif:** the bronze octagon. **Palette:** Lapis (Matt's pick, 2026-12-15): deep blue stone, gold leaf, rose accents in the temple rooms (`RT_THEMES` in `48_town_rt_0.js`, `#rtpal=<id>` to compare). **Light:** `tod 'day'`,
+out through the dead lab and finish down the station's runway. **Motif:** the bronze octagon. **Palette:** Sunlit Lapis (Matt's pick, 2026-12-15, after Lapis read too blue): deep blue stone under warm gold light, peach snow, gold carving, terracotta accents in the temple rooms (`RT_THEMES` in `48_town_rt_0.js`, `#rtpal=<id>` to compare). **Light:** `tod 'day'`,
 each room has its own amb (peach midnight sun outside; dark blue cavern with warm work lamps; cold lab).
 
 | # | Room (file) | Rule | What changes how you ride |
