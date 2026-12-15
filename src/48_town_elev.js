@@ -41,6 +41,11 @@ function tneRail(V, o, hf, step, mat, items) {
 }
 // the station: platform ds 480..576 beside A on its right, the stair below it from 408
 const TNE_ST = { s0: 480, s1: 576, y0: 22 }; // y0: the platform's track edge, out from A's centre
+// open spans: no bents (columns) under these stretches of deck. Where A crosses the street's middle the girders span the
+// street in one long reach, so the low line has a door through the row (the bents stand diagonally across the run there,
+// and threading a pair at speed was a coin toss); B's first stretch hangs on from the bent past the missing span, so a
+// rider who aimed for its tracks from the street (they're 28 up: only the K1 gets you there) rides under them, not into steel
+const TNE_OPEN = [[790, 1260], [1340, 1870]];
 
 // ---------- models ----------
 const TNE = {
@@ -399,7 +404,7 @@ function tneBuild() {
     while (ds < V.s1 + 2) {
       const lat = tneLat(V, ds), sl = (tneLat(V, ds + 4) - tneLat(V, ds - 4)) / 8, rot = Math.atan(sl), h = hf(ds);
       if (h >= TNE_DECK - 1) {
-        const bent = k % 3 === 1, tp = V === TNE_B && ds > TNE_TRAM[0] && tramK < 3 ? tramK++ : -1, broken = (last && ds > V.s1 - 26) ? 0 : (first && ds < V.s0 + 20) ? Math.PI : -1;
+        const bent = k % 3 === 1 && !TNE_OPEN.some(([a, b]) => ds > a && ds < b), tp = V === TNE_B && ds > TNE_TRAM[0] && tramK < 3 ? tramK++ : -1, broken = (last && ds > V.s1 - 26) ? 0 : (first && ds < V.s0 + 20) ? Math.PI : -1;
         if (tp === 0) TNE_TRAM[0] = ds - 11; if (tp === 2) TNE_TRAM[1] = ds + 11;
         put(tp >= 0 ? 'tn_elev_spant' + tp : broken >= 0 ? 'tn_elev_spanb' : bent ? 'tn_elev_spanc' : 'tn_elev_span', ds, lat, rot + (broken > 0 ? broken : 0), { fl: NC, oz0: TNE_DECK - 7 });
         if (bent) { for (const sd of [-1, 1]) put('tn_elev_col', ds - Math.sin(rot) * sd * 19, lat + Math.cos(rot) * sd * 19, rot); bents.push([ds, lat]); }
@@ -418,13 +423,14 @@ function tneBuild() {
   for (let k = 0; k < 3; k++) { const d = TNE_ST.s0 + 16 + 32 * k; put('tn_elev_sta' + k, d, tneLat(TNE_A, d) + TNE_ST.y0 + TNE_STW / 2); }
   { const d = TNE_ST.s0 - 36; put('tn_elev_stair', d, tneLat(TNE_A, d) + TNE_ST.y0 + 22); }
   // folk on the street by the station door and at the vents
-  [[530, 82, 0], [536, 88, 1], [544, 80, 2], [1040, -88, 3], [1840, 150, 4], [1846, 156, 5]].forEach(([d, o, i]) => put('fan' + i, d, (i < 3 ? tneLat(TNE_A, d) + TNE_ST.y0 + TNE_STW : 0) + (i < 3 ? o - 70 : o), i));
+  [[530, 82, 0], [536, 88, 1], [544, 80, 2], [1040, -88, 3], [1840, 150, 4], [1846, 156, 5]].forEach(([d, o, i]) => put('fan' + i, d, (i < 3 ? tneLat(TNE_A, d) + TNE_ST.y0 + TNE_STW : 0) + (i < 3 ? o - 78 : o), i, { fl: NC | OB_FAN })); // folk: a crowd you brush past (OB_FAN), the three at the door close to the station's face
   // street: the low line's furniture, dealt out down the run but kept off the viaduct's footprint, the kicker run-ins,
   // the station, the box rail and the landing under the buffers (a seeded stream, so it is the same every build)
   const KS = [[300, 40], [780, 70], [1288, 112], [2440, -30]], placed = [];
   const busy = (d, l, r) => {
     for (const V of [TNE_A, TNE_B]) if (d > V.s0 - 20 && d < V.s1 + 20 && Math.abs(l - tneLat(V, clamp(d, V.s0, V.s1))) < 30 + r) return true;
-    if (d > 380 && d < 620 && l > tneLat(TNE_A, d) + 14 && l < tneLat(TNE_A, d) + 70 + r) return true; // the station and its stair
+    // the station and its stair, and the run-in to the stair rail (it starts at ds 408 out by the stair's foot)
+    if (d > 220 && d < 620 && l > tneLat(TNE_A, d) + 14 && l < tneLat(TNE_A, d) + 70 + r) return true;
     if (KS.some(([kd, kl]) => d > kd - 150 && d < kd + 110 && Math.abs(l - kl) < 44 + r)) return true;
     // and their landings: at a course's pace (~550) a K1 here flies 300-400, so keep a lane past each kicker clear
     if (KS.some(([kd, kl]) => d >= kd + 110 && d < kd + 520 && Math.abs(l - kl) < 52 + r)) return true;
@@ -433,25 +439,28 @@ function tneBuild() {
     if (Math.abs(l) > hw(d) - 26) return true;
     return placed.some(([pd, pl]) => Math.hypot(pd - d, pl - l) < 32 + r);
   };
+  const pairs = []; // bollard pairs: one solid each for the bots, not two posts to steer between
   const rs = mulberry32(17), tl = (d) => 40 + 70 * Math.sin(d / 420);
   for (const [d, l] of [[350, 92], [640, 10], [1010, -110], [1440, -40], [1720, 70], [1980, 60], [2330, 30]]) if (!busy(d, l, 4)) { put('tn_elev_vent', d, l); placed.push([d, l]); }
   for (let d = 60; d < 2320; d += 26 + rs() * 22) {
     for (let t = 0; t < 4; t++) {
       const q = rs(), wag = q < 0.16, l = wag ? tl(d) : (rs() * 2 - 1) * (hw(d) - 30), r = wag ? 18 : 6;
-      if (busy(d, l, r)) continue;
+      // the small stuff stands along the pavements; the middle of the street is the wagons', the vents' and the columns'
+      // (a field of drums and posts across the whole width left the street no line the bots could hold at speed)
+      if (busy(d, l, r) || (!wag && Math.abs(l) < 92)) continue;
       if (wag) put('tn_elev_wagon', d, l, Math.atan(70 / 420 * Math.cos(d / 420)));
       else if (q < 0.36) put('tn_elev_drums', d, l, rs() * TAU);
       else if (q < 0.54) put('tn_elev_crates', d, l, rs() * TAU);
       else if (q < 0.68) put('tn_elev_signal', d, l, Math.PI / 2);
-      else if (q < 0.82) { put('tn_elev_bollard', d, l - 6); put('tn_elev_bollard', d, l + 6); }
-      else if (q < 0.88) { put('tn_elev_kiosk', d, l, rs() < 0.5 ? 0 : Math.PI); put('fan' + ((rs() * 6) | 0), d + 4, l + 14, rs() * TAU); }
-      else if (q < 0.94) put('fan' + ((rs() * 6) | 0), d, l, rs() * TAU);
+      else if (q < 0.82) { put('tn_elev_bollard', d, l - 6, 0, { pair: true }); put('tn_elev_bollard', d, l + 6, 0, { pair: true }); pairs.push([d, l]); }
+      else if (q < 0.88) { put('tn_elev_kiosk', d, l, rs() < 0.5 ? 0 : Math.PI); put('fan' + ((rs() * 6) | 0), d + 4, l + 14, rs() * TAU, { fl: NC | OB_FAN }); }
+      else if (q < 0.94) put('fan' + ((rs() * 6) | 0), d, l, rs() * TAU, { fl: NC | OB_FAN });
       else put('snowman', d, l, rs() * TAU);
       placed.push([d, l]); break;
     }
   }
   // kerb bollards along both pavements
-  for (let d = 30; d < 2600; d += 38) for (const sd of [-1, 1]) put('tn_elev_bollard', d, sd * (hw(d) - 22));
+  for (let d = 30; d < 2600; d += 38) for (const sd of [-1, 1]) put('tn_elev_bollard', d, sd * (hw(d) - 22), 0, { kerb: true });
   for (let d = 120; d < 2560; d += 190) for (const sd of [-1, 1]) { const l = sd * (hw(d) - 6); put('lamppost', d + (sd > 0 ? 95 : 0), l, sd > 0 ? Math.PI : 0); }
   // warehouses along both edges, facing the street; brick walls make the neck at the end
   for (const sd of [-1, 1]) for (let d = sd < 0 ? 40 : 90; d < 2300; d += 72) put('tn_elev_ware', d, sd * (hw(d) + 26), sd < 0 ? Math.PI : 0);
@@ -491,8 +500,10 @@ function tneBuild() {
   // the solids in the street for the bots (room.botSolids, read by 51_bots.js or the kit's tnBotSolids)
   // the columns go in as one solid per bent (a bot threading between the two of a pair at speed clips one), near: the
   // bents stand in a diagonal row, so a bot weighs only the next one or two (51_bots.js), or it never crosses the line
-  const botSolids = tnObjSolids(objs, 0, hw, 6, q => q.m !== 'tn_elev_col').map(([ds, lat, r]) => ({ ds, lat, r }));
-  for (const [ds, lat] of bents) botSolids.push({ ds, lat, r: 26, near: true });
+  const botSolids = tnObjSolids(objs, 0, hw, 6, q => q.m !== 'tn_elev_col' && !q.pair && !q.kerb).map(([ds, lat, r]) => ({ ds, lat, r }));
+  for (const [ds, lat] of bents) botSolids.push({ ds, lat, r: 26 });
+  for (const [ds, lat] of pairs) botSolids.push({ ds, lat, r: 9 });
+  botSolids.sort((a, b) => b.ds - a.ds); // far first: botInput takes them in list order, so the nearest has the last word
   return { ev, room: { col: '#cfcbe0', tint: 0.4, pat: 'half', amb: '#4e4a8e', light: ['#ffb070', '#7ad0ff'], lightLats: [-0.9, 0.9], lightStep: 260, lightA: 0.4, clear: true, objs, paint, botSolids } };
 }
 townPiece({
