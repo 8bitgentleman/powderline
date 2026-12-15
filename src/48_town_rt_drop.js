@@ -76,8 +76,8 @@ function rtdBuild() {
     const n = vnoise(ds * 0.03, lat * 0.03, 74); cs[0] *= 0.92 + n * 0.06; cs[1] *= 0.94 + n * 0.05; cs[2] = Math.min(255, cs[2] * 1.02);
     if (Math.abs(Math.abs(lat + 10 * Math.sin(ds * 0.01)) - 30) < 2) { cs[0] *= 0.86; cs[1] *= 0.88; cs[2] *= 0.92; }
   };
-  return { ev, room: { col: '#f6f4f8', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#ffe8d8', clear: true, objs, paint,
-    edge: [{ m: ['seracglow', 'snowrock1', 'snowrock2'], d0: 10, rows: 2, gap: 26, skip: 0.2, ds0: RTD_LIP + 200 }] } };
+  return { ev, room: rtLook({ col: '#f6f4f8', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#ffe8d8', clear: true, objs, paint,
+    edge: [{ m: ['seracglow', 'snowrock1', 'snowrock2'], d0: 10, rows: 2, gap: 26, skip: 0.2, ds0: RTD_LIP + 200 }] }) };
 }
 townPiece({
   id: 'rt_drop', name: 'Temple Drop', rule: 'commit', len: RTD_LEN, w: RTD_W, tod: 'day',

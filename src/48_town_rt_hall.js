@@ -66,15 +66,15 @@ function rthBuild() {
     const a = Math.abs(lat), n = vnoise(ds * 0.014, lat * 0.03, 61);
     const sd = ds % 600, oct = Math.max(Math.abs(sd - 300), a, (Math.abs(sd - 300) + a) / 1.42);
     if (oct < 18) { const c = oct > 14 ? RT.bronze[(oct | 0) % 3] : RT.verd[((ds / 5 | 0) + (lat / 5 | 0)) % 3]; if (n < 0.75) { cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; } return; }
-    if (a < 58 && n > 0.5) {
-      const border = a > 52, b = Math.floor(ds / 40), c = border ? RT.stoneB[1] : rtPick(RT.stone, b * 3 + (lat > 0 ? 1 : 0), 62), k = n > 0.58 ? 0.8 : 0.35;
+    if (a < 58 && n > RT_PAL.pave - 0.14 || n > RT_PAL.pave + 0.1) {
+      const border = a > 52, b = Math.floor(ds / 40), c = border ? RT.stoneB[1] : rtPick(RT.stone, b * 3 + (lat > 0 ? 1 : 0), 62), k = n > RT_PAL.pave - 0.06 ? 0.8 : 0.35;
       if (!border && (ds % 40 < 1.2 || Math.abs(a) < 0.8)) { cs[0] -= 60 * k; cs[1] -= 60 * k; cs[2] -= 52 * k; return; }
       cs[0] += (((c >> 16) & 255) - cs[0]) * k; cs[1] += (((c >> 8) & 255) - cs[1]) * k; cs[2] += ((c & 255) - cs[2]) * k; return;
     }
     // the column rows' bases: trodden grey rings in the snow (paint only)
     if (Math.abs(a - RTH_IN) < 14 && ((ds - 160) % 128 + 128) % 128 < 14) { cs[0] *= 0.94; cs[1] *= 0.94; cs[2] *= 0.96; }
   };
-  return { ev, room: { col: '#fbf7f4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e6', clear: true, objs, paint } };
+  return { ev, room: rtLook({ col: '#fbf7f4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e6', clear: true, objs, paint }) };
 }
 townPiece({
   id: 'rt_hall', name: 'Pillar Hall', rule: 'jib', len: RTH_LEN, w: RTH_W, tod: 'day',

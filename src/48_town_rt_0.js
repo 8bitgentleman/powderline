@@ -19,6 +19,27 @@ const RT = {
   bronze: [0xb67c3a, 0xa46e32, 0xc68c48], bronzeD: 0x6e4622, verd: [0x56b09c, 0x4a9e8c, 0x64c0aa], verdD: 0x2f6e62,
   sunSnow: 0xfffaf0, ink: 0x2a2436, tang: 0xff8a3c, lemon: 0xffd84a, cyan: 0x3cc4cc,
 };
+// Palette themes for the temple rooms (Matt 2026-12-15: "change up the color palette... be more adventurous"). Each
+// replaces RT's stone, carve, bronze and verdigris, sets how much of the temple floor shows through the snow (pave:
+// noise threshold, lower = more floor) and gives the temple rooms their ground colour and light. Mocked with
+// #rtpal=<id>; RT_PAL_DEFAULT is the one the course uses.
+const RT_THEMES = {
+  rime: { pave: 0.64, room: {} },
+  ember: { pave: 0.36, stone: [0xc8683e, 0xb45a34, 0xd87a4c], stoneB: [0x8e3e28, 0x7a3222], stoneD: 0x5a2420, carve: 0x3a1a1e,
+    bronze: [0xf0b03a, 0xe09a2c, 0xffc850], bronzeD: 0x8a5418, verd: [0x2fb894, 0x24a080, 0x44d0a8], verdD: 0x146a54,
+    room: { col: '#f4c8a4', tint: 0.5, offTint: 0.45, amb: '#ffb890' } },
+  lapis: { pave: 0.36, stone: [0x3a4ea8, 0x30428e, 0x4a60c0], stoneB: [0x232e6a, 0x1c2658], stoneD: 0x161c44, carve: 0xe8e4f0,
+    bronze: [0xf2c040, 0xe0a830, 0xffd860], bronzeD: 0x8a6418, verd: [0xe85a8a, 0xd04878, 0xf870a0], verdD: 0x7a2448,
+    room: { col: '#c8ccf8', tint: 0.5, offTint: 0.45, amb: '#b4b8ff' } },
+  jade: { pave: 0.36, stone: [0x34303e, 0x2a2734, 0x403a4c], stoneB: [0x1e1b26, 0x18151e], stoneD: 0x121018, carve: 0x3ce0a0,
+    bronze: [0x3ce0a0, 0x2cc890, 0x5cf0b8], bronzeD: 0x147a58, verd: [0xff6aa8, 0xe8508e, 0xff8cc0], verdD: 0x7a2448,
+    room: { col: '#cfe8e0', tint: 0.45, offTint: 0.45, amb: '#a8d8cc' } },
+};
+const RT_PAL_DEFAULT = 'rime';
+const RT_PAL = RT_THEMES[(typeof location !== 'undefined' && /rtpal=(\w+)/.test(location.hash || '') && RT_THEMES[RegExp.$1]) ? RegExp.$1 : RT_PAL_DEFAULT];
+for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'verd', 'verdD']) if (RT_PAL[k] != null) RT[k] = RT_PAL[k];
+// a temple room's own look under the theme: its ground colour, tint and light (the base look when the theme has none)
+const rtLook = (base) => Object.assign({}, base, RT_PAL.room);
 const rtPick = (a, n, s) => a[(hashf(n, s, 13) * a.length) | 0];
 // an octagon of radius r round (cx, cy): true inside (a square with its corners cut at 45 degrees)
 const rtOct = (x, y, cx, cy, r) => { const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy); return dx <= r && dy <= r && dx + dy <= r * 1.42; };

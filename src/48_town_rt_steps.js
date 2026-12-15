@@ -114,12 +114,12 @@ function rtsBuild() {
     }
     // the paving shows through the snow only where the wind swept it: patches, flags 24 square with dark joints
     const n = vnoise(ds * 0.01, lat * 0.018, 51);
-    if (n < 0.64) return;
-    const gi = Math.floor(ds / 24), gj = Math.floor((lat + 600) / 24), c = rtPick(RT.stone, gi * 7 + gj, 53), k = n > 0.7 ? 0.85 : 0.4;
+    if (n < RT_PAL.pave) return;
+    const gi = Math.floor(ds / 24), gj = Math.floor((lat + 600) / 24), c = rtPick(RT.stone, gi * 7 + gj, 53), k = n > RT_PAL.pave + 0.06 ? 0.85 : 0.4;
     if (((ds % 24) + 24) % 24 < 1.2 || ((lat + 600) % 24) < 1.2) { cs[0] -= 70 * k; cs[1] -= 70 * k; cs[2] -= 60 * k; return; }
     cs[0] += (((c >> 16) & 255) - cs[0]) * k; cs[1] += (((c >> 8) & 255) - cs[1]) * k; cs[2] += ((c & 255) - cs[2]) * k;
   };
-  return { ev, room: { col: '#fffaf4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e2', clear: true, objs, paint } };
+  return { ev, room: rtLook({ col: '#fffaf4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e2', clear: true, objs, paint }) };
 }
 townPiece({
   id: 'rt_steps', name: 'Temple Steps', rule: 'levels', len: RTS_LEN, w: RTS_W, tod: 'day',
