@@ -1,7 +1,7 @@
 # Where braids and corner cuts fit on the four courses
 
-2026-12-15, after PR #27 (v0.47.0) added `t<len>:<surf>@l0,l1` lanes and `A<ds>` corner cuts. Analysis only:
-nothing here is placed on a course yet. Images were made with `pl shoot --replace` on unchanged source.
+2026-12-15, after PR #27 (v0.47.0) added `t<len>:<surf>@l0,l1` lanes and `A<ds>` corner cuts. Matt said build them (2026-12-15). **Built in v0.48.0:** the Logger's Cut and Trident braids and the Glasswing timber cut.
+The sections below are the original analysis. Images were made with `pl shoot --replace` on unchanged source.
 
 ## Braids (per-lane surfaces)
 
@@ -38,3 +38,14 @@ pars change and props need checking.
 Matt's rule (use sparingly, hard, costly to miss) means **one per course at most**. Start with Glasswing only.
 
 ![Corner cut mocks: glass timber, couloir icefall, pocket canyon](img/limits/place_cuts.jpg)
+
+## As built (v0.48.0)
+
+![Logger's Cut ruts](img/limits/built_logger.jpg)
+![Trident lanes](img/limits/built_trident.jpg)
+![Glasswing corner cut](img/limits/built_glass_cut.jpg)
+
+- Logger's Cut: `t1870:pack@-75,-45 t1870:pack@45,75`, measured over s 18300-20000: rut 6.1-6.3 s, powder 7.0 s.
+- Trident: over s 26500-29400 (holding a lane): ice 8.82 s, rail lane in powder 8.91 s, centre (K4) 9.52 s. Before, the rail lane was the fastest (8.25 s).
+- Glasswing: the snake is shorter than the old straight in reach, so straights after it grew (s400/s300) to keep the course
+  from crossing itself. Short landings in the bends now miss. At the lip, a plain pop makes it down to about 260 and no pop misses up to about 290.
