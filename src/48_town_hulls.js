@@ -403,10 +403,12 @@ townPiece({
         }
         if (!pa0) hs[0] = Math.min(hs[0], 4);
         // things on a whole hull's gunwales (50_sim rail items): one carries two tokens half way up, the other a
-        // cutter's stay across it near the bow to hop (late: a rider flown in off the hull before lands ~70 up it), so the
-        // deck between them is a transfer (hop + steer) to pick a side
-        // (o.land: a hull ridden in off the bow before it, landing anywhere up the gunwale: tokens on both, no stay)
-        const it = o.parts || len < 180 ? '' : sd < 0 || o.land ? `~tok${Math.round(len * 0.42)},tok${Math.round(len * 0.42) + 36}` : `~bar${Math.round(len * 0.72)}`;
+        // cutter's stay across it low down to hop, so the deck between them is a transfer (hop + steer) to pick a side.
+        // Both sit early: a hop carries ~280 along the rail, and one still in the air at the bow throws you ~10 higher
+        // off it, far enough to clear the next hull and come down on the cut bow beyond (a stay at 0.72 did)
+        // (o.land: a hull flown onto off the bow before it: riders come down 70-110 up its short gunwale, so the flight is
+        // its event and the gunwale stays clear; a stay there knocked them off, a token hop carried them off the bow)
+        const it = o.parts || o.land || len < 180 ? '' : sd < 0 ? `~tok${Math.round(len * 0.42)},tok${Math.round(len * 0.42) + 36}` : `~bar${Math.round(len * 0.3)}`;
         ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull${it}`]);
       }
       return { bow: P(L, 0), stern: P(0, 0) };
@@ -454,7 +456,7 @@ townPiece({
     // cut sections the torches have already freed: a sunk stern to grind, a bow and a midbody standing alone
     hull('iceA', 1100, -112, 0, 1, { parts: [0, 0] }); // (square to the run: turned 15 deg its rail's end threw a fast rider across the run into hull 6)
     hull('trawlC', 700, 140, 0, 1, { parts: [2, 2] });
-    hull('cargoA', 1720, -148, 2, 1, { parts: [2, 2] });
+    hull('cargoA', 1720, -180, 2, 1, { parts: [2, 2] }); // (at -148 it stood where riders flown off hull 3's bow come down)
     hull('cargoC', 1960, 150, 1, 1, { parts: [1, 1] });
     hull('trawlC', 2430, -40, -1, 1, { parts: [0, 1] });
     hull('iceB', 1900, -150, 0, 1, { parts: [1, 1] });
