@@ -65,10 +65,10 @@ hoodooRoom({
       edge: [{ m: ['hd_ponderosa0', 'snowspruce1', 'hd_ponderosa1', 'snowpine', 'snowspruce0'], d0: 34, rows: 3, gap: 22, rowGap: 22, skip: 0.2, jit: 12, ds1: 8000 },
         { m: ['hd_bluff0', 'hd_bluff1', 'hd_bluff2'], d0: 120, rows: 1, gap: 64, skip: 0.3, ds0: 7600 },
         { m: ['hd_boulder0', 'hd_ponderosa1', 'snowdrift'], d0: 10, rows: 1, gap: 40, skip: 0.4, jit: 16, ds0: 7900 }],
-      paint(ds, lat, cs) {
+      paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         const clr = (ds > 2550 && ds < 3200) || (ds > 5250 && ds < 5850) || ds > 7900;
-        if (clr) hdRockShow(ds, lat, cs, 0.8, 63, 30);
+        if (clr) hdRockShow(ds, lat, cs, on, hw, 0.8, 63);
       },
     };
     return { room, ev };

@@ -124,7 +124,7 @@ hoodooRoom({
       edge: [{ m: ['hd_creek_cabin_a', 'hd_creek_cabin_c', 'woodpile', 'hd_creek_cabin_b', 'hd_ponderosa1'], d0: 26, rows: 1, gap: 56, skip: 0.15, jit: 8, sides: [1], ds0: 300, ds1: 7700 },
         { m: ['hd_ponderosa0', 'hd_bluff1', 'hd_ponderosa1', 'hd_bluff0'], d0: 90, rows: 2, gap: 50, rowGap: 40, skip: 0.3, jit: 20, sides: [1] },
         { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 40, rows: 1, gap: 64, skip: 0.1, ds0: 7700 }],
-      paint(ds, lat, cs) {
+      paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         // the creek: glare turquoise ice with white cracks, snow banks along its edges
         if (ds > 260 && ds < 7720 && lat < HD_CK_DIV - 16) {
@@ -137,7 +137,7 @@ hoodooRoom({
         }
         // the street: trodden snow, warm, a wheel rut pair
         if (ds > 300 && ds < 7700 && lat > HD_CK_DIV + 18 && Math.abs(Math.abs(lat - 60 - 10 * Math.sin(ds * 0.004)) - 10) < 1.5) { cs[0] *= 0.93; cs[1] *= 0.93; cs[2] *= 0.95; }
-        if (ds > 7700) hdRockShow(ds, lat, cs, 0.8, 64, 40);
+        if (ds > 7700) hdRockShow(ds, lat, cs, on, hw, 0.8, 64);
       },
     };
     return { room, ev };

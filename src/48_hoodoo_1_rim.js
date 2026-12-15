@@ -41,9 +41,9 @@ hoodooRoom({
         { m: ['hd_boulder0', 'hd_boulder2', 'snowdrift', 'hd_ponderosa1'], d0: 8, rows: 1, gap: 40, skip: 0.4, jit: 16, ds0: 2400 },
         { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 70, rows: 1, gap: 64, skip: 0.15, ds0: 2700 }],
       rows: [{ m: ['parkflag', 'parkflag2'], step: 70, lats: ['L', 'R'], d: 8, ds1: 700 }],
-      paint(ds, lat, cs) {
+      paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
-        if (ds > 2400) hdRockShow(ds, lat, cs, clamp((ds - 2400) / 1200, 0, 1), 61);
+        if (ds > 2400) hdRockShow(ds, lat, cs, on, hw, clamp((ds - 2400) / 1200, 0, 1), 61);
       },
     };
     return { room, ev };

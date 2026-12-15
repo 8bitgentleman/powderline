@@ -62,7 +62,7 @@ hoodooRoom({
       col: '#fbf6f4', tint: 0.2, pat: 'sastrugi', clear: true, objs, threshold: 'hd_hoodoo0',
       edge: [{ m: ['hd_hoodoo0', 'hd_fintall', 'hd_hoodoo2', 'hd_boulder1', 'hd_hoodoo3'], d0: 16, rows: 2, gap: 36, rowGap: 34, skip: 0.3, jit: 18 },
         { m: ['hd_bluff1', 'hd_bluff2', 'hd_bluff0'], d0: 110, rows: 1, gap: 64, skip: 0.15 }],
-      paint(ds, lat, cs) { hdNoon(cs, ds, lat); hdRockShow(ds, lat, cs, 0.65, 66, 70); },
+      paint(ds, lat, cs, on, hw) { hdNoon(cs, ds, lat); hdRockShow(ds, lat, cs, on, hw, 0.65, 66); },
     };
     return { room, ev };
   },

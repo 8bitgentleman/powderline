@@ -67,7 +67,7 @@ hoodooRoom({
       col: '#fbf6f4', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
       edge: [{ m: ['hd_bluff1', 'hd_bluff0', 'hd_bluff2'], d0: 150, rows: 2, gap: 64, rowGap: 50, skip: 0.05 }],
       rows: [{ m: ['parkflag', 'parkflag2'], step: 60, lats: ['L', 'R'], d: 6, ds0: 3700 }],
-      paint(ds, lat, cs) {
+      paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         // each tier: a lip of rim stone and a band of red seating below it, snow in its treads
         const t = tierAt(ds);
@@ -80,7 +80,7 @@ hoodooRoom({
             cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return;
           }
         }
-        hdRockShow(ds, lat, cs, ds < 900 ? 0.8 : 0.5, 67, HD_AMPH_HALF + 20);
+        hdRockShow(ds, lat, cs, on, hw, ds < 900 ? 0.8 : 0.5, 67);
       },
     };
     return { room, ev };

@@ -50,11 +50,11 @@ hoodooRoom({
       col: '#fbf6f4', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
       edge: [{ m: ['hd_bluff1', 'hd_bluff0', 'hd_bluff2'], d0: 20, rows: 1, gap: 64, skip: 0.05 },
         { m: ['hd_ponderosa0', 'hd_boulder1', 'hd_hoodoo2', 'hd_ponderosa1'], d0: 90, rows: 2, gap: 36, rowGap: 30, skip: 0.35, jit: 20 }],
-      paint(ds, lat, cs) {
+      paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
         // the band itself: a strip of bare rock along the lip, and the apron below it ragged with rock
         if (Math.abs(ds - HD_BAND_LIP) < 10 && lat > -HD_BAND_FIN - 8) { const c = ds < HD_BAND_LIP - 4 ? HD.rim[0] : HD.deep[0]; cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
-        hdRockShow(ds, lat, cs, ds < 800 ? 0.6 : ds < 2800 ? 1 : 0.7, 62, ds > 1560 && ds < 2700 ? 20 : 60);
+        hdRockShow(ds, lat, cs, on, hw, ds < 800 ? 0.6 : ds < 2800 ? 1 : 0.7, 62);
       },
     };
     return { room, ev };

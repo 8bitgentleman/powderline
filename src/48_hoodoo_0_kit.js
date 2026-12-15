@@ -77,12 +77,14 @@ function hoodooLab(id) {
 
 // ---------- ground: snow lying thin over sandstone ----------
 // k 0..1 how much rock shows. The sandstone crops out in short ledges that follow the contours (across the run), where
-// the wind has scoured the snow: a few patches, more toward the piste edges (in from lat ±edge). Each ledge is a run of
+// the wind has scoured the snow: patches past the piste edge only (on: on the piste, hw: half-width), more further out. Each ledge is a run of
 // whole 4-unit cells with a pale lit lip on its uphill side and a darker face below, so it reads as a step of rock, not a
 // stroke of paint. Writes into cs in place; returns true if it painted rock.
-function hdRockShow(ds, lat, cs, k, seed, edge) {
+function hdRockShow(ds, lat, cs, on, hw, k, seed) {
+  // off the piste only: on the riding surface the ledges read as stray brown lines (Matt, 2026-12-15)
+  if (on) return false;
   seed = seed || 61;
-  const out = clamp((Math.abs(lat) - (edge == null ? 70 : edge)) / 110, 0, 1) * k;
+  const out = clamp((Math.abs(lat) - (hw || 0)) / 60, 0, 1) * k;
   if (out <= 0.05) return false;
   const cd = Math.floor(ds / 4), cl = Math.floor(lat / 4);
   if (vnoise(cd * 0.035, cl * 0.06, seed + 1) < 0.72 - out * 0.22) return false; // the scoured patches
