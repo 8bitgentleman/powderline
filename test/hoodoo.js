@@ -1,6 +1,6 @@
 // Headless: the Hoodoo course (48_hoodoo_*.js). Every room alone (#lab=hoodoo_<id>) and the whole course are finished by
 // both bots; the glades' braid lanes give the sim their surfaces; the Turquoise Slot's corner cut is missed by plain
-// riding (back before its kicker) and made with a tucked, popped run-in or a short boost.
+// riding (back before its kicker) and made with a pop or a short boost.
 'use strict';
 const vm = require('vm'), LOAD = require('./_load.js');
 const sb = LOAD.sandbox({}); vm.runInContext(LOAD.simCode(), sb);
@@ -29,7 +29,7 @@ check(order === 'rim band glade creek slot fins amph', 'rooms in order: ' + orde
 const surf = (lat) => vm.runInContext(`(() => { const R = roomsOf(__C).find(q => q.name === 'glade'), s = R.s0 + 1500; return SURF_ID[surfAt(__C, s, ${lat}, Math.round(s / STEP))]; })()`, sb);
 check(surf(-155) === 'ice' && surf(0) === 'pack' && surf(155) === 'pow', 'glade braid ice / pack / powder: ' + [surf(-155), surf(0), surf(155)].join(' / '));
 check(vm.runInContext('__C.F.gap.length', sb) === 1, 'one corner cut on the course (the slot launch)');
-for (const [m, want] of [[{}, 'miss'], [{ tuck: 1 }, 'miss'], [{ tuck: 1, pop: 1 }, 'made'], [{ pop: 1, boost: 300 }, 'made']]) {
+for (const [m, want] of [[{}, 'miss'], [{ pop: 1 }, 'made'], [{ tuck: 1, pop: 1 }, 'made'], [{ pop: 1, boost: 300 }, 'made']]) {
   const q = vm.runInContext(`trial(${JSON.stringify(m)})`, sb);
   const got = q.out === 'made' ? 'made' : q.out === 'bail:gap-short' ? 'miss' : q.out;
   check(got === want && (want !== 'miss' || q.back > 0), 'slot corner cut ' + JSON.stringify(m) + ': ' + q.out + (want === 'miss' ? ' (respawn ' + Math.round(q.back) + ' before the kicker)' : ''));

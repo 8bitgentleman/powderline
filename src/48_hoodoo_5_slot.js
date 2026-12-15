@@ -3,17 +3,18 @@
 // pitch of the course. As the player meets it (len 6400):
 //   0..1400     the entry: narrows to 240, turquoise ice walls rise on both sides (staggered benches), a roller and a
 //               small kicker to set the speed. Chevron board? no: the red run-in arrows of the big kicker say it.
-//   1400        THE SLOT LAUNCH: a K3 aimed straight down the canyon (A1520, a Corner Cut). Below it the slot snakes
+//   1400        THE SLOT LAUNCH: a K3 aimed straight down the canyon (A1164, a Corner Cut). Below it the slot snakes
 //               right, left, right round three red-rock buttresses; the launch carries straight over all of them to a
-//               painted deck 1520 further down the run. Tuck early and pop (or boost) to make it; fall short and you
-//               go back before the kicker. Plain riders and the bots ride the kicker as a kicker and drop into the slot
+//               painted deck 1164 further down the run. Pop off the lip (or boost) to make it, at any cruising speed; hit it
+//               without a pop and you fall short into the bends and go back before the kicker (Matt, 2026-12-15: the first
+//               cut asked for tuck + pop and he never made it). Go round the kicker (as the bots do) and you drop into the slot
 //               floor: three tight bends of glare ice, slower, but sure.
 //   3040..5200  the pitch: g0.46, ice floor, ice walls again, rollers, then a big kicker over a crevasse across the slot
 //               (an ice gap), with a snow bridge on the right for anyone who doesn't want the air.
 //   5200..6400  the canyon opens into the fins: red rock again, the grade eases.
 // Play rule (commit): one launch decides the room, and missing it costs. The snow bridge is the second, smaller commit.
 // Models (hd_slot_*): buttress (a red-rock knuckle the slot snakes round, capped with turquoise ice), icicle curtain.
-const HD_SLOT_K = 1400, HD_SLOT_SNAKE = 40 + 70 * Math.PI / 180 * 220 * 2 + 260 * 2 + 140 * Math.PI / 180 * 220; // ~1634
+const HD_SLOT_K = 1400, HD_SLOT_SNAKE = 40 + 60 * Math.PI / 180 * 200 * 2 + 200 * 2 + 120 * Math.PI / 180 * 200; // ~1278
 
 // buttress: a knuckle of red rock with turquoise ice poured over its top and down its faces, 60 x 60 x 56
 def('hd_slot_buttress', { N: 32, col: 26, outline: 'soft' }, () => {
@@ -45,7 +46,7 @@ hoodooRoom({
     const objs = [], o = (m, ds, lat, rot, ex) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, ex));
     const snakeEnd = HD_SLOT_K + Math.round(HD_SLOT_SNAKE);
     // the buttresses on the inside of each bend of the snake (look only: they are off the piste, the run bends round them)
-    o('hd_slot_buttress', HD_SLOT_K + 290, 170, 0, { fl: OB_NOCOL }); o('hd_slot_buttress', HD_SLOT_K + 870, -170, 0, { fl: OB_NOCOL }); o('hd_slot_buttress', HD_SLOT_K + 1420, 175, 0, { fl: OB_NOCOL });
+    o('hd_slot_buttress', HD_SLOT_K + 250, 170, 0, { fl: OB_NOCOL }); o('hd_slot_buttress', HD_SLOT_K + 680, -170, 0, { fl: OB_NOCOL }); o('hd_slot_buttress', HD_SLOT_K + 1120, 175, 0, { fl: OB_NOCOL });
     // icicle curtains on the rims of the pitch
     for (let d = snakeEnd + 200; d < 5100; d += 180) for (const sd of [-1, 1]) o('hd_slot_curtain', d + (sd > 0 ? 90 : 0), sd * 150, sd > 0 ? Math.PI / 2 : -Math.PI / 2, { fl: OB_NOCOL });
     const ev = [
@@ -53,7 +54,7 @@ hoodooRoom({
       [100, 'G1200l^64:ice~18 G1200r^64:ice~18'],
       [500, 'o6'],
       [800, 'K1@0'],
-      [HD_SLOT_K, 'K3 A1520:220 s40 r70:220 s260 l140:220 s260 r70:220'],
+      [HD_SLOT_K, 'K3 A1164:220 s40 r60:200 s200 l120:200 s200 r60:200'],
       [snakeEnd + 60, 'g0.46 t:ice'],
       [snakeEnd + 120, 'G1900l^80:ice~14 G1900r^80:ice~14'],
       [snakeEnd + 500, 'o8'],
