@@ -199,10 +199,10 @@ function handleEvents(G) {
       case 'land':
         haptic(e.hard ? 'hard' : 'land'); SFX.land(e.hard, e.sketchy); burst(r.x, r.y, r.z, e.hard ? 12 : 6, e.hard ? 90 : 60);
         if (e.hard) cam.shake = Math.max(cam.shake, 0.6);
-        // PROTO landing weight: every landing punches the camera down (bigger with air time), squashes the rider,
+        // landing weight (feel pass): every landing punches the camera down (bigger with air time), squashes the rider,
         // and a stomp or a big landing gets a short shake (Matt: no freeze-frame)
         if (FXLEVEL.v > 0) { cam.punch = Math.max(cam.punch || 0, Math.min(7, 1.5 + r.airT * 3.5) * FXLEVEL.v); cam.squash = 1; }
-        if (e.stomp || e.hard) cam.shake = Math.max(cam.shake, e.stomp ? 0.42 : 0.5); // PROTO a short, subtle shake instead of a freeze
+        if (e.stomp || e.hard) cam.shake = Math.max(cam.shake, e.stomp ? 0.42 : 0.5); // a short, subtle shake instead of a freeze
         if (e.sketchy) HUD.msg('SKETCHY', 0.9);
         if (r.airT > GAME.stats.air) GAME.stats.air = r.airT;
         break;

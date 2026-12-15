@@ -24,7 +24,7 @@ const PH = {
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
-  railK: 1.25,      // PROTO on a rail you go this much faster than you came in
+  railK: 1.25,      // on a rail you go this much faster than you came in
   slopeG: 420,      // gravity along banks, pipe walls and off-camber (per unit of sin(slope))
 };
 const ZDRAW = 0.6;
@@ -480,12 +480,13 @@ function startGrind(C, r, q, u, v, along, R) {
 function stepGrind(C, r, inp, run) {
   const q = r.rail;
   r.grindT += DT;
-  // gravity along the course still helps a bit, the rail's own slope more; rails are slower than snow
   let R = railAt(q, r.railU);
-  // PROTO rail speed rule (Matt): on a rail you ride PH.railK x your entry speed. It reaches that in ~0.3 s and holds it;
+  // rail speed rule (Matt, 2026-12-14): on a rail you ride PH.railK x your entry speed. It reaches that in ~0.3 s and holds it;
   // the rail's own slope still nudges it (down a kinked rail faster), boost raises it
-  r.railSpeed += ((r.railTarget - r.railSpeed) * 6 - PH.grav * 0.5 * R.slope) * DT;
-  if (r.boosting = inp.boost && r.hype > 0.01) { r.railTarget = Math.min(PH.maxSpeed, r.railTarget + PH.boost * 0.5 * DT); r.hype -= PH.boostDrain * DT; }
+  // A bridge's guard rails (q.guard) keep the old slow-rail physics: their run-ins feed jumps built for that speed
+  if (q.guard) r.railSpeed += (PH.fall * C.gr[r.i] * 0.45 - PH.grav * 0.5 * R.slope - 0.0015 * r.railSpeed * r.railSpeed) * DT;
+  else r.railSpeed += ((r.railTarget - r.railSpeed) * 6 - PH.grav * 0.5 * R.slope) * DT;
+  if (r.boosting = inp.boost && r.hype > 0.01) { if (q.guard) r.railSpeed += PH.boost * 0.5 * DT; else r.railTarget = Math.min(PH.maxSpeed, r.railTarget + PH.boost * 0.5 * DT); r.hype -= PH.boostDrain * DT; }
   r.railSpeed = Math.max(60, r.railSpeed);
   r.railU += r.railSpeed * DT;
   r.railOff *= Math.exp(-14 * DT); // slide onto the rail's line
