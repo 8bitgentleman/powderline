@@ -324,6 +324,17 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Ice Coast and the town set pieces** (2026-12-15, v0.50.0, unpublished, PR from `claude/project-thread-8a0y3g`): Matt picked
+  set-piece ideas from top-down maps and beat strips of three snow-racing levels (ideas only, our own versions; boards in
+  project files `city/`). 13 set-piece rooms, one file each (`src/48_town_<id>.js`, kit `48_town_0_kit.js`): hot springs,
+  frozen harbour, dock drop, star fort, airport apron, star roundabout, hull graveyard, elevated line, fence switchbacks,
+  event arena, railway river, quay town, refinery finish; each rides alone at `#lab=town_<id>`. **Ice Coast** (`#lab=coast`,
+  lab only, not on the course list): nine of them in the reference's order, day into dusk, 51k units, winding 27 deg/km
+  like the other courses (berms between rooms, room sway); pro 113.5 s / 0 bails, clean 140 s / 1. Engine: holes can be
+  open water (`:w` on X/Y or room `water`, render only, splash FX). Tools: `tools/course-markup.py` (gridded markup map
+  over the course-map poster). Matt: "love it". Open: add to the course list (medal times)? hulls as more than obstacles
+  (half-pipe hull, capsized wall, bow transfers: offered); rail moves not placed on it yet; four rooms still straight inside.
+
 - **Rail moves** (2026-12-15, v0.49.0, unpublished, PR from `claude/project-thread-f9bhgy`): Matt found long rails (Lantern
   Rampart) passive and picked four ideas ([rails_ideas.md](docs/rails_ideas.md)). On every rail: switch-ups (Z X C V / pad
   grab + stick / touch flick), tap-jump hops that stay on the rail (spin them; hold still ollies off), transfers to a rail
