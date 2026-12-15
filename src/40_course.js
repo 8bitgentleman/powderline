@@ -28,7 +28,9 @@
 //   D<h>[:<len>][@<lat0>,<lat1>]  drop: the run falls away by h here, a cliff, or a convex roll-over len
 //                     long. The ground before it is lifted gently so the run keeps its overall line.
 //                     With @lat0,lat1 it is a partial cliff: only that span drops off (a cliff, or the
-//                     roll-over len); the rest of the width rolls down a gentle ride-around ramp
+//                     roll-over len); the rest of the width rolls down a gentle ride-around ramp. A partial cliff
+//                     written D..@lat0,lat1)R has a smooth curved lip instead of a broken one: an arc of radius R
+//                     bowed up the run (a ring of a terrace round a middle further down)
 //   h[<w>][@lat][^z]  hanging banner across the run, its bottom z above the snow (default 30): only
 //                     hits you in the air. w = 0 or omitted spans the whole piste
 //   B[<r>][@lat]      inflatable: bounces you up into the air (r = radius, default 13)
@@ -160,8 +162,9 @@ function buildCourse(def) {
     else if ((m = tok.match(/^H(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_PIPE, side: 1, deg: +(m[2] || 35), wf: 0.7 });
     else if ((m = tok.match(/^Q(\d+)([lr])(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_WALL, side: m[2] === 'l' ? -1 : 1, deg: +(m[3] || 40), wf: 0.5 });
     else if ((m = tok.match(/^V(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_V, side: 1, deg: +(m[2] || 12) });
-    else if ((m = tok.match(/^D(\d+)(?::(\d+))?(?:@(-?\d+),(-?\d+))?$/))) {
+    else if ((m = tok.match(/^D(\d+)(?::(\d+))?(?:@(-?\d+),(-?\d+))?(?:\)(\d+))?$/))) {
       const d = { s, h: +m[1], L: +(m[2] || 0) };
+      if (m[5] != null && m[3] != null) d.arc = +m[5]; // a built terrace's curved lip (Lantern Rampart's ring terraces)
       // a partial cliff: the span l0..l1 drops as written, the rest of the width rolls down over Lr
       if (m[3] != null) Object.assign(d, { part: true, l0: Math.min(+m[3], +m[4]), l1: Math.max(+m[3], +m[4]), Lr: Math.max(300, d.h * 10, d.L * 1.5) });
       F.drop.push(d);
@@ -653,7 +656,7 @@ function bakeTerrain(C) {
 }
 // a partial cliff's edge wanders down the run by 0..18 units across its span, so it reads as broken rock
 // rather than a ruled line; dropE is the last sample still on top (the lip) at lat
-function dropJag(d, lat) { return d.part ? 9 + 6 * Math.sin(lat * 0.07 + d.s * 0.013) + 3 * Math.sin(lat * 0.19 + 1.3) : 0; }
+function dropJag(d, lat) { return d.arc ? d.arc - Math.sqrt(Math.max(0, d.arc * d.arc - lat * lat)) : d.part ? 9 + 6 * Math.sin(lat * 0.07 + d.s * 0.013) + 3 * Math.sin(lat * 0.19 + 1.3) : 0; }
 function dropE(d, lat) { return d.part ? (Math.ceil((d.s + dropJag(d, lat)) / STEP) - 1) * STEP : d.e; }
 // how much of a partial cliff's drop applies at lat: all of it across its span, easing to none over DPB
 const DPB = 20;

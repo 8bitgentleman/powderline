@@ -27,7 +27,8 @@ const LRP = {
 const lrPick = (a, k) => a[((k % a.length) + a.length) % a.length];
 
 // ---------- the wall ----------
-// W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1]..], noFace: [[ds0, ds1]..] }
+// W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1, side]..], noFace / noMerlon: [[ds0, ds1]..],
+//       merlon: the parapet model (default lr_merlon), single: one row of it down the middle (a narrow garden wall) }
 // (towers, rails and noFace are ds from the room start)
 const lrWallMid = (W, ds) => splineAt(W.lats, clamp((ds - W.ds) / W.len, 0, 1));
 function lrWallTop(W, ds) { // as wallTop in 48_lantern_0_wall.js, for placing things before the course is built
@@ -62,8 +63,8 @@ function lrWallDress(W, put) {
     const fh = LR_FACES.reduce((b, x) => x <= top + 1 ? x : b, 4);
     for (const sd of [-1, 1]) {
       if (!skip(d, W.noFace)) put('lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
-      if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon))
-        put('lr_merlon', d, mid + sd * (W.hw - 1) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
+      if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon) && !(W.single && sd > 0))
+        put(W.merlon || 'lr_merlon', d, mid + (W.single ? 0 : sd * (W.hw - 1) / Math.cos(rot)), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
     }
   }
   for (const t of W.towers || []) {
