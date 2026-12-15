@@ -52,7 +52,9 @@ view 236 x 509, Couloir, 60 frames each. "Pass" is the soft-cap + dither loop wi
 | Mill Row, CPU throttled 6x | 44.7 ms | 71.3 ms | 46.9 ms |
 
 - **Full res is too heavy for phones**: +3 to +5 ms a frame here, most of a 60 fps budget on an older Android.
-- **Half res (the default, `res: 2`) costs about +0.3 to +0.4 ms a frame**, 5-8 % at 6x throttle. The dither cells are
+- **Quarter res is the default for smooth light since v0.47.1** (`res: 4`; dithered light stays at half res; `?glow=half`
+  compares). Side by side on Pocket Peak it looks the same; it cut the light's cost about 4x in the cloud.
+- **Half res (`res: 2`, the dither default) costs about +0.3 to +0.4 ms a frame**, 5-8 % at 6x throttle. The dither cells are
   2 x 2 art pixels, chunkier but still pixel art.
 - Day and dusk courses never run it (it needs `tod.lights`).
 - Cheaper still if it ever matters: skip rows outside the lights' screen boxes, or fall back to `classic` when
