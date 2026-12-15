@@ -317,6 +317,83 @@ if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
   lr_string160: { c: '#ff9a40', dz: 28, sz: 1.6, a: 0.5 }, lr_string220: { c: '#ff9a40', dz: 28, sz: 2.0, a: 0.5 },
 });
 
+// Chinese buildings for the course's set pieces and banks (all solid: stand them on a hidden tor, lrBuildingAt)
+//   lr_pavilion  an open square pavilion: a stone plinth, red columns, lattice rails, painted beams, a jade or gold
+//                hip roof with swept eaves (look 0 jade, 1 gold), lanterns at its corners. 52 x 52
+//   lr_temple    an enclosed temple hall: a white stone terrace and steps, red walls with lit lattice windows and doors,
+//                a double-eaved roof (a lower skirt roof, the main hip roof over it). 64 x 112
+//   lr_bell      a two-storey bell tower: a brick base with an arched door, a timber storey over it under a gold roof
+function vLrPavilion(look) {
+  const S = 52, v = new Vox(S, S, 44), tile = look ? LRP.gilt : LRP.jade, ridge = look ? LRP.ridgeG : LRP.ridgeJ;
+  v.box(4, 4, 0, S - 4, S - 4, 5, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 4 ? 0xe8e4f0 : 0xc8c4d4);
+  for (const [x, y] of [[8, 8], [S - 10, 8], [8, S - 10], [S - 10, S - 10], [8, 25], [S - 10, 25], [25, 8], [25, S - 10]]) v.box(x, y, 5, x + 2, y + 2, 26, (xx, yy, z) => z === 25 ? LRP.gold : lrPick(LRP.red, z >> 2));
+  for (let x = 8; x < S - 8; x++) for (const y of [8, S - 9]) if (x % 17 > 3) { v.set(x, y, 9, LRP.red[1]); v.set(x, y, 7, (x & 1) ? LRP.red[1] : 0); }
+  for (let y = 8; y < S - 8; y++) for (const x of [8, S - 9]) if (y % 17 > 3) { v.set(x, y, 9, LRP.red[1]); v.set(x, y, 7, (y & 1) ? LRP.red[1] : 0); }
+  v.box(7, 7, 26, S - 7, S - 7, 28, (x, y) => lrBeamCol(x + y));
+  lrRoof(v, 4, 4, S - 4, S - 4, 28, { tile, ridge, rise: 12, snow: 0.35 });
+  for (const [x, y] of [[4, 4], [S - 5, 4], [4, S - 5], [S - 5, S - 5]]) { v.set(x, y, 26, LRP.woodD); v.box(x, y, 21, x + 1, y + 1, 26, LRP.lamp, 2); v.set(x, y, 20, LRP.gold); }
+  return v;
+}
+for (const k of [0, 1]) def('lr_pavilion' + k, { N: 48, outline: 'soft', night: true }, () => vLrPavilion(k));
+function vLrTemple() {
+  const X = 64, Y = 112, v = new Vox(X, Y, 58);
+  v.box(2, 2, 0, X - 2, Y - 2, 6, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 5 ? 0xf0ecf6 : 0xd0ccdc);
+  // walls: red, lattice windows lit warm, doors on the long side facing -x, columns at the corners
+  v.box(10, 12, 6, X - 10, Y - 12, 28, (x, y, z) => {
+    const edge = x === 10 || x === X - 11 || y === 12 || y === Y - 13;
+    if (!edge) return LRP.woodD;
+    const k = (x === 10 || x === X - 11) ? y : x;
+    if (k % 14 < 2) return LRP.red[2];
+    if (z > 10 && z < 24 && k % 14 > 3 && k % 14 < 12) return (k + z) % 3 === 0 ? LRP.woodD : LRP.lampL;
+    return LRP.red[(k + z) & 1];
+  }, 0);
+  for (let y = 12; y < Y - 12; y++) for (let z = 7; z < 25; z++) if (y % 14 > 3 && y % 14 < 12 && z > 10 && z < 24 && v.get(10, y, z)) v.set(10, y, z, (y + z) % 3 === 0 ? LRP.woodD : LRP.lampL, 2);
+  v.box(9, 11, 28, X - 9, Y - 11, 30, (x, y) => lrBeamCol(x + y));
+  lrRoof(v, 4, 6, X - 4, Y - 6, 30, { tile: LRP.slate, ridge: LRP.ridgeS, rise: 5, snow: 0.4, orn: false }); // the skirt roof
+  v.box(14, 18, 33, X - 14, Y - 18, 38, (x, y, z) => (x + y) % 9 === 0 ? LRP.red[0] : LRP.red[1]);
+  lrRoof(v, 8, 12, X - 8, Y - 12, 38, { tile: LRP.slate, ridge: LRP.ridgeS, rise: 14, snow: 0.4 });
+  // the steps up the terrace, and a gold name board over the middle door
+  v.box(0, Y / 2 - 10, 0, 4, Y / 2 + 10, 4, (x, y, z) => (x + z) & 1 ? 0xe8e4f0 : 0xc8c4d4);
+  v.box(9, Y / 2 - 6, 23, 10, Y / 2 + 6, 27, (x, y, z) => (y === Y / 2 - 6 || y === Y / 2 + 5 || z === 23 || z === 26) ? LRP.gold : LRP.beamD);
+  return v;
+}
+def('lr_temple', { N: 64, outline: 'soft', night: true }, () => vLrTemple());
+def('lr_bell', { N: 48, outline: 'soft', night: true }, () => {
+  const S = 40, v = new Vox(S, S, 66);
+  v.box(4, 4, 0, S - 4, S - 4, 24, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 23 ? LRP.cope[0] : lrBrick(x + y, z, 51));
+  for (let y = 15; y < 25; y++) for (let z = 2; z < 16; z++) { const t = (y - 19.5) / 5; if (z < 11 + 4 * Math.sqrt(Math.max(0, 1 - t * t))) v.set(4, y, z, 0x22202a); }
+  v.box(7, 7, 24, S - 7, S - 7, 40, (x, y, z) => {
+    const edge = x === 7 || x === S - 8 || y === 7 || y === S - 8;
+    if (!edge) return null;
+    const k = (x === 7 || x === S - 8) ? y : x;
+    return k % 8 < 2 ? lrPick(LRP.red, z) : (z > 27 && z < 37 ? ((k + z) % 3 ? LRP.lampL : LRP.woodD) : LRP.red[1]);
+  });
+  v.cyl(20, 20, 28, 37, (t) => 3 + t * 3, 0x8a6a2a);
+  v.box(6, 6, 40, S - 6, S - 6, 42, (x, y) => lrBeamCol(x + y));
+  lrRoof(v, 3, 3, S - 3, S - 3, 42, { tile: LRP.gilt, ridge: LRP.ridgeG, rise: 12, snow: 0.35 });
+  return v;
+});
+if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
+  lr_pavilion0: { c: '#ffb060', dz: 20, sz: 1.4, a: 0.6, night: 1 }, lr_pavilion1: { c: '#ffb060', dz: 20, sz: 1.4, a: 0.6, night: 1 },
+  lr_temple: { c: '#ffb868', dz: 16, sz: 2.2, a: 0.55, night: 1 }, lr_bell: { c: '#ffb060', dz: 32, sz: 1.2, a: 0.6, night: 1 },
+});
+// a building stands on a hidden tor of its size (solid, the bots go round), the model put on the tor's own spot once the
+// course is built (a tor written in a turn moves). In a room build: ev.push(...) the token, objs from lrBuildingObjs
+const LR_BLD = { lr_pavilion0: 24, lr_pavilion1: 24, lr_temple: 34, lr_bell: 19, lr_pagoda: 24 };
+function lrBuildingTok(m, lat) { return `T${LR_BLD[m]}@${Math.round(lat)}^${m === 'lr_pagoda' ? 100 : 50}`; }
+// in a room's objs function: the buildings on their tors (by size), each as listed in B = [[m, ds, lat, rot]..]
+function lrBuildingObjs(C, room, B) {
+  const out = [], used = new Set();
+  for (const [m, ds, lat, rot] of B) {
+    let best = null;
+    for (const t of C.F.tor) if (!used.has(t) && t.r === LR_BLD[m] && Math.abs(t.lat - Math.round(lat)) < 2 && Math.abs(t.s - room.s0 - ds) < 600 && (!best || Math.abs(t.s - room.s0 - ds) < Math.abs(best.s - room.s0 - ds))) best = t;
+    if (!best) continue;
+    used.add(best); best.hide = true;
+    out.push({ m, ds: best.s - room.s0, lat: best.lat, rot: rot || 0, span: true });
+  }
+  return out;
+}
+
 // rail items (the rail moves, 52_rails / railItems in 40_course.js) in the course's look: lr_railbar a red frame with a
 // hazard-striped bar across the rail and lanterns hung under it (hop it or be knocked off), lr_railtok a gold paper
 // lantern at hop height (take it in a hop). def.railItems points the course at them
@@ -347,17 +424,30 @@ function lrRailItems(len, kind) {
 }
 
 // ---------- courses from rooms ----------
-// scriptSeq (40_course.js) that knows a turn moves s: a turn token (l/r, banked or not) written at ds runs its arc
-// length, so whatever comes next is placed by the arc and not after it. Write a turn alone at its ds
+// scriptSeq (40_course.js) that knows a turn moves s: a turn token (l/r, banked or not) runs its arc length. A
+// feature written inside a turn's arc would land at its end, so the turn is split there (whole degrees) and the feature
+// goes in where it was written. Write a turn alone at its ds
 function lrSeq(ev) {
-  let at = 0, out = '';
+  let at = 0, out = '', turn = null; // turn: { pre, dir, deg, r } still to run
+  const runTurn = (to) => { // run the open turn up to s = to (or to its end)
+    if (!turn) return;
+    const per = Math.PI / 180 * turn.r, deg = Math.min(turn.deg, Math.max(1, Math.round((to - at) / per)));
+    out += ` ${turn.pre}${turn.dir}${deg}:${turn.r}`; at += deg * per; turn.deg -= deg;
+    if (turn.deg <= 0) turn = null;
+  };
   for (const [d, t] of ev.slice().sort((a, b) => a[0] - b[0])) {
+    while (turn && d > at + 1) runTurn(d);
     if (d > at) out += ' s' + Math.round(d - at);
     at = Math.max(at, d);
     if (!t) continue;
-    out += ' ' + t;
-    for (const tok of t.split(/\s+/)) { const m = tok.match(/^(?:b-?\d*)?[lr](\d+):(\d+)$/); if (m) at += +m[1] * Math.PI / 180 * +m[2]; }
+    const rest = [];
+    for (const tok of t.split(/\s+/)) {
+      const m = tok.match(/^(b-?\d*)?([lr])(\d+):(\d+)$/);
+      if (m) { if (turn) runTurn(1e9); turn = { pre: m[1] || '', dir: m[2], deg: +m[3], r: +m[4] }; } else rest.push(tok);
+    }
+    if (rest.length) out += ' ' + rest.join(' ');
   }
+  while (turn) runTurn(1e9);
   return out.trim();
 }
 // the rooms in a row, each opened with its own Z mark, with a checkpoint at each door but the first; def.lead is
