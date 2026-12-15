@@ -6,7 +6,7 @@
 // exponential ramp to -80 dB before stop(), continuous layers are loops that never restart (only their
 // gains move, via setTargetAtTime), one-shots are throttled per kind and capped globally.
 const AU = {
-  ctx: null, vol: { mute: false, sfx: 1, music: 1, voice: 1 }, master: null, sfx: null, mus: null,
+  ctx: null, vol: { mute: false, sfx: 0.65, music: 0.6, voice: 0.65 }, master: null, sfx: null, mus: null,
   noise: null, pink: null, brown: null, L: null, ends: [], last: {}, slip: 0, edge: false,
 };
 const AU_MAXV = 40; // one-shot voices alive at once
