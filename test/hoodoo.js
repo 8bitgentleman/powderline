@@ -7,8 +7,8 @@ const sb = LOAD.sandbox({}); vm.runInContext(LOAD.simCode(), sb);
 vm.runInContext(`__C = buildCourse(HOODOO_COURSE); __W = buildWorld(__C); SIM_W = __W;
 function trial(mode) {
   const run = makeRun(__C, __W); while (!run.live) stepRun(run, { steer: 0 });
-  const r = run.rider, g = __C.F.gap[0], k = g.k, s0 = k.s - 940, P = trackPoint(__C, s0, 0);
-  r.x = r.px = P.x; r.y = r.py = P.y; r.a = P.a; r.vx = Math.cos(P.a) * 330; r.vy = Math.sin(P.a) * 330; r.i = Math.round(s0 / STEP); r.gi = r.i; r.hype = 1;
+  const r = run.rider, g = __C.F.gap[0], k = g.k, s0 = k.s - 560, P = trackPoint(__C, s0, 0);
+  r.x = r.px = P.x; r.y = r.py = P.y; r.a = P.a; r.vx = Math.cos(P.a) * 330; r.vy = Math.sin(P.a) * 330; r.i = Math.round(s0 / STEP); r.gi = r.i; r.hype = 1; r.z = terrainSL(__C, s0, 0); r.tzN = 0;
   let out = 'none', t = 0, after = -1;
   while (t < 14) {
     const inp = { steer: r.air || (r.s > k.s && after < 0) ? 0 : clamp(-r.lat * 0.03, -1, 1), up: !!mode.tuck && !r.air, down: false,

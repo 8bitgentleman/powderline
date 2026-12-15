@@ -1,8 +1,9 @@
 // ==== 48_hoodoo_5_slot.js ====
 // Turquoise Slot (Hoodoo room `slot`, rule `commit`): the run tips into a slot canyon of turquoise ice, the steepest
 // pitch of the course. As the player meets it (len 6400):
-//   0..1400     the entry: narrows to 240, turquoise ice walls rise on both sides (staggered benches), a roller and a
-//               small kicker to set the speed. Chevron board? no: the red run-in arrows of the big kicker say it.
+//   0..1400     the entry: narrows to 240, turquoise ice walls rise on both sides; three whoops, then two ice benches
+//               step down it, left then right (pop off, or ride the low side round), then a clear run-in to the launch
+//               (nothing in the last 600: the launch needs your speed). Chevron board? no: the red run-in arrows of the big kicker say it.
 //   1400        THE SLOT LAUNCH: a K3 aimed straight down the canyon (A1110, a Corner Cut). Below it the slot snakes
 //               right, left, right round three red-rock buttresses; the launch carries straight over all of them to a
 //               painted deck 1110 further down the run. Pop off the lip (or boost) to make it, at any cruising speed; hit it
@@ -52,17 +53,30 @@ hoodooRoom({
     const ev = [
       [0, 'w240 g0.34 t:pack'],
       [100, 'G1200l^64:ice~18 G1200r^64:ice~18'],
-      [500, 'o6'],
-      [800, 'K1@0'],
+      // the entry steps down the canyon in ice benches, left then right (pop off each, or ride the low side round),
+      // then whoops into the launch
+      [140, 'o6'],
+      [250, 'o6'],
+      [360, 'o6'],
+      [520, 'D12@-120,-40'],
+      [780, 'D12@40,120'],
       [HD_SLOT_K, 'K3 A1110:220 s40 r60:200 s200 l120:200 s200 r60:200'],
       [snakeEnd + 60, 'g0.46 t:ice'],
       [snakeEnd + 120, 'G1900l^80:ice~14 G1900r^80:ice~14'],
+      // the pitch: a rail along the right wall, a kicker, an ice step across the slot, another kicker
+      [snakeEnd + 300, 'R480@60,70,80,70^3,10,10,4'],
       [snakeEnd + 500, 'o8'],
+      [snakeEnd + 700, 'K1@-60'],
+      [snakeEnd + 1250, 'D12'],
+      [snakeEnd + 1550, 'K1@50'],
       [snakeEnd + 950, 'o7'],
       [4500, 'K3@-30'],
       [4760, 'X120@-300,50 X120@104,300'],
       [5200, 't:pack g0.3 w300'],
+      [5400, 'K1@40'],
       [5600, 'o6'],
+      [5800, 'R400@-60,-80,-70^3,9,4'],
+      [6200, 'J1@-40'],
     ];
     const room = {
       col: '#c8f2f2', tint: 0.5, pat: 'glass', clear: true, objs, wallPat: 'glass', threshold: 'hd_hoodoo1',
