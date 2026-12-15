@@ -32,17 +32,17 @@ def('lr_altar', { N: 32, outline: 'soft', night: true }, () => {
   for (const [x, y] of [[14, 15], [17, 16], [16, 18]]) v.box(x, y, 19, x + 1, y + 1, 24, (xx, yy, z) => z === 23 ? 0xff8040 : 0x7a3a2a);
   return v;
 });
-// a folding screen across an aisle: four lacquered panels, red frames, painted pines on blue-green, gold hinges. Solid
+// a folding screen across an aisle, zigzagged as it stands: four lacquered panels, red frames, painted pines on blue-green, gold hinges. Solid
 def('lr_screen', { N: 32, outline: 'soft' }, () => {
-  const v = new Vox(6, 44, 24);
+  const v = new Vox(14, 44, 26);
   for (let y = 0; y < 44; y++) {
-    const p = Math.floor(y / 11), x0 = p & 1 ? 1 : 3, frame = y % 11 === 0 || y % 11 === 10;
-    for (let z = 0; z < 24; z++) {
-      let c = frame || z < 3 || z > 21 ? LRP.red[(p + z) & 1] : (z > 6 && z < 18 && hashf(y >> 1, z >> 1, p) < 0.35 ? 0x2e6a4a : (z === 12 && y % 11 === 5 ? LRP.gold : 0x3a6a7a));
+    const p = Math.floor(y / 11), t = (y % 11) / 10, x0 = Math.round(1 + 10 * (p & 1 ? 1 - t : t)), frame = y % 11 === 0 || y % 11 === 10;
+    for (let z = 0; z < 26; z++) {
+      let c = frame || z < 3 || z > 22 ? LRP.red[(p + z) & 1] : (z > 6 && z < 19 && hashf(y >> 1, z >> 1, p) < 0.35 ? 0x2e6a4a : (z === 13 && y % 11 === 5 ? LRP.gold : 0x3a6a7a));
       if (z < 2) c = (((y + z) >> 1) & 1) ? LRP.tang : LRP.ink;
       v.set(x0, y, z, c); v.set(x0 + 1, y, z, c);
     }
-    if (y % 11 === 0) v.set(x0, y, 23, LRP.gold);
+    v.set(x0, y, 25, LRP.gold); v.set(x0 + 1, y, 25, LRP.gold);
   }
   return v;
 });
