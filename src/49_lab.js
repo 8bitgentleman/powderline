@@ -5,6 +5,15 @@
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
 const LAB = {
+  // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
+  // gaps, a pair to transfer between, curved rails
+  rails: {
+    id: 'lab_rails', name: 'Rails Lab', diff: 'Test', tod: 'day', seed: 23,
+    blurb: 'Test course: long rails with bars, tokens and gaps; a pair to transfer between.',
+    script: `w300 g0.3 s600 R1400@-30,-60,-20,-40~bar420,tok700,tok740,bar1000 s1700
+      R1200@-55~tok500,tok540,gap800:100 R1200@55~bar400,bar900 s1500
+      R1500@0,40,-40,0~bar350,tok650,gap950:90,tok1250 s1800 w300 s600`,
+  },
   // canyons, pits and ledges with depth (61_depth.js), rock and ice (docs/inspo_terrain.md)
   terrain: {
     id: 'lab_terrain', name: 'Terrain Lab', diff: 'Test', tod: 'day', seed: 41, cap: 8,
