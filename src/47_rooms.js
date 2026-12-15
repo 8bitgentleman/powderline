@@ -24,6 +24,9 @@
 //                       (OB_NOCOL); oz0: hung that far above the ground (a gate's beam). Or a
 //                       function (C, room) that returns the list, for scenery that has to know the built course
 //   paint (ds, lat, cs) the room's last word on a pixel of ground: change cs, [r, g, b], in place (looks only)
+//   water               true or { col, floes }: every X/Y hole starting in this room draws as open water (60_render.js
+//                       waterPaint; the same as the :w token flag): col the deep water's hex (default #14425a), floes
+//                       0..1 how much floating ice (default 0.3; 0.8+ is an ice-choked lead). Looks only, still a hole to the sim
 //   threshold           a model set as a pair either side of the room's first metres: the doorway into it
 //   botPath (ds, look, rider)  the bots' line through the room (lat, or null to ride as usual): doorways, gaps in walls
 //   cornice { side, w, hold, boost }   a crumbling cornice along one edge (the 'risk' rule): the lip band w wide runs

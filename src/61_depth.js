@@ -18,6 +18,8 @@
 //  - snapped trestles (a course's snapped: [[s, lat0, lat1]]): a deck that broke, its planks and stringers sticking out
 //    over the hole from both lips and sagging, splintered at the ends, planks dangling, broken bents leaning in the
 //    hole and a heap of fallen timber on the floor. Render only: the hole is still a hole to the sim.
+//  - water holes (X/Y with :w, or a room's water option): no depth layer at all. depthPaint paints them opaque with
+//    waterPaint (60_render.js), drawDepth skips them, the rider's shadow stays on the surface.
 //  - waterfalls (a course's falls: [[s, lat0, lat1]]): a curtain of water down a canyon's far wall, the face the camera
 //    sees all the way in, foam and spray at its foot, the creek running as open water; depthFx sends spray up past the lip.
 // Render only: the sim knows these holes through crackAt (Y) and ledgeAt (E) in 40_course.js.
@@ -48,7 +50,7 @@ function depthInit(C) {
     const falls = defList(C, 'falls').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
     // a trestle that once crossed here and broke (the course's snapped [[s, lat0, lat1]]): ends sticking out over the hole
     const snaps = defList(C, 'snapped').filter(([fs, a, b]) => fs >= c.s - 1 && fs <= c.s + c.w + 1 && b > L0 && a < L1).map(([, a, b]) => ({ l0: Math.max(a, L0), l1: Math.min(b, L1) }));
-    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n, noTrees: !!(rm && rm.holeTrees === false) }));
+    H.push(holeMake(C, { kind: 'canyon', c, deep: c.deep, L0, L1, bridges, pts, pit: L1 - L0 < 2 * hwAt(c.s), falls, snaps, n, noTrees: !!(rm && rm.holeTrees === false), water: holeWater(C, c) }));
   }
   for (const q of C.F.ledge) {
     const pts = [], n = Math.max(2, Math.ceil((q.s1 - q.s0) / 8));
@@ -113,6 +115,8 @@ function depthPaint(C, s, lat, n1, out) {
       if (us <= 0 || uf <= 0) continue;
       for (const b of h.bridges) if (lat >= b.b0 && lat <= b.b1) return (b.stone ? stoneDeck : planks)(s - e, lat - b.b0, b.b1 - lat, n1, out);
       if (lat < h.L0 || lat > h.L1) continue;
+      // open water (60_render.js waterPaint): painted in the ground, opaque; nothing is drawn below it
+      if (h.water) { const g = crackAt(C, s, lat), W = g && holeWater(C, g); if (W) { const e2 = crackEdge(g, lat); waterPaint(g, W, s - e2, e2 + g.w - s, crackAt.e, s, lat, n1, out); return 255; } }
       // the near lip's cornice hangs out over the drop; the far lip has a thinner cap; the ends a rim
       const ed = Math.min(lat - h.L0, h.L1 - lat);
       if (us < 2.6 || ed < 1.6) { snowCap(out, Math.min(us, ed) / 2.6, n1); return 255; }
@@ -189,7 +193,7 @@ function drawDepth(G, ctx, tod) {
     for (let k = 0; k < m; k += 3) {
       for (const dd of [0, h.deep]) { const p = holeProj(h, k, dd); if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
     }
-    if (x1 < -20 || x0 > W + 20 || y1 < -20 || y0 > H + 20) continue;
+    if (h.water || x1 < -20 || x0 > W + 20 || y1 < -20 || y0 > H + 20) continue;
     drawHole(G, ctx, h, tod);
   }
 }
@@ -550,7 +554,7 @@ function depthShadowAt(G) {
   const hc = holeAt(C, q.s, q.lat);
   if (!hc) return null;
   const h = C.holes.find(h => h.c === hc || h.q === hc || (h.c && h.c.s === hc.s && hc.deep));
-  if (!h) return null;
+  if (!h || h.water) return null; // open water: the shadow lies on the surface, as on the snow
   const p = depthProj(G.rx, G.ry, h.wz[0], h.deep), x = p.x, y = p.y;
   // the ground under that screen point: still in the hole means the floor shows there
   const det = cam.a * cam.d - cam.b * cam.c, wx = (cam.d * (x - cam.e) - cam.c * (y - cam.f)) / det, wy = (-cam.b * (x - cam.e) + cam.a * (y - cam.f)) / det;

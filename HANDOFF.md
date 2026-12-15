@@ -324,10 +324,24 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
-- **Rime Temple course** (2026-12-15, lab only `#lab=rime`, no version bump until it joins the course list; PR from
-  `claude/project-thread-gd9u1h`, carries the town kit): the Antarctica-inspired course, eight rooms (temple steps,
-  pillar hall, temple drop, cavern causeway, sump braid, dead lab, runway with one corner cut). Pro 111 s, all rooms
-  clear. Room `botPath` hook and stone bridge decks added. [docs/courses/rime.md](docs/courses/rime.md).
+- **Rime Temple course** (2026-12-15, v0.52.0, lab only `#lab=rime`, not on the course list; PR 33 from
+  `claude/project-thread-gd9u1h`): the Antarctica-inspired course, eight rooms (temple steps, pillar hall, temple drop,
+  cavern causeway, sump braid, dead lab, runway with one corner cut). Sunlit Lapis palette (Matt's pick; `#rtpal=` to
+  compare). Set pieces: fallen colossi to ride up and launch off (`U:giant`), ziggurat shrines (`U:zig`), cave-in floors
+  that give way (room obj `fall`). Every long rail carries rail items (room `bridgeItems` for bridge balustrades). Pro
+  110.4 s / 0 bails, clean 143 s / 2. Room `botPath(ds,look,r,skill)` hook, stone bridge decks. `node test/rime.js`.
+  [docs/courses/rime.md](docs/courses/rime.md).
+
+- **Ice Coast and the town set pieces** (2026-12-15, v0.50.0, unpublished, PR from `claude/project-thread-8a0y3g`): Matt picked
+  set-piece ideas from top-down maps and beat strips of three snow-racing levels (ideas only, our own versions; boards in
+  project files `city/`). 13 set-piece rooms, one file each (`src/48_town_<id>.js`, kit `48_town_0_kit.js`): hot springs,
+  frozen harbour, dock drop, star fort, airport apron, star roundabout, hull graveyard, elevated line, fence switchbacks,
+  event arena, railway river, quay town, refinery finish; each rides alone at `#lab=town_<id>`. **Ice Coast** (`#lab=coast`,
+  lab only, not on the course list): nine of them in the reference's order, day into dusk, 51k units, winding 27 deg/km
+  like the other courses (berms between rooms, room sway); pro 113.5 s / 0 bails, clean 140 s / 1. Engine: holes can be
+  open water (`:w` on X/Y or room `water`, render only, splash FX). Tools: `tools/course-markup.py` (gridded markup map
+  over the course-map poster). Matt: "love it". Open: add to the course list (medal times)? hulls as more than obstacles
+  (half-pipe hull, capsized wall, bow transfers: offered); rail moves not placed on it yet; four rooms still straight inside.
 
 - **Rail moves** (2026-12-15, v0.49.0, unpublished, PR from `claude/project-thread-f9bhgy`): Matt found long rails (Lantern
   Rampart) passive and picked four ideas ([rails_ideas.md](docs/rails_ideas.md)). On every rail: switch-ups (Z X C V / pad

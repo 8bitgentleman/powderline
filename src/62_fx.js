@@ -84,6 +84,15 @@ function fxRider(G, dt) {
     if (W.knocked.length > T.kn) for (let j = T.kn; j < W.knocked.length; j++) { const d = W.knocked[j]; burst(d.x, d.y, W.oz[d.o] || 0, 10, 80); burst(d.x, d.y, W.oz[d.o] || 0, 4, 50, '#dfe9f5', 1.1); }
     T.kn = W.knocked.length;
   }
+  // a fall into open water (a water hole, 60_render.js holeWater): one splash of spray and ice chips, square pixels
+  if (r.bail > 0 && r.bailCrack) {
+    if (!T.spl && G.C.F.crack.includes(r.bailCrack) && holeWater(G.C, r.bailCrack)) {
+      const fz = r.z - 3;
+      for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 60; spawnP(1, r.x, r.y, fz + 1, Math.cos(a) * v + r.vx * 0.1, Math.sin(a) * v + r.vy * 0.1, 90 + Math.random() * 110, 0.5 + Math.random() * 0.4, Math.random() < 0.4 ? 2 : 1, 0, pick(['#ffffff', '#d8f0fa', '#9fd4e6', '#5aa6c2']), fz); }
+      for (let i = 0; i < 6; i++) { const a = Math.random() * TAU; spawnP(0, r.x + Math.cos(a) * 4, r.y + Math.sin(a) * 4, fz, Math.cos(a) * 25, Math.sin(a) * 25, 30, 0.7, 2, 6, '#e6f6fc', fz); }
+    }
+    T.spl = 1;
+  } else T.spl = 0;
   // landings by surface
   const grounded = !r.air && !r.rail && r.bail <= 0;
   if (T.air && grounded) {
