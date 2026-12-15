@@ -391,6 +391,12 @@ townPiece({
         if (lat < e) return; // the harbour street behind the quay: plain snow
         // just off the quay: its shadow on the ice, as if it stands a step above
         if (lat - e < 5) { const k = 0.72 + (lat - e) * 0.05; cs[0] *= k; cs[1] *= k; cs[2] *= Math.min(1, k + 0.12); return; }
+        // the braid's pack side (inner floes, left of the ice lane at lat 70): a snow crust over the ice, mottled, so
+        // it reads apart from the black ice beyond the lane's seam
+        if (lat < 66 && ds > 60 && ds < 2360) {
+          const k = clamp((66 - lat) / 16, 0, 1) * Math.min(1, (ds - 60) / 80, (2360 - ds) / 80) * (0.5 + 0.25 * vnoise(ds * 0.03, lat * 0.05, 45));
+          cs[0] += (240 - cs[0]) * k; cs[1] += (244 - cs[1]) * k; cs[2] += (250 - cs[2]) * k;
+        }
         // the sea ice: long wind drifts of snow on the floes, darker young ice in old refrozen cracks
         const dr = vnoise(ds * 0.006, lat * 0.035, 43);
         if (dr > 0.64) { const t = Math.min(0.55, (dr - 0.64) * 4); cs[0] += (248 - cs[0]) * t; cs[1] += (251 - cs[1]) * t; cs[2] += (255 - cs[2]) * t; }
