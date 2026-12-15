@@ -246,6 +246,7 @@ function handleEvents(G) {
       case 'knock': SFX.knock(); break;
       case 'bump': SFX.knock(); haptic('land'); break;
       case 'secret': SFX.gate(); say('secret', true); HUD.trick('SECRET LINE', '+' + e.pts.toLocaleString(), '', false); break;
+      case 'gap': SFX.gate(); HUD.trick('CORNER CUT', '+' + e.pts.toLocaleString(), '', false); break;
       case 'split': {
         SFX.gate();
         const best = SAVE.best[G.C.def.id];

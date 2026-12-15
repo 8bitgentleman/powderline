@@ -37,6 +37,8 @@ function updateCam(G, dt, snap) {
   // look down the fall line a little ahead of the rider; downhill is always up the screen
   const j = clamp(Math.round((r.s + 160) / STEP), 0, C.n - 1);
   let want = C.a[j];
+  // flying a corner cut (A): keep looking the way you took off until you are over the landing stretch
+  if (r.gap && !r.gapOn) want = r.gap.a;
   const k = snap ? 1 : Math.min(1, dt * 2.4);
   cam.ang += angDiff(want, cam.ang) * k;
   // lead ahead with speed, further while airborne so the landing is visible
@@ -521,6 +523,27 @@ function drawSpeedLines(ctx, strength, boost, dt) {
 // early tells: kickers and rails just past the top of the screen get a pixel chevron on the top edge,
 // in their colour (signal red = air, lemon = rail), brighter as they come closer. So you see the next feature ~1 s early.
 const TELL_PX = [[0, 0], [1, 1], [2, 2], [3, 1], [4, 0], [0, 1], [1, 2], [2, 3], [3, 2], [4, 1]];
+// corner cuts (A): the flight from the kicker's lip to the landing deck, as signal red dashes in the air over a dashed
+// shadow on the snow, so the shortcut reads as a line you can take (the language of the run-in arrows)
+function drawGapLines(ctx, G) {
+  const C = G.C;
+  for (const g of C.F.gap) {
+    const k = g.k, ax = k.x + k.cs * k.k.L, ay = k.y + k.sn * k.k.L, az = k.z0 + k.k.H;
+    const B = trackPoint(C, g.ls + g.len * 0.35, g.lat), bz = terrainSL(C, g.ls + g.len * 0.35, g.lat);
+    const d = Math.hypot(B.x - ax, B.y - ay), peak = d * 0.16, n = Math.max(8, Math.round(d / 18));
+    const sx0 = scrX(ax, ay), sy0 = scrY(ax, ay), sx1 = scrX(B.x, B.y), sy1 = scrY(B.x, B.y);
+    if (Math.max(sx0, sx1) < -40 || Math.min(sx0, sx1) > V.W + 40 || Math.max(sy0, sy1) < -200 || Math.min(sy0, sy1) > V.H + 40) continue;
+    for (let j = 1; j < n; j++) {
+      const t = j / n, x = ax + (B.x - ax) * t, y = ay + (B.y - ay) * t;
+      const gz = terrainAt(C, x, y), z = az + (bz - az) * t + 4 * peak * t * (1 - t);
+      const sx = Math.round(scrX(x, y)), sy = Math.round(scrY(x, y));
+      if (j & 1) { ctx.fillStyle = 'rgba(52,60,96,0.35)'; ctx.fillRect(sx - 2, Math.round(sy - zLift(gz)) - 1, 4, 2); }
+      const yy = Math.round(sy - zLift(z));
+      ctx.fillStyle = '#2a2230'; ctx.fillRect(sx - 2, yy - 2, 4, 4);
+      ctx.fillStyle = '#ff4a3d'; ctx.fillRect(sx - 1, yy - 1, 2, 2);
+    }
+  }
+}
 function drawTells(ctx, G, r) {
   const C = G.C, sp = Math.max(200, r.speed || 0), s0 = r.s || 0, s1 = s0 + sp * 2.4;
   const put = (s, lat, col) => {
@@ -769,6 +792,7 @@ function renderFrame(G, dt) {
   // --- screen fx ---
   const sp = r.speed || 0;
   if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.85 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v, r.boosting, dt); // rails always stream lines
+  if (G.C.F.gap.length) drawGapLines(ctx, G);
   drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
