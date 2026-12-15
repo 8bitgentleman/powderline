@@ -501,8 +501,9 @@ townPiece({
     for (let u = 8; u < BOOM.len; u += 17) { const t = u / BOOM.len, l = splineAt(BOOM.lats, t), l2 = splineAt(BOOM.lats, Math.min(1, t + 0.02)); o('tn_floe_boom', BOOM.s + u, l, Math.atan2(l2 - l, BOOM.len * 0.02), { low: true }); }
     // ---- pressure ridges (solid), wind lips in their lee
     for (const [d, l, r] of [[1820, -48, 0.2], [1824, -26, -0.3], [1914, 178, 0.5], [1918, 156, -0.4], [1180, -60, -0.2], [2330, 150, 0.3]]) o('tn_floe_ridge', d, l, r);
-    // ---- channel buoys frozen in on the floes: a slalom of solids between the leads
-    for (const [d, l] of [[1140, 110], [1230, -16], [1330, 150], [2250, -34], [2350, 90], [760, 140]]) o('tn_floe_buoy', d, l, rnd() * TAU);
+    // ---- channel buoys frozen in on the floes: a slalom of solids between the leads (none on the tug's line: a buoy just
+    // left of it, or 40 past it, shut the gap beside the tug and fed riders into its hull)
+    for (const [d, l] of [[1140, 160], [1230, -16], [1330, 196], [2250, -34], [2350, 90], [760, 140]]) o('tn_floe_buoy', d, l, rnd() * TAU);
     // ---- the far embankment: the quay wall across the river side, the slipway gap, steps, lamps on the coping
     const QX = TN_FLOE_QUAY + TN_FLOE_QD / 2;
     for (let l = IE(QX) + 8; l <= HW + 70; l += 14) if (l < TN_FLOE_SLIP[0] - 6 || l > TN_FLOE_SLIP[1] + 6) o('tn_floe_quay', QX, l, 0);
@@ -542,8 +543,11 @@ townPiece({
     };
     // inner: gaps at the pier refuges, tokens and bars between; outer: bars at the lamp brackets, tokens
     const R0 = 300, R1 = 2740, R0o = 320, R1o = 2720;
-    const inItems = [...TN_FLOE_PIERS.map(p => `gap${p - R0 - 20}:40`), 'tok660', 'tok1480', 'tok2260', 'bar1060', 'bar1900', 'bar2160'];
-    const outItems = []; for (let u = 380; u < R1o - R0o - 100; u += 420) outItems.push('tok' + u, 'bar' + (u + 210));
+    // (a hop lasts 0.5 s, ~250 at a course's pace, and the gaps are 420 apart: a bar 200 past a gap came down on the hop's
+    // landing. Each bar now stands 110 past its gap, so the hop over the gap carries you over the bar too: gap, bar, one hop)
+    const inItems = [...TN_FLOE_PIERS.map(p => `gap${p - R0 - 20}:40`), 'tok660', 'tok1480', 'tok2330', 'bar970', 'bar1810', 'bar2230'];
+    // (outer: a bar just past each token, so the hop that takes the token clears the bar; 210 past it, the hop's landing met it)
+    const outItems = []; for (let u = 380; u < R1o - R0o - 100; u += 420) outItems.push('tok' + u, 'bar' + (u + 40));
     const ev = [
       [0, `w${2 * HW} t:pack g0.3`],
       // the quay railing on the near embankment: curves out of the right edge and off the lip
