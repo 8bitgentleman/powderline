@@ -64,7 +64,7 @@ hoodooRoom({
     ev.push([HD_AMPH_T0 + HD_AMPH_N * HD_AMPH_STEP + 300, 'g0.16'], [3900, 'x Pstand@-235:-1 Pstand@235'], [4300, 'x'], [4700, 'g0.1']);
     const tierAt = (ds) => { const u = (ds - HD_AMPH_T0) / HD_AMPH_STEP, k = Math.round(u); return k >= 0 && k < HD_AMPH_N ? ds - (HD_AMPH_T0 + k * HD_AMPH_STEP) : null; };
     const room = {
-      col: '#fcefe4', tint: 0.3, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
+      col: '#fbf6f4', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
       edge: [{ m: ['hd_bluff1', 'hd_bluff0', 'hd_bluff2'], d0: 150, rows: 2, gap: 64, rowGap: 50, skip: 0.05 }],
       rows: [{ m: ['parkflag', 'parkflag2'], step: 60, lats: ['L', 'R'], d: 6, ds0: 3700 }],
       paint(ds, lat, cs) {

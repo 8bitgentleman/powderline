@@ -68,6 +68,7 @@ hoodooRoom({
       edge: [{ m: ['hd_bluff1', 'hd_bluff0', 'hd_bluff2'], d0: 60, rows: 2, gap: 64, rowGap: 50, skip: 0.1 }],
       paint(ds, lat, cs) {
         // turquoise ice floor: the room's glass pattern tinted toward turquoise, white crazing
+        if (Math.abs(lat) > 132) { if (ds > 5200) hdRockShow(ds, lat, cs, 1, 65, 40); return; } // off the floor: snow and rock, not ice
         const n = vnoise(ds * 0.015, lat * 0.03, 81);
         cs[0] = cs[0] * 0.75 + 0x6a * 0.25 * (1 + n * 0.2); cs[1] = Math.min(255, cs[1] * 0.85 + 0xe0 * 0.15); cs[2] = Math.min(255, cs[2] * 0.9 + 0xe4 * 0.1);
         if (ds > 5200) hdRockShow(ds, lat, cs, 1, 65, 40);

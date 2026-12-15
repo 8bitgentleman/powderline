@@ -36,7 +36,7 @@ hoodooRoom({
       [3800, 'J1@-80'],
     ];
     const room = {
-      col: '#fdf6ee', tint: 0.25, pat: 'cord', clear: true, objs,
+      col: '#fbf8f6', tint: 0.2, pat: 'cord', clear: true, objs,
       edge: [{ m: ['hd_ponderosa0', 'hd_ponderosa1', 'snowspruce1', 'hd_ponderosa0', 'snowpine'], d0: 12, rows: 3, gap: 24, rowGap: 22, skip: 0.2, jit: 10, ds1: 2600 },
         { m: ['hd_boulder0', 'hd_boulder2', 'snowdrift', 'hd_ponderosa1'], d0: 8, rows: 1, gap: 40, skip: 0.4, jit: 16, ds0: 2400 },
         { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 70, rows: 1, gap: 64, skip: 0.15, ds0: 2700 }],

@@ -120,7 +120,7 @@ hoodooRoom({
       [8600, 'w260'],
     ];
     const room = {
-      col: '#fdf4ea', tint: 0.3, pat: 'cord', clear: true, objs, threshold: 'hd_creek_cabin_b',
+      col: '#fbf8f6', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_creek_cabin_b',
       edge: [{ m: ['hd_creek_cabin_a', 'hd_creek_cabin_c', 'woodpile', 'hd_creek_cabin_b', 'hd_ponderosa1'], d0: 26, rows: 1, gap: 56, skip: 0.15, jit: 8, sides: [1], ds0: 300, ds1: 7700 },
         { m: ['hd_ponderosa0', 'hd_bluff1', 'hd_ponderosa1', 'hd_bluff0'], d0: 90, rows: 2, gap: 50, rowGap: 40, skip: 0.3, jit: 20, sides: [1] },
         { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 40, rows: 1, gap: 64, skip: 0.1, ds0: 7700 }],

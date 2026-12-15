@@ -94,10 +94,10 @@ function hdRockShow(ds, lat, cs, k, seed, edge) {
   cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255;
   return true;
 }
-// warm noon snow: a touch of peach in the light, violet-blue in the dips (no grey)
+// noon snow: white in the light, a little blue in the dips (no grey, and no sandy warmth)
 function hdNoon(cs, ds, lat) {
   const n = vnoise(ds * 0.01, lat * 0.012, 67) - 0.5;
-  cs[0] = Math.min(255, cs[0] + 4 + n * 6); cs[1] = Math.min(255, cs[1] + 1 + n * 4); cs[2] = Math.min(255, cs[2] - 2 + n * 8);
+  cs[0] = Math.min(255, cs[0] + n * 6); cs[1] = Math.min(255, cs[1] + n * 5); cs[2] = Math.min(255, cs[2] + 1 + n * 7);
 }
 
 // ---------- shared models ----------

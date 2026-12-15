@@ -47,7 +47,7 @@ hoodooRoom({
       [4300, 'w300'],
     ];
     const room = {
-      col: '#fbf0e8', tint: 0.3, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
+      col: '#fbf6f4', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
       edge: [{ m: ['hd_bluff1', 'hd_bluff0', 'hd_bluff2'], d0: 20, rows: 1, gap: 64, skip: 0.05 },
         { m: ['hd_ponderosa0', 'hd_boulder1', 'hd_hoodoo2', 'hd_ponderosa1'], d0: 90, rows: 2, gap: 36, rowGap: 30, skip: 0.35, jit: 20 }],
       paint(ds, lat, cs) {
