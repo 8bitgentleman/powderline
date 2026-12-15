@@ -24,6 +24,16 @@ const TN = {
 };
 // the snow between pieces in a lab run
 const TOWN_LINK = { col: '#eef2fa', tint: 0.3, pat: 'cord', edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 14, rows: 3, gap: 22, skip: 0.25 }], clear: true };
+// solids a room places itself (objs) that bots must steer round: [s, lat, r] in course s. Seeds C.F.botSolid the way
+// 51_bots.js does when it is still empty, so props elsewhere on the course keep theirs (48_town_hulls.js has the long form)
+function tnBotSolids(C, list) {
+  if (!C.F.botSolid) {
+    C.F.botSolid = [];
+    for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
+    for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
+  }
+  for (const [s, lat, r] of list) C.F.botSolid.push({ s, lat, r });
+}
 // pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
 // opt: lead (snow before the first piece, default 700), link (snow between pieces, default 700; the next piece's width
 // eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room)

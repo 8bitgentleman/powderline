@@ -1,19 +1,20 @@
 // ==== 48_town_dock.js ====
 // Floatplane Dock Drop (town piece `dock`, rule `commit`). Our own take on an ice-coast idea (board tile 5,
 // city/ideas_coast.png): the run's one huge air, off the end of a timber seaplane dock onto the harbour ice.
-// As the player meets it (ds from the room's door, downhill = up the screen; len 2500):
+// As the player meets it (ds from the room's door, downhill = up the screen; len 3150):
 //   0..150     the shore: trodden snow, the fuel shed on the left, round fuel tanks on the right, drums and a lamp.
 //   150..900   the dock: a plank deck (painted, a tone per plank, snow drifted in blocks), timber kerbs and bollards down
 //              both edges, open water beside it, drum stacks to weave, a curved timber fuel-line rail, a small timber
 //              kicker, a curved lemon hose rail. It narrows from 300 to a 200 neck (480..720), more tanks on the shore.
 //              From 650 a line of bollards at lat 26 splits the neck: left the deck, right the slipway (grey slush).
-//   800        BIG AIR: a timber big-air kicker (K3w@-35) at the dock end; at 900 the deck stops (D40@-112,10: a cliff
+//   800        BIG AIR: a timber kicker (K2w@-35: a K3w threw a boosted rider ~2000) at the dock end; at 900 the deck stops (D40@-112,10: a cliff
 //              across the deck only) with a row of pilings under its edge. Five floatplanes are moored on the harbour ice
 //              (1080..1620) under the flight path, wings across the run: they are solid, so land short and you land on
-//              one. The pro bot flies ~1100 units (lip 865, down at ~1990), the run's biggest air by far.
+//              one. The pro bot flies ~950 units from a standing start (lip 865, down at ~1800) and ~1700 boosted in the Ice Coast run
+//              (down at ~2520), the run's biggest air by far. The ice under both landings is kept clear.
 //   right      the ride-around: the slipway (lat > 30) rolls down the partial drop's gentle ramp through slush that
 //              drags (a room lane, boost -0.32, ds 650..1250). No air, no pop: slower.
-//   1250..2500 the release: flat-ish harbour ice (t:ice, g0.14 then 0.3), two more moored planes, fishing shacks to
+//   1250..3150 the release: flat-ish harbour ice (t:ice, g0.14 then 0.3), clear to 2640, then two more moored planes, fishing shacks to
 //              weave, a small kicker and an ice heap, shacks and anglers along both edges.
 // Play rule (commit): one decision at the neck. Deck = full speed into the biggest air on the run, clear the planes
 // or crash on them; slipway = safe and slow. Strip the art and it still rides that way (K3w + D + solid planes, a
@@ -219,7 +220,7 @@ def('tn_dock_kerb', { N: 32, col: 0, outline: 'soft' }, () => {
 });
 
 // ---------- the room
-const TN_DOCK_LEN = 2500, TN_DOCK_LIP = 900, TN_DOCK_SPLIT = 26;
+const TN_DOCK_LEN = 3150, TN_DOCK_LIP = 900, TN_DOCK_SPLIT = 26;
 townPiece({
   id: 'dock', name: 'Floatplane Dock Drop', rule: 'commit', tod: 'day', len: TN_DOCK_LEN, w: 300,
   what: 'Down a timber seaplane dock into a neck: the deck ends in a timber mega kicker over open water and moored floatplanes (clear them or land on one); the slipway on the right rolls round through slush, safe and slow.',
@@ -252,9 +253,10 @@ townPiece({
     // beside the run: the harbour's other boats and shacks, the tanks on the shore side
     o('tn_dock_plane_t', 1010, -hw(1010) - 50, 1.4); o('tn_dock_tank', 1040, hw(1040) + 60, 0.2); o('tn_dock_shed', 1150, hw(1150) + 34, 0);
     // the release: open ice, two more planes moored in it and fishing shacks to weave
-    o('tn_dock_plane_t', 2020, 50, -0.4); o('tn_dock_plane_y', 2290, -40, 0.3);
-    for (const [d, l, m] of [[1880, -90, 'r'], [1940, 100, 'c'], [2230, -120, 'v'], [2200, 120, 'r'], [2440, -100, 'c'], [2480, 110, 'v']]) o('tn_dock_shack_' + m, d, l, rnd() * TAU);
-    for (const [d, l] of [[1890, -hw(1890) - 22], [2210, hw(2210) + 20], [2440, -hw(2440) - 26]]) o('fan' + ((rnd() * 6) | 0), d, l, rnd() * TAU); // anglers by the edge
+    // (after the landing: a boosted rider off the K2w flies ~1700, to ds ~2550, the pro lands ~2520: the ice is clear in the run to 2640)
+    o('tn_dock_plane_t', 2720, 96, -0.4); o('tn_dock_plane_y', 2990, 40, 0.3);
+    for (const [d, l, m] of [[2650, -90, 'r'], [2690, 100, 'c'], [2900, -120, 'v'], [2870, 120, 'r'], [3080, -100, 'c'], [3120, 110, 'v']]) o('tn_dock_shack_' + m, d, l, rnd() * TAU);
+    for (const [d, l] of [[1890, -hw(1890) - 22], [2210, hw(2210) + 20], [2440, -hw(2440) - 26], [2800, hw(2800) + 24]]) o('fan' + ((rnd() * 6) | 0), d, l, rnd() * TAU); // anglers by the edge
     for (const sd of [-1, 1]) for (let d = 1250; d < TN_DOCK_LEN; d += 90) o('tn_dock_shack_' + 'rcv'[(d / 90 + (sd > 0 ? 1 : 0)) % 3 | 0], d + rnd() * 30, sd * (hw(d) + 30 + rnd() * 50), rnd() * TAU);
     // the far shore beyond the shacks: snow rock and spruce
     for (const sd of [-1, 1]) for (let d = 1200; d < TN_DOCK_LEN + 200; d += 34) o(rnd() < 0.5 ? 'snowrock' + ((rnd() * 3) | 0) : 'snowspruce' + ((rnd() * 3) | 0), d, sd * (hw(d) + 140 + rnd() * 60), rnd() * 4);
@@ -264,18 +266,20 @@ townPiece({
       [400, 'K1w@40'],
       [470, 'R260@96,90,64,40,44^b:gold'],               // a curved lemon hose rail on the right
       [480, 'w200'],
-            [800, 'K3w@-35'],
+            [800, 'K2w@-35'],
       [TN_DOCK_LIP, 'D40@-112,' + (TN_DOCK_SPLIT - 16)],
       [TN_DOCK_LIP + 4, `X120@-150,${TN_DOCK_SPLIT - 14}:w`], // open water under the dock end: roll off short and you are in
       [TN_DOCK_LIP + 20, 't:ice'],
       [950, 'w320 g0.14'],
       [1700, 'g0.3'],
-      [2100, 'K1@-60'],
-      [2370, 'U36@70^7'],
+      [2790, 'K1@-60'],
+      [3030, 'U36@70^7'],
     ];
     const room = {
       col: '#dbe8f4', tint: 0.4, pat: 'ice', offTint: 0.4, clear: true, objs,
       lanes: [{ l0: TN_DOCK_SPLIT + 4, l1: 400, boost: -0.32, ds0: 650, ds1: 1250 }],
+      // bots don't see room objs: the planes, shacks and drum stacks out in the run go on C.F.botSolid (kit tnBotSolids)
+      cliffPrep(C, s0) { tnBotSolids(C, objs.filter(q => /plane|shack|drums/.test(q.m) && !q.fl && Math.abs(q.lat) < hw(q.ds) + 8).map(q => [s0 + q.ds, q.lat, /plane/.test(q.m) ? 16 : 10])); },
       paint(ds, lat, cs) {
         // the shore before the dock: trodden snow, warm
         if (ds < 150) { // the shore: trodden snow, churned grey where the fuel trucks turn
