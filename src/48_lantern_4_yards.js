@@ -110,6 +110,7 @@ function lryBuild() {
     put('lr_heave', d, sd * (L.hw + 16), sd < 0 ? Math.PI : 0, { fl: NC | OB_OVER, oz0: 28 });
   }
   // each courtyard: its lanes' surfaces and furniture
+  const pavs = [];
   L.cyd.forEach(([s0, s1], k) => {
     const len = s1 - s0;
     L.order[k].forEach((kind, j) => {
@@ -121,6 +122,7 @@ function lryBuild() {
         ev.push([s0, `t${len}:pow@${l0},${l1}`]);
         for (let d = s0 + 220, n = 0; d < s1 - 200; d += 360, n++) {
           const ro = lat + (n & 1 ? 26 : -26);
+          if (n === 2) { ev.push([d, lrBuildingTok('lr_pavilion' + (k & 1), ro)]); pavs.push(['lr_pavilion' + (k & 1), d, ro]); continue; } // a garden pavilion
           ev.push([d, `T12@${ro}^16`]); ev.push([d + 70, `J${n % 3 === 2 ? 2 : 1}@${ro + (n & 1 ? -6 : 6)}`]);
           put('lr_grock', d, ro, n);
           put('lr_shrub', d + 150, lat + (n & 1 ? -44 : 44), n, { fl: NC }); put('lr_shrub', d + 175, lat + (n & 1 ? -52 : 52), n + 1, { fl: NC });
@@ -152,7 +154,7 @@ function lryBuild() {
     }
   };
   return { ev, room: { col: '#e2e0ee', tint: 0.3, amb: '#3c3a88', light: ['#ffa848', '#ff7a50'], lightLats: [-0.67, 0, 0.67], lightStep: 300, lightA: 0.3, clear: true,
-    edge: [{ m: ['lr_pine', 'snowrock1'], d0: 50, rows: 2, gap: 30, skip: 0.4 }], objs, paint } };
+    edge: [{ m: ['lr_pine', 'snowrock1'], d0: 50, rows: 2, gap: 30, skip: 0.4 }], objs: (C, room) => objs.concat(lrBuildingObjs(C, room, pavs)), paint } };
 }
 lrRoom({ id: 'yards', name: 'Three Courtyards', rule: 'route', len: LRY.len, w: LRY.hw * 2,
   what: 'Three lanes between garden walls: a fast frozen canal, packed paving with box rails, slow powder gardens with the air. The lanes swap places at every gatehouse; moon gates let you cross.',

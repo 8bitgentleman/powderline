@@ -59,6 +59,14 @@ function lrrBuild() {
     if (d > 2000 && d < 2300 && sd < 0) continue; // the kicker's lane
     put(rs() < 0.65 ? 'lr_pine' : 'snowrock1', d, l, rs() * TAU);
   }
+  // watch pavilions and bell towers on the snow below the wall, where there is room beside it (solid, on tors)
+  const blds = [];
+  [[1700, 'lr_bell'], [2900, 'lr_pavilion0'], [4700, 'lr_pavilion1'], [6000, 'lr_bell'], [7450, 'lr_pavilion0'], [8550, 'lr_bell'], [9900, 'lr_pavilion1']].forEach(([d, m], k) => {
+    const W = wallAt(d), mid = lrWallMid(W, d), r = LR_BLD[m];
+    const sd = Math.abs(mid + (W.hw + 40 + r)) < Math.abs(mid - (W.hw + 40 + r)) ? 1 : -1, l = Math.round(mid + sd * (W.hw + 40 + r));
+    if (Math.abs(l) + r > HW - 4 || stairs.some(S => d > S.ds - 80 && d < S.ds + S.len + 80)) return;
+    blds.push([m, d, l, sd > 0 ? Math.PI : 0]);
+  });
   // lantern strings over the gap's run-in, and at the gatehouse end
   put('lr_string220', 60, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
   put('lr_string160', 10500, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
@@ -72,6 +80,7 @@ function lrrBuild() {
     [3240, `K1w@${Math.round(lrWallMid(LRR_A, 3240))}`],
     [2120, `K2@${Math.round(lrWallMid(LRR_A, 2250) - 66)}`],
     [3700, 't2200:ice@-175,-110'],
+    ...blds.map(([m, d, l]) => [d, lrBuildingTok(m, l)]),
   ];
   // the room: a slate-blue night, warm lanterns down the wall's foot, the snow below powder (the wall's top is pack)
   const paint = (ds, lat, cs) => {
@@ -81,7 +90,7 @@ function lrrBuild() {
     if (ds > W.ds && ds < W.ds + W.len && e > 18 && e < 26) for (let j = 0; j < 3; j++) cs[j] *= 0.92;
   };
   return { ev, room: { col: '#dfe4f4', tint: 0.35, pat: 'powder', amb: '#3a4690', light: ['#ffa040', '#ff7040'], lightLats: [-0.95, 0.95], lightStep: 300, lightA: 0.35, clear: true,
-    edge: [{ m: ['lr_pine', 'lr_pine', 'snowrock1', 'snowspruce1'], d0: 12, rows: 3, gap: 24, skip: 0.2 }], objs, paint } };
+    edge: [{ m: ['lr_pine', 'lr_pine', 'snowrock1', 'snowspruce1'], d0: 12, rows: 3, gap: 24, skip: 0.2 }], objs: (C, room) => objs.concat(lrBuildingObjs(C, room, blds)), paint } };
 }
 lrRoom({ id: 'rampart', name: 'Rampart Ride', rule: 'levels', len: 10800, w: 350,
   what: 'Ride the old wall\'s top: narrow, fast, battlements to grind, lofts to duck under, a breach to jump. Fall off and you ride the slow powder below until a stair or a kicker puts you back up.',
