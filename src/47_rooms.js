@@ -168,6 +168,7 @@ function roomDress(C, W, api) {
         const s = a + rnd() * (b - a), lat = (rnd() * 2 - 1) * hwAt(s) * (e.w || 0.85);
         if (rnd() > fade(s) || (e.loose ? roomBusyLoose(C, s, lat) : roomBusy(C, s, lat))) continue;
         if (e.keep && (Array.isArray(e.keep[0]) ? e.keep : [e.keep]).some(q => Math.abs(lat - q[0]) < q[1])) continue; // lanes kept clear: the clean lines
+        if (C.F.lane && C.F.lane.some(L => s >= L.s0 && s < L.s1 && lat > L.l0 - 12 && lat < L.l1 + 12)) continue; // braid lanes (t<len>:<surf>@l0,l1) stay clean
         put(pick(e.m), s, lat, rnd() * TAU);
       }
     }

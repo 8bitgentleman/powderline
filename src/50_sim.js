@@ -380,10 +380,11 @@ function airFence(C, r) {
 
 function land(C, r, gnd) {
   if (r.gap) {
-    // a corner cut: down on its landing stretch and it is made; back on the run before it, nothing lost or won;
-    // anywhere off the run (the trees inside the bend) and it is missed: back to before the kicker
+    // a corner cut: down on its landing stretch and it is made; back on the run just past the lip (a slow hop), nothing
+    // lost or won; anywhere off the run (the trees inside the bend), or on the run in the bends short of the painted
+    // deck, and it is missed: back to before the kicker
     const g = r.gap, q = locate(C, r.x, r.y, r.i), on = Math.abs(q.lat) <= C.hw[q.i] + 12;
-    if (!on) { bail(r, 'MISSED THE GAP', true, 'gap-short'); return; }
+    if (!on || (q.s > g.s + GAP_HOP && q.s < g.ls - GAP_SHORT)) { bail(r, 'MISSED THE GAP', true, 'gap-short'); return; }
     r.gap = null;
     if (r.gapOn && q.s > g.s + 120) { r.score += GAP_PTS; r.hype = Math.min(1, r.hype + 0.3); emit(r, { k: 'gap', pts: GAP_PTS }); }
   }
@@ -718,6 +719,7 @@ function endGrind(r, clean) {
 
 const OOB_T = 2.5; // seconds allowed far outside the run
 const GAP_PTS = 3000, GAP_BACK = 240; // corner cut (A): points for making it; a miss puts you this far before its kicker
+const GAP_HOP = 300, GAP_SHORT = 40; // down on the run between lip + GAP_HOP and the deck (ls - GAP_SHORT): short, in the bends
 // why: what caused it (instrumentation for tests and tuning; the HUD shows msg)
 function bail(r, msg, respawn, why) {
   if (r.bail > 0) return;
