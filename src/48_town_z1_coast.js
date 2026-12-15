@@ -3,8 +3,33 @@
 // the kit's townCourse (48_town_0_kit.js); #lab=coast. Pieces and their ideas: project files city/ideas_coast.png.
 // Ice Coast: the coast pieces in the order the reference rides them (project files city/ideas_coast.png), day walking
 // into dusk down to the sea. Not on the course list yet
+// the coast's rail items (def.railItems, 45_world / 50_sim): a narrow bar (20 across, so on the railway's twin rails,
+// 14 apart, it stands over its own rail only and the other stays open) and a gold salmon for the token
+def('tn_coast_bar', { N: 48, shadow: true }, () => {
+  const v = new Vox(5, 20, 30), HZ = (k) => ((k >> 2) & 1) ? 0xff8a2c : 0x1b1b20;
+  for (const y of [0, 1, 18, 19]) for (let z = 0; z < 28; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, HZ(z));
+  for (let y = 2; y < 18; y++) for (let z = 20; z < 27; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, HZ(y + 2));
+  v.box(0, 0, 28, 5, 20, 30, 0xf4f8fc);
+  return v;
+});
+def('tn_coast_tok', { N: 48, shadow: true }, () => {
+  // a salmon leaping along the rail: gold body, darker back and rim, a forked tail, a pale belly line and a dark eye
+  const v = new Vox(15, 9, 5);
+  for (let x = 3; x < 13; x++) {
+    const t = (x - 3) / 9, hw = Math.round(3.6 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.08)));
+    for (let y = 4 - hw; y <= 4 + hw; y++) for (let z = 0; z < 5; z++) {
+      const r = Math.abs(y - 4) / Math.max(1, hw), zr = Math.abs(z - 2);
+      if (r + zr * 0.3 > 1.15) continue;
+      v.set(x, y, z, r > 0.75 || zr === 2 ? 0xb8862a : z === 4 && Math.abs(y - 4) < 1 ? 0xfff4c0 : 0xffd23f);
+    }
+  }
+  for (const [x, y] of [[0, 1], [1, 2], [2, 3], [0, 7], [1, 6], [2, 5], [2, 4]]) for (let z = 1; z < 4; z++) v.set(x, y, z, 0xd8a22e);
+  v.set(11, 3, 3, 0x1b1b20); v.set(11, 5, 3, 0x1b1b20);
+  return v;
+});
 const ICE_COAST = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'quay', 'hulls', 'refinery'],
-  { id: 'lab_coast', name: 'Ice Coast', diff: 'Intermediate', tod: 'dusk', seed: 73, blurb: 'Down a mountain to the frozen sea: an event arena, hot springs, a railway river, the dock drop, the harbour, a quay town, a ship graveyard and the refinery shore.' },
+  { id: 'lab_coast', name: 'Ice Coast', diff: 'Intermediate', tod: 'dusk', seed: 73, blurb: 'Down a mountain to the frozen sea: an event arena, hot springs, a railway river, the dock drop, the harbour, a quay town, a ship graveyard and the refinery shore.',
+    railItems: { bar: 'tn_coast_bar', tok: 'tn_coast_tok', tokName: 'Salmon' } },
   // links: short snow runs between the pieces, each round one banked bend (alternate sides, 45-120 deg, so the coast
   // snakes down to the sea instead of running straight; Matt 2026-12-15) with a pair of low curved rails (z 3-4, ridden
   // straight on) on the straights either side, so the run breathes between rooms. Rails stay off the bends so their
