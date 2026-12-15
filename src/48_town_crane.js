@@ -692,7 +692,7 @@ function tnCraneBuild() {
     cs[0] = r; cs[1] = g; cs[2] = b;
   };
   const room = {
-    col: '#d6d4e6', tint: 0.35, offTint: 0.35, amb: '#4e4a8e', clear: true, objs, paint, botSolids: bots.sort((a, b) => b.ds - a.ds), // far first: the nearest solid has the last word (51_bots.js)
+    col: '#d6d4e6', tint: 0.35, offTint: 0.35, amb: '#4e4a8e', clear: true, objs, paint, botSolids: bots,
     light: ['#ffb070', '#e8f0ff'], lightLats: [-0.62, 0.45], lightStep: 300, lightA: 0.4,
   };
   return { room, ev };
