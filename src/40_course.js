@@ -591,7 +591,9 @@ function bridgeRails(C) {
     if (a === b || Math.abs(a.s - b.s) > 1 || b.l0 <= a.l1 || b.l0 - a.l1 < 36) continue;
     if (deep.some(c => c !== a && c !== b && Math.abs(c.s - a.s) < 1 && c.l0 > a.l1 && c.l0 < b.l0)) continue;
     const e = crackEdge(a, (a.l1 + b.l0) / 2);
-    for (const l of [a.l1 + 3, b.l0 - 3]) C.F.rail.push({ s: e - 14, len: a.w + 28, lats: [l], hs: [3, 5, 5, 3], lat: l, mat: 'wood', bar: true, guard: true }); // guard: no rail speed-up (50_sim), so a bridge's run-in stays the speed its jump was built for
+    // a room that builds its bridges in stone (deck: 'stone') gets gold balustrade rails instead of rope
+    const rm = (C.F.room || []).filter(r => r.s <= a.s + 1).pop(), stone = !!(rm && C.def.rooms && C.def.rooms[rm.name] && C.def.rooms[rm.name].deck === 'stone');
+    for (const l of [a.l1 + 3, b.l0 - 3]) C.F.rail.push({ s: e - 14, len: a.w + 28, lats: [l], hs: [3, 5, 5, 3], lat: l, mat: stone ? 'gold' : 'wood', bar: true, guard: true }); // guard: no rail speed-up (50_sim), so a bridge's run-in stays the speed its jump was built for
   }
 }
 
