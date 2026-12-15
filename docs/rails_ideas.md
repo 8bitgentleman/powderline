@@ -1,8 +1,12 @@
-# Making long rails active (2026-12-15, ideas for Matt to pick)
+# Making long rails active (2026-12-15)
+
+**Matt picked A, B, C and D; built in v0.48.0** (50_sim stepGrind, how it plays: docs/controls.md "Rail moves";
+`#lab=rails`, `node test/rails.js`). E (layout rule) went to the course threads; F not picked. In-game clips: project
+files `rails/ingame/`. The prototype layer below was replaced by the real code and deleted.
 
 Matt: on Lantern Rampart you sit on the rails doing nothing. Wanted: tactics for every course with long rails.
 Clips and a frame sheet: project files `rails/` (`rail_options_4up.mp4` is the overview). They were filmed with a
-throwaway prototype layer, `tools/mockup/rails_layer.js`, on the Lantern branch (it uses the lantern palette `LRP`):
+throwaway prototype layer (`tools/mockup/rails_layer.js`, deleted after the build) on the Lantern branch (it uses the lantern palette `LRP`):
 nothing here is in `src/` yet.
 
 ## What a rail asks of you today
@@ -38,5 +42,4 @@ F rides with A/B if Matt wants rails to stay the fast line.
 - Tap vs hold: tap < 0.22 s = hop. Bots hold their rail-end jumps longer, so their lines are unchanged.
 - Gaps on the Rampart's parapet rails don't show: the parapet model draws that rail, so a gap there needs a parapet break.
 - Transfer: on the hop, switch `r.rail` to the neighbour and slide `railOff` to 0 across the hop time.
-- Run a clip: `node tools/pl.js clip lab:lantern --hud --s 10300 --moment rail --eval "window.RL={...};$(cat tools/mockup/rails_layer.js)"`
-  (configs in project files `rails/README.md`).
+- Filming scripted rail moves in the real game: `tools/mockup/rail_acts.js` (see its header).
