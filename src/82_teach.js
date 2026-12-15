@@ -10,7 +10,7 @@
 //   LESSON                first-run lessons: tuck (on the snow), then on kickers pop, spin, flip, grab, stomp, in order. A banner says
 //                         what to try; in the air, tags next to the rider show the control; falling while still
 //                         holding says LET GO TO LAND. Done lessons are saved (SAVE.learn); Settings turns them off.
-//   BOOK                  the trick book (pause menu): 24 tricks in four columns, landed ones saved (SAVE.book);
+//   BOOK                  the trick book (pause menu): 30 tricks in five columns, landed ones saved (SAVE.book);
 //                         locked ones say how. Landing one for the first time pops NEW! under the callout.
 // Render and UI only: nothing here reaches the sim.
 const INPUT = { mode: 'key' };
@@ -42,7 +42,11 @@ const TEACH = {
     land: { n: 'Stomp it: let go before touchdown', k: () => 'let go', p: () => 'let go', t: () => 'Let go' },
     bal: { n: 'Balance', k: () => kc('←', '→'), p: () => 'stick ◀ ▶', t: () => 'Push away from the needle' },
     press: { n: 'Nose / tail press', k: () => kc('↑', '↓'), p: () => 'stick ▲ ▼', t: () => 'Thumb up / down' },
-    hop: { n: 'Hop off', k: () => kc('Space'), p: () => tpg('jump'), t: () => 'Lift a thumb' },
+    swup: { n: 'Switch up', k: () => kc('Z', 'X', 'C', 'V') + ' or ' + kc('J'), p: () => tpg('grab') + ' + stick', t: () => 'Flick a thumb' },
+    rhop: { n: 'Hop (stay on)', k: () => kc('Space') + ' tap', p: () => tpg('jump') + ' tap', t: () => 'Both thumbs, lift one quickly' },
+    rspin: { n: 'Hop spin', k: () => 'hop + ' + kc('←', '→'), p: () => 'hop + stick ◀ ▶', t: () => 'Hop, then hold a side' },
+    xfer: { n: 'Transfer to the next rail', k: () => 'hold ' + kc('←') + '/' + kc('→') + ' + tap ' + kc('Space'), p: () => 'stick ◀ ▶ + tap ' + tpg('jump'), t: () => 'Both thumbs to a side, lift one' },
+    hop: { n: 'Ollie off', k: () => kc('Space') + ' hold, let go', p: () => tpg('jump') + ' hold, let go', t: () => 'Both thumbs, hold, lift one' },
   },
   ctl(id) { const m = this.M[id]; return ctl3(m.k(), m.p(), m.t()); },
   view(panel, m) {
@@ -61,7 +65,7 @@ const TEACH = {
         ${sec('snow', 'On the snow', ['carve', 'tuck', 'pop', 'boost', 'brake'])}
         ${sec('air', 'In the air', ['spin', 'flip', 'cork', 'grab', 'grabd'])}
         ${sec('landg', 'Landing', ['land'])}
-        ${sec('rail', 'On a rail', ['bal', 'press', 'hop'])}
+        ${sec('rail', 'On a rail', ['bal', 'swup', 'rhop', 'rspin', 'xfer', 'press', 'hop'])}
       </div>
       <div class="tfoot pix">
         <span class="in-k">GRAB PICKED BY THE ARROW YOU HOLD: NONE METHOD · ↑ NOSE · ↓ TAIL · ← MELON · → INDY. DIRECT: Z NOSE · X TAIL · C MELON · V INDY, ARROWS STAY FREE TO SPIN.<br>Q / ⌫ BACK TO LAST SPOT · R RESTART · ESC / P PAUSE · M MUTE · PLUG IN A CONTROLLER OR PRESS ANY BUTTON ON IT</span>
@@ -108,6 +112,8 @@ const LESSON = {
   },
   // sim events from the player's rider (90_main.js)
   ev(e) {
+    if (e.k === 'switchup' && !SAVE.learn.rsw) { SAVE.learn.rsw = true; saveNow(); }
+    if (e.k === 'hop' && !SAVE.learn.rhop) { SAVE.learn.rhop = true; saveNow(); }
     if (e.k === 'jump') { this.big = !!e.big; if (e.tag === 'pop' && (e.big || this.near)) this.done('pop'); }
     if (e.k === 'trick' && !e.sketchy) {
       if (/\b\d{3,4}\b/.test(e.name)) this.done('spin');
@@ -126,7 +132,8 @@ const LESSON = {
     if (!this.el) return;
     const r = G.run.rider, run = G.run, el = this.el;
     this.doneT = Math.max(0, this.doneT - dt); this.finT = Math.max(0, this.finT - dt);
-    if (G.attract || !run.live || r.bail > 0 || (!this.on() && !this.finT)) { el.classList.remove('on'); this.hideTags(); return; }
+    const railTip = r.rail && SAVE.set.lessons !== false && !(SAVE.learn.rsw && SAVE.learn.rhop);
+    if (G.attract || !run.live || r.bail > 0 || (!this.on() && !this.finT && !railTip)) { el.classList.remove('on'); this.hideTags(); return; }
     const m = INPUT.mode, k = this.cur();
     // banner: a kicker coming up, in the air off a big pop, or just after a lesson is done
     let near = false;
@@ -134,7 +141,13 @@ const LESSON = {
     this.near = near && !r.air;
     const airy = r.air && (this.big || r.airT > 0.22); // a real jump, not a roller's hop (a kicker at low speed isn't 'big')
     let html = '', key = '';
-    if (this.finT) { key = 'fin'; html = `<div class="lh">ALL LESSONS DONE</div><div class="lb disp">TRICK BOOK IS IN THE PAUSE MENU</div>`; }
+    if (railTip && !this.doneT) {
+      // on a rail until you have switched up and hopped once: what a rail asks of you (Matt 2026-12-15)
+      const RT = { k: kc('Z', 'X', 'C', 'V') + ' SWITCH UP · TAP ' + kc('SPACE') + ' HOP', p: tpg('grab') + ' SWITCH UP · TAP ' + tpg('jump') + ' HOP', t: 'FLICK A THUMB: SWITCH UP · BOTH, LIFT ONE QUICKLY: HOP' };
+      key = 'rail' + m + (SAVE.learn.rsw ? 's' : '') + (SAVE.learn.rhop ? 'h' : '');
+      html = `<div class="lh">ON A RAIL</div><div class="lb disp">${RT[m[0]] || RT.k}</div>`;
+    }
+    else if (this.finT) { key = 'fin'; html = `<div class="lh">ALL LESSONS DONE</div><div class="lb disp">TRICK BOOK IS IN THE PAUSE MENU</div>`; }
     else if (this.doneT) { key = 'ok' + this.doneName; html = `<div class="lh">LESSON DONE</div><div class="lb disp ok">✓ ${this.doneName}!</div>`; }
     else if (k >= 0 && LESSONS[k].snow && !r.air && !r.rail && run.t > 0.5) {
       // the snow lesson: shown on the snow until you have tucked for 3 s (long enough to read it on a pad, which tucks itself)
@@ -192,6 +205,10 @@ const BOOK = [
     ['50-50', (n) => /^50-50/.test(n), ['bal', 'ride a rail straight']], ['Boardslide', (n) => /^Boardslide/.test(n), ['bal', 'jump on sideways']],
     ['Nosepress', (n) => /^Nosepress/.test(n), ['press', 'nose: up, on a rail']], ['Tailpress', (n) => /^Tailpress/.test(n), ['press', 'tail: down, on a rail']],
     ['Switch Rail', (n) => /^Switch (50-50|Boardslide|Nosepress|Tailpress)/.test(n), ['bal', 'ride on backwards']], ['Stomped', (n, e) => !!e.stomp, ['land', 'land straight, let go early']]]],
+  ['RAIL MOVES', 'rm', [
+    ['Nosegrind', (n) => /^(to )?(Switch )?Nosegrind/.test(n), ['swup', 'up, or Z']], ['Crooked', (n) => /^(to )?(Switch )?Crooked/.test(n), ['swup', 'down, or X']],
+    ['Lipslide', (n) => /^(to )?(Switch )?Lipslide/.test(n), ['swup', 'right, or V']], ['Switch-up x3', (n, e) => /^to /.test(n) && e.mult >= 3, ['swup', 'three in one rail']],
+    ['Hop 180', (n) => /^\d+ Hop/.test(n), ['rspin', 'spin a hop']], ['Transfer', (n) => /Transfer$/.test(n), ['xfer', 'rails side by side']]]],
 ];
 const BOOKN = BOOK.reduce((a, c) => a + c[2].length, 0);
 const BOOKS = {

@@ -11,9 +11,9 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 | ← / → (A / D) | steer, carve | spin | balance |
 | ↑ (W) | tuck | front flip | |
 | ↓ (S) | carve / brake | back flip | |
-| Space | jump (hold to load) | | hop off |
-| J | | grab (the arrow held picks it: none Method, ↑ nose, ↓ tail, ← melon, → indy) | |
-| Z / X / C / V | | direct grab: nose / tail / melon / indy; the arrows stay free to spin and flip | |
+| Space | jump (hold to load) | | tap: hop (stay on; hold ← / → as you tap: transfer); hold and let go: ollie off |
+| J | | grab (the arrow held picks it: none Method, ↑ nose, ↓ tail, ← melon, → indy) | switch-up (the arrow picks it, none: the next one) |
+| Z / X / C / V | | direct grab: nose / tail / melon / indy; the arrows stay free to spin and flip | switch-up: nosegrind / crooked / boardslide / lipslide |
 | K or Shift | boost (spends HYPE) | | |
 | Esc or P | pause | | |
 | R | restart | | |
@@ -32,7 +32,9 @@ Markup carries all three wordings (`.in-k/.in-p/.in-t`) and CSS shows one; the p
   lesson when a kicker is coming or you're in the air; in the air, loud tags next to the rider show the control;
   falling while still holding says LET GO TO LAND. Only the current lesson can be ticked off. Saved in `SAVE.learn`;
   Settings has "Trick lessons on kickers" and "Replay lessons".
-- **Trick book** (pause menu): 24 tricks in four columns, landed ones saved in `SAVE.book`; locked ones say how in
+- **Rail tip**: on a rail, until you have switched up and hopped once, the banner says how (ON A RAIL), in the
+  current input's wording (`SAVE.learn.rsw`, `rhop`).
+- **Trick book** (pause menu): 30 tricks in five columns (RAIL MOVES since 2026-12-15), landed ones saved in `SAVE.book`; locked ones say how in
   the current input's wording. Landing one for the first time pops NEW! under the callout.
 
 ## Controllers (`src/87_pad.js`)
@@ -48,8 +50,8 @@ button is ✕ on PlayStation and B on Switch.
 | Stick up | tuck (also automatic: the pad tucks on the snow unless you steer past `PADCFG.TUCK` 0.6 or brake) | front flip (diagonal: cork) | nosepress |
 | Stick down, or LT | brake | back flip (diagonal: cork) | tailpress |
 | Right stick | steer | trick stick: spins and flips, wins while pushed | balance |
-| A / ✕ (bottom) | jump, hold to load | | hop off |
-| X / □ (left) or LB | | grab; the stick picks nose, tail or a side | |
+| A / ✕ (bottom) | jump, hold to load | | tap: hop (stick to a side: transfer); hold and let go: ollie off |
+| X / □ (left) or LB | | grab; the stick picks nose, tail or a side | switch-up; the stick picks it (▲ nosegrind, ▼ crooked, ◀ boardslide, ▶ lipslide), none: the next |
 | RT, RB or B / ○ (right) | boost | | |
 | Start / Options / + | pause | | |
 | View / Create / − | back to last spot (rewind) | | |
@@ -87,7 +89,8 @@ checks it headless.
 |---|---|---|---|
 | Hold one side | lean / carve that way (slide out = harder) | spin that way (a slide picks the direction) | balance |
 | Both thumbs down | crouch (load) | grab (both up = nose, both down = tail) | |
-| Lift one of two | pop the ollie (the thumb still down is "spent" until it moves half a stick, so a pop doesn't spin) | | hop off |
+| Lift one of two | pop the ollie (the thumb still down is "spent" until it moves half a stick, so a pop doesn't spin) | | quickly: hop (both slid to a side first: transfer); after a hold: ollie off |
+| Quick flick of one thumb | | | switch-up (up nosegrind, down crooked, left boardslide, right lipslide) |
 | Thumb up | boost | front flip | |
 | Thumb down | scrub speed | back flip | |
 | Diagonal | | cork | |
@@ -142,6 +145,22 @@ on iOS 18+ (best effort, may only fire close to a touch).
 - Presses: hold up for a **Nosepress**, down for a **Tailpress** (touch: thumb up / down on a rail;
   no boost on rails). Each press held 0.3 s+ scores as its own trick when you change it or leave the
   rail, and adds 35% balance noise. Bots never press (they set the par).
+## Rail moves (2026-12-15, Matt: long rails must ask something of you)
+
+`stepGrind` (50_sim.js), ideas and clips in docs/rails_ideas.md, try them in `#lab=rails`.
+- **Switch-ups**: a grab on a rail changes stance (Nosegrind, Crooked, Boardslide, Lipslide), each a trick in the
+  combo (150 + 50 per link), a little balance kick, at most one per 0.25 s. A grab still held from the air must be
+  let go first.
+- **Hops**: jump let go within `RAIL_TAP` 0.22 s hops along the rail and you stay on it (`HOP_V` 120, `HOP_G` 480:
+  ~0.5 s, ~15 high). The balance needle rests during a hop. Steer during it to spin: 180s land switch. Hold longer
+  and let go to ollie off as before. Bots ask for a hop with `inp.hop` (their held ollies stay ollies, so pars hold).
+- **Transfers**: steer held at the hop (or while jump was held), with a rail on that side within `XFER_REACH` 130
+  and 30 of height: you land on it (`Transfer`, 300). The steer that asked for it doesn't spin until let go.
+- **Rail items** (R token `~` suffix or `items` on a rail made in code): `bar` (hop it or KNOCKED OFF), `tok`
+  (take it in a hop: hype + 25 rail speed), `gap<u>:<len>` (hop across or drop off; no mounting in it). Models
+  `rail_bar`, `rail_tok`; a course swaps in its own with `def.railItems { bar, tok, tokName }`. Bots hop bars and
+  gaps; the pro also hops for tokens.
+
 - Full screen: always offered in the title and pause menus. Where it is blocked (the Claude app's
   viewer on Android, iPhone Safari), the button opens a help screen with an "Open in browser" link.
 
