@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the hull graveyard (Matt to pick an idea), the crane loads' timing, the mall K3 behind the gate; medal times
 - [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
 - [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
 - [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
@@ -73,6 +74,17 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Ice Coast and Winter Capital, the eighth and ninth courses (v0.55.0, 2026-12-15, unpublished, PR from
+`claude/project-thread-8a0y3g`):** both are built by the town kit (`townCourse`, 48_town_0_kit.js) from set pieces
+(`48_town_<id>.js`), ideas from the Snocross maps and beat strips, never their layouts. **Ice Coast** (dusk,
+48_town_z1_coast.js, id `coast`): fence, arena, hot springs, railway river, dock drop, harbour (black-ice braid), quay
+town, hull graveyard, refinery; rail items on every long rail; pro 111 s / clean 140 s. **Winter Capital** (night,
+48_town_z2_capital.js, id `capital`): star fort, airport apron, tower gorge (fire-escape rails, ledge shortcut), star
+roundabout, floe river and bridge (commit drop, parapet rails), crane works (swinging loads, `Ptncranehook`), frozen
+mall (ice pool braid, K3 off the steps), elevated line, glass dome garden; pro 115 s / clean 140 s, 0 bails, rivals
+0.5-1.5 bails/run. Both wind (26-27 deg/km, berm in every link). No corner cut on either (no natural hook). `#lab=coast`,
+`#lab=capital`, `#lab=town_<id>`. Rivals: a far respawn trips the 3 s no-progress REWIND (52_rivals, every course), not fixed.
 
 **Lantern Rampart, the seventh course (v0.54.0, 2026-12-15, unpublished, PR 31):** festival night on a Great Wall-style
 rampart over the peaks: Chasm Hops, Rampart Ride (two wall levels, `W` token, rails broken into transfer and hop chains

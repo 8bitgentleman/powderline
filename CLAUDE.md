@@ -1,8 +1,8 @@
 # Powderline
 
 Matt's original top-down voxel snowboard racer. One HTML file, Canvas 2D sprite stacks, no
-framework, no dependencies at runtime. Seven courses (First Tracks, Glasswing Ridge, Neon
-Couloir, Pocket Peak, Hoodoo, Lampline, Lantern Rampart), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
+framework, no dependencies at runtime. Nine courses (First Tracks, Glasswing Ridge, Neon
+Couloir, Pocket Peak, Hoodoo, Lampline, Lantern Rampart, Ice Coast, Winter Capital), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
 times, a procedural soundtrack and an AI-voiced announcer.
 
 **Read [HANDOFF.md](HANDOFF.md) next.** It is the living status page: what is published, what is
