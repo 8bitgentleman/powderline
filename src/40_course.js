@@ -57,11 +57,12 @@
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
 //   U<r>[@lat][^h]    spoil mound: a round heap of mine spoil r across and h tall (default r/4) in the run. Ride over it
 //                     (it lifts you, and an ollie off its face or a fast crest throws you); painted as rock under snow
-//   W<len>:<hw>[@lat[,lat..]][^h][/in,out][:ice]  rampart: a raised wall top hw wide each side of its middle line (lats
+//   W<len>:<hw>[@lat[,lat..]][^h][/in,out][:ice|:<look>]  rampart: a raised wall top hw wide each side of its middle line (lats
 //                     spread along it like a rail's), h high (default 22), rising over a ramp `in` long (default 90, 0 = a
 //                     sheer face you must jump onto) and ending in a sheer drop (or a ramp `out` long). It is terrain (the
 //                     mound system), so it draws lifted; its sides are sheer: from the snow below they shove you back,
-//                     ride off the top and you drop to the snow. :ice glazes the top (fast). 48_lantern_0_wall.js
+//                     ride off the top and you drop to the snow. :ice glazes the top (fast); another :name paints
+//                     the top with WALL_LOOKS[name] (a row of market stalls' roofs). 48_lantern_0_wall.js
 //   U<r>...:log       the same heap as a crib log deck (Mill Row's floor line): squarer, flat-topped, painted as snow-capped
 //                     logs laid across the run, their cut ends at the rim
 //   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
@@ -177,8 +178,8 @@ function buildCourse(def) {
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
     else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: !!m[4] });
-    else if ((m = tok.match(/^W(\d+):(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^(\d+))?(?:\/(\d+),(\d+))?(:ice)?$/))) // a rampart (48_lantern_0_wall.js)
-      F.mound.push({ wall: true, s, s1: s + +m[1], hw: +m[2], lats: m[3] ? m[3].split(',').map(Number) : [0], h: +(m[4] || 22), rin: m[5] != null ? +m[5] : 90, rout: m[6] != null ? +m[6] : 0, ice: !!m[7], lat: 0, r: 0 });
+    else if ((m = tok.match(/^W(\d+):(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^(\d+))?(?:\/(\d+),(\d+))?(?::([a-z]+))?$/))) // a rampart (48_lantern_0_wall.js)
+      F.mound.push({ wall: true, s, s1: s + +m[1], hw: +m[2], lats: m[3] ? m[3].split(',').map(Number) : [0], h: +(m[4] || 22), rin: m[5] != null ? +m[5] : 90, rout: m[6] != null ? +m[6] : 0, ice: m[7] === 'ice', look: m[7] && m[7] !== 'ice' ? m[7] : null, lat: 0, r: 0 });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }

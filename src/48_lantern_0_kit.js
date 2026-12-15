@@ -28,6 +28,7 @@ const lrPick = (a, k) => a[((k % a.length) + a.length) % a.length];
 
 // ---------- the wall ----------
 // W = { ds, len, hw, lats, h, rin, rout, ice, towers: [ds..], rails: [[ds0, ds1, side]..], noFace / noMerlon: [[ds0, ds1]..],
+//       face: the side's model where the top is full height (default lr_face<h>), look: the top's paint (WALL_LOOKS),
 //       merlon: the parapet model (default lr_merlon), single: one row of it down the middle (a narrow garden wall) }
 // (towers, rails and noFace are ds from the room start)
 const lrWallMid = (W, ds) => splineAt(W.lats, clamp((ds - W.ds) / W.len, 0, 1));
@@ -41,7 +42,7 @@ function lrWallTop(W, ds) { // as wallTop in 48_lantern_0_wall.js, for placing t
 const LR_FACES = [4, 8, 12, 16, 20, 24, 28, 32];
 // the token for the wall, its middle line sampled every 200 units or so
 function lrWallTok(W) {
-  return `W${Math.round(W.len)}:${W.hw}@${W.lats.map(Math.round).join(',')}^${W.h}/${W.rin},${W.rout}${W.ice ? ':ice' : ''}`;
+  return `W${Math.round(W.len)}:${W.hw}@${W.lats.map(Math.round).join(',')}^${W.h}/${W.rin},${W.rout}${W.ice ? ':ice' : W.look ? ':' + W.look : ''}`;
 }
 // a grind rail along the parapet on one side, from ds0 to ds1, bar top bh above the wall top
 function lrParapetRail(W, side, ds0, ds1, bh) {
@@ -62,7 +63,7 @@ function lrWallDress(W, put) {
     if (top < 3) continue;
     const fh = LR_FACES.reduce((b, x) => x <= top + 1 ? x : b, 4);
     for (const sd of [-1, 1]) {
-      if (!skip(d, W.noFace)) put('lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
+      if (!skip(d, W.noFace)) put(W.face && top > W.h - 1.5 ? W.face : 'lr_face' + fh, d, mid + sd * (W.hw + 1.5) / Math.cos(rot), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
       if (top > W.h - 2 && !(W.towers || []).some(t => Math.abs(t - d) < 22) && !skip(d, W.noMerlon) && !(W.single && sd > 0))
         put(W.merlon || 'lr_merlon', d, mid + (W.single ? 0 : sd * (W.hw - 1) / Math.cos(rot)), rot + (sd < 0 ? Math.PI : 0), { fl: OB_NOCOL, low: true });
     }
@@ -213,6 +214,19 @@ if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
 });
 
 // ---------- courses from rooms ----------
+// scriptSeq (40_course.js) that knows a turn moves s: a turn token (l/r, banked or not) written at ds runs its arc
+// length, so whatever comes next is placed by the arc and not after it. Write a turn alone at its ds
+function lrSeq(ev) {
+  let at = 0, out = '';
+  for (const [d, t] of ev.slice().sort((a, b) => a[0] - b[0])) {
+    if (d > at) out += ' s' + Math.round(d - at);
+    at = Math.max(at, d);
+    if (!t) continue;
+    out += ' ' + t;
+    for (const tok of t.split(/\s+/)) { const m = tok.match(/^(?:b-?\d*)?[lr](\d+):(\d+)$/); if (m) at += +m[1] * Math.PI / 180 * +m[2]; }
+  }
+  return out.trim();
+}
 // the rooms in a row, each opened with its own Z mark, with a checkpoint at each door but the first; def.lead is
 // written before the first room (a lab's run-in)
 function lrCourse(ids, def) {
@@ -220,7 +234,7 @@ function lrCourse(ids, def) {
   ids.forEach((id, k) => {
     const p = LR[id], b = p.build();
     rooms[id] = b.room;
-    parts.push((k ? 'c ' : '') + `Z${id} ` + scriptSeq([...b.ev, [p.len, '']]));
+    parts.push((k ? 'c ' : '') + `Z${id} ` + lrSeq([...b.ev, [p.len, '']]));
   });
   const o = Object.assign({ diff: 'Expert', tod: 'night', seed: 88, cap: 8, rooms, script: (def.lead ? def.lead + ' ' : '') + parts.join(' ') + ' s700' }, def);
   delete o.lead;

@@ -12,7 +12,7 @@
 // hung), lr_moon (a moon gate's round arch, hung over a gap in a garden wall), lr_gate (a courtyard gatehouse arch over
 // one lane, hung), lr_planter (a planter box: the box rail's look), lr_grock (a garden rock: the wind lip's tor).
 
-const LRY = { len: 5400, hw: 190, div: 64, cyd: [[150, 1780], [1900, 3570], [3690, 5260]], gates: [1840, 3630], moons: [880, 2700, 4500],
+const LRY = { len: 6900, hw: 190, div: 64, cyd: [[150, 2280], [2400, 4570], [4690, 6760]], gates: [2340, 4630], moons: [1200, 3480, 5700],
   // lane order per courtyard, left to right
   order: [['canal', 'pave', 'garden'], ['garden', 'canal', 'pave'], ['pave', 'garden', 'canal']] };
 const LRY_LAT = [-127, 0, 127]; // lane middles
@@ -84,7 +84,14 @@ function lryBuild() {
     const W = { ds: s0, len: s1 - s0, hw: 4, lats: [sd * L.div], h: 10, rin: 40, rout: 40, merlon: 'lr_balu', single: true, rails: [] };
     ev.push(...lrWallEv(W));
     lrWallDress(W, put);
-    ev.push([s0 + 60, `R${s1 - s0 - 120}@${sd * L.div}^4`]); // the balustrade's coping is a grind
+    // the balustrade's coping is a grind in lengths of ~340 between its piers (hop pier to pier), the first ridden on
+    // from the wall's foot
+    const n = Math.max(1, Math.round((s1 - s0) / 440));
+    for (let k = 0; k < n; k++) {
+      const a0 = s0 + 4 + k * (s1 - s0) / n, len = Math.round((s1 - s0) / n - 100);
+      ev.push([Math.round(a0), `R${len}@${sd * L.div}^${k ? 4 : 2},4,4,4`]);
+      if (k) put('lr_slant', Math.round(a0 - 50), sd * L.div, 0, { fl: NC });
+    }
   }
   for (const m of L.moons) for (const sd of [-1, 1]) put('lr_moon', m, sd * L.div, 0, { fl: NC | OB_OVER });
   // the gatehouses between the courtyards: an arch over every lane

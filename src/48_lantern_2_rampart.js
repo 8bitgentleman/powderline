@@ -10,21 +10,27 @@
 //             Below: powder, hill pines, rocks, lanterns, and two ways back up: a stair ramp built against the wall's
 //             right side (900) and a kicker on the left snow aimed at the wall (2100).
 //   3300-3420 THE BREACH: the wall is broken. Ollie the gap (a timber kicker on the top sends you), or drop to the snow.
-//   3420-6500 wall B: a stretch glazed with ice (fast, slippery), lofts, the rails; the low snow gets a frozen stream
-//             (ice lane) on the left and a stair ramp on the right at 4300.
-//   6500-     the wall ends at the gatehouse ramp: it rolls down to the hall's door (room 3).
+//   3420-6620 wall B: lofts, the rails; the low snow gets a frozen stream (ice lane) on the left and a stair ramp on
+//             the right at 4300. It ends at a second breach (a timber kicker sends you over).
+//   6730-10430 wall C: glazed with ice (fast, slippery), and it comes down the ridge in three great steps (D drops
+//             across the whole run, the snow below steps down too). Stairs up on both sides. It ends at the
+//             gatehouse ramp, rolling down to the hall's door (room 3).
 // Lab: #lab=lr_rampart.
 
 const LRR_A = { ds: 500, len: 2800, hw: 22, lats: [-10, -60, -70, -30, 40, 70, 40, 0], h: 22, rin: 0, rout: 0, towers: [1300, 2300],
   rails: [[560, 1270, 1], [1340, 2260, -1], [2340, 3260, 1], [800, 1270, -1]] };
-const LRR_B = { ds: 3420, len: 3200, hw: 22, lats: [0, -40, -50, 0, 60, 80, 40, 0], h: 22, rin: 0, rout: 260, towers: [4200, 5600],
-  rails: [[3480, 4160, -1], [4240, 5560, 1], [5640, 6300, -1]] };
+const LRR_B = { ds: 3420, len: 3200, hw: 22, lats: [0, -40, -50, 0, 60, 80, 40, 10], h: 22, rin: 0, rout: 0, towers: [4200, 5600],
+  rails: [[3480, 4160, -1], [4240, 5560, 1], [5640, 6460, -1]] };
+// wall C: glazed with ice, and it comes down the ridge in three great steps (D drops across the whole run)
+const LRR_C = { ds: 6730, len: 3700, hw: 22, lats: [10, 50, 80, 40, -30, -60, -30, 0], h: 22, rin: 0, rout: 260, towers: [7600, 8880], ice: true,
+  rails: [[6790, 7240, 1], [7340, 7560, -1], [7640, 8140, 1], [8240, 8840, -1], [8920, 9240, 1], [9340, 10160, -1]] };
+const LRR_STEPS = [7290, 8190, 9290];
 
 function lrrBuild() {
   const HW = 175, objs = [], put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
-  lrWallDress(LRR_A, put); lrWallDress(LRR_B, put);
+  lrWallDress(LRR_A, put); lrWallDress(LRR_B, put); lrWallDress(LRR_C, put);
   // the stair ramps: short walls built against a side, rising to the top (the way back up from the snow)
-  const stairs = [lrStair(LRR_A, 760, 280, 1), lrStair(LRR_B, 4180, 300, 1)];
+  const stairs = [lrStair(LRR_A, 760, 280, 1), lrStair(LRR_B, 4180, 300, 1), lrStair(LRR_C, 7900, 280, -1), lrStair(LRR_C, 9500, 300, 1)];
   for (const S of stairs) {
     for (let d = S.ds + 20; d < S.ds + S.len; d += 11) {
       const top = lrWallTop(S, d); if (top < 3) continue;
@@ -34,16 +40,17 @@ function lrrBuild() {
   }
   // the breach: rubble on the snow below the gap
   put('lr_rubble', 3350, lrWallMid(LRR_A, 3290) - 34); put('lr_rubble', 3380, lrWallMid(LRR_B, 3430) + 36, 1.2);
+  put('lr_rubble', 6660, lrWallMid(LRR_B, 6600) + 36); put('lr_rubble', 6690, lrWallMid(LRR_C, 6740) - 34, 2);
   // the low snow: pines and rocks off to the sides, lanterns on poles along the wall's foot (they light its faces)
-  const rs = mulberry32(41), wallAt = (d) => d < 3360 ? LRR_A : LRR_B;
-  for (let d = 560; d < 6500; d += 150 + rs() * 90) {
+  const rs = mulberry32(41), wallAt = (d) => d < 3360 ? LRR_A : d < 6670 ? LRR_B : LRR_C;
+  for (let d = 560; d < 10300; d += 150 + rs() * 90) {
     const W = wallAt(d), mid = lrWallMid(W, d);
     for (const sd of [-1, 1]) {
       const l = mid + sd * (W.hw + 7);
-      if (Math.abs(l) < HW - 10 && rs() < 0.8 && !(d > 700 && d < 1100 && sd > 0) && !(d > 4120 && d < 4540 && sd > 0)) put('lr_lant', d + sd * 40, l, 0, { fl: OB_NOCOL });
+      if (Math.abs(l) < HW - 10 && rs() < 0.8 && !stairs.some(S => d > S.ds - 60 && d < S.ds + S.len + 60 && S.side === sd)) put('lr_lant', d + sd * 40, l, 0, { fl: OB_NOCOL });
     }
   }
-  for (let d = 600; d < 6400; d += 120 + rs() * 140) {
+  for (let d = 600; d < 10300; d += 120 + rs() * 140) {
     const W = wallAt(d), mid = lrWallMid(W, d), sd = rs() < 0.5 ? -1 : 1, room = HW - Math.abs(mid + sd * (W.hw + 30));
     if (room < 50) continue;
     const l = mid + sd * (W.hw + 40 + rs() * (room - 30));
@@ -53,12 +60,13 @@ function lrrBuild() {
   }
   // lantern strings over the gap's run-in, and at the gatehouse end
   put('lr_string220', 60, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
-  put('lr_string160', 6380, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
+  put('lr_string160', 10500, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
   const ev = [
     [0, 'w350 g0.32 t:pow'],
     [100, 'K3'],
     [330, 'Y150:60@-400,96 Y150:60@136,400'],
-    ...lrWallEv(LRR_A), ...lrWallEv(LRR_B),
+    ...lrWallEv(LRR_A), ...lrWallEv(LRR_B), ...lrWallEv(LRR_C),
+    ...LRR_STEPS.map(d => [d, 'D14']), [6560, `K1w@${Math.round(lrWallMid(LRR_B, 6560))}`], [8600, 't1200:ice@110,175'],
     ...stairs.map(S => [S.ds, lrWallTok(S)]),
     [3240, `K1w@${Math.round(lrWallMid(LRR_A, 3240))}`],
     [2120, `K2@${Math.round(lrWallMid(LRR_A, 2250) - 66)}`],
@@ -67,13 +75,13 @@ function lrrBuild() {
   // the room: a slate-blue night, warm lanterns down the wall's foot, the snow below powder (the wall's top is pack)
   const paint = (ds, lat, cs) => {
     // a trodden path along the wall's foot on both sides (the old patrol track), darker
-    const W = ds < 3360 ? LRR_A : LRR_B, e = Math.abs(lat - lrWallMid(W, ds)) - W.hw;
+    const W = ds < 3360 ? LRR_A : ds < 6670 ? LRR_B : LRR_C, e = Math.abs(lat - lrWallMid(W, ds)) - W.hw;
     if (lrWallShadow(W, ds, lat, cs)) return;
     if (ds > W.ds && ds < W.ds + W.len && e > 18 && e < 26) for (let j = 0; j < 3; j++) cs[j] *= 0.92;
   };
   return { ev, room: { col: '#dfe4f4', tint: 0.35, pat: 'powder', amb: '#3a4690', light: ['#ffa040', '#ff7040'], lightLats: [-0.95, 0.95], lightStep: 300, lightA: 0.35, clear: true,
     edge: [{ m: ['lr_pine', 'lr_pine', 'snowrock1', 'snowspruce1'], d0: 12, rows: 3, gap: 24, skip: 0.2 }], objs, paint } };
 }
-lrRoom({ id: 'rampart', name: 'Rampart Ride', rule: 'levels', len: 6800, w: 350,
+lrRoom({ id: 'rampart', name: 'Rampart Ride', rule: 'levels', len: 10800, w: 350,
   what: 'Ride the old wall\'s top: narrow, fast, battlements to grind, lofts to duck under, a breach to jump. Fall off and you ride the slow powder below until a stair or a kicker puts you back up.',
   build: lrrBuild });

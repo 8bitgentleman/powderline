@@ -16,7 +16,7 @@
 // from it; hung, not solid), lr_heave (tiled eave over a side wall), lr_hdoor (the gate's doorway: frame and open
 // leaves; hung over the run, its posts at the walls), lr_drum (a festival drum on its stand, solid).
 
-const LRH = { len: 2700, hw: 135, h: 46, cols: [-48, 48], sky: [1180, 1520], end: 2320, step: 64 };
+const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64 };
 def('lr_hcol', { N: 24, col: 4.5, outline: 'soft' }, () => {
   const v = new Vox(10, 10, LRH.h);
   v.box(0, 0, 0, 10, 10, 4, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.stone[(x + y) % 3]);
@@ -97,7 +97,7 @@ function lrhBuild() {
   }
   for (let d = 100; d < L.end - 40; d += L.step) if (!(d > L.sky[0] && d < L.sky[1])) put('lr_hbeam', d, 0, 0, { fl: NC | OB_OVER, oz0: L.h - 14 });
   // the drum stands in the right aisle, the drums at the light well
-  for (const d of [420, 820, 1700, 2100]) { put('lr_drum', d - 30, 118); put('lr_drum', d - 30, 64); }
+  for (const d of [420, 820, 1200, 1900, 2300, 2650]) { put('lr_drum', d - 30, 118); put('lr_drum', d - 30, 64); }
   for (const sd of [-1, 1]) for (const d of [L.sky[0] + 40, L.sky[1] - 40]) put('lr_drum', d, sd * 30);
   // lanterns on the light well's corners, strings across it
   put('lr_string160', L.sky[0] + 60, 0, 0, { fl: NC | OB_OVER }); put('lr_string160', L.sky[1] - 60, 0, 0, { fl: NC | OB_OVER });
@@ -113,8 +113,8 @@ function lrhBuild() {
   };
   const ev = [
     [0, `w${L.hw * 2} g0.24 t:pack G${L.end}l^${L.h} G${L.end}r^${L.h}`],
-    [200, 'R640@-92^b:wood'], [960, 'R180@-92,-96,-92^b:wood'], [1620, 'R620@-92^b:wood'],
-    [420, 'K1@92'], [820, 'K1@92'], [1700, 'K1@92'], [2100, 'K1@92'],
+    [200, 'R640@-92^b:wood'], [960, 'R180@-92,-96,-92^b:wood'], [1200, 'R140@-92^b:wood'], [1820, 'R620@-92^b:wood'], [2520, 'R300@-92^b:wood'],
+    [420, 'K1@92'], [820, 'K1@92'], [1200, 'K1@92'], [1900, 'K1@92'], [2300, 'K1@92'], [2650, 'K1@92'],
     [L.sky[0] + 60, 'K2@0'],
     [L.end + 70, 'D26@-400,400'],
     [L.end + 200, 'w300 g0.3'],

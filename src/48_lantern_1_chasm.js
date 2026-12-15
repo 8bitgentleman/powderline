@@ -3,10 +3,11 @@
 // one after another. Ours, shrunk to a steep ~12 s opener:
 //   0-700     the start on the peak's shoulder: a beacon tower burning at the gate, lantern strings over the start,
 //             festival banners on poles, people seeing you off.
-//   700-5200  the gorge: staggered rock benches both sides (G~), lanterns on poles down the old path. The holes come
+//   700-6400  the gorge: staggered rock benches both sides (G~), lanterns on poles down the old path. The holes come
 //             about every two seconds and grow: a hop off a wind lip (44), a skewed slot (54), two pits staggered left
 //             and right (ride round or hop), a kicker over a wide slot (90), rock needles to weave, a skewed slot with
-//             a plank bridge in it, and a timber kicker over the widest (110) with a bridge on the far right.
+//             a plank bridge in it, a timber kicker over the widest (110) with a bridge on the far right, a band of
+//             needles, a skewed slot off two kickers, a wind lip over a slot split by a snow bridge.
 //   Then the rampart room's big gap onto the wall.
 // Models: lr_beacon (stone beacon tower with a fire basket), lr_flag (a red festival banner on a pole).
 
@@ -43,8 +44,8 @@ function lrcBuild() {
   put('lr_string220', 180, 0, 0, { fl: OB_NOCOL | OB_OVER }); put('lr_string220', 470, 0, 0, { fl: OB_NOCOL | OB_OVER });
   for (let k = 0; k < 10; k++) put('fan' + (k % 6), 300 + (k % 5) * 22, (k < 5 ? -1 : 1) * (100 + (k * 7) % 14), k);
   // the old path's lanterns down the gorge, both sides, every ~170 (non-solid: in the run near the benches)
-  const holes = [1000, 1550, 2100, 2250, 2800, 3700, 4120];
-  for (let d = 760; d < 5100; d += 170) {
+  const holes = [1000, 1550, 2100, 2250, 2800, 3700, 4120, 5160, 5720];
+  for (let d = 760; d < 6200; d += 170) {
     if (holes.some(h => Math.abs(h - d) < 90)) continue;
     for (const sd of [-1, 1]) put('lr_lant', d + (sd > 0 ? 85 : 0), sd * 96, 0, { fl: OB_NOCOL });
   }
@@ -52,7 +53,7 @@ function lrcBuild() {
   for (const h of holes) for (const sd of [-1, 1]) put('lr_flag', h - 40, sd * 104, sd < 0 ? 0 : Math.PI);
   const ev = [
     [0, 'w300 g0.26 t:pack'], [300, 'x'],
-    [700, 'w250 g0.34 G4400l^90~36 G4400r^90~36'],
+    [700, 'w250 g0.34 G5500l^90~36 G5500r^90~36'],
     [900, 'J1@-30 J1@40'], [1000, 'Y44:70'],
     [1500, 'K1@0'], [1550, 'Y54:80/0.25'],
     [2100, 'Y70:80@-140,-8'], [2250, 'Y70:80@8,140'],
@@ -60,11 +61,14 @@ function lrcBuild() {
     [3250, 'T22@-70^40 T18@60^34'], [3420, 'T20@0^38'],
     [3700, 'Y60:100@-400,-18/0.3 Y60:100@18,400/0.3'],
     [3960, 'K2w@-40'], [4120, 'Y110:120@-400,70 Y110:120@108,400'],
-    [5000, 'w350 g0.32'],
+    [4560, 'T18@-90^30 T20@-20^36 T18@60^30'], [4700, 'J1@-55 J1@25'],
+    [5020, 'K1@-40 K1@60'], [5160, 'Y64:90/-0.25'],
+    [5600, 'J2@0'], [5720, 'Y80:100@-400,-30 Y80:100@10,400'],
+    [6200, 'w350 g0.32'],
   ];
   return { ev, room: { col: '#d8dcec', tint: 0.3, pat: 'sastrugi', amb: '#34408a', light: ['#ffa040', '#ff6a3a'], lightLats: [-0.9, 0.9], lightStep: 340, lightA: 0.3, clear: true,
     edge: [{ m: ['lr_pine', 'snowrock1', 'lr_pine', 'snowspruce1'], d0: 10, rows: 3, gap: 22, skip: 0.3 }], objs } };
 }
-lrRoom({ id: 'chasm', name: 'Chasm Hops', rule: 'commit', len: 5200, w: 300,
+lrRoom({ id: 'chasm', name: 'Chasm Hops', rule: 'commit', len: 6400, w: 300,
   what: 'Drop off the beacon peak into a broken gorge and hop the holes one after another, each wider than the last, to the big gap onto the wall.',
   build: lrcBuild });

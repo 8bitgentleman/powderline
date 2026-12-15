@@ -104,8 +104,11 @@ function wallShove(C, r) {
 }
 // paint of the wall (moundPaint hands it here): the top is old flagstones under a skin of snow, worn clear down the
 // middle where everyone rides, the edges a darker coping line; the side band is the face's top course, in shade
+// other tops by name (W...:<look>): WALL_LOOKS[look](q, s, lat, u, out), registered by the rooms that use them
+const WALL_LOOKS = {};
 const WALL_STONE = [[146, 134, 150], [132, 120, 138], [158, 146, 160]], WALL_FACE = [[74, 62, 84], [64, 54, 74]];
 function wallPaint(q, s, lat, u, out) {
+  if (q.look && WALL_LOOKS[q.look]) return WALL_LOOKS[q.look](q, s, lat, u, out);
   const mid = wallMid(q, s), dl = lat - mid, e = q.hw - Math.abs(dl);
   if (u > 0) { const c = WALL_FACE[(Math.floor(s / 6) + (dl > 0 ? 1 : 0)) & 1]; out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; return; }
   if (e < 2.2) { out[0] = 92; out[1] = 80; out[2] = 104; return; } // the coping
