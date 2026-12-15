@@ -300,7 +300,7 @@ townPiece({
       put('mt_flag_' + (sd < 0 ? 'c' : 'm'), 120, sd * (F.HW - 6), X); put('mt_flag_' + (sd < 0 ? 'o' : 'r'), 860, sd * (F.HW - 6), X);
     }
     // the right corner of the curtain, past the launch decks: a keep and its powder store
-    put('tn_fort_keep', 905, 158, X); put('tn_fort_kegs', 880, 122, 0.4); put('tn_fort_kegs', 885, -100, 1.2);
+    put('tn_fort_keep', 905, 158, X); put('tn_fort_kegs', 880, 122, 0.4); put('tn_fort_kegs', 885, -206, 1.2);
     // kegs and a lantern line along the avenue
     for (const [d, l] of [[250, -70], [560, 75], [620, -85], [740, 90]]) put('tn_fort_kegs', d, l, rnd() * TAU);
     for (let d = 140; d < 860; d += 120) { put('lanternpost', d, -48, 0); put('lanternpost', d + 60, 48, 0); }
@@ -327,8 +327,9 @@ townPiece({
       [140, 'Q700l:34 Q700r:34'],
       // round the flagstaff: a gold rail hugs its left, a little kicker to its right
       [300, 'R200@-30,-52,-58,-46,-24^b:gold'], [330, 'K1@70'],
-      // two curving rails toward the choice, one each side of the avenue
-      [520, 'R220@-60,-80,-96,-104^2,6,8,4:gold'], [560, 'R200@100,92,78,70^2,6,8,4:gold'],
+      // two curving rails toward the choice, one each side of the avenue (the left one lets you off in the gate lane,
+      // inside its lantern rows: it ended on the inner row's line and threw riders into the lanterns)
+      [520, 'R220@-60,-84,-108,-126^2,6,8,4:gold'], [560, 'R200@100,92,78,70^2,6,8,4:gold'],
       // the choice: the mega kicker against the wall; the gate lane on the left
       [850, 'K3w@-4 K3w@70'],
       // the moat: a pit across the run with the bridge gap at the gate lane
@@ -367,13 +368,20 @@ townPiece({
         return;
       }
     };
+    // the bots' solids (room.botSolids, 51_bots.js) from the choice on: the gate lane's lanterns, kegs, piers, bastions.
+    // Not the parade ground (its rail and kicker are the lines round the flagstaff; hints there broke the clean line)
+    // nor the curtain wall: it spans the run, the kicker or the gate is the way through it. Far first,
+    // so the nearest solid has the last word
+    const hwF = (d) => d < 1190 ? F.HW : d < 1560 ? 150 : d < 1880 ? 110 : 150;
+    const botSolids = tnObjSolids(rows, 0, hwF, 6, q => q.m !== 'tn_fort_wall' && q.ds > 700).map(([ds, lat, r]) => ({ ds, lat, r }));
+    botSolids.sort((a, b) => b.ds - a.ds);
     return {
       ev,
       room: {
         col: '#e6e2f2', tint: 0.4, pat: 'cord', amb: '#4a4c8a', clear: true,
         light: ['#ffc070', '#ffb060'], lightStep: 150, lightA: 0.5, lightLats: [-0.95, -0.3, 0.3, 0.95],
         edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 60, rows: 2, gap: 26, skip: 0.4, ds0: 1200 }],
-        objs: rows, paint,
+        objs: rows, paint, botSolids,
         water: { col: '#1a3a56', floes: 0.9 }, // the moat: black water choked with ice pans
       },
     };
