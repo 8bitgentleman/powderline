@@ -26,8 +26,9 @@ function zbBegin(W, H) {
     ZB.cv = makeCanvas(W, H); ZB.cx = ZB.cv.getContext('2d');
     ZB.img = ZB.cx.createImageData(W, H); ZB.col = new Uint32Array(ZB.img.data.buffer);
     ZB.dep = new Float32Array(W * H);
+    ZB.tw = Math.ceil(W / ZB_TS); ZB.th = Math.ceil(H / ZB_TS); ZB.tile = new Uint8Array(ZB.tw * ZB.th);
   }
-  ZB.col.fill(0); ZB.dep.fill(-1e9);
+  ZB.col.fill(0); ZB.dep.fill(-1e9); ZB.tile.fill(0);
   if (ZB.audit) { if (!ZB.own || ZB.own.length !== W * H) ZB.own = new Int32Array(W * H); ZB.own.fill(-1); ZB.names = []; ZB.cur = -1; }
   ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.px = 0;
   ZB.active = true; ZB.t0 = performance.now(); ZB.flushes = 0;
@@ -158,6 +159,9 @@ function zbB(ctx, m, sx, sy, ang, foot, lean) {
 }
 function zbDirty(x0, y0, x1, y1) {
   if (x0 < ZB.x0) ZB.x0 = x0; if (y0 < ZB.y0) ZB.y0 = y0; if (x1 > ZB.x1) ZB.x1 = x1; if (y1 > ZB.y1) ZB.y1 = y1;
+  const tx0 = Math.max(0, (x0 / ZB_TS) | 0), ty0 = Math.max(0, (y0 / ZB_TS) | 0);
+  const tx1 = Math.min(ZB.tw - 1, (x1 / ZB_TS) | 0), ty1 = Math.min(ZB.th - 1, (y1 / ZB_TS) | 0);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) ZB.tile[ty * ZB.tw + tx] = 1;
 }
 // blend src (ABGR with alpha a 0..255) over the buffer pixel
 function zbBlend(i, c, a) {
@@ -297,17 +301,37 @@ function zbColour(s) {
   else { const m = h.match(/[\d.]+/g); if (m) { r = +m[0]; g = +m[1]; b = +m[2]; } }
   c = (r | (g << 8) | (b << 16) | (255 << 24)) >>> 0; _zbCol.set(s, c); return c;
 }
-// put what is in the buffer on the canvas (keeps the depth, so later sprites still test against it)
-function zbFlush(ctx) {
+// put what is in the buffer on the canvas (keeps the depth, so later sprites still test against it).
+// With a box (bx0, by0, bx1, by1) only what is waiting inside it goes out: what is drawn next with canvas paths (a rock
+// relief) only has to land on top of what it overlaps. Waiting pixels are tracked in 32 px tiles (ZB.tile, set by
+// zbDirty), so a box with nothing new in it costs nothing; Pocket Peak draws a dozen or more reliefs a frame, and
+// putting the whole buffer out before each was most of the depth pass (2026-12-15, Matt's 120 Hz chop).
+const ZB_TS = 32;
+function zbFlush(ctx, bx0, by0, bx1, by1) {
   if (ZB.x1 < 0) return;
-  const x0 = Math.max(0, ZB.x0), y0 = Math.max(0, ZB.y0), w = Math.min(ZB.W, ZB.x1) - x0, h = Math.min(ZB.H, ZB.y1) - y0;
-  if (w > 0 && h > 0) {
-    ZB.cx.putImageData(ZB.img, 0, 0, x0, y0, w, h);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ZB.cv, x0, y0, w, h, x0, y0, w, h);
-    ZB.cx.clearRect(x0, y0, w, h);
-    for (let y = y0; y < y0 + h; y++) ZB.col.fill(0, y * ZB.W + x0, y * ZB.W + x0 + w);
+  const box = bx0 !== undefined;
+  const X0 = Math.max(0, box ? Math.floor(bx0) : 0), Y0 = Math.max(0, box ? Math.floor(by0) : 0);
+  const X1 = Math.min(ZB.W, box ? Math.ceil(bx1) : ZB.W), Y1 = Math.min(ZB.H, box ? Math.ceil(by1) : ZB.H);
+  if (X1 <= X0 || Y1 <= Y0) return;
+  const tw = ZB.tw, T = ZB.tile, tx0 = (X0 / ZB_TS) | 0, ty0 = (Y0 / ZB_TS) | 0, tx1 = ((X1 - 1) / ZB_TS) | 0, ty1 = ((Y1 - 1) / ZB_TS) | 0;
+  let ux0 = 1e9, uy0 = 1e9, ux1 = -1, uy1 = -1;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const k = ty * tw + tx; if (!T[k]) continue;
+    const ax = tx * ZB_TS, ay = ty * ZB_TS;
+    if (ax < ux0) ux0 = ax; if (ay < uy0) uy0 = ay; if (ax + ZB_TS > ux1) ux1 = ax + ZB_TS; if (ay + ZB_TS > uy1) uy1 = ay + ZB_TS;
+    if (ax >= X0 && ay >= Y0 && ax + ZB_TS <= X1 && ay + ZB_TS <= Y1 || !box) T[k] = 0; // a tile half in the box keeps waiting
   }
-  ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.flushes++;
+  ZB.flushes++;
+  if (ux1 < 0) return;
+  const x0 = Math.max(X0, ux0), y0 = Math.max(Y0, uy0), w = Math.min(X1, ux1) - x0, h = Math.min(Y1, uy1) - y0;
+  if (w > 0 && h > 0) zbPut(ctx, x0, y0, w, h);
+  if (!box) { ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; }
+}
+function zbPut(ctx, x0, y0, w, h) {
+  ZB.cx.putImageData(ZB.img, 0, 0, x0, y0, w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ZB.cv, x0, y0, w, h, x0, y0, w, h);
+  ZB.cx.clearRect(x0, y0, w, h);
+  for (let y = y0; y < y0 + h; y++) ZB.col.fill(0, y * ZB.W + x0, y * ZB.W + x0 + w);
 }
 function zbEnd(ctx, G) { zbFlush(ctx); ZB.active = false; ZB.ms = performance.now() - ZB.t0; if (G) zbWarm(G); }
 // slice heights for cells not drawn yet, a little each frame (ZB.budget ms), so turning the camera into a new angle
@@ -356,7 +380,9 @@ function zbItem(G, _u, i, S) {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const A of [rf.bx, rf.tx]) if (A) for (let k = 0; k < A.length; k++) { if (A[k] < x0) x0 = A[k]; if (A[k] > x1) x1 = A[k]; }
       for (const A of [rf.by, rf.ty]) if (A) for (let k = 0; k < A.length; k++) { if (A[k] < y0) y0 = A[k]; if (A[k] > y1) y1 = A[k]; }
-      if (!(rf.bx && rf.by) || !(x1 < ZB.x0 - 2 || x0 > ZB.x1 + 2 || y1 < ZB.y0 - 2 || y0 > ZB.y1 + 2)) zbFlush(S.ctx);
+      // a lip draws past its outline (scoop, shadow): flush it whole. Faces and plateaus stay inside theirs, so only that box
+      if (!(rf.bx && rf.by) || rf.kind === 'lip') zbFlush(S.ctx);
+      else if (!(x1 < ZB.x0 - 2 || x0 > ZB.x1 + 2 || y1 < ZB.y0 - 2 || y0 > ZB.y1 + 2)) zbFlush(S.ctx, x0 - 4, y0 - 4, x1 + 4, y1 + 4);
     }
     drawRelief(G, S.ctx, rf);
   } else if (o <= -9000) {
