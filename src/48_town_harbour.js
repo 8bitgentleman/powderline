@@ -403,6 +403,10 @@ townPiece({
     // the lines through it
     const ev = [
       [0, `w${2 * HW} t:pack g0.3`],
+      // the braid: the outer floes are wind-polished black ice (fast, slidey: a lane of ice right of lat 70), the inner
+      // floes keep their snow crust (pack, full grip). Ice carries more speed into every lead but the necks and floe-edge
+      // kickers have to be lined up on it; pack is slower but you steer where you mean to
+      [60, 't2300:ice@70,400'],
       // the dry line: a fender rail along the quay edge, curving with it (rideable, gold); a second after the jetty
       // (tokens over the first, a mooring line across the second to hop: the dry line has its own things to do; no bar on
       // the first, which riders join half way along off the floes)
