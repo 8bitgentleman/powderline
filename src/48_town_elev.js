@@ -7,9 +7,12 @@
 //         through the gap onto the far half). Up top: the viaduct sweeps left to right, a span is missing (jump it,
 //         track to track), a stranded tram sits on the left track of the second half (its rail climbs over the tram's
 //         roof, lemon roof walk: the hard line) and the line ends at buffer stops in mid-air: drop into the street.
-//   LOW   the street under it: the viaduct's columns (solid, hazard-banded footings) stand in pairs across the run where
-//         it crosses over, twice, so the street line weaves through the bents, past steam vents, a kicker, a loading-dock
-//         box rail and the station, and out through a neck between warehouses.
+//   LOW   the street under it: the viaduct's columns (solid, hazard-banded footings) stand in pairs in diagonal rows where
+//         it crosses over, twice; over the street's middle each crossing is one long open span (TNE_OPEN), the door the
+//         street line takes through the row. Past steam vents, goods wagons on the street tram line, a kicker, a
+//         loading-dock box rail and the station, and out through a neck between warehouses. The small stuff (drums,
+//         crates, signals, bollard pairs, kiosks) keeps to the pavement sides: a field of it across the whole width left
+//         the bots no line they could hold (Winter Capital rivals, 2026-12-15).
 // In this engine "up high" means a rail: the bar top is relative to the snow under it, and grinding never collides, so
 // a 28-high track over a row of solid columns is a real second floor. The deck, the tram and the buffers are hung
 // (oz0) and OB_NOCOL; only the columns, ramp walls, station blocks, stair, vents and warehouses are solid.
