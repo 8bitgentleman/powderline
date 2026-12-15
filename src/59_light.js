@@ -20,14 +20,16 @@
 //      ~1.47 however many lamps overlap) and the same dither.
 // Matt (2026-12-14) found the dither bands more disruptive than the smooth pools, so LIGHTFX.dither is off by default:
 // soft then means the soft cap alone, pools as smooth as before, upscaled smoothly. ?glow=dither turns the bands on.
-// LIGHTFX.res 2 (the default) works the light at half resolution, so the dither cells are 2 x 2 art pixels: about a
-// fifth of the cost of res 1. ?glow=full picks res 1 (1 x 1 dither, crisper, ~3-5 ms a frame in a software canvas).
+// LIGHTFX.res 4 (the default) works the smooth light at quarter resolution: its pools are soft blobs that upscale
+// smoothly, and the read back of the light canvases cost ~2.3 ms a frame at half resolution on a Mac (v0.46.3).
+// Dithered light works at half resolution (res 2), so the dither cells are 2 x 2 art pixels: about a fifth of the cost
+// of res 1. ?glow=half forces res 2 for comparison. ?glow=full picks res 1 (1 x 1 dither, crisper, ~3-5 ms a frame in a software canvas).
 // 'classic' is the old path. ?glow=classic (or #glow=classic) picks it for comparison; `pl shoot --glow` too.
 //
 // Cost: one pass over the light (W x H / res^2, ~118 x 255 on a phone) reading two small CPU canvases and writing
 // them back, then two drawImage calls. Measured in docs/glow.md. Only on courses with night lights (tod.lights); day and dusk skip it.
-const LIGHTFX = { mode: 'soft', res: 2, dither: false, Q: 4, dw: 0.5, knee: 0.7, cap: 0.68, alb: 0.85, ms: 0 };
-(() => { try { const m = /[?#&]glow=(\w+)/.exec(location.href); if (m) { const g = m[1]; LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1; } } catch (e) { /* node */ } })();
+const LIGHTFX = { mode: 'soft', res: 4, dither: false, Q: 4, dw: 0.5, knee: 0.7, cap: 0.68, alb: 0.85, ms: 0 };
+(() => { try { const m = /[?#&]glow=(\w+)/.exec(location.href); if (m) { const g = m[1]; LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1; if (g === 'half') LIGHTFX.res = 2; } } catch (e) { /* node */ } })();
 // what every light draw multiplies its alpha by: 1 classic, 1 / LENC while a soft light layer is being drawn
 let LGAIN = 1;
 const LENC = 4;
@@ -35,7 +37,7 @@ const LENC = 4;
 const BAYER4 = new Float32Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16));
 const LF = { w: 0, h: 0, lt: null, ltx: null, bl: null, blx: null, amb: [0, 0, 0] };
 function lfSize() {
-  const rs = LIGHTFX.res > 1 ? 2 : 1, w = Math.ceil(V.W / rs), h = Math.ceil(V.H / rs);
+  const rs = LIGHTFX.res <= 1 ? 1 : LIGHTFX.dither ? 2 : LIGHTFX.res, w = Math.ceil(V.W / rs), h = Math.ceil(V.H / rs);
   if (LF.w === w && LF.h === h && LF.rs === rs && LF.lt) return;
   LF.w = w; LF.h = h; LF.rs = rs;
   LF.lt = makeCanvas(w, h); LF.ltx = LF.lt.getContext('2d', { willReadFrequently: true });

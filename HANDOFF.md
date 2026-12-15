@@ -16,6 +16,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.47.1 | (not published) | PR from claude/zbuf-perf-1797305460 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
   | v0.46.2 | (Pages only) | merge of PR 28 | 60 fps cap on 120 Hz displays (the chop on Matt's Mac); v0.46.1 quieter default audio |
   | v0.46.0 | (Pages only) | merge of PR 24 | feel pass: look further ahead (rider lower, edge tells), rails 1.25x entry speed with side sparks, speed marks across the snow, landing punch/squash/shake |
   | v0.45.2 | (Pages only) | merge of PR 23 | choppy runs fixed: models baked at course load again; medal times stay built in |
@@ -90,6 +91,15 @@ short shake on stomps (he rejected a freeze-frame). Pro bot 87/122/119/125 s (wa
 re-ridden by the build. Known: the props lab's pro bot now meets the moving groomer at 3792 (test/props_ride.js
 fails on that timing; lab only). Still open from the report: rivals rarely on screen, the First Tracks opener (rail
 magnet + balance bail at 5 s, touch steering slows you), the "BOOST ▶ BUTTON" hint with no touch boost button.
+
+**Faster depth pass, adaptive frame cap (v0.47.1, 2026-12-15, PR open, not published):** the second half of Matt's
+"cap at 60 fps, then speed up depth". Profiled on Matt's M1 Max: the depth pass's time was GPU stalls from reading
+canvases back mid-frame, not JS. Riders now rasterise in JS, model slice occupancy comes from the voxels, glow sprites
+are CPU canvases, smooth night light runs at quarter res. Pocket Peak `renderFrame` 10.5 -> 5.4 ms (every spot under
+8.3 ms); uncapped at 120 Hz the pro bot ride had p95 9.5 ms and 3 frames over 17 ms in 20 s. The 60 fps cap is now
+adaptive (`frameWork` in 90_main): every refresh while a frame's work averages under 7 ms, capped above it, uncapped
+again under 5; `#fps=max` / `#fps=60` force it. Load time unchanged (~2 s to title, ~3 s into a Pocket race on the Mac).
+Details in docs/depth_buffer.md "Cost". Unchecked: a 120 Hz phone or iPad.
 
 **120 Hz chop (v0.46.2, 2026-12-15, on Pages):** the v0.45.2 fix didn't help. Measured on Matt's M1 Max (Brave,
 real GPU): his display runs at 120 Hz, so a frame has 8.3 ms; Pocket Peak's renderFrame takes ~11 ms (depth buffer ~half,
