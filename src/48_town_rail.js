@@ -510,18 +510,21 @@ townPiece({
     lay((d) => tnRailCurve(TN_RAIL_SIDING, d), 1880, 2340, null);
 
     // ---- the rails: two per stretch, +-7 off the track's centre, lats sampled from the same curve
-    const rails = (d0, d1, hF, mat) => {
+    // items: [left rail, right rail] rail items (R ~ suffix): the two rails of a stretch carry different ones, so a
+    // rider hops across the gauge to pick a line (bars to hop on one, tokens on the other); never gaps, the track model
+    // draws the steel unbroken
+    const rails = (d0, d1, hF, items) => {
       const len = d1 - d0, n = Math.max(3, Math.round(len / 60) + 1);
       for (const sd of [-1, 1]) {
-        const lats = [], hs = [];
+        const lats = [], hs = [], it = items && items[sd < 0 ? 0 : 1];
         for (let j = 0; j < n; j++) { const d = d0 + len * j / (n - 1); lats.push(Math.round(tnRailLat(d) + sd * TN_RAIL_GAUGE)); hs.push(Math.round(hF ? hF(d) : 4)); }
-        ev.push([d0, `R${len}@${lats.join(',')}^${hs.join(',')}:${mat || 'track'}`]);
+        ev.push([d0, `R${len}@${lats.join(',')}^${hs.join(',')}:track` + (it ? '~' + it : '')]);
       }
     };
-    rails(300, 1212, null);        // down the right side, past the halt
-    rails(1288, 1852, null);       // across the run after the crossing
-    rails(1876, 2440, null);       // down the left, past the siding
-    rails(2460, 3180, tnRailH);    // up the trestle, over the river, down again
+    rails(300, 1212, null, ['tok220,tok260,bar520,tok760,tok800', 'bar300,tok540,tok580,bar720']); // down the right side, past the halt
+    rails(1288, 1852, null, ['bar260', 'tok240,tok280']);                         // across the run after the crossing
+    rails(1876, 2440, null, ['tok260,tok300', 'bar300']);                         // down the left, past the siding
+    rails(2460, 3180, tnRailH, ['bar120,tok360,tok400,tok440', 'tok160,tok200,bar560']); // up the trestle, over the river (tokens over the water), down again
     rails(3200, 3440, null);       // the last grind, curving out into the trees
 
     // ---- the door: signal at the cut's head, the line coming out of the trees on the right
