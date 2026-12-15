@@ -11,13 +11,14 @@
 // bars to each nose, stand numbers, and tangerine hatching round the de-icing pads (solid trucks).
 //
 // Layout as you meet it (ds from the door; the room has three gentle bends between the stands):
-//   0-480    holding bars; the control tower (right); cart train A curls across the left with a K2 to jump it; de-icer 1
+//   0-480    holding bars; the control tower (right of the line); cart train A curls across the left with a K2 to jump it; de-icer 1
 //   560-790  jet 1 left of centre: grind either wing; de-icer 2 sprays it from the right lane
 //   840-1135 the jet bridge climbs from the left edge and curves over the apron to stand 2; a grind train under it
 //   1110-1330 jet 2 right of centre, its cab bridge reaching across the run overhead
 //   1500-1710 jet 3 just left of centre, lined up so the bridge drops you onto its right wing line; de-icer 3 left, cart train C weaves the right
 //   1830-1960 a grind train curving out along the right lane
 //   1950-2160 jet 4 parked at the left edge (its outer wing over the banks, only the inner one grinds); de-icer 4
+//   2080-2150 a loose stair truck in the middle lane: ride up the treads and launch off the top
 //   2330-2600 K2 in the middle over the last cart train, floods and the apron's end
 //
 // Models (all new): tn_apron_nose, _fus, _fusd, _tail (fuselage in 20-long pieces, each its own solid circle so the hull
@@ -32,7 +33,7 @@ const TN_APRON_HW = 210;
 // the four stands: nose ds, fuselage lat
 const TN_APRON_JETS = [[560, -70], [1110, 95], [1500, -50], [1950, -150]];
 // bends, real ds: [ds, token, length]
-const TN_APRON_TURNS = [[470, 'l8:700'], [1360, 'l10:700'], [1760, 'r7:600']].map(([d, t]) => { const m = t.match(/(\d+):(\d+)/); return [d, t, +m[1] * Math.PI / 180 * +m[2]]; });
+const TN_APRON_TURNS = [[450, 'l8:700'], [1360, 'l10:700'], [1726, 'r7:600']].map(([d, t]) => { const m = t.match(/(\d+):(\d+)/); return [d, t, +m[1] * Math.PI / 180 * +m[2]]; });
 const TN_APRON_REAL = 2600;
 // the wing's leading edge past the strake: y (span out from the fuselage side) at 7 points spread over its 136 of length
 const TN_APRON_LE = [0, 1, 2, 3, 4, 5, 6].map(k => { const u = k / 6; return Math.round(30 + 50 * u * u * (3 - 2 * u)); });
@@ -346,6 +347,7 @@ LIGHT_SRC.tn_apron_tug = { c: '#ffb030', dz: 12, sz: 0.45, a: 0.7, blink: 1 };
 // ---------- layout ----------
 // events in real ds -> the kit's scriptSeq, which doesn't count a turn's own length
 function tnApronEv(list) {
+  for (const [d] of list) for (const [t0, , L] of TN_APRON_TURNS) if (d > t0 && d < t0 + L) throw new Error('apron: an event at ' + d + ' falls inside a bend');
   const all = list.concat(TN_APRON_TURNS.map(([d, t]) => [d, t])).sort((a, b) => a[0] - b[0]);
   return all.map(([d, t]) => [Math.round(d - TN_APRON_TURNS.filter(q => q[0] < d).reduce((a, q) => a + q[2], 0)), t]);
 }
@@ -427,7 +429,7 @@ function tnApronBuild() {
     ev.push([n0 + 60, tnApronWingRail(n0, L, 1) + (L - 102 > -TN_APRON_HW ? " " + tnApronWingRail(n0, L, -1) : "")]);
   }
   // zone A: tower, train A across the left (jump it off the K2), de-icer 1
-  objs.push({ m: 'tn_apron_tower', ds: 230, lat: 150, rot: 0.4 }); bots.push([230, 150, 18]);
+  objs.push({ m: 'tn_apron_tower', ds: 190, lat: 105, rot: 0.4 }); bots.push([190, 105, 18]);
   tnApronTrain(objs, bots, [[300, -30], [318, -80], [338, -130], [372, -175]], 5, true);
   ev.push([235, 'K2@-110']);
   // the de-icers: each sprays toward the run's middle (boom over its +x end, turned across)
@@ -454,7 +456,9 @@ function tnApronBuild() {
   }
   // zone D/E: cart train C weaving the right lane past jet 3, and the last train across the middle with a K2 to clear it
   tnApronTrain(objs, bots, [[1600, 200], [1625, 160], [1650, 130], [1680, 110]], 5, true);
-  ev.push([2330, 'K2@40']);
+  // a stair truck parked loose in the middle lane: ride up its treads and launch off the top step at 22
+  objs.push({ m: 'tn_apron_stairs', ds: 2116, lat: 30, fl: OB_NOCOL });
+  ev.push([2080, 'R72@30^3,12,22'], [2330, 'K2@40']);
   tnApronTrain(objs, bots, [[2440, -20], [2452, 20], [2456, 60], [2448, 110]], 5, true);
   // edges: blue taxi lights just inside the edge, floods out past it, plough banks
   for (let d = 20; d < TN_APRON_REAL; d += 44) for (const sd of [-1, 1]) objs.push({ m: 'tn_apron_taxilt', ds: d + (sd > 0 ? 22 : 0), lat: sd * (HW - 6), fl: OB_NOCOL });
