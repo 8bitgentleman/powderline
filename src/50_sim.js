@@ -41,6 +41,7 @@ function makeRider(C, look) {
     bail: 0, bailSpeed: 0, hype: 0.15, boosting: false, slip: 0, tuck: false, brake: false, steer: 0, surf: 'pack', onKick: null,
     score: 0, combo: { mult: 0, pts: 0, t: 0, names: [] }, events: [], speed: 0, finished: false, time: 0, splits: [], nextGate: 0,
     kicks: [], rails: [], hitT: 0, sketch: 0,
+    jHold: 0, hopOn: false, hopZ: 0, hopV: 0, hopSpin: 0, stance: 0, stanceA: 0, stK: 0, swT: 0, chain: 0, xferT: 0, itemHit: null, // on-rail moves (stepGrind)
     tz: 0, gvz: 0, gvz0: 0, gsl: 0, tzN: 0, fallN: 0, // terrain under us last step, how fast it rose, its cross slope, ground steps since touchdown
   };
 }
@@ -458,7 +459,7 @@ function tryMount(C, r, inp, air) {
     if (q === r.lastRail && r.railCool > 0) continue;
     if (r.x < q.x0 - m || r.x > q.x1 + m || r.y < q.y0 - m || r.y > q.y1 + m) continue;
     const P = railProject(q, r.x, r.y), u = P.u, v = P.v;
-    if (u < (air ? 0 : -2) || u > q.L - 8) continue;
+    if (u < (air ? 0 : -2) || u > q.L - 8 || railGapAt(q, u)) continue;
     const R = railAt(q, u);
     const along = r.vx * R.tx + r.vy * R.ty;
     if (along < 40 || along < sp * (air ? 0.6 : 0.8)) continue;
@@ -487,6 +488,9 @@ function startGrind(C, r, q, u, v, along, R) {
   const rem = angDiff(r.a, ta + r.grindFlip);
   r.grindSide = Math.abs(rem) > 0.6 ? Math.sign(rem) : 0;
   r.grindName = (r.grindFlip ? 'Switch ' : '') + (r.grindSide ? 'Boardslide' : '50-50');
+  r.stance = r.stanceA = r.grindSide * Math.PI / 2; r.stK = r.grindSide ? 3 : 0; r.chain = 0; r.swT = 0;
+  r.hopOn = false; r.hopZ = 0; r.hopV = 0; r.hopSpin = 0; r.hopLock = false; r.hopDid = false; r.xferT = 0; r.xferFrom = null; r.jHold = 0;
+  railItemsReset(r, q, u);
   // whatever was done on the way up still counts
   if (fromAir) {
     const halves = Math.round(r.spin / Math.PI);
@@ -497,8 +501,53 @@ function startGrind(C, r, q, u, v, along, R) {
   emit(r, { k: 'grind', on: true, q: q.idx });
 }
 
+// ---- on-rail moves (Matt, 2026-12-15: long rails must ask something of you) ----
+// Switch-ups: a grab on a rail changes your stance on it. Keyboard Z X C V pick one; a pad's grab with the stick picks
+// by direction (up, down, left, right as in the air), the grab alone or a quick tap of a thumb (touch) goes to the next.
+// Each one is a trick in the combo and costs a little balance.
+// Hops: a tap of jump (let go within RAIL_TAP) hops along the rail and you stay on it; hold and let go ollies off as
+// before. A hop settles the balance needle. Steer during a hop to spin it (180 lands switch). Steer held as you hop
+// (or as you let go) with a rail beside you in reach on that side: a transfer onto it.
+// Rail items (R token ~ suffix, q.items): a bar across it to hop (or be knocked off), tokens at hop height to take
+// (hype and a little rail speed), gaps in it to hop across (or drop off there).
+const RAIL_STANCES = [
+  { name: '50-50', a: 0 }, { name: 'Nosegrind', a: 0 }, { name: 'Crooked', a: Math.PI / 4 }, { name: 'Boardslide', a: Math.PI / 2 }, { name: 'Lipslide', a: -Math.PI / 2 },
+];
+const RAIL_TAP = 0.22, HOP_V = 120, HOP_G = 480, XFER_REACH = 140, RAIL_BAR_CLEAR = 10, RAIL_TOK_Z = 8;
+const RAIL_PTS = { switch: 150, chain: 50, hop: 120, half: 150, xfer: 300, bar: 250, tok: 100, gap: 400 };
+
+// items behind where we got on are passed already
+function railItemsReset(r, q, u) { r.itemHit = q.items ? q.items.map(it => it.u + (it.len || 0) < u + 4) : null; }
+const railGapAt = (q, u) => !!q.items && q.items.some(it => it.kind === 'gap' && u > it.u - 6 && u < it.u + it.len + 6);
+
+// a switch-up to stance k (1-4), or the next one (0)
+function railSwitch(r, k) {
+  if (!k) k = r.stK === 0 ? 3 : r.stK === 4 ? 1 : r.stK + 1; // the cycle: boardslide, lipslide, nosegrind, crooked
+  if (k === r.stK) return;
+  const S = RAIL_STANCES[k];
+  r.chain++; r.stance = S.a; r.stK = k; r.swT = 0.25; r.grindName = (r.grindFlip ? 'Switch ' : '') + S.name;
+  addTrick(r, { name: (r.chain > 1 ? 'to ' : '') + r.grindName, pts: RAIL_PTS.switch + RAIL_PTS.chain * Math.min(6, r.chain), sketchy: false });
+  r.balV += (r.rng() - 0.5) * 1.4;
+  emit(r, { k: 'switchup', name: S.name });
+}
+
+// a rail beside this one on that side (-1 left, +1 right; 0 either) to transfer onto, or null
+function railNeighbour(r, q, R, side) {
+  let best = null, bd = Infinity;
+  const lx = r.x + R.tx * r.railSpeed * 0.25, ly = r.y + R.ty * r.railSpeed * 0.25;
+  for (const q2 of r.rails) {
+    if (q2 === q) continue;
+    const P = railProject(q2, lx, ly);
+    if (P.u < 0 || P.u > q2.L - 30) continue;
+    const R2 = railAt(q2, P.u), d = -(R2.x - r.x) * R.ty + (R2.y - r.y) * R.tx;
+    if ((side && Math.sign(d) !== side) || Math.abs(d) > XFER_REACH || Math.abs(d) < 12 || Math.abs(R2.z - R.z) > 30) continue;
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = q2; }
+  }
+  return best;
+}
+
 function stepGrind(C, r, inp, run) {
-  const q = r.rail;
+  let q = r.rail;
   r.grindT += DT;
   let R = railAt(q, r.railU);
   // rail speed rule (Matt, 2026-12-14): on a rail you ride PH.railK x your entry speed. It reaches that in ~0.3 s and holds it;
@@ -509,35 +558,100 @@ function stepGrind(C, r, inp, run) {
   if (r.boosting = inp.boost && r.hype > 0.01) { if (q.guard) r.railSpeed += PH.boost * 0.5 * DT; else r.railTarget = Math.min(PH.maxSpeed, r.railTarget + PH.boost * 0.5 * DT); r.hype -= PH.boostDrain * DT; }
   r.railSpeed = Math.max(60, r.railSpeed);
   r.railU += r.railSpeed * DT;
-  r.railOff *= Math.exp(-14 * DT); // slide onto the rail's line
+  // slide onto the rail's line; a transfer slides across the whole hop
+  if (r.xferT > 0) { r.railOff -= r.railOff * Math.min(1, DT / r.xferT); r.xferT = Math.max(0, r.xferT - DT); } else r.railOff *= Math.exp(-14 * DT);
   R = railAt(q, r.railU);
-  const rs = r.railSpeed, ta = Math.atan2(R.ty, R.tx);
+  const rs = r.railSpeed;
+  // switch-ups: a fresh grab
+  const gk = inp.gk || 0, gIn = gk || (inp.grab ? (inp.up ? 1 : inp.down ? 2 : inp.steer < -0.5 ? 3 : inp.steer > 0.5 ? 4 : 5) : 0) || (inp.switchup ? 5 : 0);
+  r.swT = Math.max(0, r.swT - DT);
+  if (r.grindT <= DT * 1.5) r.gkWas = gIn; // a grab still held from the air must be let go first
+  if (gIn && gIn !== r.gkWas && !r.hopOn && r.swT <= 0) railSwitch(r, gIn === 5 ? 0 : gIn);
+  r.gkWas = gIn;
+  r.stanceA += (r.stance - r.stanceA) * Math.min(1, DT * 22);
   // presses: up holds a nosepress, down a tailpress. Each held press scores as its own trick when
   // you change it or leave the rail, and makes the balance a little twitchier.
-  const press = inp.up && !inp.down ? 1 : inp.down && !inp.up ? 2 : 0;
+  const press = inp.grab ? 0 : inp.up && !inp.down ? 1 : inp.down && !inp.up ? 2 : 0;
   if (press !== r.press) { scorePress(r); r.press = press; r.pressT = 0; }
   r.pressT += DT;
-  // balance: it wanders and grows, bends throw you outward. The needle shows where your weight is:
-  // push the other way to bring it back to the middle.
-  const noise = (r.rng() - 0.5) * 3.2 * (r.grindT < 0.3 ? 0.5 : 1) * (press ? 1.35 : 1);
-  r.balV += (noise + r.bal * 1.5 + inp.steer * 4.2 + R.kappa * rs * rs * 0.004) * DT;
-  r.balV *= 1 - 1.2 * DT;
-  r.bal += r.balV * DT;
-  r.x = R.x - R.ty * r.railOff; r.y = R.y + R.tx * r.railOff;
-  r.vx = R.tx * rs; r.vy = R.ty * rs; r.z = R.z;
-  r.a = ta + r.grindFlip + r.grindSide * Math.PI / 2 + r.bal * 0.25;
-  r.hype = Math.min(1, r.hype + 0.1 * DT);
-  r.speed = rs;
-  const jumpOff = !inp.jump && r.jumpWas;
+  // jump: a tap hops along the rail, a held press let go ollies off it (bots ask for a hop with inp.hop)
+  const released = !inp.jump && r.jumpWas;
+  const tap = inp.hop || (released && r.jHold < RAIL_TAP && !r.bot);
+  const jumpOff = released && !tap;
+  if (inp.jump) { r.jHold += DT; if (Math.abs(inp.steer) > 0.6) r.jSteer = Math.sign(inp.steer); } else r.jHold = 0;
   r.jumpWas = inp.jump;
   if (inp.jump) r.load = Math.min(1, r.load + DT * 2.6);
+  if (tap && !r.hopOn) {
+    r.hopOn = true; r.hopV = HOP_V; r.hopZ = 0.01; r.hopSpin = 0; r.hopDid = false;
+    const side = inp.xfer != null ? inp.xfer : Math.abs(inp.steer) > 0.6 ? Math.sign(inp.steer) : r.jSteer || 0;
+    r.hopLock = !!side; // the steer that asked for a transfer does not also spin it, until it is let go
+    const q2 = side ? railNeighbour(r, q, R, side) : null;
+    if (q2) {
+      const P = railProject(q2, r.x, r.y);
+      r.xferFrom = q; r.rail = q = q2; r.railU = Math.max(0, P.u); r.railOff = P.v; r.xferT = 2 * HOP_V / HOP_G;
+      railItemsReset(r, q2, r.railU); R = railAt(q, r.railU);
+      emit(r, { k: 'grind', on: true, q: q.idx, xfer: true });
+    }
+    emit(r, { k: 'hop' });
+  }
+  r.jSteer = inp.jump ? r.jSteer : 0;
+  if (r.hopOn) {
+    r.hopV -= HOP_G * DT; r.hopZ += r.hopV * DT;
+    if (r.hopLock && Math.abs(inp.steer) < 0.3) r.hopLock = false;
+    if (!r.hopLock) r.hopSpin += inp.steer * 14 * DT;
+    r.bal *= Math.exp(-5 * DT); r.balV *= Math.exp(-5 * DT); // weight off the rail: the needle settles
+    if (r.hopZ <= 0) {
+      r.hopOn = false; r.hopZ = 0;
+      const halves = Math.round(r.hopSpin / Math.PI); r.hopSpin = 0;
+      if (halves & 1) { r.grindFlip = r.grindFlip ? 0 : Math.PI; r.grindName = r.grindFlip ? 'Switch ' + r.grindName : r.grindName.replace(/^Switch /, ''); }
+      const nm = (halves ? Math.abs(halves) * 180 + ' ' : '') + (r.xferFrom ? 'Transfer' : 'Hop');
+      if (halves || r.xferFrom) addTrick(r, { name: nm, pts: (r.xferFrom ? RAIL_PTS.xfer : RAIL_PTS.hop) + RAIL_PTS.half * Math.abs(halves), sketchy: false });
+      r.xferFrom = null;
+      emit(r, { k: 'hopland' });
+    }
+  }
+  // what stands on the rail
+  if (q.items) for (let j = 0; j < q.items.length; j++) {
+    const it = q.items[j];
+    if (r.itemHit[j] || r.railU < it.u) continue;
+    if (it.kind === 'bar') {
+      r.itemHit[j] = true;
+      if (r.hopZ < RAIL_BAR_CLEAR) { endGrind(r, false); r.z = R.z; bail(r, 'KNOCKED OFF', false, 'rail-bar'); return; }
+      r.hopDid = true; addTrick(r, { name: 'Bar Hop', pts: RAIL_PTS.bar, sketchy: false });
+    } else if (it.kind === 'tok') {
+      if (r.railU > it.u + 24) { r.itemHit[j] = true; continue; } // passed under it
+      if (r.hopZ < RAIL_TOK_Z) continue;
+      r.itemHit[j] = true; r.hopDid = true;
+      r.hype = Math.min(1, r.hype + 0.12); r.railTarget = Math.min(PH.maxSpeed, r.railTarget + 25);
+      addTrick(r, { name: (C.def.railItems && C.def.railItems.tokName) || 'Token', pts: RAIL_PTS.tok, sketchy: false });
+      emit(r, { k: 'railtok', q: q.idx, j });
+    } else if (it.kind === 'gap') {
+      if (r.railU <= it.u + it.len) { if (!r.hopOn) { endGrind(r, true); r.a = r.airA = Math.atan2(R.ty, R.tx) + r.grindFlip; launch(r, 10, ''); return; } continue; }
+      r.itemHit[j] = true; r.hopDid = true; addTrick(r, { name: 'Rail Gap', pts: RAIL_PTS.gap, sketchy: false });
+    }
+  }
+  // balance: it wanders and grows, bends throw you outward. The needle shows where your weight is:
+  // push the other way to bring it back to the middle. (Off the rail in a hop it rests.)
+  if (!r.hopOn) {
+    const noise = (r.rng() - 0.5) * 3.2 * (r.grindT < 0.3 ? 0.5 : 1) * (press ? 1.35 : 1);
+    r.balV += (noise + r.bal * 1.5 + inp.steer * 4.2 + R.kappa * rs * rs * 0.004) * DT;
+    r.balV *= 1 - 1.2 * DT;
+    r.bal += r.balV * DT;
+  }
+  const ta = Math.atan2(R.ty, R.tx);
+  r.x = R.x - R.ty * r.railOff; r.y = R.y + R.tx * r.railOff;
+  r.vx = R.tx * rs; r.vy = R.ty * rs; r.z = R.z + r.hopZ;
+  r.a = ta + r.grindFlip + r.stanceA + r.hopSpin + r.bal * 0.25;
+  r.hype = Math.min(1, r.hype + 0.1 * DT);
+  r.speed = rs;
   if (Math.abs(r.bal) > 1) { endGrind(r, false); bail(r, 'BAIL', false, 'rail-balance'); return; }
   if (r.railU >= q.L - 2 || jumpOff) {
+    const hop = r.hopOn, hv = r.hopV;
     endGrind(r, true);
     // leave along the rail, keeping whichever end was leading
     r.a = r.airA = ta + r.grindFlip;
-    if (!jumpOff && R.z < 4) return; // off the end of a box: back on the snow
-    const vz = Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40));
+    if (!jumpOff && !hop && R.z < 4) return; // off the end of a box: back on the snow
+    const vz = hop ? Math.max(25, hv) : Math.max(25, R.slope * rs + (jumpOff ? PH.ollie + 20 + PH.ollieLoad * r.load : 40));
     throwAssist(C, r, vz);
     launch(r, vz, '');
   }
@@ -593,7 +707,7 @@ function scorePress(r) {
 function endGrind(r, clean) {
   const t = r.grindT;
   if (clean) scorePress(r);
-  r.press = 0;
+  r.press = 0; r.hopOn = false; r.hopZ = 0; r.xferT = 0; r.xferFrom = null;
   r.lastRail = r.rail; r.railCool = 0.3; r.tzN = 0;
   r.rail = null;
   emit(r, { k: 'grind', on: false });
