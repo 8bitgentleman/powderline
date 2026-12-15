@@ -6,6 +6,7 @@
 // ----- bot driver: sets the medal times and runs the attract mode -----
 let SIM_W = null, SIM_T = 0; // SIM_T: run time, for the bots' timing of icicles (63_cave.js)
 function botInput(C, r, skill, mem) {
+  r.bot = true; // corner cuts (A) are the player's: a bot rides their kickers as plain kickers (50_sim)
   const sp = speedOf(r);
   const look = 90 + sp * 0.45;
   const j = clamp(Math.round((r.s + look) / STEP), 0, C.n - 1);

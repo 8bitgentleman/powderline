@@ -20,6 +20,11 @@ painted ground, shadows, ghost, particles and floodlights.
 Audio voices the board per surface (`AU_SURF` in `70_audio.js`). Surface changes blend on the snow
 in ragged patches (`cueSurface` in `58_cues.js`).
 
+**Braids** (`t<len>:<surf>@lat0,lat1`, v0.47.0): lanes of their own surface side by side. `surfAt(C, s, lat, i)` in
+`40_course.js` is the one lookup (sim in `stepRider`, paint in `cueSurface`). Inside a braid the lanes are painted
+louder than a whole-run surface (`cueLane`: ice glare and scratches, powder pillows) so they read apart on a phone.
+Try it on `index.html#lab=edges`.
+
 ## Shapes
 
 - **Grade** (`g`) is the fall line's steepness; it drives speed. Keep it ≥ 0.10 for most of a run.

@@ -50,6 +50,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `w<width>` | full piste width, eased over the next 240 units |
 | `g<grade>` | steepness 0.05 to 0.6, eased over the next 300 units |
 | `t:pack`, `t:pow`, `t:ice` | surface from here on (see [terrain.md](terrain.md#surfaces)) |
+| `t<len>:<surf>@<lat0>,<lat1>` | a **braid** lane: that surface for len units between lat0 and lat1, the rest of the width keeps its own. Lane edges sway a little; an edge inside the piste is painted as a low snow ridge with a cyan seam (paint only, you ride straight over it). Sim, paint, grooves and board sound all read `surfAt`. Example (Edges Lab): `w360 t2600:ice@-180,-60 t2600:pow@60,180` gives ice, pack and powder side by side; put rails in the ice lane and wind lips in the powder |
 | `M<deg>[:<wavelength>]` | meander: the heading sways ±deg over each wavelength (default 1400), eased in. `M0` straightens. Muted automatically through tree islands and solid or gate props |
 
 ### Terrain shapes
@@ -89,6 +90,7 @@ kink-up finale. Keep the room's piste wide (First Tracks uses `w560`) and free o
 | `h[<w>][@lat][^z]` | hanging banner, bottom z above the snow (default 30). Only hits you in the air. w 0 or omitted spans the piste |
 | `B[<r>][@lat]` | inflatable: bounces you into the air (r default 13) |
 | `P<kind>[@lat][:opt]` | setpiece prop (see [props.md](props.md)). kind is a short name from `PROP_TOK`; opt sets that prop's one option |
+| `A<ds>[:<len>][@<lat>]` | **corner cut**, written right after a `K` kicker: the kicker's flight is no longer bent back onto the run (`throwAssist`), so it carries straight on over the trees to a landing deck ds further down the run (len long, default 140, at lat). Land anywhere on that stretch and the skipped run counts (+3000, CORNER CUT); come down off the run and it is MISSED THE GAP, back to 240 before the kicker. The deck is painted (lemon/ink tape, red chevrons) and the flight shows as red dashes in the air. Bots and rivals ride it as a plain kicker. Use sparingly; keep `c` gates out of the skipped stretch. Tune it with `node test/edges.js`: plain riding must fall short |
 | `c` | checkpoint gate (a split) |
 | `x` | crowd here |
 

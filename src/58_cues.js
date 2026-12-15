@@ -36,7 +36,14 @@ function cueSurface(C, s, lat, i, n1, n2, seed) {
   cuePrep(C);
   const wI = C.cueI[i], wP = C.cueP[i];
   let mI = C.sf[i] === 2 ? 1 : 0, mP = C.sf[i] === 1 ? 1 : 0;
-  if (CUE.on && ((wI > 0 && wI < 1) || (wP > 0 && wP < 1))) {
+  // a braid (t<len>:<surf>@lat0,lat1): inside a lane its own surface, drawn louder than a whole-run surface so
+  // three lanes side by side read apart at phone zoom; its inner edges are low snow ridges with a cyan seam
+  let lane = null, laneE = 0;
+  for (const q of C.F.lane) if (s >= q.s0 - 40 && s <= q.s1 + 40) { lane = q; laneE = clamp(Math.min(s - q.s0, q.s1 - s) / 60 + 0.5, 0, 1); break; }
+  if (lane) {
+    const sf = surfAt(C, s, lat, i);
+    mI = sf === 2 ? 1 : 0; mP = sf === 1 ? 1 : 0;
+  } else if (CUE.on && ((wI > 0 && wI < 1) || (wP > 0 && wP < 1))) {
     // a boundary that wanders across the run, with a soft fringe
     const nb = vnoise(s * 0.018, lat * 0.035, seed + 41) * 0.7 + vnoise(s * 0.07, lat * 0.11, seed + 43) * 0.3 - 0.5;
     mI = clamp((wI - 0.5 + nb * 0.8) / 0.16 + 0.5, 0, 1);
@@ -61,7 +68,35 @@ function cueSurface(C, s, lat, i, n1, n2, seed) {
     r += (196 + st * 30 - r) * mI; g += (222 + st * 20 - g) * mI; b += (242 + st * 10 - b) * mI;
   }
   _cs[0] = r; _cs[1] = g; _cs[2] = b;
+  if (lane && CUE.on) cueLane(C, s, lat, i, mI, mP, laneE, n1, seed);
   return _cs;
+}
+// a braid's lane looks: ice glares with long streaks and scratches, powder has soft pillows; the ridges between
+function cueLane(C, s, lat, i, mI, mP, e, n1, seed) {
+  if (mI) {
+    const st = vnoise(s * 0.008, lat * 0.3, seed + 3), sc = vnoise(s * 0.05, lat * 1.3, seed + 9);
+    _blend(_cs, [178 + st * 40, 212 + st * 26, 240 + st * 12], e);
+    if (sc > 0.86) _blend(_cs, [250, 254, 255], 0.7 * e);
+    else if (((lat + 400) % 17) < 1 && st > 0.5) _blend(_cs, [140, 190, 230], 0.45 * e);
+  } else if (mP) {
+    const p = vnoise(s * 0.03, lat * 0.05, seed + 11), q = vnoise(s * 0.03 + 0.4, lat * 0.05, seed + 11);
+    _blend(_cs, [252, 253, 255], e);
+    if (q - p > 0.08) _blend(_cs, [204, 216, 238], 0.4 * e);
+    else if (p - q > 0.08) _blend(_cs, [255, 255, 255], e);
+  }
+  const hw = C.hw[i];
+  for (const q of C.F.lane) {
+    if (s < q.s0 || s > q.s1) continue;
+    const w = laneWob(q, s);
+    for (const L of [q.l0, q.l1]) {
+      if (Math.abs(L) > hw - 6) continue; // an edge at the piste edge needs no ridge
+      const d = lat - (L + w);
+      if (Math.abs(d) < 5) {
+        _blend(_cs, d < 0 ? [255, 255, 255] : [168, 186, 214], 0.8 * e);
+        if (Math.abs(d) < 1 && ((s % 30) + 30) % 30 < 18) _blend(_cs, [40, 196, 255], 0.8 * e);
+      }
+    }
+  }
 }
 
 // a chevron pointing toward +u: pass u = position - centre; the tip sits at u = 0, v = 0: distance into the stroke, or -1 if outside
@@ -147,6 +182,15 @@ function cueOverlay(C, s, lat, i, rgb, n1) {
       const w = cueChev(s - (kk.s - 36 - j * 58), dl, half, 0.6, 11);
       if (w >= 0) { _blend(rgb, CUE_RED, 0.62 - j * 0.12); break; }
     }
+  }
+  // corner cuts (A): the landing deck on the far stretch, a lemon and ink taped box with red chevrons pointing on
+  // down the run, so from the run-in you can see what you are jumping to
+  for (const g of C.F.gap) {
+    const u = s - g.ls, v = lat - g.lat;
+    if (u < -6 || u > g.len + 6 || Math.abs(v) > g.deckW + 6) continue;
+    if (Math.abs(v) > g.deckW - 4 || u < 0 || u > g.len - 4) { _blend(rgb, ((Math.floor(s / 8) + Math.floor(lat / 8)) & 1) ? [255, 210, 63] : [40, 34, 44], 0.95); continue; }
+    const ph = ((u % 46) + 46) % 46;
+    if (cueChev(ph - 34, v, g.deckW - 14, 0.8, 8) >= 0) _blend(rgb, CUE_RED, 0.9);
   }
 }
 
