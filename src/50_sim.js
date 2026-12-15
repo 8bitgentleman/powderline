@@ -59,7 +59,9 @@ function emit(r, ev) { r.events.push(ev); }
 function stepRider(C, W, r, inp, run) {
   r.px = r.x; r.py = r.y; r.pa = r.a; r.pz = r.z;
   if ((run.step & 7) === 0) refreshNear(C, r);
-  const q = locate(C, r.x, r.y, r.i);
+  let q = locate(C, r.x, r.y, r.i);
+  // in the air off a corner cut (A): once you are over its landing stretch, that is where you are on the run
+  if (r.gap && r.air) { const g = gapOver(C, r.gap, r.x, r.y); if (g) { q = g; r.gapOn = true; } }
   r.i = q.i; r.s = q.s; r.lat = q.lat;
   if (C.over.length) bridgeRail(C, r);
   const i = r.i, ta = C.a[i], tx = Math.cos(ta), ty = Math.sin(ta);
@@ -75,20 +77,24 @@ function stepRider(C, W, r, inp, run) {
       r.found.add(sec); r.score += 2500; r.hype = Math.min(1, r.hype + 0.35);
       emit(r, { k: 'secret', pts: 2500 });
     }
-    r.oobT = Math.abs(r.lat) > hw + 60 && !sec ? (r.oobT || 0) + DT : 0;
+    r.oobT = Math.abs(r.lat) > hw + 60 && !sec && !(r.gap && r.air) ? (r.oobT || 0) + DT : 0;
     if (r.oobT > OOB_T) { r.oobT = 0; bail(r, 'OFF COURSE', true, 'oob-timer'); }
     // rooms that change the ground under you (Glasswing's crumbling cornice, 47_rooms.js)
     if (r.bail <= 0 && C.F.room.length) roomRider(C, r, hw);
     if (r.bail <= 0 && C.caves) caveRider(C, r, run); // icicles in an ice cave (63_cave.js)
   }
   if (r.bail > 0) return stepBail(C, W, r, run);
+  if (r.gap && r.rail) { // came down on a rail rather than the snow: the landing stretch's rail counts
+    if (r.gapOn) { r.score += GAP_PTS; r.hype = Math.min(1, r.hype + 0.3); emit(r, { k: 'gap', pts: GAP_PTS }); }
+    r.gap = null;
+  }
   if (r.rail) return stepGrind(C, r, inp, run);
   if (r.air) return stepAir(C, W, r, inp, run);
 
   // ----- on the snow -----
   let sp = speedOf(r);
   // surface
-  let surfK = SURF_ID[C.sf[i]] || 'pack';
+  let surfK = SURF_ID[C.F.lane.length ? surfAt(C, r.s, r.lat, i) : C.sf[i]] || 'pack';
   if (Math.abs(r.lat) > hw + 24 && !r.inSecret) surfK = 'deep';
   for (const isl of C.F.island) if (r.s > isl.s0 + 60 && r.s < isl.s1 - 40 && Math.abs(r.lat - isl.lat) < isl.hw * 0.6) surfK = 'deep';
   r.surf = surfK;
@@ -160,8 +166,12 @@ function stepRider(C, W, r, inp, run) {
     const k = wasKick.k, along = r.vx * wasKick.cs + r.vy * wasKick.sn;
     const timing = (inp.jump && r.load > 0.25) || r.jumpRelT < 0.22 ? 1.22 : 1;
     const vz = Math.max(60, along * k.pop * timing);
-    r.z = wasKick.z0 + k.H; throwAssist(C, r, vz); // a kicker must not throw you off the run either
+    r.z = wasKick.z0 + k.H;
+    // a kicker must not throw you off the run either, except a corner cut's (A): its flight is the shortcut.
+    // Bots and rivals ride it as a plain kicker
+    if (wasKick.gap && !r.bot) r.gapT = wasKick.gap; else throwAssist(C, r, vz);
     launch(r, vz, timing > 1 ? 'pop' : '');
+    if (r.gapT) { r.gap = r.gapT; r.gapT = null; r.gapOn = false; }
     r.z = wasKick.z0 + k.H; r.jumpWas = inp.jump; r.load = 0;
     return;
   }
@@ -346,6 +356,7 @@ function stepAir(C, W, r, inp, run) {
 // further out (already off the piste) lets you go no further out than where you left the snow.
 const AIR_EDGE = 14;
 function airFence(C, r) {
+  if (r.gap) return; // flying a corner cut: nothing holds you to this stretch
   const q = locate(C, r.x, r.y, r.i), hw = C.hw[q.i];
   if (r.fenceX == null) r.fenceX = Math.max(AIR_EDGE, Math.abs(q.lat) - hw);
   // the run from edge to edge, widened over a secret lane's stretch out to the lane's far edge
@@ -364,6 +375,14 @@ function airFence(C, r) {
 }
 
 function land(C, r, gnd) {
+  if (r.gap) {
+    // a corner cut: down on its landing stretch and it is made; back on the run before it, nothing lost or won;
+    // anywhere off the run (the trees inside the bend) and it is missed: back to before the kicker
+    const g = r.gap, q = locate(C, r.x, r.y, r.i), on = Math.abs(q.lat) <= C.hw[q.i] + 12;
+    if (!on) { bail(r, 'MISSED THE GAP', true, 'gap-short'); return; }
+    r.gap = null;
+    if (r.gapOn && q.s > g.s + 120) { r.score += GAP_PTS; r.hype = Math.min(1, r.hype + 0.3); emit(r, { k: 'gap', pts: GAP_PTS }); }
+  }
   r.air = false; r.z = gnd.z; r.vz = 0; r.tzN = 0;
   const halves = Math.round(r.spin / Math.PI), spinErr = Math.abs(r.spin - halves * Math.PI);
   const flips = Math.round(r.flip / TAU), flipErr = Math.abs(r.flip - flips * TAU);
@@ -581,12 +600,15 @@ function endGrind(r, clean) {
 }
 
 const OOB_T = 2.5; // seconds allowed far outside the run
+const GAP_PTS = 3000, GAP_BACK = 240; // corner cut (A): points for making it; a miss puts you this far before its kicker
 // why: what caused it (instrumentation for tests and tuning; the HUD shows msg)
 function bail(r, msg, respawn, why) {
   if (r.bail > 0) return;
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
   r.bailSpeed = speedOf(r); r.respawn = !!respawn; r.bailWhy = msg;
   r.bailS = r.s; r.bailCrack = null; // where you went down: no reset puts you further along than this
+  // missed a corner cut (into the trees, or down off the run): back to the run-in before its kicker
+  if (r.gap) { const g = r.gap; r.gap = null; r.respawn = true; r.gi = clamp(Math.round((g.s - GAP_BACK) / STEP), 0, 1e9); r.glat = g.k.lat; r.bailS = Math.min(r.bailS, g.s - GAP_BACK); }
   const c = r.combo;
   if (c.mult) emit(r, { k: 'lost', pts: c.pts * c.mult });
   c.mult = 0; c.pts = 0; c.names = [];

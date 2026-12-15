@@ -28,6 +28,16 @@ const LAB = {
     },
     script: 'Zdusk w320 g0.3 s500 K1 s900 ' + GLASS_CAVE_SCRIPT + ' Zout t:pack w340 s1400 g0.2 s900',
   },
+  // rooms at the engine's edges (docs/engine_ideas.md): a braid (ice, pack and powder lanes side by side) and a
+  // corner cut (a kicker that skips the hook below it)
+  edges: {
+    id: 'lab_edges', name: 'Edges Lab', diff: 'Test', tod: 'day', seed: 53, cap: 8,
+    blurb: 'Test course: a braid of ice, pack and powder lanes; a corner cut across a hook.',
+    script: `w260 g0.3 s600 K1 s700 w360 s300
+      t2600:ice@-180,-60 t2600:pow@60,180 s160 R520@-120,-112,-124^b U40@0^8 s260 J1@118 s340 U44@10^9 s220 J2@124
+      s180 R400@-118,-126^m s120 U40@-6^8 s300 J1@114 s260 U36@4^8 s200 J2@120 s700
+      w240 s500 g0.34 s1100 K3 A1520:220 s40 r70:220 s260 l140:220 s260 r70:220 s1400`,
+  },
   // Pocket Peak's plaza on its own, at the scale Matt picked (48_mountain_plaza.js)
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
