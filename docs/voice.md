@@ -71,3 +71,11 @@ Everything else is procedural WebAudio in `70_audio.js`: master → glue compres
 white/pink/brown noise loops; board layers voiced per surface (`AU_SURF`), edge bite, metal vs wood
 grind loops, height-scaled wind, boost roar. `auBeat` drives the crowd speakers' hop and music
 notes. `auSet({ mute, sfx, music, voice })` takes levels from 0 to 1.
+
+The music is one synthesised 8-bar loop at 128 bpm (about 15 s: kick, snare, hats, a saw bass line that
+drops a tone for bars 5 to 8, and a triangle lead on odd bars), the same on every course. It plays only
+during a run, and the announcer ducks it. No music is generated offline.
+
+Default levels (v0.46.1, Matt: too loud): SFX 65%, music 60%, voice 65% of the bus gains (sfx 0.8,
+music 0.3, voice 1.1). A save from before then that still sits at 100% on a slider takes the new default
+once (`set.audio2` marks the move); a level the player chose is kept.
