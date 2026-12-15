@@ -9,7 +9,7 @@
 const LP_VILLAGE_LEN = 5700;
 // the grown village: the main street starts on the rooftop line's side, so the way up onto the roofs (the roof kicker
 // at its start) is from the street itself, not across a back lot
-const LP_VILLAGE_SPEC = { ds0: 1500, ds1: 3800, seed: 67, mainLat: 30, cores: [[220, -95], [900, 135], [1670, -40]], streets: [[30, 48], [-160, 40], [175, 36]], roof: { ds0: 160, ds1: 1970, lat: 55 } };
+const LP_VILLAGE_SPEC = { ds0: 1500, ds1: 3800, seed: 67, mainLat: 15, cores: [[220, -95], [900, 135], [1670, -40]], streets: [[30, 48], [-160, 40], [175, 36]], roof: { ds0: 160, ds1: 1970, lat: 55 } };
 townPiece({
   id: 'lp_village', name: 'Lamplight Village', rule: 'levels', tod: 'night', len: LP_VILLAGE_LEN, w: 300,
   what: 'A village lighting up for the night: weave its curved streets between the houses, or ride the rooftop line across it and jump the gap over the wide street.',
