@@ -288,15 +288,25 @@ function stuckStep(G) {
 }
 
 let TOUCH_EL = null;
-// At most ~60 frames a second: on a 120 Hz (or faster) display every other refresh is skipped, so a frame has 16 ms
-// instead of 8. Pocket Peak's sprite pass with the depth buffer takes ~11 ms on an M1 Max, which at 120 Hz swung
-// between one and two sim steps a frame (the chop Matt saw). 90 Hz and slower displays draw every refresh.
-// #fps=max lifts the cap (dev, measuring).
-const FRAME_MIN_MS = /[?#&]fps=max\b/.test(typeof location !== 'undefined' ? location.href : '') ? 0 : 11;
+// Frame cap, adaptive: draw every refresh while a frame's work (sim steps + renderFrame) stays well inside a 120 Hz
+// refresh (8.3 ms), and fall back to at most ~60 a second (skip a refresh closer than 11 ms to the last drawn one) once
+// it doesn't. On a 120 Hz display a frame that sometimes overruns swings between one and two sim steps (the chop
+// Matt saw in v0.46.1, when Pocket Peak drew in ~11 ms on an M1 Max; ~5.4 ms since v0.47.1). 90 Hz and slower displays
+// draw every refresh either way. #fps=max never caps, #fps=60 always does (dev, measuring).
+const FRAME_MODE = (() => { const m = /[?#&]fps=(max|60)\b/.exec(typeof location !== 'undefined' ? location.href : ''); return m ? m[1] : 'auto'; })();
+const FRAME_CAP = { work: 0, cap: FRAME_MODE === '60' };
+// slow average of a frame's work; cap above 7 ms, uncap again below 5 ms (hysteresis, so it doesn't flap)
+function frameWork(ms) {
+  if (FRAME_MODE !== 'auto') return;
+  FRAME_CAP.work = FRAME_CAP.work ? FRAME_CAP.work * 0.97 + ms * 0.03 : ms;
+  if (!FRAME_CAP.cap && FRAME_CAP.work > 7) FRAME_CAP.cap = true;
+  else if (FRAME_CAP.cap && FRAME_CAP.work < 5) FRAME_CAP.cap = false;
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  if (GAME.drawn && now - GAME.drawn < FRAME_MIN_MS) return;
+  if (FRAME_CAP.cap && GAME.drawn && now - GAME.drawn < 11) return;
   GAME.drawn = now;
+  const w0 = performance.now();
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
   const G = GAME.G; if (!G) return;
   padPoll(dt);
@@ -340,6 +350,7 @@ function frame(now) {
   if (running) riderFx(G, dt);
   updateCam(G, dt, false);
   renderFrame(G, dt);
+  frameWork(performance.now() - w0);
   if (GAME.state === 'race' || GAME.state === 'paused') { HUD.update(G, dt); LESSON.update(G, dt); }
   if (TOUCH.used) TOUCH_EL.classList.toggle('hide', GAME.state !== 'race'); // off under the pause menu
   if (GAME.state === 'race' && TOUCH.used) touchDraw(dt);

@@ -186,6 +186,9 @@ class Vox {
       d[p] = (c >> 16) & 255; d[p + 1] = (c >> 8) & 255; d[p + 2] = c & 255; d[p + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    return { strip, sw, sh, n: top + 1 };
+    // slice occupancy for the depth buffer (66_zbuf zbOcc), kept now: reading a GPU canvas back later stalls a frame
+    const n = top + 1, W = sw * n, SW = sw * sz, zocc = new Uint8Array(W * sh);
+    for (let y = 0; y < sh; y++) for (let x = 0; x < W; x++) zocc[y * W + x] = d[(y * SW + x) * 4 + 3] ? 1 : 0;
+    return { strip, sw, sh, n, zocc };
   }
 }
