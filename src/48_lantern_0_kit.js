@@ -102,7 +102,7 @@ const LR_FACES = [4, 8, 12, 16, 20, 24, 28, 32];
 function lrWallTok(W) {
   return `W${Math.round(W.len)}:${W.hw}@${W.lats.map(Math.round).join(',')}^${W.h}/${W.rin},${W.rout}${W.ice ? ':ice' : W.look ? ':' + W.look : ''}`;
 }
-// a grind rail along the parapet on one side, from ds0 to ds1, bar top bh above the wall top
+// a grind rail along the parapet on one side, from ds0 to ds1, bar top bh above the wall top, with its items (lrRailItems)
 function lrParapetRail(W, side, ds0, ds1, bh) {
   const n = Math.max(2, Math.round((ds1 - ds0) / 30)), lats = [], hs = [];
   for (let k = 0; k <= n; k++) {
@@ -110,7 +110,7 @@ function lrParapetRail(W, side, ds0, ds1, bh) {
     lats.push(Math.round(lrWallMid(W, d) + side * (W.hw - 3)));
     hs.push(k === 0 || k === n ? Math.max(2, bh - 2) : bh);
   }
-  return [ds0, `R${Math.round(ds1 - ds0)}@${lats.join(',')}^${hs.join(',')}`];
+  return [ds0, `R${Math.round(ds1 - ds0)}@${lats.join(',')}^${hs.join(',')}${lrRailItems(ds1 - ds0)}`];
 }
 // the objs that make a wall read as one: faces on both sides (on the snow below, their tops at the wall's top),
 // merlons along both parapets, towers. put(m, ds, lat, rot, o)
@@ -317,6 +317,35 @@ if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
   lr_string160: { c: '#ff9a40', dz: 28, sz: 1.6, a: 0.5 }, lr_string220: { c: '#ff9a40', dz: 28, sz: 2.0, a: 0.5 },
 });
 
+// rail items (the rail moves, 52_rails / railItems in 40_course.js) in the course's look: lr_railbar a red frame with a
+// hazard-striped bar across the rail and lanterns hung under it (hop it or be knocked off), lr_railtok a gold paper
+// lantern at hop height (take it in a hop). def.railItems points the course at them
+def('lr_railbar', { N: 48, shadow: true }, () => {
+  const v = new Vox(5, 46, 30), HZ = (y) => ((y >> 2) & 1) ? 0xff8a2c : 0x1b1b20;
+  for (const y of [1, 2, 43, 44]) for (let z = 0; z < 30; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, z % 7 === 6 ? 0x6a1a1a : 0xc8342e);
+  v.box(0, 0, 28, 5, 46, 30, LRP.gold);
+  for (let y = 3; y < 43; y++) for (let z = 20; z < 27; z++) for (let x = 1; x < 4; x++) v.set(x, y, z, HZ(y));
+  for (const y of [12, 22, 32]) v.box(1, y - 2, 12, 4, y + 2, 19, (x, yy, z) => z === 12 || z === 18 ? LRP.redD : LRP.lamp);
+  return v;
+});
+def('lr_railtok', { N: 48, shadow: true }, () => {
+  const v = new Vox(14, 14, 18);
+  v.ell(7, 7, 9, 6.2, 6.2, 7, (x, y, z) => z === 4 || z === 14 ? 0xb8862a : (x + y) % 4 < 2 ? 0xffd23f : 0xffb22a, 2);
+  v.box(6, 6, 16, 8, 8, 18, 0xb8862a); v.box(5, 5, 0, 9, 9, 3, 0xc8342e);
+  return v;
+});
+if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, { lr_railtok: { c: '#ffd040', dz: 8, sz: 0.6, a: 0.9 }, lr_railbar: { c: '#ff9a40', dz: 14, sz: 0.6, a: 0.6 } });
+// the items for a rail len long. A rail hop (50_sim: 0.5 s up and down, ~250 u at grind speed) leaves room for one
+// thing per ~450 u rail, so the rails take turns: a bar to hop past the middle, or a pair of lanterns to take in one
+// hop (kind 0 bar, 1 lanterns; short rails get one lantern). The bar stands early, ~100 in: riders transfer onto a
+// chain rail about 140 in and hop a gap onto it further still, and a bar just past where you land can't be hopped
+let lrRailK = 0;
+function lrRailItems(len, kind) {
+  const k = kind != null ? kind : (lrRailK++ & 1), u = (f) => Math.round(len * f);
+  if (len < 260) return `~tok${u(0.5)}`;
+  return k === 0 ? `~bar${Math.min(110, u(0.3))}` : `~tok${u(0.62)},tok${u(0.62) + 36}`;
+}
+
 // ---------- courses from rooms ----------
 // scriptSeq (40_course.js) that knows a turn moves s: a turn token (l/r, banked or not) written at ds runs its arc
 // length, so whatever comes next is placed by the arc and not after it. Write a turn alone at its ds
@@ -340,7 +369,7 @@ function lrCourse(ids, def) {
     rooms[id] = b.room;
     parts.push((k ? 'c ' : '') + `Z${id} ` + lrSeq([...b.ev, [p.len, '']]));
   });
-  const o = Object.assign({ diff: 'Expert', tod: 'night', seed: 88, cap: 8, rooms, script: (def.lead ? def.lead + ' ' : '') + parts.join(' ') + ' s700' }, def);
+  const o = Object.assign({ diff: 'Expert', tod: 'night', seed: 88, cap: 8, rooms, railItems: { bar: 'lr_railbar', tok: 'lr_railtok', tokName: 'Lantern' }, script: (def.lead ? def.lead + ' ' : '') + parts.join(' ') + ' s700' }, def);
   delete o.lead;
   return o;
 }

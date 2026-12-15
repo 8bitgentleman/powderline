@@ -52,7 +52,7 @@ function lrgBuild() {
     for (const [a, b] of [[0, 400], [460, 860], [920, 1300]]) {
       const n = 4, ls = [];
       for (let k = 0; k <= n; k++) ls.push(Math.round(splineAt(lats, (a + (b - a) * k / n) / len)));
-      ev.push([d0 + a, `R${b - a}@${ls.join(',')}^${a ? 4 : 2},7,8,7,4`]);
+      ev.push([d0 + a, `R${b - a}@${ls.join(',')}^${a ? 4 : 2},7,8,7,4${lrRailItems(b - a)}`]);
     }
     for (let d = L.C - L.rings[0] - 100; d < L.C - L.rings[0] + len; d += 160) put('lr_lant', d, sd * (L.hw - 8), 0, { fl: NC });
   }
