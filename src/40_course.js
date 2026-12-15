@@ -8,6 +8,9 @@
 //   w<width>          full piste width, eased in over the next 240 units
 //   g<grade>          steepness 0.05..0.6, eased in over the next 300 units
 //   t:<surf>          surface from here: pack, pow, ice
+//   t<len>:<surf>@<lat0>,<lat1>  a lane of that surface for len units, between lat0 and lat1 (a braid: ice, pack and
+//                     powder side by side). Its edges sway a little; where an edge is inside the piste it is painted as
+//                     a low snow ridge with a cyan seam. The sim, the paint, grooves and board sound all read it (surfAt)
 //   K<size>[@lat]     kicker (1 small, 2 medium, 3 big air), lat = offset right of centre
 //   K<size>w[@lat]    the same built of timber: planks on an open braced frame, and it pops harder (KICK_WOOD_POP)
 //   J<1|2>[@lat]      wind lip: a natural kicker (size 1 or 2) drifted in the lee of a rock or tree; rides like K, looks like a drift
@@ -56,6 +59,12 @@
 //                     logs laid across the run, their cut ends at the rim
 //   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
 //                     (default 1400), eased in; M0 straightens it out again
+//   A<ds>[:<len>][@<lat>]  corner cut: write it right after a K kicker. The kicker's flight is no longer bent back onto
+//                     the run: it carries straight on, over whatever is in the way, to a landing deck ds further down the
+//                     run (len long, at lat). Land on that stretch and the skipped run counts; come down anywhere off
+//                     the run and you go back to before the kicker. Use sparingly: it should be hard and cost to miss.
+//                     Bots and rivals ride the kicker as a plain kicker (it is a player's shortcut). Keep c gates out
+//                     of the skipped stretch
 //   c                 checkpoint gate
 //   x                 crowd here
 //
@@ -95,7 +104,7 @@ const PROP_TOK = {
 
 function buildCourse(def) {
   const T = { x: [], y: [], a: [], hw: [], gr: [], sf: [] };
-  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [], tor: [], gorge: [], mound: [] };
+  const F = { kick: [], rail: [], roll: [], gate: [], island: [], crowd: [], sec: [], drop: [], hang: [], bounce: [], prop: [], crack: [], secret: [], room: [], ledge: [], tor: [], gorge: [], mound: [], lane: [], gap: [] };
   let x = 0, y = 0, a = -Math.PI / 2, hw = 120, hwT = 120, hwRate = 0, gr = 0.25, grT = 0.25, grRate = 0, sf = 0, s = 0;
   const push = () => {
     T.x.push(x); T.y.push(y); T.a.push(a); T.hw.push(hw); T.gr.push(gr); T.sf.push(sf);
@@ -164,6 +173,8 @@ function buildCourse(def) {
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
     else if (c === 'g') { grT = +tok.slice(1); grRate = Math.abs(grT - gr) / (300 / STEP) + 1e-6; }
+    else if ((m = tok.match(/^t(\d+):(pack|pow|ice)@(-?\d+),(-?\d+)$/))) F.lane.push({ s0: s, s1: s + +m[1], l0: Math.min(+m[3], +m[4]), l1: Math.max(+m[3], +m[4]), sf: SURF_ID.indexOf(m[2]) });
+    else if ((m = tok.match(/^A(\d+)(?::(\d+))?(?:@(-?\d+))?$/))) F.gap.push({ s, ds: +m[1], len: +(m[2] || 140), lat: +(m[3] || 0) });
     else if (c === 't') sf = SURF_ID.indexOf(tok.slice(2));
     else if ((m = tok.match(/^K(\d)(w)?(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[3] || 0), wood: !!m[2] });
     else if ((m = tok.match(/^J([12])(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0), lip: true });
@@ -235,6 +246,14 @@ function buildCourse(def) {
     const i = clamp(Math.round(k.s / STEP), 0, n - 1), P = trackPoint(C, k.s, k.lat);
     k.a = C.a[i]; k.cs = Math.cos(k.a); k.sn = Math.sin(k.a); k.x = P.x; k.y = P.y; k.k = k.wood ? kickWood(k.size) : KICK[k.size];
     k.z0 = terrainSL(C, k.s, k.lat);
+  }
+  // corner cuts: each takes the kicker written with it, and knows where its landing stretch is
+  for (const g of F.gap) {
+    let best = null;
+    for (const k of F.kick) if (!k.lip && Math.abs(k.s - g.s) < 120 && (!best || Math.abs(k.s - g.s) < Math.abs(best.s - g.s))) best = k;
+    if (!best) throw new Error('corner cut A at s ' + g.s + ' has no kicker');
+    best.gap = g; g.k = best; g.a = best.a; g.ls = g.s + g.ds; g.li = clamp(Math.round((g.ls + g.len / 2) / STEP), 0, n - 1);
+    g.deckW = Math.min(70, C.hw[g.li] - 8);
   }
   bridgeRails(C); // plank bridges over canyons carry a rope rail along each edge (Y gaps)
   canyonRims(C); // snow-capped boulders on canyon lips just off the run (61_depth.js)
@@ -468,6 +487,21 @@ function secretAt(C, s, lat) {
   const L = C.F.secret;
   for (let j = 0; j < L.length; j++) { const q = L[j]; if (s > q.s0 && s < q.s1 && Math.abs(lat - secretLat(q, s)) < q.hw) return q; }
   return null;
+}
+// ----- braids (t<len>:<surf>@lat0,lat1): lanes of their own surface -----
+// a lane's edges sway together a little, so the split reads as snow rather than a ruled line
+const laneWob = (L, s) => 5 * Math.sin(s * 0.011 + L.l0 * 0.13) + 2 * Math.sin(s * 0.037 + 1.7);
+// the surface (SURF_ID index) at s, lat: the run's own, unless a lane covers it
+function surfAt(C, s, lat, i) {
+  const L = C.F.lane;
+  for (let j = 0; j < L.length; j++) { const q = L[j]; if (s >= q.s0 && s <= q.s1) { const w = laneWob(q, s); if (lat >= q.l0 + w && lat <= q.l1 + w) return q.sf; } }
+  return C.sf[i];
+}
+// ----- corner cuts (A): a kicker whose flight skips a stretch of the run -----
+// in the air off a corner cut's kicker: the landing stretch, if this point is over it (else null)
+function gapOver(C, g, x, y) {
+  const q = locate(C, x, y, g.li);
+  return q.s > g.ls - 220 && q.s < g.ls + g.len + 320 && Math.abs(q.lat) < C.hw[q.i] + 20 ? q : null;
 }
 // ----- ledges (E): the run along a shelf with a sheer drop off one side -----
 // The drop's near edge, measured out from the centre line on the ledge's side: just past the piste edge,
