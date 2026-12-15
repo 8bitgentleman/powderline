@@ -208,7 +208,7 @@ const BOOK = [
   ['RAIL MOVES', 'rm', [
     ['Nosegrind', (n) => /^(to )?(Switch )?Nosegrind/.test(n), ['swup', 'up, or Z']], ['Crooked', (n) => /^(to )?(Switch )?Crooked/.test(n), ['swup', 'down, or X']],
     ['Lipslide', (n) => /^(to )?(Switch )?Lipslide/.test(n), ['swup', 'right, or V']], ['Switch-up x3', (n, e) => /^to /.test(n) && e.mult >= 3, ['swup', 'three in one rail']],
-    ['Hop 180', (n) => /^\d+ Hop/.test(n), ['rspin', 'spin a hop']], ['Transfer', (n) => /Transfer$/.test(n), ['xfer', 'rails side by side']]]],
+    ['180 Hop', (n) => /^\d+ Hop/.test(n), ['rspin', 'spin a hop']], ['Transfer', (n) => /Transfer$/.test(n), ['xfer', 'rails side by side']]]],
 ];
 const BOOKN = BOOK.reduce((a, c) => a + c[2].length, 0);
 const BOOKS = {
