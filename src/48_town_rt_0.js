@@ -155,9 +155,11 @@ for (let k = 0; k < 2; k++) def('tn_rt_fallen' + k, { N: 48, outline: 'soft', sh
 
 // a toppled column you grind: n pieces of fallen shaft end to end down the run at lat, with a gold rail on its crown
 // (the bar 6 over the snow, low enough to ride straight on at its upper end). Adds objs via put and the R to ev
-function rtFallenJib(put, ev, ds, lat, n, seed) {
-  for (let k = 0; k < n; k++) put('tn_rt_fallen' + ((k + seed) & 1), ds + 16 + 32 * k, lat, 0, { fl: OB_NOCOL, low: true });
-  ev.push([ds, `R${32 * n}@${lat}^5,6,6,6,5:gold`]);
+// lat1: it lies on a slant, from lat at its top to lat1 at its foot
+function rtFallenJib(put, ev, ds, lat, n, seed, lat1) {
+  const l1 = lat1 == null ? lat : lat1, run = 32 * n, rot = Math.atan2(l1 - lat, run), dd = 32 * Math.cos(rot);
+  for (let k = 0; k < n; k++) put('tn_rt_fallen' + ((k + seed) & 1), ds + dd * (k + 0.5), lat + (l1 - lat) * (k + 0.5) / n, rot, { fl: OB_NOCOL, low: true });
+  ev.push([ds, `R${Math.round(dd * n)}@${lat},${Math.round(l1)}^5,6,6,6,5:gold`]);
 }
 
 // light pools (night only: these rooms set their own amb, the cavern and lab carry lamps of their own)
