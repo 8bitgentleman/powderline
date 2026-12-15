@@ -475,7 +475,7 @@ function stampTrack(G, x, y, a, w, alpha, tz) {
 let _glow = null;
 function glowSprite() {
   if (_glow) return _glow;
-  _glow = makeCanvas(64, 64); const x = _glow.getContext('2d', PERFX.glowcpu ? { willReadFrequently: true } : undefined);
+  _glow = makeCanvas(64, 64); const x = _glow.getContext('2d', { willReadFrequently: true });
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,240,220,1)'); g.addColorStop(0.5, 'rgba(255,220,190,0.45)'); g.addColorStop(1, 'rgba(255,200,170,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
