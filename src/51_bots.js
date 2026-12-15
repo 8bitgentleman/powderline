@@ -33,7 +33,7 @@ function botInput(C, r, skill, mem) {
   { const vl = roomBotLat(C, r, look, mem); if (vl != null) lat = vl; } // a grown village: ride the main street (47_rooms.js)
   if (mem.R) { const sl2 = mem.R.secret(C, r, look, mem); if (sl2 != null) lat = sl2; } // a rival: secret lanes, side streets
   // pro: follow the line into the next rail it can still reach
-  const rq = skill === 'pro' && !r.rail ? botRailPlan(C, r, mem) : null;
+  const rq = skill === 'pro' && !r.rail && !mem.pathHold ? botRailPlan(C, r, mem) : null; // a room's doorway line wins (47_rooms.js botPath)
   let sl = r.s + look, gain = 2.6;
   if (rq && rq.s - r.s < 450 + sp * 0.3) { sl = r.s + Math.min(look, 60 + sp * 0.25); lat = botRailLat(rq, sl); gain = 4; }
   // a solid prop on the line close ahead: pass it on whichever side we are already

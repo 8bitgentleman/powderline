@@ -24,6 +24,7 @@
 //                       function (C, room) that returns the list, for scenery that has to know the built course
 //   paint (ds, lat, cs) the room's last word on a pixel of ground: change cs, [r, g, b], in place (looks only)
 //   threshold           a model set as a pair either side of the room's first metres: the doorway into it
+//   botPath (ds, look, rider)  the bots' line through the room (lat, or null to ride as usual): doorways, gaps in walls
 //   cornice { side, w, hold, boost }   a crumbling cornice along one edge (the 'risk' rule): the lip band w wide runs
 //                       fast (boost), cracks once you hold it, and gives way after hold seconds
 // Transitions: the ground blends into the next room over ROOM_BLEND units in ragged tongues, edges thin out over
@@ -677,6 +678,9 @@ function villageMainLat(vil, s) {
 function roomBotLat(C, r, look, mem) {
   // a cluttered room with kept-clear lanes (botLanes): off the middle one, hold the nearest lane, never cut across
   const RM = roomAt(C, r.s);
+  // a room can lay its own line for the bots (botPath(ds, look) -> lat or null, ds from the room's start): doorways
+  mem.pathHold = false; // set while a room's botPath steers: it wins over the pro's rail plan (51_bots.js)
+  if (RM && RM.botPath) { const l = RM.botPath(r.s - RM.s0, look, r); if (l != null) { mem.pathHold = true; return l; } }
   if (RM && RM.botLanes) { let b = 0; for (const l of RM.botLanes) if (Math.abs(l - r.lat) < Math.abs(b - r.lat)) b = l; return b === 0 ? null : b; }
   const v = C.vil; if (!v || r.s < v.S0 - 700 || r.s > v.S1) return null;
   if (r.s < v.S0) { mem.vp = 0; return villageMainLat(v, v.S0 + 1); }
