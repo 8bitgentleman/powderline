@@ -1,6 +1,6 @@
 # Hoodoo
 
-**High noon in red-rock country.** Out of the pines, over a sandstone cliff band, down three braided glades, round a
+**High noon in red-rock country.** Out of the pines, over a sandstone cliff band, down a braided glade that twists, round a
 frozen creek town, through a turquoise ice slot, between hoodoo fins, into a rock amphitheatre. The fifth course
 (`id: 'hoodoo'`, Advanced, day). Ideas only from one reference course's beat strip and top map (room order, pacing, where it
 branches, the seven shortcuts); every layout, model and name is our own. Board: project files `refcourses/board_hoodoo.jpg`;
@@ -26,8 +26,8 @@ Each room rides alone at `#lab=hoodoo_<id>`; `node tools/pl.js shoot lab:hoodoo_
 |---|---|---|---|
 | 0 | Ponderosa Rim (`rim`, 4200) | route | start under tall pines; a stand splits the run: fallen-log rail left, two kickers right; the rim opens with the first bluffs |
 | 1 | Cliff Band (`band`, 4600) | commit | two sandstone fins split three chutes 700 before the lip: low = ride-around ramp + rails, mid = K2 off a 56 cliff, high = timber K3 long launch over three hoodoos (land long) |
-| 2 | Glade Braid (`glade`, 9800) | route + surface | two pine stands, three lanes of ice (rails) / pack (kickers) / powder (lips, pillow mounds); surfaces swap at each clearing; a secret cat track out left in stand B |
-| 3 | Creek Town (`creek`, 9000) | surface | glare-ice creek (fast, slides at the four bends, three frozen falls = partial drops) or the street (grip, porch rails), split by a row of red-stone cabins with four alleys |
+| 2 | Glade Braid (`glade`, 7800) | route + surface | stand A: three lanes of ice (rails) / pack (kickers) / powder (lips, pillow mounds); then the twist: four short stands shifted left and right, and the surfaces move one lane at each gap (a kicker on every ice crossing); a secret cat track out left |
+| 3 | Creek Town (`creek`, 9000) | surface | glare-ice creek (fast, slides at the four bends, frozen falls = partial drops) or the street (grip, porch rails), split by clusters of red-stone cabins with four alleys; past the footbridge a red-rock knob splits ice creek from the street's end |
 | 4 | Turquoise Slot (`slot`, 6400) | commit | ice walls; the **Corner Cut** (`K3 A1110:220`, made with a pop) flies straight over the slot snaking round three buttresses; then g0.46 glare ice and a K3 over an ice gap, or the snow bridge on the right |
 | 5 | Hoodoo Fins (`fins`, 7000) | route + jib | fin tops are rails (z 21, over `hd_fin0`); five rows of hoodoo gates in powder (takes the slot's speed off); a fin across the run: fly it off the K2 or take one of two gaps |
 | 6 | Rock Amphitheatre (`amph`, 5600) | levels | nine tiers of stone seats (D9 partial drops) to pop for a chain of airs, or carve the banked wall (Q) round them; finish on the stage floor, the stage as backdrop past the corral |

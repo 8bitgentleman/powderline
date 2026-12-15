@@ -2,7 +2,7 @@
 // The Rock Amphitheatre (Hoodoo room `amph`, rule `finish` + `levels`): the run drops into a natural bowl of red rock with
 // stone seating cut in tiers down to a stage, and the finish line is on the stage floor. As the player meets it (len 5600):
 //   0..800      the bowl's mouth: bluffs close in on both sides and the run widens to 420.
-//   800..3500   the tiers: nine steps of stone seating down the middle (lat -120..120), each a small drop (D9) with a
+//   800..3500   the tiers: nine steps of stone seating down the middle (lat -120..120), each a small drop (D13) with a
 //               lip of rim stone. Pop every step for a chain of airs (each one a trick). Outside them the seating is
 //               ramped (the ride-around of each partial drop) and the bowl's walls are banked: carve the outer berm
 //               round the tiers instead, no air, faster if you hold the wall.
