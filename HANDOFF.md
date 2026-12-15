@@ -324,6 +324,10 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Rime Temple course** (2026-12-15, lab only `#lab=rime`, no version bump until it joins the course list; PR from
+  `claude/project-thread-gd9u1h`, carries the town kit): the Antarctica-inspired course, eight rooms (temple steps,
+  pillar hall, temple drop, cavern causeway, sump braid, dead lab, runway with one corner cut). Pro 111 s, all rooms
+  clear. Room `botPath` hook and stone bridge decks added. [docs/courses/rime.md](docs/courses/rime.md).
 - **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
   the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
   (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;
