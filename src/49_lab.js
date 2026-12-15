@@ -40,7 +40,7 @@ LAB.coast = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'qua
   // links: short snow runs between the pieces with a pair of low curved rails (z 3-4, ridden straight on), so the run
   // breathes between rooms and the pro bot's time lands in the 90-120 s band (76 s with bare 300 links). No rollers or
   // kickers here: at the pro's 550 they threw riders 1000+ into the next room's door
-  { lead: 1600, link: 300, first: true, links: [
+  { lead: 's240 R220@-40,-20,10,30^3,4,4,3:wood s400 R220@40,20,-10,-30^3,4,4,3:wood s400 R200@0,-20,-30,-10^3,4,4,3:gold s760', link: 300, first: true, links: [
     's240 R220@-60,-40,-10,10^3,4,4,3:wood s380 R220@50,30,0,-20^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',    // fence -> arena
     's240 R220@40,20,-10,-30^3,4,4,3:gold s380 R220@-50,-30,0,20^3,4,4,3:gold s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',    // arena -> hot
     's240 R220@-50,-30,0,20^3,4,4,3:wood s380 R220@60,40,10,-10^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',     // hot -> rail

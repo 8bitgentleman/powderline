@@ -45,12 +45,12 @@ function tnObjSolids(objs, s0, hw, pad = 6, test = null) {
   return out;
 }
 // pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
-// opt: lead (snow before the first piece, default 700), link (snow between pieces, default 700; the next piece's width
+// opt: lead (snow before the first piece, default 700; or the lead's own script), link (snow between pieces, default 700; the next piece's width
 // eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room),
 // links (per gap k, the script of the link after piece k in place of its plain snow; the 300 to the next door follows)
 function townCourse(ids, def, opt = {}) {
   const lead = opt.lead != null ? opt.lead : 700, link = opt.link != null ? opt.link : 700;
-  const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 s${lead}`];
+  const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 ` + (typeof lead === 'string' ? lead : `s${lead}`)];
   ids.forEach((id, k) => {
     const p = TOWN[id], b = p.build(), w = p.w || 260;
     rooms[id] = b.room;
