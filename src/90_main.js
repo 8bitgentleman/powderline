@@ -236,10 +236,17 @@ function handleEvents(G) {
         else if (Math.random() < 0.6) say('bail', true);
         break;
       }
+      case 'hop': SFX.jump(false); haptic('pop'); burst(r.x, r.y, r.z, 3, 30); break;
+      case 'hopland': SFX.grindOn((r.rail || {}).mat); break;
+      case 'switchup': haptic('trick'); burst(r.x, r.y, r.z, 4, 50); break;
+      case 'railtok': { const it = (G.C.F.rail[e.q] || {}).items[e.j]; if (it && it.oi != null) G.W.ofl[it.oi] |= OB_GONE; SFX.bank(); burst(r.x, r.y, r.z + 6, 8, 70); break; }
       case 'recover': if (e.respawn && e.why !== 'REWIND' && Math.random() < 0.5) say('recover', false, 1500); break;
       case 'grind': {
         const st = GAME.stats;
-        if (e.on) { SFX.grindOn((G.C.F.rail[e.q] || {}).mat); st.grindT0 = G.run.t; }
+        if (e.on) {
+          SFX.grindOn((G.C.F.rail[e.q] || {}).mat); if (!e.xfer) st.grindT0 = G.run.t;
+          const q = G.C.F.rail[e.q]; if (q && q.items) for (const it of q.items) if (it.oi != null) G.W.ofl[it.oi] &= ~OB_GONE; // tokens back for this ride
+        }
         else if (st.grindT0 != null) { st.grind = Math.max(st.grind, G.run.t - st.grindT0); st.grindT0 = null; }
         break;
       }

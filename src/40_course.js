@@ -15,10 +15,13 @@
 //   K<size>w[@lat]    the same built of timber: planks on an open braced frame, and it pops harder (KICK_WOOD_POP)
 //   J<1|2>[@lat]      wind lip: a natural kicker (size 1 or 2) drifted in the lee of a rock or tree; rides like K, looks like a drift
 //   o<h>              roller across the whole piste, h units tall
-//   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood|:gold|:belt]
+//   R<len>[@lat[,lat..]][^h[,h..]|^b|^m|^t|^k|^d][:wood|:gold|:belt][~items]
 //                     rail starting here. Several lats (and heights) are spread evenly along it and
 //                     joined smoothly; height presets: b box, m medium ride-on (default), t tall,
 //                     k kink, d down-rail. Rails starting low (z <= 5) can be ridden straight onto.
+//                     ~items: things on the rail at u units along it (railItems): bar<u> a bar across it to hop or be
+//                     knocked off, tok<u> a token at hop height to take, gap<u>:<len> a gap to hop across.
+//                     Example R1200@-30~bar300,tok560,tok600,gap820:90. A rail made in code takes items: [{ u, kind, len }]
 //   i<len>@<lat>:<hw> tree island over the next len units (splits the run into two lines)
 //   i<len>@<lat>:<hw>:s  the same, but a rock spine with a grandstand on it (mt_spinestand, Pocket Peak) instead of trees
 //   i<len>+<ds>@...  an island that starts ds further on (so it can sit part way round the bend it is written with)
@@ -179,10 +182,10 @@ function buildCourse(def) {
     else if ((m = tok.match(/^K(\d)(w)?(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[3] || 0), wood: !!m[2] });
     else if ((m = tok.match(/^J([12])(?:@(-?\d+))?$/))) F.kick.push({ s, size: +m[1], lat: +(m[2] || 0), lip: true });
     else if ((m = tok.match(/^o(\d+)$/))) F.roll.push({ s, h: +m[1], L: 90 + +m[1] * 6 });
-    else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?$/))) {
+    else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?(?:~([a-z0-9:,]+))?$/))) {
       const lats = (m[2] || '0').split(',').map(Number);
       const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
-      F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal' });
+      F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal', items: m[5] ? railItems(m[5], tok) : null });
     }
     else if ((m = tok.match(/^i(\d+)(?:\+(\d+))?@(-?\d+):(\d+)(:v|:s)?$/))) F.island.push({ s0: s + +(m[2] || 0), s1: s + +(m[2] || 0) + +m[1], lat: +m[3], hw: +m[4], v: m[5] === ':v', stand: m[5] === ':s' });
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
@@ -321,6 +324,14 @@ function findCrossings(T, F) {
   return out;
 }
 
+// rail items from an R token's ~ suffix: 'bar300,tok560,gap820:90' -> [{ u, kind, len }] in order along the rail
+function railItems(str, tok) {
+  return str.split(',').map(p => {
+    const m = p.match(/^(bar|tok|gap)(\d+)(?::(\d+))?$/);
+    if (!m) throw new Error('bad rail item ' + p + ' in ' + tok);
+    return { kind: m[1], u: +m[2], len: m[1] === 'gap' ? +(m[3] || 80) : 0 };
+  }).sort((a, b) => a.u - b.u);
+}
 // ----- rails: a spline baked into samples every RS units of course length -----
 const RS = 4;
 const RAIL_HP = { b: [2, 3, 3, 2], m: [1, 9, 9], t: [2, 14, 16], k: [1, 8, 8, 13], d: [12, 6, 2] };
