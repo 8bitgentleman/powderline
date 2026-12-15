@@ -73,8 +73,12 @@ hoodooRoom({
         const t = tierAt(ds);
         if (t != null && Math.abs(lat) < HD_AMPH_HALF + 2) {
           if (t > -4 && t <= 0) { const c = HD.rim[(Math.floor(lat / 12) & 1)]; cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
-          if (t > 0 && t < 7) { const c = Math.floor((lat + 200) / 16) % 4 === 0 ? HD.deep[0] : HD.red[1]; cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
-          if (t >= 7 && t < 9) { cs[0] *= 0.9; cs[1] *= 0.9; cs[2] *= 0.96; return; } // the drop's shadow on the tread below
+          // below the lip: four rows of stone seats, each a dark riser, a red seat in blocks, a line of snow on its tread
+          if (t > 0 && t < 64) {
+            const row = Math.floor(t / 16), u = t - row * 16, blk = Math.floor((lat + 200 + row * 7) / 14);
+            const c = u < 3 ? HD.deep[1] : u > 13 ? HD.snowB : (lat + 200 + row * 7) % 14 < 1.5 ? HD.deep[0] : mtPick(HD.red, blk + row * 5, 9);
+            cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return;
+          }
         }
         hdRockShow(ds, lat, cs, ds < 900 ? 0.8 : 0.5, 67, HD_AMPH_HALF + 20);
       },

@@ -51,7 +51,7 @@ hoodooRoom({
       [3000, 'K1@0'],
       [3700, 'b24l30:900'],
       [4171, 'o6'],
-      [4400, 'Pchev@-100:-1 Pchev@80:1'],
+      [4786, 'Pchev@-136:1 Pchev@116:-1'],                     // at the fin's ends either side of each gap, pointing into it
       [4560, 'K2@0'],
       [5200, 'br26:900'],
       [5608, 'o7'],
@@ -62,7 +62,7 @@ hoodooRoom({
       col: '#fcefe6', tint: 0.3, pat: 'sastrugi', clear: true, objs, threshold: 'hd_hoodoo0',
       edge: [{ m: ['hd_hoodoo0', 'hd_fintall', 'hd_hoodoo2', 'hd_boulder1', 'hd_hoodoo3'], d0: 16, rows: 2, gap: 36, rowGap: 34, skip: 0.3, jit: 18 },
         { m: ['hd_bluff1', 'hd_bluff2', 'hd_bluff0'], d0: 110, rows: 1, gap: 64, skip: 0.15 }],
-      paint(ds, lat, cs) { hdNoon(cs, ds, lat); hdRockShow(ds, lat, cs, 1, 66, 20); },
+      paint(ds, lat, cs) { hdNoon(cs, ds, lat); hdRockShow(ds, lat, cs, 1, 66, 70); },
     };
     return { room, ev };
   },

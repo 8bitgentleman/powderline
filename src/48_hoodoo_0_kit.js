@@ -76,16 +76,21 @@ function hoodooLab(id) {
 }
 
 // ---------- ground: snow lying thin over sandstone ----------
-// k 0..1 how much rock shows. The sandstone crops out in thin ledges that follow the contours (across the run, wobbling),
-// where the wind has scoured the snow: in patches, more toward the piste edges (in from lat ±edge). Hard-edged, two tones,
-// so it stays pixel art. Writes into cs in place; returns true if it painted rock.
+// k 0..1 how much rock shows. The sandstone crops out in short ledges that follow the contours (across the run), where
+// the wind has scoured the snow: a few patches, more toward the piste edges (in from lat ±edge). Each ledge is a run of
+// whole 4-unit cells with a pale lit lip on its uphill side and a darker face below, so it reads as a step of rock, not a
+// stroke of paint. Writes into cs in place; returns true if it painted rock.
 function hdRockShow(ds, lat, cs, k, seed, edge) {
   seed = seed || 61;
-  const out = clamp((Math.abs(lat) - (edge == null ? 70 : edge)) / 90, 0, 1) * k;
-  if (out <= 0 || vnoise(ds * 0.012, lat * 0.02, seed + 1) < 0.62 - out * 0.3) return false;
-  const w = Math.sin(ds * 0.06 + 2.4 * Math.sin(lat * 0.017 + seed) + vnoise(ds * 0.02, lat * 0.04, seed) * 2.5);
-  if (w < 1 - out * 0.16) return false;
-  const c = w > 1 - out * 0.05 ? HD.deep[0] : HD.red[(Math.floor(ds / 30) + Math.floor(lat / 14)) & 1 ? 0 : 2];
+  const out = clamp((Math.abs(lat) - (edge == null ? 70 : edge)) / 110, 0, 1) * k;
+  if (out <= 0.05) return false;
+  const cd = Math.floor(ds / 4), cl = Math.floor(lat / 4);
+  if (vnoise(cd * 0.035, cl * 0.06, seed + 1) < 0.72 - out * 0.22) return false; // the scoured patches
+  // ledges every ~26 along the run, bent by a slow wobble across it; each 2 to 3 cells deep
+  const u = cd + Math.round(5 * Math.sin(cl * 0.11 + seed) + 3 * vnoise(cl * 0.08, cd * 0.01, seed)), p = ((u % 7) + 7) % 7;
+  if (p > 2) return false;
+  if (vnoise(cd * 0.02, cl * 0.25, seed + 2) < 0.35) return false; // ledges break up along their length
+  const c = p === 0 ? HD.rim[1] : p === 1 ? HD.red[(cl >> 2) & 1 ? 0 : 1] : HD.deep[1];
   cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255;
   return true;
 }
@@ -142,13 +147,13 @@ def('hd_hoodoo1', { N: 16, col: 9, outline: 'soft' }, () => vHdHoodoo(60, 9, 7))
 def('hd_hoodoo2', { N: 16, col: 7, outline: 'soft' }, () => vHdHoodoo(34, 7, 11));
 def('hd_hoodoo3', { N: 16, col: 10, outline: 'soft' }, () => vHdHoodoo(72, 10, 17));
 
-// fin segment: a length of a sandstone fin, a thin wall of rock along x (the run), 16 long and 9 thick. Chained every 13
+// fin segment: a length of a sandstone fin, a wall of rock along x (the run), 16 long and about 13 thick. Chained every 13
 // they make one fin; tops differ so the chain reads as one ragged blade. A snow ledge along the top (h is its height).
-// A circle of col 6 per segment is the fin's hit line.
+// A circle of col 7 per segment is the fin's hit line.
 function vHdFin(h, seed) {
-  const L = 16, T = 11, v = new Vox(L, T, h + 3), c = T / 2;
+  const L = 16, T = 17, v = new Vox(L, T, h + 3), c = T / 2;
   for (let x = 0; x < L; x++) {
-    const top = h - Math.round(2 * Math.sin((x + seed) * 0.7) + hashf(x >> 2, seed, 76) * 2), half = 3.6 + 0.8 * Math.sin(x * 0.9 + seed);
+    const top = h - Math.round(2 * Math.sin((x + seed) * 0.7) + hashf(x >> 2, seed, 76) * 2), half = 6.2 + 1.2 * Math.sin(x * 0.9 + seed);
     for (let z = 0; z < top; z++) {
       const w = half * (1 - 0.25 * Math.sin(z / top * Math.PI * 1.2)) + (z < 3 ? 1 : 0);
       for (let y = 0; y < T; y++) if (Math.abs(y + 0.5 - c) < w) v.set(x, y, z, Math.abs(y + 0.5 - c) > w - 1 && hashf(x, z >> 1, seed + 3) < 0.06 ? HD.crack : hdStrata(z, x, seed));
@@ -157,7 +162,7 @@ function vHdFin(h, seed) {
   }
   return v;
 }
-for (let k = 0; k < 3; k++) def('hd_fin' + k, { N: 32, col: 6, outline: 'soft' }, () => vHdFin(16 + k * 3, 5 + k * 4));
+for (let k = 0; k < 3; k++) def('hd_fin' + k, { N: 32, col: 7, outline: 'soft' }, () => vHdFin(16 + k * 3, 5 + k * 4));
 // a tall fin segment for the scenery off the run: the same rock, twice the height
 def('hd_fintall', { N: 32, col: 7, outline: 'soft' }, () => vHdFin(38, 23));
 
