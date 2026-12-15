@@ -288,6 +288,7 @@ function waterPaint(c, W, us, uf, ed, s, lat, n1, out) {
 function moundPaint(C, s, lat, mz, n1, out) {
   const q = moundZ.q, u = moundZ.u;
   if (q.log) return logDeckPaint(q, s, lat, u, out);
+  if (q.wall) return wallPaint(q, s, lat, u, out);
   if (q.zig) return zigPaint(q, s, lat, u, out);
   if (q.giant) return giantPaint(q, s, lat, u, out);
   const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;

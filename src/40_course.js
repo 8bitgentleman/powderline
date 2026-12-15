@@ -31,7 +31,9 @@
 //   D<h>[:<len>][@<lat0>,<lat1>]  drop: the run falls away by h here, a cliff, or a convex roll-over len
 //                     long. The ground before it is lifted gently so the run keeps its overall line.
 //                     With @lat0,lat1 it is a partial cliff: only that span drops off (a cliff, or the
-//                     roll-over len); the rest of the width rolls down a gentle ride-around ramp
+//                     roll-over len); the rest of the width rolls down a gentle ride-around ramp. A partial cliff
+//                     written D..@lat0,lat1)R has a smooth curved lip instead of a broken one: an arc of radius R
+//                     bowed up the run (a ring of a terrace round a middle further down)
 //   h[<w>][@lat][^z]  hanging banner across the run, its bottom z above the snow (default 30): only
 //                     hits you in the air. w = 0 or omitted spans the whole piste
 //   B[<r>][@lat]      inflatable: bounces you up into the air (r = radius, default 13)
@@ -61,6 +63,12 @@
 //                     its lat (rails, kickers) sit in it. Not on the minimap; finding it scores
 //   U<r>[@lat][^h]    spoil mound: a round heap of mine spoil r across and h tall (default r/4) in the run. Ride over it
 //                     (it lifts you, and an ollie off its face or a fast crest throws you); painted as rock under snow
+//   W<len>:<hw>[@lat[,lat..]][^h][/in,out][:ice|:<look>]  rampart: a raised wall top hw wide each side of its middle line (lats
+//                     spread along it like a rail's), h high (default 22), rising over a ramp `in` long (default 90, 0 = a
+//                     sheer face you must jump onto) and ending in a sheer drop (or a ramp `out` long). It is terrain (the
+//                     mound system), so it draws lifted; its sides are sheer: from the snow below they shove you back,
+//                     ride off the top and you drop to the snow. :ice glazes the top (fast); another :name paints
+//                     the top with WALL_LOOKS[name] (a row of market stalls' roofs). 48_lantern_0_wall.js
 //   U<r>...:log       the same heap as a crib log deck (Mill Row's floor line): squarer, flat-topped, painted as snow-capped
 //                     logs laid across the run, their cut ends at the rim
 //   U<r>...:zig       a stepped temple mound (Rime Temple): square, flat-topped, steep stone flanks and back, a grand
@@ -167,8 +175,9 @@ function buildCourse(def) {
     else if ((m = tok.match(/^H(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_PIPE, side: 1, deg: +(m[2] || 35), wf: 0.7 });
     else if ((m = tok.match(/^Q(\d+)([lr])(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_WALL, side: m[2] === 'l' ? -1 : 1, deg: +(m[3] || 40), wf: 0.5 });
     else if ((m = tok.match(/^V(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_V, side: 1, deg: +(m[2] || 12) });
-    else if ((m = tok.match(/^D(\d+)(?::(\d+))?(?:@(-?\d+),(-?\d+))?$/))) {
+    else if ((m = tok.match(/^D(\d+)(?::(\d+))?(?:@(-?\d+),(-?\d+))?(?:\)(\d+))?$/))) {
       const d = { s, h: +m[1], L: +(m[2] || 0) };
+      if (m[5] != null && m[3] != null) d.arc = +m[5]; // a built terrace's curved lip (Lantern Rampart's ring terraces)
       // a partial cliff: the span l0..l1 drops as written, the rest of the width rolls down over Lr
       if (m[3] != null) Object.assign(d, { part: true, l0: Math.min(+m[3], +m[4]), l1: Math.max(+m[3], +m[4]), Lr: Math.max(300, d.h * 10, d.L * 1.5) });
       F.drop.push(d);
@@ -181,6 +190,8 @@ function buildCourse(def) {
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
     else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log|:zig|:giant)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: m[4] === ':log', zig: m[4] === ':zig', giant: m[4] === ':giant' });
+    else if ((m = tok.match(/^W(\d+):(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^(\d+))?(?:\/(\d+),(\d+))?(?::([a-z]+))?$/))) // a rampart (48_lantern_0_wall.js)
+      F.mound.push({ wall: true, s, s1: s + +m[1], hw: +m[2], lats: m[3] ? m[3].split(',').map(Number) : [0], h: +(m[4] || 22), rin: m[5] != null ? +m[5] : 90, rout: m[6] != null ? +m[6] : 0, ice: m[7] === 'ice', look: m[7] && m[7] !== 'ice' ? m[7] : null, lat: 0, r: 0 });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -514,6 +525,7 @@ const laneWob = (L, s) => 5 * Math.sin(s * 0.011 + L.l0 * 0.13) + 2 * Math.sin(s
 // the surface (SURF_ID index) at s, lat: the run's own, unless a lane covers it
 function surfAt(C, s, lat, i) {
   const L = C.F.lane;
+  if (C.mbWall) { const w = wallSurf(C, s, lat); if (w >= 0) return w; } // a rampart's top (48_lantern_0_wall.js)
   for (let j = 0; j < L.length; j++) { const q = L[j]; if (s >= q.s0 && s <= q.s1) { const w = laneWob(q, s); if (lat >= q.l0 + w && lat <= q.l1 + w) return q.sf; } }
   return C.sf[i];
 }
@@ -671,7 +683,7 @@ function bakeTerrain(C) {
 }
 // a partial cliff's edge wanders down the run by 0..18 units across its span, so it reads as broken rock
 // rather than a ruled line; dropE is the last sample still on top (the lip) at lat
-function dropJag(d, lat) { return d.part ? 9 + 6 * Math.sin(lat * 0.07 + d.s * 0.013) + 3 * Math.sin(lat * 0.19 + 1.3) : 0; }
+function dropJag(d, lat) { return d.arc ? d.arc - Math.sqrt(Math.max(0, d.arc * d.arc - lat * lat)) : d.part ? 9 + 6 * Math.sin(lat * 0.07 + d.s * 0.013) + 3 * Math.sin(lat * 0.19 + 1.3) : 0; }
 function dropE(d, lat) { return d.part ? (Math.ceil((d.s + dropJag(d, lat)) / STEP) - 1) * STEP : d.e; }
 // how much of a partial cliff's drop applies at lat: all of it across its span, easing to none over DPB
 const DPB = 20;
@@ -746,15 +758,17 @@ function terrainSL(C, s, lat) {
 // reads as tipped rock, not a dome; the profile is a smooth cap, steeper on its uphill face.
 const MB = 256;
 function bakeMounds(C) {
-  C.mb = null;
+  C.mb = null; C.mbWall = false;
   if (!C.F.mound.length) return;
   C.mb = [];
   for (const q of C.F.mound) {
-    q.R = q.r / 2 + 6;
-    for (let b = Math.floor((q.s - q.R) / MB); b <= Math.floor((q.s + q.R) / MB); b++) (C.mb[b] || (C.mb[b] = [])).push(q);
+    if (q.wall) { wallBake(q); C.mbWall = true; }
+    else q.R = q.r / 2 + 6;
+    const a = q.wall ? q.s - 8 : q.s - q.R, b1 = q.wall ? q.s1 + 8 : q.s + q.R;
+    for (let b = Math.floor(a / MB); b <= Math.floor(b1 / MB); b++) (C.mb[b] || (C.mb[b] = [])).push(q);
   }
   C.mk = new Uint8Array(C.n);
-  for (const q of C.F.mound) for (let i = Math.max(0, Math.floor((q.s - q.R) / STEP)); i <= Math.min(C.n - 1, Math.ceil((q.s + q.R) / STEP)); i++) C.mk[i] = 1;
+  for (const q of C.F.mound) for (let i = Math.max(0, Math.floor((q.wall ? q.s - 8 : q.s - q.R) / STEP)); i <= Math.min(C.n - 1, Math.ceil((q.wall ? q.s1 + 8 : q.s + q.R) / STEP)); i++) C.mk[i] = 1;
 }
 const moundR = (q, a) => q.r / 2 * (0.86 + 0.1 * Math.sin(a * 3 + q.s * 0.01) + 0.06 * Math.sin(a * 7 + q.lat * 0.1));
 // height of the mounds at s, lat (0 off them); moundZ.q is the tallest one there, moundZ.u how far out (0 top, 1 foot)
@@ -766,7 +780,9 @@ function moundZ(C, s, lat) {
   if (!L) return 0;
   let z = 0;
   for (let k = 0; k < L.length; k++) {
-    const q = L[k], ds = s - q.s, dl = lat - q.lat;
+    const q = L[k];
+    if (q.wall) { const h = wallZ(q, s, lat); if (h > z) { z = h; moundZ.q = q; moundZ.u = wallZ.u; } continue; }
+    const ds = s - q.s, dl = lat - q.lat;
     if (ds > q.R || ds < -q.R || dl > q.R || dl < -q.R) continue;
     if (q.giant) { // the colossus: a long low body, rising from the feet to the chest, then the head falling away fast
       const t = (ds + q.r / 2) / q.r, hwG = q.r * 0.225 * giantW(t); // 0 at the feet, 1 at the crown

@@ -138,6 +138,8 @@ function stepRider(C, W, r, inp, run) {
   if (sp > PH.maxSpeed) { r.vx *= PH.maxSpeed / sp; r.vy *= PH.maxSpeed / sp; }
   // move
   r.x += r.vx * DT; r.y += r.vy * DT;
+  // a rampart's side from below shoves you back out before you find the ground (48_lantern_0_wall.js)
+  if (C.mbWall) wallShove(C, r);
   // ground under us
   const gnd = groundAt(C, r.x, r.y, i, r.kicks);
   // a crevasse: you go in
@@ -222,9 +224,9 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
   r.fallN = d2 < -PH.grav * 1.5 ? r.fallN + 1 : 0;
   // (a spoil mound's crest throws you too when you come over it fast)
   if ((gvz - prev < -40 || r.fallN >= 4) && (nearDrop(C, gnd.j * STEP) || (r.gvz0 >= 40 && lipAt(C, gnd.j, side) > 8 && Math.abs(Math.abs(lat) - hw) < 8) ||
-    (r.gvz0 >= 45 && C.mb && moundZ(C, r.s, lat) > 1))) {
+    (r.gvz0 >= 45 && C.mb && moundZ(C, r.s, lat) > 1 && !moundZ.q.wall) || (C.mbWall && wallNear(C, gnd.j * STEP, lat)))) {
     // only real drops and wall tops launch: section blends and tilts just carry you over them
-    const vz = Math.max(0, r.gvz0);
+    const vz = Math.max(0, C.mbWall && wallNear(C, gnd.j * STEP, lat) ? Math.min(r.gvz0, 40) : r.gvz0); // off a rampart's top: a step off, never a throw
     launch(r, vz, vz >= 40 ? 'lip' : 'drop');
     return true;
   }
@@ -269,6 +271,7 @@ function ledgeBail(C, r, q, why) {
 // a tor (T) is solid rock or ice: you go down on it, unless you are in the air higher than it. A gorge wall (G)
 // is too tall to go down on: it shoves you back in, the speed into it gone and a little scrubbed
 function reliefHit(C, r, air) {
+  if (air && C.mbWall) wallShove(C, r); // a rampart's side, from below (48_lantern_0_wall.js; on the ground stepRider does it)
   const t = C.F.tor.length ? torAt(C, r.s, r.lat, 4) : null;
   if (t && (!air || r.z - terrainSL(C, r.s, r.lat) < t.h)) { bail(r, t.ice ? 'ICE' : 'ROCK', false, 'tor'); return true; }
   const g = C.F.gorge.length ? gorgeAt(C, r.s, r.lat) : null;
@@ -339,7 +342,7 @@ function stepAir(C, W, r, inp, run) {
   if (tryMount(C, r, inp, true)) return;
   // banners and inflatables reach up into the air
   collide(W, r, speedOf(r), true);
-  if ((C.F.tor.length || C.F.gorge.length) && reliefHit(C, r, true)) return;
+  if ((C.F.tor.length || C.F.gorge.length || C.mbWall) && reliefHit(C, r, true)) return;
   if (r.bail > 0) return;
   // landing
   const q2 = locate(C, r.x, r.y, r.i);

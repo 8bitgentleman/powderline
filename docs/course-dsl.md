@@ -60,7 +60,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `H<len>[:<deg>]` | half-pipe over len (walls default 35°; lips launch you) |
 | `Q<len><l\|r>[:<deg>]` | quarter-pipe wall on one side |
 | `V<len>[:<deg>]` | V-chute (sides default 12°) |
-| `D<h>[:<len>][@<lat0>,<lat1>]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. With `@lat0,lat1` it is a **partial cliff**: only that span drops as written; the rest of the width rolls down a gentle ride-around ramp (`max(300, 10h)` long), blended over 20 units at the span's edges. Use a span past the piste edge (e.g. `@-200,15`) to cliff one whole side |
+| `D<h>[:<len>][@<lat0>,<lat1>[)<r>]]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. With `@lat0,lat1` it is a **partial cliff**: only that span drops as written; the rest of the width rolls down a gentle ride-around ramp (`max(300, 10h)` long), blended over 20 units at the span's edges. Use a span past the piste edge (e.g. `@-200,15`) to cliff one whole side. `)r` (span only) bends the lip into an arc of radius r, bowing downhill at the middle (Ring Terraces). |
 | `o<h>` | roller across the whole piste, h tall |
 | `X<w>[@<lat0>,<lat1>][/<skew>]` | crevasse: a jagged slot w long across the run (default the whole width). Jump it or bail. Leave a gap between two `X` for a snow bridge. skew tilts it (its edge sits skew × lat further down) |
 | `Y<w>:<depth>[@<lat0>,<lat1>][/<skew>]` | canyon (or pit, with a span inside the piste): a hole w long and depth deep drawn with real depth (`61_depth.js`). Fall in = bail. Several `Y` at the same s with gaps of 36+ between them get plank bridges with rope rails |
@@ -68,6 +68,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 | `E<len><l\|r>[:<depth>][:<width>]` | ledge: for len the piste runs along a shelf with a sheer drop on that side. Go past the edge and you bail OVER THE EDGE |
 | `T<r>[@<lat>][^<h>][:ice]` | tor: a rock (or ice) mass r across and h tall (default 1.3r). Solid unless you are in the air above it. Wide+low = mesa, narrow+tall = needle; a row with gaps is a rock band |
 | `G<len><l\|r>[^<h>][:ice][~<amp>]` | gorge wall: a cliff h tall (default 110) rising from that piste edge for len; shoves you back in, casts its shadow across the run. `~amp` makes it staggered rock benches that step in by up to amp, left and right out of step (a slalom between benches; this is the form that reads on a phone, a straight wall only shows a sliver) |
+| `W<len>:<hw>[@<lat>..][^<h>][/<in>,<out>][:ice\|:<look>]` | **rampart** (`48_lantern_0_wall.js`): a raised wall-top strip hw half-wide and h tall (default 22) for len, following the lats (spline). Ramps up over `in` units (default 90; 0 = sheer end you can only reach from a stair or a breach kicker) and down over `out` (default 0 = sheer). Part of the mound system, so it draws lifted. From below the faces shove you back; ride off the top and you launch and fall to the snow. `:ice` glazes the top; `:<look>` paints it from `WALL_LOOKS` (the fair stalls use `:stall`). Bots ride the middle of the top and only cross to a wall that carries on once it is level (`wallBotLat`) |
 
 ### Features
 

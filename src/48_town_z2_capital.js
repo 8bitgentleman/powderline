@@ -2,7 +2,7 @@
 // Winter Capital: the capital set pieces (48_town_<id>.js) as one night course, in the order the reference beat strip
 // rides them: a star-fort start, the airport apron, the tower gorge, the star roundabout, the floe river and bridge,
 // the crane works, the frozen mall, the elevated line and the glass dome garden at the finish. Built by the kit's
-// townCourse (48_town_0_kit.js). The eighth course (Matt, 2026-12-15), still found as #lab=capital. Ideas: project files city/ideas_capital.png.
+// townCourse (48_town_0_kit.js). The ninth course (Matt, 2026-12-15), still found as #lab=capital. Ideas: project files city/ideas_capital.png.
 // Links: short snow runs between pieces, each round one banked bend on alternating sides (90-120 deg on a 560 radius, so
 // the city winds instead of running straight, the Ice Coast lesson: ~26 deg/km over the course) with low curved rails
 // either side of the bend. The gorge brings its own eight berms and the roundabout its own circle, so the links next to

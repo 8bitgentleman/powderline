@@ -4,13 +4,14 @@
 // with openings between ice piers, a skylight where the roof has fallen in, then the roof breaks into arches and
 // you leave through a window. Room option:
 //   cave: { h, ah, wh, ds1, sky: [[ds0, ds1]..], arches: [ds..], window: ds, piers: [[lat, r]..], melt: [l0, l1],
-//           drips: [ds..], lines: { at: [[l0, l1]..], end: ds } }
+//           drips: [ds..], lines: { at: [[l0, l1]..], end: ds }, look }
 //   h   roof height over the hall (air above h - RIDER_H clips the roof: you drop, and lose speed)
 //   ah  arch height, wh the window's height. piers: the solid ice between the openings (write them as T tokens
 //   too: `T<r>@<lat>^<h>:ice`, so they are solid). melt: the meltwater lane's lats (a room `lanes` entry makes it
 //   fast). drips: where icicles hang over the lane: each glints and rings for DRIP.warn s, falls, and shatters;
 //   under it as it lands = ICICLE (bail); through the shards = a hard knock. lines: the lanes between the columns,
-//   for the bots (they keep to the one they came in on until end).
+//   for the bots (they keep to the one they came in on until end). look: false draws nothing (no glacier roof, no cave
+//   light): the room's own models are the roof and only the sim's roof stays (Lantern Rampart's gatehouse hall).
 // Sim (deterministic, from run time): caveInit (buildCourse), caveAir (stepAir), caveRider (stepRider),
 // caveBotLat (botInput). Render: caveDrips after the sprites, caveLights into the light layer, caveDraw after
 // the light (the roof is lit by the sky, not by the cave). The rider sees into the cave through a hole in the roof
@@ -86,7 +87,12 @@ function caveBotLat(C, r, lat, sp) {
   if (M) { const D = caveDoors(C, M); let best = D[0]; for (const d of D) if (Math.abs(d.c - r.lat) < Math.abs(best.c - r.lat)) best = d; lat = clamp(lat, best.c - best.w + 26, best.c + best.w - 26); }
   const K = caveAt(C, r.s); if (!K) return lat;
   // through the colonnade: stay in the line we came in on (the columns stand between them)
-  const ds = r.s - K.s0, L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
+  const ds = r.s - K.s0; let L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
+  // a tor standing in our line ahead (the hall's altars and screens): change to the nearest line that is clear
+  if (L && C.F.tor.length) {
+    const blocked = (q) => { const c = (q[0] + q[1]) / 2; for (let d = 20; d < 60 + sp * 1.1; d += 12) { const t = torAt(C, r.s + d, c, 6); if (t) return true; } return false; };
+    if (blocked(L)) { let best = null; for (const q of K.lines.at) if (q !== L && !blocked(q) && (!best || Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((best[0] + best[1]) / 2 - r.lat))) best = q; if (best) L = best; }
+  }
   // keep to the middle of the line (low grip on the ice: a line aimed at its edge drifts into the columns)
   if (L) { const c = (L[0] + L[1]) / 2, h = (L[1] - L[0]) / 4; lat = clamp(lat, c - h, c + h); }
   for (const q of K.dripAt) {
@@ -329,7 +335,7 @@ function caveDrips(ctx, G) {
 }
 // the light layer: meltwater glow under the roof, the skylight's warm pool, dusk coming in between the arches
 function caveLights(lx, G, r) {
-  const C = G.C, K = caveAt(C, r.s) || caveAt(C, r.s + 700); if (!K) return;
+  const C = G.C, K = caveAt(C, r.s) || caveAt(C, r.s + 700); if (!K || K.look === false) return;
   const one = (s, lat, c, w, h, a) => { const q = caveSP(C, s, lat, 0); if (q[0] < -200 || q[0] > V.W + 200 || q[1] < -200 || q[1] > V.H + 200) return; lx.globalAlpha = a * LGAIN; lx.drawImage(roomGlow(c), q[0] - w / 2, q[1] - h / 2, w, h); };
   const mid = (K.melt[0] + K.melt[1]) / 2, A = K.arches.concat(K.window != null ? [K.window] : []);
   for (let s = Math.floor(r.s / 40) * 40 - 400; s < r.s + 900; s += 40) {
@@ -342,7 +348,7 @@ function caveLights(lx, G, r) {
 }
 // after the light: the roof (lit by the sky), shafts of sunset through the skylight, the meltwater's shimmer
 function caveDraw(ctx, G, r) {
-  const C = G.C, K = caveAt(C, r.s) || caveAt(C, r.s + 900) || caveAt(C, r.s - 500); if (!K) return;
+  const C = G.C, K = caveAt(C, r.s) || caveAt(C, r.s + 900) || caveAt(C, r.s - 500); if (!K || K.look === false) return;
   caveRoofDraw(ctx, G, K);
   ctx.globalCompositeOperation = 'lighter';
   for (const [x0, x1] of K.sky) for (let s = K.s0 + x0 + 30; s < K.s0 + x1 - 20; s += 22) {

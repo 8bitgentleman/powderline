@@ -228,6 +228,13 @@ function assemble(L, cols) {
   // x = x0 + c * (colW + gap) + (LW - lat) / K, y = top + (s - c * colS) / K, c = floor(s / colS)
   fs.writeFileSync(path.join(OUT, def.id + '.layout.json'), JSON.stringify({ x0: X0, top: TOP, colW, gap: GAP, colS, colH, ncol, LW, K, PW, PH, len: C.len }));
   fs.writeFileSync(file + '.tmp', png(PW, PH, img)); fs.renameSync(file + '.tmp', file);
+  // a sidecar for markup sheets (grid, room names, features): where the columns sit, and what is where by s and lat.
+  // A point (s, lat) is at x = X0 + c * (colW + GAP) + (LW - lat) / K, y = TOP + (s - c * colS) / K, c = floor(s / colS)
+  const F = C.F, R = (F.room || []).map((m, k, L) => ({ id: m.name, s0: m.s, s1: k + 1 < L.length ? L[k + 1].s : C.len }));
+  fs.writeFileSync(path.join(OUT, def.id + '.json'), JSON.stringify({ PW, PH, X0, TOP, GAP, colW, colH, colS, ncol, K, LW, len: C.len,
+    rooms: R,
+    kick: F.kick.map(k => ({ s: k.s, lat: k.lat, size: k.size, lip: !!k.lip, cut: !!k.gap })), gap: (F.gap || []).map(g => ({ s: g.s, ls: g.ls, len: g.len })),
+    rail: F.rail.map(q => ({ s: q.s, len: q.len, lat: q.lat, items: (q.items || []).length })), gate: F.gate.map(g => g.s) }));
   // where things are on the poster, for overlays (tools/course-markup.py): column c shows s from c * colS, x = X0 +
   // c * (colW + GAP) + (LW - lat) / K, y = TOP + (s - c * colS) / K
   fs.writeFileSync(path.join(OUT, def.id + '.layout.json'), JSON.stringify({ id: def.id, name: def.name, len: C.len, X0, TOP, GAP, colW, colH, colS, ncol, LW, K, PW, PH }));

@@ -93,6 +93,7 @@ function botInput(C, r, skill, mem) {
     break;
   }
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
+  if (C.mbWall) lat = wallBotLat(C, r, lat, sl, skill); // ramparts: ride the top, or keep off the faces (48_lantern_0_wall.js)
   if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
@@ -105,7 +106,9 @@ function botInput(C, r, skill, mem) {
       const hz = r.z - Math.min(terrainSL(C, r.s, r.lat), terrainSL(C, r.s + sp * 0.3, r.lat));
       const tLeft = (r.vz + Math.sqrt(Math.max(0, r.vz * r.vz + 2 * PH.grav * hz))) / PH.grav;
       const total = r.airT + tLeft;
-      if (mem.plan == null) mem.plan = mem.railHop ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8 * (mem.R ? mem.R.spinK : 1))) * Math.PI;
+      // (under a hall's low roof (63_cave.js, look: false) there is no time for a spin: the roof cuts the air short)
+      const lowRoof = C.caves && caveRoof(C, r.s) && caveAt(C, r.s).look === false;
+      if (mem.plan == null) mem.plan = mem.railHop || lowRoof ? 0 : Math.max(0, Math.floor((total - 0.35) * PH.spinMax / Math.PI * 0.8 * (mem.R ? mem.R.spinK : 1))) * Math.PI;
       if (mem.R) mem.R.air(C, r, inp, total, tLeft, mem);
       if (r.spin < mem.plan - 0.6) inp.steer = 1;
       inp.grab = total > 0.9 && r.airT > 0.15 && tLeft > 0.25;

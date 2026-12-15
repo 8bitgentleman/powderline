@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
 - [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
 - [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
 - [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
@@ -72,6 +73,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Lantern Rampart, the seventh course (v0.54.0, 2026-12-15, unpublished, PR 31):** festival night on a Great Wall-style
+rampart over the peaks: Chasm Hops, Rampart Ride (two wall levels, `W` token, rails broken into transfer and hop chains
+with lantern bars and tokens), Gatehouse Hall (column lines, altars and screens to weave), Three Courtyards, Ring
+Terraces (lotus pond, zigzag bridge), Lantern Fair (stall-roof rows, ice-lantern garden, dragon rail, temples on the
+shore). Pro bot ~100 s, clean ~120 s. `#lab=lantern` finds it, `#lab=lr_<room>` one room; `node test/lantern.js`.
+Rivals no longer wobble or dodge across a hall's column lines (52_rivals). Doc: [docs/courses/lantern.md](docs/courses/lantern.md).
 
 **Lampline, the sixth course (v0.53.0, 2026-12-15, unpublished):** blue hour to night down a lamp-lit valley (ideas from
 one alpine reference map). The Groove (half-pipe trench on a meander, ice runnel lane), Rock Gate (K3 off a cliff in a

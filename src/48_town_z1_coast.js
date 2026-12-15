@@ -1,6 +1,6 @@
 // ==== 48_town_z1_coast.js ====
 // Ice Coast: the coast set pieces (48_town_<id>.js) as one course, in the order the reference map rides them. Built by
-// the kit's townCourse (48_town_0_kit.js). The seventh course (Matt, 2026-12-15), still found as #lab=coast. Pieces and their ideas: project files city/ideas_coast.png.
+// the kit's townCourse (48_town_0_kit.js). The eighth course (Matt, 2026-12-15), still found as #lab=coast. Pieces and their ideas: project files city/ideas_coast.png.
 // Ice Coast: the coast pieces in the order the reference rides them (project files city/ideas_coast.png), day walking
 // into dusk down to the sea. Not on the course list yet
 // the coast's rail items (def.railItems, 45_world / 50_sim): a narrow bar (20 across, so on the railway's twin rails,
