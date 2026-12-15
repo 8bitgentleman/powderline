@@ -509,13 +509,14 @@ function tnDomeBuild() {
   ev.push([1400, 'K1@0']);
   // skaters at the pond's rim, folk round the bandstand
   [[520, -160, 0], [610, -48, 1], [800, -150, 2], [905, -60, 3], [660, 112, 4], [742, 110, 5], [756, 40, 0]].forEach(([d, l, i]) => put('fan' + i, d, l, hashf(d, l, 3) * TAU, { fl: NC | OB_FAN }));
-  // lamps along the paths and round the pond and bandstand, topiary pairs at the rail ends
-  for (const [d, l] of [[40, 40], [40, -60], [380, -150], [380, 160], [470, -20], [650, 162], [930, -20], [960, 60], [1040, 140], [1290, -40], [1290, 40], [1460, -112], [1460, 112], [1560, -100], [1560, 100]]) { put('tn_dome_lamp', d, l, Math.PI / 2); bots.push([d, l, 4]); }
-  for (const [d, l] of [[50, -26], [370, -150], [392, 58], [730, 150], [950, 2], [1350, -164], [1350, 164], [1572, -42], [1572, 42]]) { put('tn_dome_topi', d, l); bots.push([d, l, 6]); }
+  // lamps along the paths and round the pond and bandstand, topiary pairs at the rail ends (a lamp and a topiary stand
+  // together, never ~20 apart across a line: the bots try to pass between a pair like that, and can't)
+  for (const [d, l] of [[40, 40], [40, -60], [380, -150], [380, 160], [470, -60], [650, 162], [930, -20], [960, 60], [1040, 140], [1290, -40], [1290, 40], [1460, -112], [1460, 112], [1560, -100], [1560, 100]]) { put('tn_dome_lamp', d, l, Math.PI / 2); bots.push([d, l, 4]); }
+  for (const [d, l] of [[50, -26], [370, -150], [392, 58], [730, 150], [950, -32], [1350, -164], [1350, 164], [1572, -42], [1572, 42]]) { put('tn_dome_topi', d, l); bots.push([d, l, 6]); }
   // park trees in clumps along the sides, benches by the lamps, a snowman or two
   for (const [d, l, m] of [[250, 142, 'tn_round_ctree'], [266, 164, 'barebirch1'], [540, 158, 'barebirch1'], [1000, 150, 'tn_round_ctree'], [1016, 126, 'barebirch1'],
     [1190, 118, 'tn_round_ctree'], [1212, 150, 'barebirch1'], [180, -150, 'tn_round_ctree'], [1420, -160, 'barebirch1'], [1440, 160, 'tn_round_ctree'], [840, 160, 'tn_round_ctree']]) { put(m, d, l, hashf(d, l, 6) * TAU); bots.push([d, l, 8]); }
-  for (const [d, l, r] of [[392, -162, 0], [470, 2, Math.PI], [664, 162, Math.PI], [1292, -60, 0], [1292, 60, Math.PI], [1050, 162, Math.PI]]) { put('tn_dome_bench', d, l, r + Math.PI / 2); bots.push([d, l, 6]); }
+  for (const [d, l, r] of [[392, -162, 0], [470, -40, Math.PI], [664, 162, Math.PI], [1292, -60, 0], [1292, 60, Math.PI], [1050, 162, Math.PI]]) { put('tn_dome_bench', d, l, r + Math.PI / 2); bots.push([d, l, 6]); }
   put('snowman', 600, 150); put('snowman', 1240, -160); bots.push([600, 150, 5], [1240, -160, 5]);
   // the park's edge: clipped hedges just outside, trees behind, lamps peeping over
   const rp = mulberry32(57);
