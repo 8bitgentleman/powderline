@@ -40,7 +40,7 @@ function lrcBuild() {
   // the start: beacon at the gate, flags, lantern strings, crowd
   put('lr_beacon', 260, -128); put('lr_beacon', 330, 132);
   for (const [d, l] of [[80, -110], [80, 110], [420, -112], [420, 112], [600, -110], [600, 110]]) put('lr_flag', d, l, l < 0 ? 0 : Math.PI);
-  put('lr_string220', 180, 0, Math.PI / 2, { fl: OB_NOCOL | OB_OVER }); put('lr_string220', 470, 0, Math.PI / 2, { fl: OB_NOCOL | OB_OVER });
+  put('lr_string220', 180, 0, 0, { fl: OB_NOCOL | OB_OVER }); put('lr_string220', 470, 0, 0, { fl: OB_NOCOL | OB_OVER });
   for (let k = 0; k < 10; k++) put('fan' + (k % 6), 300 + (k % 5) * 22, (k < 5 ? -1 : 1) * (100 + (k * 7) % 14), k);
   // the old path's lanterns down the gorge, both sides, every ~170 (non-solid: in the run near the benches)
   const holes = [1000, 1550, 2100, 2250, 2800, 3700, 4120];

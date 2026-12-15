@@ -52,8 +52,8 @@ function lrrBuild() {
     put(rs() < 0.65 ? 'lr_pine' : 'snowrock1', d, l, rs() * TAU);
   }
   // lantern strings over the gap's run-in, and at the gatehouse end
-  put('lr_string220', 60, 0, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
-  put('lr_string160', 6380, 0, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
+  put('lr_string220', 60, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
+  put('lr_string160', 6380, 0, 0, { fl: OB_NOCOL | OB_OVER, oz0: 0 });
   const ev = [
     [0, 'w350 g0.32 t:pow'],
     [100, 'K3'],
