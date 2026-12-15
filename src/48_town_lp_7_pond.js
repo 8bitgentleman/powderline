@@ -37,7 +37,7 @@ def('lp_pond', { N: 4, col: 0, outline: false, shadow: false }, () => vLpPond())
 
 const LP_POND_LEN = 3400;
 // the hook: K3 at ds 900, then right 70, left 140 round the pond, right 70; the left bend's apex is at LP_POND_APEX
-const LP_POND_K = 900, LP_POND_DEG = 60, LP_POND_TR = 180, LP_POND_ST = 180, LP_POND_A = 1100;
+const LP_POND_K = 900, LP_POND_DEG = 60, LP_POND_TR = 180, LP_POND_ST = 180, LP_POND_A = 950;
 const LP_POND_HOOK = `s40 r${LP_POND_DEG}:${LP_POND_TR} s100 o5 s${LP_POND_ST - 100} l${2 * LP_POND_DEG}:${LP_POND_TR} s100 o5 s${LP_POND_ST - 100} w320 r${LP_POND_DEG}:${LP_POND_TR}`;
 const LP_POND_APEX = LP_POND_K + 40 + 2 * LP_POND_DEG * Math.PI / 180 * LP_POND_TR + LP_POND_ST; // the middle of the left bend
 townPiece({
