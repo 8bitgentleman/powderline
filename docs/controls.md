@@ -154,7 +154,7 @@ on iOS 18+ (best effort, may only fire close to a touch).
 - **Hops**: jump let go within `RAIL_TAP` 0.22 s hops along the rail and you stay on it (`HOP_V` 120, `HOP_G` 480:
   ~0.5 s, ~15 high). The balance needle rests during a hop. Steer during it to spin: 180s land switch. Hold longer
   and let go to ollie off as before. Bots ask for a hop with `inp.hop` (their held ollies stay ollies, so pars hold).
-- **Transfers**: steer held at the hop (or while jump was held), with a rail on that side within `XFER_REACH` 130
+- **Transfers**: steer held at the hop (or while jump was held), with a rail on that side within `XFER_REACH` 140
   and 30 of height: you land on it (`Transfer`, 300). The steer that asked for it doesn't spin until let go.
 - **Rail items** (R token `~` suffix or `items` on a rail made in code): `bar` (hop it or KNOCKED OFF), `tok`
   (take it in a hop: hype + 25 rail speed), `gap<u>:<len>` (hop across or drop off; no mounting in it). Models

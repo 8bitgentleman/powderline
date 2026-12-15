@@ -512,7 +512,7 @@ function startGrind(C, r, q, u, v, along, R) {
 const RAIL_STANCES = [
   { name: '50-50', a: 0 }, { name: 'Nosegrind', a: 0 }, { name: 'Crooked', a: Math.PI / 4 }, { name: 'Boardslide', a: Math.PI / 2 }, { name: 'Lipslide', a: -Math.PI / 2 },
 ];
-const RAIL_TAP = 0.22, HOP_V = 120, HOP_G = 480, XFER_REACH = 130, RAIL_BAR_CLEAR = 10, RAIL_TOK_Z = 8;
+const RAIL_TAP = 0.22, HOP_V = 120, HOP_G = 480, XFER_REACH = 140, RAIL_BAR_CLEAR = 10, RAIL_TOK_Z = 8;
 const RAIL_PTS = { switch: 150, chain: 50, hop: 120, half: 150, xfer: 300, bar: 250, tok: 100, gap: 400 };
 
 // items behind where we got on are passed already
