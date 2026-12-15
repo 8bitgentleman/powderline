@@ -5,7 +5,9 @@
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
 COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
+COURSES.push(LAMPLINE); // the sixth course (48_town_lp_*.js)
 const LAB = {
+  lampline: LAMPLINE, // the whole Lampline course, as it was found while it was lab only
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
   // gaps, a pair to transfer between, curved rails
   rails: {
@@ -77,4 +79,4 @@ LAB.coast = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'qua
     's240 R220@30,10,-20,-40^3,4,4,3:metal s300 br70:700 s160 R220@-50,-30,0,20^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',   // hulls -> refinery
   ] });
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
-if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
+if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L && !COURSES.includes(L)) COURSES.push(L); }
