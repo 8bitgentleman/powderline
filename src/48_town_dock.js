@@ -21,6 +21,8 @@
 // Models (all new, tn_dock_*): plane_y / plane_t (floatplane, two colourways), tank (round fuel tank with a spiral
 // ladder and a rim rail), shed (timber fuel shed with pump), shack_r / shack_c / shack_v (fishing shacks),
 // bollard, drums, pile (dock piling, look only), kerb (dock edge timber).
+// Under the dock end a strip of open water (X120...:w, the engine's water look) between the pilings: the big air
+// starts over the sea, and a rider who rolls off the deck too slow drops in (a bail, back on the deck).
 // Surprising: the pilings at the dock end stand on the lower ice just past the drop and are OB_NOCOL (look only);
 // a plane's collision is a circle round its fuselage (col 13), its wings are look only. room.lanes paints its pat
 // for the whole room (47_rooms.js ignores ds there), so the slush lane has no pat and paint() draws the slipway.
@@ -264,6 +266,7 @@ townPiece({
       [480, 'w200'],
             [800, 'K3w@-35'],
       [TN_DOCK_LIP, 'D40@-112,' + (TN_DOCK_SPLIT - 16)],
+      [TN_DOCK_LIP + 4, `X120@-150,${TN_DOCK_SPLIT - 14}:w`], // open water under the dock end: roll off short and you are in
       [TN_DOCK_LIP + 20, 't:ice'],
       [950, 'w320 g0.14'],
       [1700, 'g0.3'],
