@@ -63,10 +63,10 @@ function rtrBuild() {
   const NC = OB_NOCOL, rnd = mulberry32(801), H = RTR_HOOK, K = RTR_K, RW = K + H; // RW: where the runway's straight starts
   const ev = [[0, `w${RTR_W} g0.26 t:pack`]];
   const box = (d, l, h, r, o) => put(`tn_rt_run_box${h}${(rnd() * 3) | 0}`, d, l, r == null ? 0 : r, o);
-  // ---- the container yard (250..1300): chicane rows, a long low row with a rail along its roof
-  for (const [d, a, b] of [[300, 30, hw], [500, -hw, -40], [1150, -hw, -50]]) for (let l = a + 8; l < b - 6; l += 14) box(d, l, l % 3 ? 2 : 1, Math.PI / 2);
-  for (let d = 760; d < 1020; d += 32) box(d + 16, 90, 1, 0, { fl: NC, low: true }); // the rail on its roof is the solid part
-  ev.push([760, 'R260@90^12'], [880, 'K1@-70']);
+  // ---- the container yard (250..1300); rows alternate sides so the line weaves, the railed row comes after them: chicane rows, a long low row with a rail along its roof
+  for (const [d, a, b] of [[260, -hw, -40], [470, 30, hw], [1230, -hw, -50]]) for (let l = a + 8; l < b - 6; l += 14) box(d, l, l % 3 ? 2 : 1, Math.PI / 2);
+  for (let d = 820; d < 1080; d += 32) box(d + 16, 90, 1, 0, { fl: NC, low: true }); // the rail on its roof is the solid part
+  ev.push([820, 'R260@90^12'], [960, 'K1@-70']);
   // ---- the hangar hook: K3 + corner cut, the hook itself (one string: see the banner)
   ev.push([K - 260, 'w240 g0.3'], [K, `K3 A1520:220 s40 r70:220 s260 l140:220 s260 r70:220`]);
   // two hangars end to end in the hook's pocket, square to the flight (measured off the hook's shape with the kicker at
@@ -102,6 +102,8 @@ function rtrBuild() {
     cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255;
   };
   return { ev, room: { col: '#fffaf2', tint: 0.16, pat: 'powder', offTint: 0.2, amb: '#fff2e0', clear: true, objs, paint,
+    // the bots' line through the yard: through each row's gap, then the rail plan takes over for the railed row
+    botPath: (ds) => ds > 60 && ds < 290 ? 40 : ds >= 290 && ds < 500 ? -50 : null,
     edge: [{ m: ['snowrock1', 'snowrock2', 'seracglow'], d0: 14, rows: 2, gap: 30, skip: 0.3, ds0: RW, ds1: RW + 560 }, { m: ['snowrock1', 'snowrock2', 'seracglow'], d0: 14, rows: 2, gap: 30, skip: 0.3, ds0: RW + 840 }] } };
 }
 townPiece({
