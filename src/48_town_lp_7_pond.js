@@ -4,13 +4,13 @@
 //
 // The street swings right, then hard left round the pond, then right again into the finish: rollers and lanterns on
 // the way round. The corner cut: a big kicker before the hook flies straight over the pond ice to a landing deck on
-// the far side (A, 40_course.js). Tuck and pop or boost into it to make it; ride it plain and you fall short onto the
-// ice, MISSED THE GAP, back before the kicker. Bots and rivals ride the street.
+// the far side (A, 40_course.js). Pop off it at cruising speed and you make it; roll off it without a pop and you fall
+// short onto the ice, MISSED THE GAP, back before the kicker. Bots and rivals ride the street (test/lampline.js).
 
 // ---------- the pond ----------
-// a frozen pond 270 across, flush with the snow: a lumpy shore bank, a dark rim of black ice, clear blue ice with
+// a frozen pond 240 across, flush with the snow: a lumpy shore bank, a dark rim of black ice, clear blue ice with
 // skate arcs scratched in it and a few cracks, warm lantern light caught in the ice near the shore. Looks only
-const LP_POND_R = 136;
+const LP_POND_R = 120;
 function vLpPond() {
   const R = LP_POND_R, S = R * 2 + 12, c = S / 2, v = new Vox(S, S, 3);
   const rnd = mulberry32(4401);
@@ -37,21 +37,22 @@ def('lp_pond', { N: 4, col: 0, outline: false, shadow: false }, () => vLpPond())
 
 const LP_POND_LEN = 3400;
 // the hook: K3 at ds 900, then right 70, left 140 round the pond, right 70; the left bend's apex is at LP_POND_APEX
-const LP_POND_K = 900, LP_POND_HOOK = 's40 r70:220 s100 o5 s160 l140:220 s100 o5 s160 r70:220';
-const LP_POND_APEX = LP_POND_K + 40 + 70 * Math.PI / 180 * 220 + 260 + 70 * Math.PI / 180 * 220; // the middle of the left bend
+const LP_POND_K = 900, LP_POND_DEG = 60, LP_POND_TR = 180, LP_POND_ST = 180, LP_POND_A = 1100;
+const LP_POND_HOOK = `s40 r${LP_POND_DEG}:${LP_POND_TR} s100 o5 s${LP_POND_ST - 100} l${2 * LP_POND_DEG}:${LP_POND_TR} s100 o5 s${LP_POND_ST - 100} w320 r${LP_POND_DEG}:${LP_POND_TR}`;
+const LP_POND_APEX = LP_POND_K + 40 + 2 * LP_POND_DEG * Math.PI / 180 * LP_POND_TR + LP_POND_ST; // the middle of the left bend
 townPiece({
   id: 'lp_pond', name: 'Pond Loop', rule: 'route', tod: 'night', len: LP_POND_LEN, w: 260,
-  what: 'The finish hooks round a frozen pond: ride the street round it over rollers between lanterns, or tuck and pop the big kicker and corner-cut straight over the ice to the deck on the far side; miss it and you go back before the kicker.',
+  what: 'The finish hooks round a frozen pond: ride the street round it over rollers between lanterns, or pop the big kicker and corner-cut straight over the ice to the deck on the far side; miss it and you go back before the kicker.',
   build() {
     const ev = [
       [0, 'w260 g0.34'], [300, 'o6'],
       [650, 'Pchev@-60:1 Pchev@60:-1'],
-      [LP_POND_K, 'w240 K3 A1600:220 ' + LP_POND_HOOK],
+      [LP_POND_K, 'w240 K3@-45 A' + LP_POND_A + ':220 ' + LP_POND_HOOK],
       [1300, 'g0.2 x'], [1700, 'Pstand@-205:-1 Pstand@205'], [2400, 'x'],
     ];
-    // the square: the pond inside the hook, right under the corner cut's flight (550 on from the kicker, 60 right of its
-    // line), lanterns round its shore, chalets round the outside of the street
-    const pondAt = (C, RM) => { const K = trackPoint(C, RM.s0 + LP_POND_K + 4, 0); return [K.x + Math.cos(K.a) * 550 - Math.sin(K.a) * 60, K.y + Math.sin(K.a) * 550 + Math.cos(K.a) * 60]; };
+    // the square: the pond inside the hook, right under the corner cut's flight (450 on from the kicker, on its line:
+    // the spot farthest from the street), lanterns round its shore, chalets round the outside of the street
+    const pondAt = (C, RM) => { const g = C.F.gap.find(q => q.k.s > RM.s0), K = trackPoint(C, g.k.s, g.k.lat); return [K.x + Math.cos(K.a) * 450, K.y + Math.sin(K.a) * 450]; };
     const near = (C, RM, x, y) => { const q = locateAny(C, x, y); return q.i < 0 ? null : { ds: q.s - RM.s0, lat: q.lat, off: Math.abs(q.lat) - C.hw[q.i] }; };
     const room = {
       col: '#f0e4ec', tint: 0.3, pat: 'cord', amb: LP.night, clear: true,
@@ -65,9 +66,10 @@ townPiece({
         return out;
       },
       lamps: [{ m: ['lanternpost'], step: 120, d: 8, both: true }],
-      edge: [{ m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [1] },
-        { m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [-1], ds1: LP_POND_K + 200 },
-        { m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [-1], ds0: LP_POND_APEX + 700 }],
+      // chalets round the outside of the street, none under the corner cut's flight
+      edge: [{ m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [1], ds1: LP_POND_K },
+        { m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [1, -1], ds0: LP_POND_K + LP_POND_A + 500 },
+        { m: ['cottage_snow', 'cottage_blue', 'lodge'], d0: 30, rows: 1, gap: 54, skip: 0.25, jit: 16, sides: [-1], ds1: LP_POND_K + 200 }],
     };
     return { room, ev };
   },

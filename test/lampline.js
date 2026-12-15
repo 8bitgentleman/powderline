@@ -35,7 +35,7 @@ function lpTrial(def, kickS, mode, lead) {
     if (vk == null && r.s >= kickS - 10) vk = Math.hypot(r.vx, r.vy);
     if (r.air && r.s > kickS - 40) hadAir = true;
     if (r.air) fly = Math.hypot(r.x - KP.x, r.y - KP.y);
-    for (const e of r.events) { if (e.k === 'gap') { out = 'made'; after = 0; } if (e.k === 'bail' && out === 'none') out = 'bail:' + e.why; if (e.k === 'land' && hadAir && land == null) land = r.s - kickS; }
+    for (const e of r.events) { if (e.k === 'gap') { out = 'made'; after = 0; } if (e.k === 'bail' && out === 'none') out = 'bail:' + e.why + (process.env.DBG ? '@' + Math.round(r.s - kickS) + ',' + Math.round(r.lat) : ''); if (e.k === 'land' && hadAir && land == null) land = r.s - kickS; }
     r.events.length = 0;
     if (after >= 0 && (after += DT) > 1) break;
     if (land != null && out === 'none' && !C.F.gap.some(g => g.k.s === kickS)) break;
@@ -54,12 +54,13 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
     console.log(`falls ${JSON.stringify(m)}: speed ${q.v0.toFixed(0)} -> ${(q.vk || 0).toFixed(0)} at the lip, lands ${q.land == null ? '-' : q.land.toFixed(0)} past the kicker (slush ends ${pool.toFixed(0)}) ${q.out}`);
   }
 }
-// the pond: the corner cut is missed riding plain, made tucked and popped
+// the pond: the corner cut is missed riding straight off the kicker, made with a pop at cruising speed (Matt crashed on
+// Hoodoo's tuck-and-pop tuning every time: a corner cut a player meets must be made by a plain pop)
 {
   const g = vm.runInContext(`(() => { const C = buildCourse(LAMPLINE), g = C.F.gap[0], K = trackPoint(C, g.k.s, 0), D0 = trackPoint(C, g.ls - 220, 0), D1 = trackPoint(C, g.ls + g.len + 320, 0);
     return { k: g.k.s, d0: Math.hypot(D0.x - K.x, D0.y - K.y), d1: Math.hypot(D1.x - K.x, D1.y - K.y) }; })()`, sb), kS = g.k;
   console.log('pond deck ' + Math.round(g.d0) + '..' + Math.round(g.d1) + ' from the kicker, straight line');
-  for (const [m, want] of [[{}, 'miss'], [{ pop: 1 }, 'miss'], [{ tuck: 1, pop: 1 }, 'made']]) {
+  for (const [m, want] of [[{}, 'miss'], [{ pop: 1 }, 'made'], [{ tuck: 1, pop: 1 }, 'made']]) {
     const q = vm.runInContext(`lpTrial(LAMPLINE, ${kS}, ${JSON.stringify(m)}, 900)`, sb);
     const got = q.out === 'made' ? 'made' : q.out === 'bail:gap-short' ? 'miss' : q.out;
     check(got === want, 'pond corner cut ' + JSON.stringify(m) + ': speed ' + q.v0.toFixed(0) + ' -> ' + (q.vk || 0).toFixed(0) + ' at the lip, flew ' + Math.round(q.fly) + ', ' + q.out + (got === 'miss' ? ' (back ' + Math.round(q.back) + ' before the kicker)' : ''));

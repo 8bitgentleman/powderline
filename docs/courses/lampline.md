@@ -27,7 +27,7 @@ pond corner cut). Shots: `node tools/pl.js shoot lab:lampline --room lp_<name>`.
 | 4 | Slot Gorge | levels | Dead straight on sheet ice; the ice ledge (long tall gold rails, rails run 1.25x) swaps walls | `G` both sides, `t:ice`, `R^t:gold` |
 | 5 | Frozen Falls | commit | K3 on the lip of a frozen cascade: plain riders land on the face and in the slush pool; tuck + pop clears both | `K3` + `D80:240` roll-over, slush braid lane, painted cascade |
 | 6 | Lamplight Village | levels | Grown village, curved streets, the rooftop line with its gap; warm light strings | room `village` (`villageGrow`), `strings` |
-| 7 | Pond Loop | route | The finish hooks round a frozen pond; the corner cut flies straight over the ice to a deck. Plain or pop: short, back before the kicker; tuck + pop: made | `K3 A1600:220` on a hook, `lp_pond` model under the flight |
+| 7 | Pond Loop | route | The finish hooks round a frozen pond; the corner cut flies straight over the ice to a deck. Straight off the kicker: short, back before the kicker; a pop at cruising speed (or tuck + pop): made | `K3@-45 A1100:220` on a 60/120/60 hook, `lp_pond` model under the flight |
 
 ## Status (2026-12-15)
 
@@ -35,5 +35,5 @@ pond corner cut). Shots: `node tools/pl.js shoot lab:lampline --room lp_<name>`.
 - Not yet on the course list (lab only), no medal times, not played by hand.
 - Tuning notes: the village's pro line is fragile. With other seeds the pro bot clips houses at the street mouth on
   its way to the roof kicker (and the respawn can loop into the same house). Seed 67 with the main street starting at
-  lat 30, next to the rooftop line, rides clean. The pond corner cut is tight: tuck + pop lands ~10 units past the
-  start of the deck window; plain lands ~300 short.
+  lat 30, next to the rooftop line, rides clean. The pond corner cut is tuned the Hoodoo way (Matt crashed on tuck-and-pop
+  tuning): no pop flies ~530 and lands in the pond, a pop ~625 and tuck + pop ~835 both make it.
