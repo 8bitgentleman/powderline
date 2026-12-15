@@ -19,7 +19,8 @@
 //   logs { per, w, ds0, ds1, jib }                fallen logs in the run, solid across it and grindable down it (47_logyard.js)
 //   scatter [{ m, per, w, ds0, ds1 }]           loose pieces inside the run (non-solid: drifts, wind crests), per per
 //                       1000 units, within w of the half-width, kept clear of kickers, rails and props
-//   objs  [{ m, ds, lat, rot, low, z, fl, oz0 }] single set pieces; low: drawn under the rails; z: the height of the ground
+//   objs  [{ m, ds, lat, rot, low, z, fl, oz0, span }] single set pieces; low: drawn under the rails; span: stands even
+//         in a hole or on a tor (the model is the tor's look); z: the height of the ground
 //                       it stands on (default the terrain's), for scenery up on a painted plateau; fl: world flags
 //                       (OB_NOCOL); oz0: hung that far above the ground (a gate's beam). Or a
 //                       function (C, room) that returns the list, for scenery that has to know the built course
@@ -253,7 +254,7 @@ function roomDress(C, W, api) {
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
     for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) {
       const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat), n0 = W.ox.length;
-      add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0);
+      add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0, o.span);
       // fall: { d, at } a floor slab that gives way when the player gets within d of it (render only: 62_fx 'fall')
       if (o.fall && W.ox.length > n0) W.emit.push({ kind: 'fall', i: n0, s: r.s0 + o.ds, x: P.x, y: P.y, z: W.oz[n0], base: o.oz0 || 0, t: -1, d: o.fall.d || 70, drop: o.fall.drop || 16, delay: o.fall.delay || 0 });
     }

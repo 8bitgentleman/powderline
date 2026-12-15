@@ -6,6 +6,7 @@
 COURSES.push(MOUNTAIN);
 COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
 COURSES.push(LAMPLINE); // the sixth course (48_town_lp_*.js)
+const LANTERN_COURSE = lanternCourse(); COURSES.push(LANTERN_COURSE); // Lantern Rampart (48_lantern_*.js), the seventh course, graduated from the lab v0.54.0
 const LAB = {
   lampline: LAMPLINE, // the whole Lampline course, as it was found while it was lab only
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
@@ -79,4 +80,7 @@ LAB.coast = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'qua
     's240 R220@30,10,-20,-40^3,4,4,3:metal s300 br70:700 s160 R220@-50,-30,0,20^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',   // hulls -> refinery
   ] });
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
+// Lantern Rampart (48_lantern_*.js): each room alone as #lab=lr_<id>; #lab=lantern still finds the course on the list
+for (const id in LR) LAB['lr_' + id] = lrCourse([id], { id: 'lab_lr_' + id, name: 'Lantern: ' + LR[id].name, diff: 'Test', blurb: LR[id].what, lead: 'w' + (LR[id].w || 300) + ' g0.3 s500' });
+LAB.lantern = LANTERN_COURSE;
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L && !COURSES.includes(L)) COURSES.push(L); }

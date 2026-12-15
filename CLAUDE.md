@@ -1,8 +1,8 @@
 # Powderline
 
 Matt's original top-down voxel snowboard racer. One HTML file, Canvas 2D sprite stacks, no
-framework, no dependencies at runtime. Six courses (First Tracks, Glasswing Ridge, Neon
-Couloir, Pocket Peak, Hoodoo, Lampline), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
+framework, no dependencies at runtime. Seven courses (First Tracks, Glasswing Ridge, Neon
+Couloir, Pocket Peak, Hoodoo, Lampline, Lantern Rampart), a hero rider (Kiko), spline rails, tricks with a combo multiplier, ghosts and medal
 times, a procedural soundtrack and an AI-voiced announcer.
 
 **Read [HANDOFF.md](HANDOFF.md) next.** It is the living status page: what is published, what is
@@ -49,6 +49,7 @@ node test/touch.js         # touch gesture grammar
 node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
 node test/edges.js         # Edges Lab: braid lane surfaces, corner cut missed/made by run-in, bots finish
+node test/lantern.js       # Lantern Rampart: both bots ride every room and the course, wall-top rules
 node test/rime.js          # Rime Temple (lab): hangar corner cut made with a plain pop, missed without; bots finish
 node test/hoodoo.js        # Hoodoo: braid lanes, the slot's corner cut, bots finish every room and the course
 node test/lampline.js      # Lampline: the falls landing, the pond corner cut, bots finish every room and the course
