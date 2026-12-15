@@ -12,6 +12,7 @@
 //   light, lightStep, lightA, lightLats, lightSize   coloured light pools (a hex or a list cycled), spacing, alpha,
 //                       lats as fractions of the half-width, size
 //   clear               true: the stock forest stays out of this room, the room's own edge replaces it
+//   objs[].fall {d, drop, delay}  a floor slab that drops away when the player comes within d (render only, 62_fx)
 //   edge  [{ m, d0, rows, rowGap, gap, skip, jit, sides, ds0, ds1 }]   edge generator: rows of models from the piste edge out
 //   rows  [{ m, step, lats, d, rot, ds0, ds1 }]  models every step; lats 'L'/'R' (the edge, d beyond it) or numbers
 //   clumps [{ ds, lat, n, r, m }]                clustered fill
@@ -246,7 +247,12 @@ function roomDress(C, W, api) {
       }
     }
     // single set pieces: { m, ds, lat, rot } (a headframe, an ore bin, carts on a siding). low: lies under the rails, so draw it before them
-    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) { const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat); add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0); }
+    for (const o of (typeof r.objs === 'function' ? r.objs(C, r) : r.objs) || []) {
+      const P = at(clamp(r.s0 + o.ds, 0, C.len), o.lat), n0 = W.ox.length;
+      add(mi(o.m), P.x, P.y, P.a + (o.rot || 0), o.low ? OB_NOCOL : o.fl || 0, undefined, o.zl ? dUnlift(dLift(terrainAt(C, P.x, P.y)) + o.zl) : o.z, o.oz0);
+      // fall: { d, at } a floor slab that gives way when the player gets within d of it (render only: 62_fx 'fall')
+      if (o.fall && W.ox.length > n0) W.emit.push({ kind: 'fall', i: n0, s: r.s0 + o.ds, x: P.x, y: P.y, z: W.oz[n0], base: o.oz0 || 0, t: -1, d: o.fall.d || 70, drop: o.fall.drop || 16, delay: o.fall.delay || 0 });
+    }
     for (const e of r.clumps || []) for (let k = 0; k < (e.n || 6); k++) {
       const an = rnd() * TAU, rr = Math.sqrt(rnd()) * (e.r || 30);
       const P = at(clamp(r.s0 + e.ds + Math.cos(an) * rr, 0, C.len), e.lat + Math.sin(an) * rr);
@@ -675,12 +681,12 @@ function villageMainLat(vil, s) {
 }
 // the bots' hook (botInput): ride the main street, unless a rail line is being taken (that wins after this)
 // whichever street it is on (after a fall off the roofs, say), followed into the one it merges with
-function roomBotLat(C, r, look, mem) {
+function roomBotLat(C, r, look, mem, skill) {
   // a cluttered room with kept-clear lanes (botLanes): off the middle one, hold the nearest lane, never cut across
   const RM = roomAt(C, r.s);
-  // a room can lay its own line for the bots (botPath(ds, look) -> lat or null, ds from the room's start): doorways
+  // a room can lay its own line for the bots (botPath(ds, look, rider, skill) -> lat or null, ds from the room's start): doorways
   mem.pathHold = false; // set while a room's botPath steers: it wins over the pro's rail plan (51_bots.js)
-  if (RM && RM.botPath) { const l = RM.botPath(r.s - RM.s0, look, r); if (l != null) { mem.pathHold = true; return l; } }
+  if (RM && RM.botPath) { const l = RM.botPath(r.s - RM.s0, look, r, skill); if (l != null) { mem.pathHold = true; return l; } }
   if (RM && RM.botLanes) { let b = 0; for (const l of RM.botLanes) if (Math.abs(l - r.lat) < Math.abs(b - r.lat)) b = l; return b === 0 ? null : b; }
   const v = C.vil; if (!v || r.s < v.S0 - 700 || r.s > v.S1) return null;
   if (r.s < v.S0) { mem.vp = 0; return villageMainLat(v, v.S0 + 1); }

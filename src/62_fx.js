@@ -12,6 +12,22 @@
 //                is drawn right after the shadows so every prop and rider sits on top of it
 const FXD = { on: true };
 
+// a floor that gives way (room objs with fall, 47_rooms): when the player comes within d of a slab it shakes, sinks
+// drop units over half a second throwing stone chips and dust, then is gone; it comes back when the player is far
+// uphill again (a restart). Render only: the ground under it is already the lower floor in the sim
+PROP_FX.fall = (e, dt) => {
+  const G = GAME.G, W = G && G.W, r = G && G.run && G.run.rider; if (!W || !r) return;
+  const ahead = e.s - r.s, dx = e.x - r.x, dy = e.y - r.y, near = Math.hypot(dx, dy);
+  if (e.t < 0) { if (ahead > -40 && near < e.d) e.t = 0; else { if (ahead > 300) W.oz0[e.i] = e.base; return; } }
+  e.t += dt; const u = e.t - e.delay;
+  if (u < 0) { W.oz0[e.i] = e.base + (Math.random() - 0.5) * 1.2; return; } // the shudder before it goes
+  if (u < 0.5) {
+    W.oz0[e.i] = e.base - e.drop * u * u * 4;
+    if (Math.random() < 0.6) { const a = Math.random() * TAU, v = 20 + Math.random() * 40; spawnP(0, e.x + Math.cos(a) * 10, e.y + Math.sin(a) * 10, e.z, Math.cos(a) * v, Math.sin(a) * v, 30 + Math.random() * 40, 0.6, 2, 6, Math.random() < 0.5 ? '#e8ecf6' : '#8a8690', e.z); }
+  } else W.oz0[e.i] = -1e4; // gone: culled by the draw
+  if (ahead > 300) { e.t = -1; W.oz0[e.i] = e.base; }
+};
+
 // groove strokes per surface: lateral offset from the board's centre line, width, colour, alpha
 // (base, plus more when carving)
 const FX_GROOVE = {

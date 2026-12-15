@@ -60,6 +60,9 @@
 //   U<r>...:zig       a stepped temple mound (Rime Temple): square, flat-topped, steep stone flanks and back, a grand
 //                     stair up the middle of its uphill face you ride up; off the top's downhill edge you fly. Painted
 //                     as stone tiers (60_render zigPaint, RT's palette when it is loaded)
+//   U<r>...:giant     a fallen stone colossus lying on its back down the run, feet uphill: r long, 0.45 r wide. You
+//                     ride up its legs onto its chest (h at the chest) and off its head into the air. Painted as the
+//                     figure (60_render giantPaint)
 //   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
 //                     (default 1400), eased in; M0 straightens it out again
 //   A<ds>[:<len>][@<lat>]  corner cut: write it right after a K kicker. The kicker's flight is no longer bent back onto
@@ -171,7 +174,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
-    else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log|:zig)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: m[4] === ':log', zig: m[4] === ':zig' });
+    else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log|:zig|:giant)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: m[4] === ':log', zig: m[4] === ':zig', giant: m[4] === ':giant' });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -737,6 +740,8 @@ function bakeMounds(C) {
 }
 const moundR = (q, a) => q.r / 2 * (0.86 + 0.1 * Math.sin(a * 3 + q.s * 0.01) + 0.06 * Math.sin(a * 7 + q.lat * 0.1));
 // height of the mounds at s, lat (0 off them); moundZ.q is the tallest one there, moundZ.u how far out (0 top, 1 foot)
+// the colossus's half width along it (1 = the shoulders): feet, legs, hips, chest, neck, head
+const giantW = (t) => t < 0.08 ? 0.5 + t * 3 : t < 0.36 ? 0.7 + (t - 0.08) * 0.6 : t < 0.7 ? 0.88 + Math.min(0.12, (t - 0.36) * 0.5) : t < 0.78 ? 0.38 : 0.62 * Math.sqrt(Math.max(0, 1 - ((t - 0.88) / 0.1) ** 2));
 function moundZ(C, s, lat) {
   const L = C.mb[Math.floor(s / MB)];
   moundZ.q = null;
@@ -745,6 +750,14 @@ function moundZ(C, s, lat) {
   for (let k = 0; k < L.length; k++) {
     const q = L[k], ds = s - q.s, dl = lat - q.lat;
     if (ds > q.R || ds < -q.R || dl > q.R || dl < -q.R) continue;
+    if (q.giant) { // the colossus: a long low body, rising from the feet to the chest, then the head falling away fast
+      const t = (ds + q.r / 2) / q.r, hwG = q.r * 0.225 * giantW(t); // 0 at the feet, 1 at the crown
+      if (t < 0 || t > 0.98 || Math.abs(dl) > hwG) continue;
+      const side = Math.min(1, (hwG - Math.abs(dl)) / 7), up = t < 0.72 ? Math.min(1, t / 0.6) : t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.07);
+      const h = q.h * up * (0.35 + 0.65 * side);
+      if (h > z) { z = h; moundZ.q = q; moundZ.u = t; }
+      continue;
+    }
     // a log deck is a squared heap (a superellipse) with a flat top and short sides; a spoil heap a lumpy dome
     const d = q.log ? Math.pow(ds ** 4 + dl ** 4, 0.25) : q.zig ? Math.pow(ds ** 6 + dl ** 6, 1 / 6) : Math.hypot(ds, dl), rr = q.log || q.zig ? q.r / 2 : moundR(q, Math.atan2(dl, ds));
     if (d >= rr) continue;

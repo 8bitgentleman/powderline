@@ -89,7 +89,8 @@ function rtsBuild() {
   put('tn_rt_stump1', 3420, 110); ev.push([3445, 'J2@96']);
   // terrace 4 (3930..5150): the broken colonnade, columns in two rows; the lanes between them lead to the grand stair
   for (let d = 4050; d < 5050; d += 72) for (const l of [-104, 104]) put((d / 72 | 0) % 3 === 0 ? 'tn_rt_stump' + ((d / 72 | 0) & 1) : 'tn_rt_pillar0', d, l);
-  ev.push([4300, 'K2@0']);
+  // a shrine on the colonnade's axis: ride up its stair and off its top, or round it either side
+  ev.push([4360, 'U150@0^20:zig']);
   rtFallenJib(put, ev, 4600, -40, 2, 1); rtFallenJib(put, ev, 4640, 40, 2, 0);
   // ---- the edges: a balustrade along both sides with a column every 96, rubble and snowed-in blocks beyond ----
   for (const sd of [-1, 1]) {
@@ -113,7 +114,7 @@ function rtsBuild() {
       }
     }
     // the paving shows through the snow only where the wind swept it: patches, flags 24 square with dark joints
-    const n = vnoise(ds * 0.01, lat * 0.018, 51);
+    const qd = Math.floor(ds / 3) * 3, ql = Math.floor(lat / 3) * 3, n = vnoise(qd * 0.01, ql * 0.018, 51) + (hashf(qd, ql, 54) - 0.5) * 0.06; // ragged 3 u cells
     if (n < RT_PAL.pave) return;
     const gi = Math.floor(ds / 24), gj = Math.floor((lat + 600) / 24), c = rtPick(RT.stone, gi * 7 + gj, 53), k = n > RT_PAL.pave + 0.06 ? 0.85 : 0.4;
     if (((ds % 24) + 24) % 24 < 1.2 || ((lat + 600) % 24) < 1.2) { cs[0] -= 70 * k; cs[1] -= 70 * k; cs[2] -= 60 * k; return; }

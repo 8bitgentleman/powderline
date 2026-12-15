@@ -34,6 +34,22 @@ def('tn_rt_drop_worklamp', { N: 16, col: 2, outline: 'soft', night: true }, (n) 
   return prHazard(v, 2);
 });
 if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, { tn_rt_drop_worklamp: { c: '#fff0d0', dz: 26, sz: 1.1, a: 0.35 } });
+// a floor slab over a cave-in (objs fall, 62_fx): a thin plate of paving held up at the old floor's height (oz0) over
+// the fallen stretch, so the floor looks whole until it gives way. 24 x 24 x 3, cracked flags on top
+def('tn_rt_slab', { N: 4, outline: false, shadow: false }, () => {
+  const v = new Vox(24, 24, 3);
+  v.box(0, 0, 0, 24, 24, 2, RT.stoneD);
+  v.box(0, 0, 2, 24, 24, 3, (x, y) => x === 0 || y === 0 ? RT.stoneB[0] : Math.abs(x - y * 0.6 - 4) < 0.8 || Math.abs(x + y - 30) < 0.7 ? RT.stoneD : rtPick(RT.stone, (x >> 3) + (y >> 3) * 3, 61));
+  return v;
+});
+// a cave-in: a D drop across lats [l0, l1] at ds, and slabs over the fallen stretch that give way as you arrive,
+// the ones nearest your line first and outward in a ripple
+function rtCaveIn(put, ev, ds, l0, l1, h, rows) {
+  ev.push([ds, `D${h}:30@${l0},${l1}`]);
+  for (let k = 0; k < rows; k++) for (let l = l0 + 12; l <= l1 - 12; l += 24) {
+    put('tn_rt_slab', ds + 14 + k * 24, l, 0, { fl: OB_NOCOL, low: true, oz0: h - 2, fall: { d: 150 + k * 20, drop: h + 8, delay: 0.05 * k + 0.04 * ((Math.abs(l) / 24) | 0) } });
+  }
+}
 function rtdBuild() {
   const hw = RTD_W / 2, objs = [], put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
   const NC = OB_NOCOL, rnd = mulberry32(401), CL = 104;
@@ -41,8 +57,12 @@ function rtdBuild() {
   // the approach: giant columns in pairs, braziers between, a gateway at the altar's head
   for (const d of [150, 420, 690]) for (const sd of [-1, 1]) { put('tn_rt_pillar1', d, sd * 128); put('tn_rt_hall_brazier', d + 60, sd * 96); }
   rtGateway(put, 860, [-hw - 14, -86, 86, hw + 14], 'tn_rt_pillar1');
-  // the kicker on the lip of the middle third, the cliff, cheek walls splitting it from the stairways either side
-  ev.push([RTD_LIP - 120, 'K3@0'], [RTD_LIP, `D${RTD_H}@-${CL - 8},${CL - 8}`]);
+  // the floor gives way twice on the approach (Matt: "floor that drops out"): all the way across, then the middle
+  rtCaveIn(put, ev, 380, -hw + 4, hw - 4, 14, 3);
+  rtCaveIn(put, ev, 620, -72, 72, 12, 3);
+  // the altar is a stepped temple at the lip of the middle third (Matt: "riding on top of temples"): ride up its grand
+  // stair and fly off its top over the cliff into the dig. Cheek walls split it from the stairways either side
+  ev.push([RTD_LIP - 95, 'U190@0^26:zig'], [RTD_LIP, `D${RTD_H}@-${CL - 8},${CL - 8}`]);
   for (const sd of [-1, 1]) for (let d = RTD_LIP - 140; d < RTD_LIP + 520; d += 8) put('tn_rt_cheek', d, sd * CL, 0);
   for (const sd of [-1, 1]) put('tn_rt_lantern', RTD_LIP - 160, sd * (CL + 8));
   // the stairways: step bands across each side lane every 40 down the ramp (paint only would read flat: real steps)
