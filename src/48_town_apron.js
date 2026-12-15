@@ -356,7 +356,7 @@ function tnApronWingRail(n0, lat, side) {
   return `R${TN_APRON_WL}@${TN_APRON_LE.map(y => Math.round(lat + side * (11 + y))).join(',')}^5:gold`;
 }
 // paint: the lemon taxi line weaving between stands, its lead-ins to each nose, stop bars, stand numbers, the double edge
-// line, holding bars at the door, tangerine hatching round each de-icing pad, and the plough's faint stripes
+// line, holding bars past the door, tangerine hatching round each de-icing pad, and the plough's faint stripes
 const TN_APRON_TAXI = [-20, 40, 110, 130, 120, 0, -70, -30, 60, 75, -40, 70, 100, 40, 0];
 const TN_APRON_PADS = [[400, 60], [640, 150], [1520, -170], [2250, 165]];
 const TN_APRON_DIGITS = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '011', '001', '111'], 4: ['101', '101', '111', '001', '001'] };
@@ -367,8 +367,8 @@ function tnApronPaint(ds, lat, cs) {
   const al = Math.abs(lat);
   // the double edge line
   if (Math.abs(al - (TN_APRON_HW - 14)) < 1 || Math.abs(al - (TN_APRON_HW - 19)) < 1) { set(LEM, 0.8); return; }
-  // holding bars: two solid, two dashed, across at the door
-  if (ds > 40 && ds < 64) { const q = ds - 40; if ((q < 2 || (q > 5 && q < 7)) || ((q > 11 && q < 13 || q > 16 && q < 18) && ((lat + 1000) % 14) < 8)) { set(LEM, 0.85); return; } }
+  // holding bars: two solid, two dashed, across the run past the door (the blend into the room would hide them at its start)
+  if (ds > 236 && ds < 260) { const q = ds - 236; if ((q < 2 || (q > 5 && q < 7)) || ((q > 11 && q < 13 || q > 16 && q < 18) && ((lat + 1000) % 14) < 8)) { set(LEM, 0.85); return; } }
   // de-icing pads: a tangerine-and-ink hatched ring round each truck, glycol slush (rose) inside it
   for (const [pd, pl] of TN_APRON_PADS) {
     const dx = (ds - pd) / 34, dy = (lat - pl) / 30, e = Math.max(Math.abs(dx), Math.abs(dy));
