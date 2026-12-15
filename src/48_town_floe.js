@@ -571,7 +571,7 @@ townPiece({
       // the deck drags: setts under rutted snow (a lane of the room's own; its look is the paint)
       lanes: [{ l0: -1000, l1: -64, boost: -0.05, ds0: TN_FLOE_B0 + 60, ds1: TN_FLOE_B1 }],
       objs,
-      cliffPrep(C, s0) { tnBotSolids(C, tnObjSolids(objs, s0, HW)); },
+      cliffPrep(C, s0) { tnBotSolids(C, tnObjSolids(objs, s0, HW).sort((a, b) => b[0] - a[0])); },
       // the leads are open water: black river water with brash in it
       water: { col: '#14324e', floes: 0.6 },
       paint: tnFloePaint,

@@ -453,6 +453,7 @@ function tnGorgeBuild() {
     }
     // in a course an earlier room may have seeded C.F.botSolid already (kit tnBotSolids, at cliffPrep, before these
     // objs ran and filled bots): then add ours to it here, once. Alone, 51_bots.js reads room.botSolids when it seeds
+    bots.sort((a, b) => b.ds - a.ds); // far first, nearest last: in botInput's pass the last solid to move the line wins
     if (C.F.botSolid && !C.F.botSolid.tnGorge) { C.F.botSolid.tnGorge = true; for (const q of bots) C.F.botSolid.push({ s: s0 + q.ds, lat: q.lat, r: q.r }); }
     return out;
   };

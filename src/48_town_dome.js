@@ -591,7 +591,7 @@ function tnDomeBuild() {
   const room = {
     col: '#d8d0e8', tint: 0.35, pat: null, amb: '#4e4a8e', clear: true, paint: tnDomePaint,
     light: ['#ffc070', '#c8f07a', '#ffd890'], lightLats: [-0.6, 0, 0.6], lightStep: 200, lightA: 0.35,
-    objs: (C, R) => { if (!C.F.botSolid || !C.F.botSolid.tnDome) { tnBotSolids(C, bots.map(([d, l, r]) => [R.s0 + d, l, r])); C.F.botSolid.tnDome = true; } return objs; },
+    objs: (C, R) => { if (!C.F.botSolid || !C.F.botSolid.tnDome) { tnBotSolids(C, bots.map(([d, l, r]) => [R.s0 + d, l, r]).sort((a, b) => b[0] - a[0])); C.F.botSolid.tnDome = true; } return objs; },
   };
   return { room, ev: tnDomeEv(ev) };
 }

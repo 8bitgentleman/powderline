@@ -522,7 +522,7 @@ function tnMallBuild() {
     light: ['#ffc070', '#ffd890'], lightStep: 260, lightA: 0.28, lightLats: [-0.42, 0, 0.42],
     lanes: [{ l0: -T.PL, l1: T.PL, boost: 0.07, ds0: T.P0, ds1: T.P1 }],
     // the solids in the run go on C.F.botSolid (kit tnBotSolids)
-    cliffPrep(C, s0) { tnBotSolids(C, tnObjSolids(objs, s0, T.HW)); },
+    cliffPrep(C, s0) { tnBotSolids(C, tnObjSolids(objs, s0, T.HW).sort((a, b) => b[0] - a[0])); },
   };
   return { room, ev };
 }

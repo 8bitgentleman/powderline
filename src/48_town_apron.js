@@ -484,7 +484,7 @@ function tnApronBuild() {
         for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
         for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
       }
-      if (!C.F.botSolid.tnApron) { C.F.botSolid.tnApron = true; for (const [d, l, r, ride] of bots) C.F.botSolid.push({ s: R.s0 + d, lat: l, r, ride }); }
+      if (!C.F.botSolid.tnApron) { C.F.botSolid.tnApron = true; for (const [d, l, r, ride] of bots.sort((a, b) => b[0] - a[0])) C.F.botSolid.push({ s: R.s0 + d, lat: l, r, ride }); }
       return objs;
     },
   };
