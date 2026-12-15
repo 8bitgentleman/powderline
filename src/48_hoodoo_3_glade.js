@@ -29,7 +29,7 @@ hoodooRoom({
     // a stand's lanes: surf per lane (left, middle, right) for len units, the islands shifted by off
     const braid = (len, s, off) => s.map((k, j) => k === 'pack' ? '' : `t${len}:${k}@${j === 0 ? -260 : -A + off + H + 2},${j === 0 ? -A + off - H - 2 : j === 1 ? A + off - H - 2 : 260}`.replace(/@(-?\d+),(-?\d+)$/, (m, a0, a1) => j === 2 ? `@${A + off + H + 2},260` : m)).filter(Boolean).join(' ');
     // clearings: a hoodoo and boulders in the open, rock showing
-    o('hd_hoodoo1', 2560, 0); o('hd_boulder1', 2500, -150); o('hd_boulder2', 2620, 170);
+    o('hd_hoodoo1', 2560, 0); o('hd_boulder1', 2620, -40); o('hd_boulder2', 2700, 190);
     o('hd_hoodoo3', 5680, -20); o('hd_boulder0', 5560, 140); o('hd_boulder2', 5660, -170);
     // the run-out: hoodoos at the edges as the bench narrows
     o('hd_hoodoo0', 6300, -180); o('hd_hoodoo2', 6700, 170); o('hd_boulder1', 7200, -120); o('hd_boulder0', 7500, 100);
