@@ -417,7 +417,7 @@ const TN_QUAY_STREET = [
   ['tn_quay_crates', 300, -118, 0.3], ['tn_quay_sled', 318, -96, 0.1], ['tn_quay_crates', 540, 34, 1.2], ['tn_quay_pickup0', 760, -112, 0.15],
   ['tn_quay_crates', 832, -88, 0.1], ['tn_quay_sled', 980, -66, 0.4], ['tn_quay_crates', 1010, 34, 0.7],
   ['tn_quay_crates', 1400, -100, 0.2], ['tn_quay_sled', 1430, -104, -0.3], ['tn_quay_crates', 1620, -96, 2.1], ['tn_quay_pickup1', 1700, -108, -0.1],
-  ['tn_quay_rack', 1900, -30, 0.05], ['tn_quay_rack', 1990, 30, -0.05], ['tn_quay_rack', 2070, -60, 0.1], ['tn_quay_pickup0', 2160, -110, 0.05],
+  ['tn_quay_rack', 1900, -42, 0.05], ['tn_quay_rack', 1990, 50, -0.05], ['tn_quay_rack', 2070, -72, 0.1], ['tn_quay_pickup0', 2160, -110, 0.05],
   ['tn_quay_crates', 2900, -112, 1.4], ['tn_quay_crates', 2990, -110, 0.3],
   ['tn_quay_pickup1', 3020, -112, 0.2], ['tn_quay_crates', 3300, -100, 0.4], ['tn_quay_sled', 3420, -70, 0.2], ['tn_quay_crates', 3640, -100, 0.9],
 ];
@@ -483,7 +483,7 @@ function tnQuayPlan(C, s0) {
       O('tn_quay_' + it.k, it.mid, it.bl, 0, { fl: OB_NOCOL, z: it.bz });
       const pr = B.W >= 36 ? 16 : 12, len = it.d1 - it.d0;
       for (let u = it.d0 + pr * 0.8; u <= it.d1 - pr * 0.8 + 0.1; u += Math.max(8, (len - pr * 1.6) / Math.max(1, Math.round((len - pr * 1.6) / 12)))) {
-        O('tn_quay_peg' + pr, u, it.bl, 0, { z: it.bz + 18 }); if (j || ri) bots.push({ ds: u, dl: it.bl, r: B.W / 2 + 4, row: 1 }); // not the door row's first: the bots fly it off the K1w
+        O('tn_quay_peg' + pr, u, it.bl, 0, { z: it.bz + 18 }); if (j > 1 || ri) bots.push({ ds: u, dl: it.bl, r: B.W / 2 + 4, row: 1 }); // not the door row's first two: the bots fly onto the roof off the K1w (pushed off its lat by the next building's pegs, a pro landed behind the row)
       }
       for (const [sx, sy, sh] of TN_QUAY_STACKS[it.k] || []) {
         const ds = it.mid + (sx + 0.5 - B.L / 2) / tnQuayF(it.mid, it.bl), dl = it.bl + sy + 0.5 - B.W / 2;
@@ -571,15 +571,16 @@ function tnQuayPlan(C, s0) {
   // the kerb lamps, and lamps on the quay edge between the rows
   for (let ds = 110; ds < TN_QUAY_REAL; ds += 150) { const l = tnQuayHill(ds) + 6; O('tn_quay_lamp', ds, l, Math.PI); bots.push({ ds, dl: l, r: 3 }); }
   // the quay's water edge: bollards and crab pots past the buildings, the sea ice beyond with a few frozen-in boats
-  for (let ds = 30; ds < 3300; ds += 64) O('tn_harbour_bollard', ds, HW - 6, 0);
-  for (let ds = 80; ds < 3300; ds += 90 + rnd() * 60) O('tn_harbour_pots', ds, HW - 22 + rnd() * 8, rnd() * TAU);
+  // (the strip behind the row is ridden too, so these are bot solids as well)
+  for (let ds = 30; ds < 3300; ds += 64) { O('tn_harbour_bollard', ds, HW - 6, 0); bots.push({ ds, dl: HW - 6, r: 3 }); }
+  for (let ds = 80; ds < 3300; ds += 90 + rnd() * 60) { const l = HW - 22 + rnd() * 8; O('tn_harbour_pots', ds, l, rnd() * TAU); bots.push({ ds, dl: l, r: 6 }); }
   for (let ds = 40; ds < 3250; ds += 96) O('tn_harbour_piles', ds, HW + 3, 0, { low: true });
   // behind the row: fishermen mending nets, a rack, boats hauled up on the quay
   for (let ds = 140; ds < 3250; ds += 120 + rnd() * 120) {
     const q = rnd();
-    if (q < 0.35) O('tn_quay_rack', ds, HW - 44 + rnd() * 6, (rnd() - 0.5) * 0.2);
-    else if (q < 0.6) O('tn_harbour_skiff', ds, HW - 40, rnd() * 0.4 - 0.2);
-    else { O('tn_quay_netpile', ds, HW - 46, rnd() * TAU); O('fan' + ((rnd() * 6) | 0), ds + 10, HW - 36, rnd() * TAU); }
+    if (q < 0.35) { const l = HW - 44 + rnd() * 6; O('tn_quay_rack', ds, l, (rnd() - 0.5) * 0.2); bots.push({ ds, dl: l, r: 17 }); }
+    else if (q < 0.6) { O('tn_harbour_skiff', ds, HW - 40, rnd() * 0.4 - 0.2); bots.push({ ds, dl: HW - 40, r: 9 }); }
+    else { O('tn_quay_netpile', ds, HW - 46, rnd() * TAU); O('fan' + ((rnd() * 6) | 0), ds + 10, HW - 36, rnd() * TAU); bots.push({ ds, dl: HW - 46, r: 6 }, { ds: ds + 10, dl: HW - 36, r: 4 }); }
   }
   for (let ds = 60; ds < TN_QUAY_REAL; ds += 160 + rnd() * 140) O(rnd() < 0.6 ? 'tn_harbour_slab' : 'tn_harbour_skiff', ds, HW + 50 + rnd() * 160, rnd() * TAU);
   // the bots: the K1s in the drops' gaps launch only riders who line up for them from the roofs' side; a bot that
@@ -650,7 +651,10 @@ townPiece({
       cliffPrep(C, s0) {
         const P = tnQuayPlan(C, s0);
         for (const r of P.rails) C.F.rail.push(r);
-        C.F.prop.push({ s: s0, kind: 'tn_quay_fx', lat: 0, o: { smoke: P.smoke, bots: P.bots }, gate: false });
+        // the bots' solids ride on the prop's botSolids, which 51_bots.js reads only when it seeds C.F.botSolid: in a
+        // course where an earlier room has seeded it already (kit tnBotSolids), they go straight on the list
+        if (C.F.botSolid) for (const q of P.bots) C.F.botSolid.push({ s: s0 + q.ds, lat: q.dl, r: q.r });
+        C.F.prop.push({ s: s0, kind: 'tn_quay_fx', lat: 0, o: { smoke: P.smoke, bots: C.F.botSolid ? [] : P.bots }, gate: false });
       },
       objs: (C, R) => tnQuayPlan(C, R.s0).objs,
     };
