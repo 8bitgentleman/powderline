@@ -24,13 +24,17 @@ const TN = {
 };
 // the snow between pieces in a lab run
 const TOWN_LINK = { col: '#eef2fa', tint: 0.3, pat: 'cord', edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 14, rows: 3, gap: 22, skip: 0.25 }], clear: true };
-// pieces in a row, each in its own room with a checkpoint at its door and a short link after it
-function townCourse(ids, def) {
-  const rooms = { link: TOWN_LINK }, parts = ['Zlink w260 g0.3 s700'];
-  for (const id of ids) {
+// pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
+// opt: lead (snow before the first piece, default 700), link (snow between pieces, default 700; the next piece's width
+// eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room)
+function townCourse(ids, def, opt = {}) {
+  const lead = opt.lead != null ? opt.lead : 700, link = opt.link != null ? opt.link : 700;
+  const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 s${lead}`];
+  ids.forEach((id, k) => {
     const p = TOWN[id], b = p.build(), w = p.w || 260;
     rooms[id] = b.room;
-    parts.push(`w${w} s300 c Z${id} ` + scriptSeq([...b.ev, [p.len, '']]), 'Zlink w260 s700');
-  }
-  return Object.assign({ diff: 'Test', tod: 'day', seed: 71, cap: 8, rooms, script: parts.join(' ') + ' s500' }, def);
+    parts.push(`w${w} s${Math.min(300, link)} ${k || !opt.first ? 'c ' : ''}Z${id} ` + scriptSeq([...b.ev, [p.len, '']]));
+    if (k < ids.length - 1) parts.push(`Zlink w260 s${Math.max(0, link - 300)}`);
+  });
+  return Object.assign({ diff: 'Test', tod: 'day', seed: 71, cap: 8, rooms, script: parts.join(' ') + ' Zlink w260 s700' }, def);
 }
