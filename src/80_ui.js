@@ -277,7 +277,7 @@ const MENU = {
   },
   title() {
     this.set(`<div class="logo disp">Powder<b>line</b></div>
-      <div class="tag">${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][COURSES.length] || COURSES.length} runs down the mountains. Go big, land clean, and burn your HYPE to beat the clock.</div>
+      <div class="tag">${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][COURSES.length] || COURSES.length} runs down the mountains. Go big, land clean, and burn your HYPE to beat the clock.</div>
       <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
   },
   courses() {

@@ -468,19 +468,20 @@ const TN_REF_FLARE = [1680, 40];
 // run-in, and a gap between two legs is too narrow to thread at finish speed; under its deck is the daring option)
 const TN_REF_RIGS = [[2990, 214, 0.35], [3190, 62, 0], [3430, -222, -0.3]];
 // rails (real ds): [ds, len, lats, heights]; low pipes start at 4, tall racks follow a K1
+// [ds, len, lats, heights, rail items (R ~ suffix, 50_sim: valve bars to hop, tokens) or none]
 const TN_REF_RAILS = [
-  [230, 470, [-110, -120, -100, -70, -45, -38, -40, -46], [4, 6, 8, 10, 10, 10, 8, 5]], // the left pipeline round tank 1
+  [230, 470, [-110, -120, -100, -70, -45, -38, -40, -46], [4, 6, 8, 10, 10, 10, 8, 5], 'tok150,tok190,bar430'], // the left pipeline round tank 1
   [600, 250, [86, 82, 86, 94, 90, 80], [14, 16, 16, 16, 14, 12]], // the first tall rack
-  [960, 400, [-30, -50, -40, 0, 50, 42, 20, 10], [4, 6, 8, 9, 9, 8, 6, 4]], // the snake
+  [960, 400, [-30, -50, -40, 0, 50, 42, 20, 10], [4, 6, 8, 9, 9, 8, 6, 4], 'bar210'], // the snake
   [1330, 290, [-128, -136, -134, -120, -104], [14, 16, 16, 14, 10]], // the second tall rack past tank 5
   [1580, 220, [10, -10, -16, -8, 12], [4, 6, 7, 6, 4]], // round the flare stack
   [2000, 200, [30, 38, 52, 68, 84], [4, 6, 8, 6, 4]], // into the hug of tank 7
-  [2230, 330, [92, 108, 100, 86, 90, 106], [4, 7, 10, 10, 8, 5]], // hugging tank 7
+  [2230, 330, [92, 108, 100, 86, 90, 106], [4, 7, 10, 10, 8, 5], 'tok150,tok190'], // hugging tank 7
   [2240, 280, [-40, -50, -46, -32, -44], [14, 18, 18, 16, 12]], // the tall rack down tank 7's left
   [2620, 300, [-30, -20, 0, 24, 40, 44], [4, 6, 8, 8, 6, 4]], // the export line down onto the shore
   [3000, 230, [-100, -110, -100, -84, -90], [4, 6, 8, 6, 4]],
   [3270, 260, [118, 114, 100, 96, 102], [4, 8, 10, 10, 8]], // the jetty pipeline
-  [3250, 310, [-80, -110, -136, -132, -104], [4, 6, 8, 8, 5]], // round the left rig's legs
+  [3250, 310, [-80, -110, -136, -132, -104], [4, 6, 8, 8, 5], 'tok170,tok210'], // round the left rig's legs
 ];
 const TN_REF_KICK = [[540, 'K1@86'], [1270, 'K1@-128'], [2180, 'K1@-40'], [3400, 'K2w@0']];
 
@@ -539,7 +540,7 @@ townPiece({
     // legs); look only, like the jetty's (a rider thrown off the pipe's end came down on one)
     for (const d of [3300, 3420, 3510]) put('tn_refinery_pile', d, 140, 0, { fl: OB_NOCOL });
     // ---- rails and kickers ----
-    for (const [d, len, lats, hs] of TN_REF_RAILS) ev.push([d, `R${len}@${lats.join(',')}^${hs.join(',')}:refpipe`]);
+    for (const [d, len, lats, hs, it] of TN_REF_RAILS) ev.push([d, `R${len}@${lats.join(',')}^${hs.join(',')}:refpipe` + (it ? '~' + it : '')]);
     for (const [d, t] of TN_REF_KICK) ev.push([d, t]);
     ev.push([1780, 'c']);
     const room = {

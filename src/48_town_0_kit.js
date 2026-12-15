@@ -30,6 +30,8 @@ function tnBotSolids(C, list) {
   if (!C.F.botSolid) {
     C.F.botSolid = [];
     for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
+    // room.botSolids too, which 51_bots.js reads only when it seeds the list itself (48_town_gorge/crane list theirs there)
+    for (const z of C.F.room || []) { const d = C.def.rooms && C.def.rooms[z.name]; for (const q of (d && d.botSolids) || []) C.F.botSolid.push({ s: z.s + q.ds, lat: q.lat, r: q.r, ride: q.ride, near: q.near }); }
     for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
   }
   for (const [s, lat, r] of list) C.F.botSolid.push({ s, lat, r });

@@ -410,12 +410,18 @@ Object.assign(PROP_TOK, { tnquayfx: ['tn_quay_fx', null] });
 // The roof runs: each a row of buildings [kind, gap before it (on the ground), 'up' / 'down' for a climbing gangway].
 // Each starts a little past a kicker at the roofs' lat (a timber K1 at the door, a K1 in each drop's gap)
 const TN_QUAY_RUNS = [
-  { at: 250, b: [['can0', 0], ['loft1', 22], ['can1', 26], ['loft0', 22], ['can0', 40], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22]] },
-  { at: 1262, b: [['can1', 0], ['loft0', 22], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22], ['can0', 22], ['loft0', 22], ['can1', 22], ['smoke', 32, 'up']] },
+  { at: 250, b: [['can0', 0], ['loft1', 22], ['can1', 26], ['loft0', 22], ['can0', 40], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22]],
+    it: [['gap', 4], ['tok', 0.72], ['tok', 0.72, 40]] },
+  { at: 1262, b: [['can1', 0], ['loft0', 22], ['can0', 22], ['loft1', 30], ['can1', 22], ['loft0', 22], ['can0', 22], ['loft0', 22], ['can1', 22], ['smoke', 32, 'up']],
+    it: [['gap', 3], ['bar', 0.74]] },
   // (row 3 starts at 2470, not 2400: there its first roof stood 6 above row 2's, and the pro bot, set on hopping up
   // to the higher row, let go of row 2 early and fell into the street)
-  { at: 2470, b: [['can0', 0], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 22], ['can1', 40], ['loft0', 22], ['bar', 30]] },
+  { at: 2470, b: [['can0', 0], ['loft1', 22], ['can1', 22], ['loft0', 26], ['can0', 22], ['loft1', 22], ['can1', 40], ['loft0', 22], ['bar', 30]],
+    it: [['tok', 0.22], ['tok', 0.22, 40], ['gap', 6]] },
 ];
+// it: the row's rail items (50_sim stepGrind): ['tok' | 'bar', fraction of the rail, + units], or ['gap', j]: the plank
+// bridge onto building j is out (no planks, a gap in the rail: hop it or drop into the street). A hop carries ~280 along
+// the rail: keep a bar 400+ past the item before it, or the hop for that one is still in the air when the bar comes
 // the street's hand-placed things: [model, ds, lat, rot]
 const TN_QUAY_STREET = [
   ['tn_quay_crates', 300, -118, 0.3], ['tn_quay_sled', 318, -96, 0.1], ['tn_quay_crates', 540, 34, 1.2], ['tn_quay_pickup0', 760, -112, 0.15],
@@ -480,7 +486,12 @@ function tnQuayPlan(C, s0) {
     }
     // the row's last roof kicks up and throws you clear
     hs[n - 1] += 7; hs[n - 2] += 2;
-    rails.push({ s: s0 + r0, len: Math.round(r1 - r0), lats, hs, lat: lats[0], mat: 'metal', roof: true });
+    // items go by length along the rail, which round a bend is longer than the ds it spans (tnQuayF)
+    const RL = Math.round(r1 - r0), out = new Set((run.it || []).filter(q => q[0] === 'gap').map(q => q[1]));
+    const arc = (x) => { let u = 0; for (let y = r0; y < x; y += 4) u += Math.min(4, x - y) * tnQuayF(y + 2, at(y + 2)[1]); return u; };
+    const its = (run.it || []).map(([k, f, du]) => k === 'gap' ? { kind: 'gap', u: Math.round(arc(items[f - 1].d1)) - 2, len: Math.round(arc(items[f].d0) - arc(items[f - 1].d1)) + 4 }
+      : { kind: k, u: Math.round(arc(r0 + f * RL) + (du || 0)), len: 0 }).sort((a, b) => a.u - b.u);
+    rails.push({ s: s0 + r0, len: RL, lats, hs, lat: lats[0], mat: 'metal', roof: true, items: its.length ? its : null });
     // the buildings, their pegs, bot solids and chimney smoke; the bridges between them
     items.forEach((it, j) => {
       const B = it.B;
@@ -498,7 +509,7 @@ function tnQuayPlan(C, s0) {
       if (nx.gang) {
         const up = nx.gang === 'up', lo = up ? it : nx;
         O('tn_quay_gang', (g0 + g1) / 2, (it.rl + nx.rl) / 2, up ? 0 : Math.PI, { fl: OB_NOCOL, z: lo.roof - 2 });
-      } else {
+      } else if (!out.has(j + 1)) {
         const np = Math.max(1, Math.round(gap / 22));
         for (let q = 0; q < np; q++) { const x = g0 + gap * (q + 0.5) / np, [z, l] = at(x); O('tn_quay_plank', x, l, Math.atan2(nx.rl - it.rl, gap), { fl: OB_NOCOL, z: z - 2 - 3 }); }
       }

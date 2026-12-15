@@ -391,6 +391,12 @@ townPiece({
         if (lat < e) return; // the harbour street behind the quay: plain snow
         // just off the quay: its shadow on the ice, as if it stands a step above
         if (lat - e < 5) { const k = 0.72 + (lat - e) * 0.05; cs[0] *= k; cs[1] *= k; cs[2] *= Math.min(1, k + 0.12); return; }
+        // the braid's pack side (inner floes, left of the ice lane at lat 70): a snow crust over the ice, mottled, so
+        // it reads apart from the black ice beyond the lane's seam
+        if (lat < 66 && ds > 60 && ds < 2360) {
+          const k = clamp((66 - lat) / 16, 0, 1) * Math.min(1, (ds - 60) / 80, (2360 - ds) / 80) * (0.5 + 0.25 * vnoise(ds * 0.03, lat * 0.05, 45));
+          cs[0] += (240 - cs[0]) * k; cs[1] += (244 - cs[1]) * k; cs[2] += (250 - cs[2]) * k;
+        }
         // the sea ice: long wind drifts of snow on the floes, darker young ice in old refrozen cracks
         const dr = vnoise(ds * 0.006, lat * 0.035, 43);
         if (dr > 0.64) { const t = Math.min(0.55, (dr - 0.64) * 4); cs[0] += (248 - cs[0]) * t; cs[1] += (251 - cs[1]) * t; cs[2] += (255 - cs[2]) * t; }
@@ -403,9 +409,15 @@ townPiece({
     // the lines through it
     const ev = [
       [0, `w${2 * HW} t:pack g0.3`],
+      // the braid: the outer floes are wind-polished black ice (fast, slidey: a lane of ice right of lat 70), the inner
+      // floes keep their snow crust (pack, full grip). Ice carries more speed into every lead but the necks and floe-edge
+      // kickers have to be lined up on it; pack is slower but you steer where you mean to
+      [60, 't2300:ice@70,400'],
       // the dry line: a fender rail along the quay edge, curving with it (rideable, gold); a second after the jetty
-      [120, `R560@${[0, 1, 2, 3, 4, 5].map(k => Math.round(Q(120 + k * 112) - 6)).join(',')}:gold`],
-      [1530, `R440@${[0, 1, 2, 3, 4].map(k => Math.round(Q(1530 + k * 110) - 6)).join(',')}:gold`],
+      // (tokens over the first, a mooring line across the second to hop: the dry line has its own things to do; no bar on
+      // the first, which riders join half way along off the floes)
+      [120, `R560@${[0, 1, 2, 3, 4, 5].map(k => Math.round(Q(120 + k * 112) - 6)).join(',')}:gold~tok180,tok220,tok440,tok480`],
+      [1530, `R440@${[0, 1, 2, 3, 4].map(k => Math.round(Q(1530 + k * 110) - 6)).join(',')}:gold~bar160,tok380`],
       // the ice line: floe-edge kickers before the leads, a gangplank over the skiff, the boats' gunwale rails
       [318, 'K1@40'],
       boatRail(boats[0]), boatRail(boats[1]),
