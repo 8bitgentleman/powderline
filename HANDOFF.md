@@ -47,7 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
-- [ ] Hoodoo (fifth course, v0.48.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
+- [ ] Hoodoo (fifth course, v0.49.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
 - [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
 - [ ] Medal spread after the 2026-12-13 retune (gold pro x1.15, silver x1.4, bronze x1.75, new Pro tier): fair now? Records screen and new results/course cards: by eye on a phone ([docs/medals.md](docs/medals.md))
@@ -72,7 +72,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Hoodoo, the fifth course (v0.48.0, 2026-12-15, unpublished):** Matt picked the red-rock reference first of three new
+**Hoodoo, the fifth course (v0.49.0, 2026-12-15, unpublished):** Matt picked the red-rock reference first of three new
 courses. High noon: Ponderosa Rim, Cliff Band (three ledges), Glade Braid (ice / pack / powder lanes that swap), Creek Town
 (ice creek vs street), Turquoise Slot (a Corner Cut over the snaking slot), Hoodoo Fins (fin-top rails, slalom gates, a fin
 across the run), Rock Amphitheatre (tiers of seats as drops, finish on the stage floor). One file a room
