@@ -352,7 +352,7 @@ function roomTod(G, base) {
 const _rglow = {};
 function roomGlow(c) {
   if (_rglow[c]) return _rglow[c];
-  const cv = makeCanvas(64, 64), x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), [R, G, B] = hexRGB(c);
+  const cv = makeCanvas(64, 64), x = cv.getContext('2d', { willReadFrequently: true }), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32), [R, G, B] = hexRGB(c);
   gr.addColorStop(0, `rgba(${R},${G},${B},1)`); gr.addColorStop(0.5, `rgba(${R},${G},${B},.45)`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   return (_rglow[c] = cv);

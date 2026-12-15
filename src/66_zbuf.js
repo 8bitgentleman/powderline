@@ -23,27 +23,15 @@ try { if (typeof location !== 'undefined') { if (/[#?&]nozbuf/.test(location.hre
 function zbBegin(W, H) {
   if (ZB.W !== W || ZB.H !== H || !ZB.img) {
     ZB.W = W; ZB.H = H;
-    ZB.cv = makeCanvas(W, H); ZB.cx = ZB.cv.getContext('2d');
+    ZB.cv = makeCanvas(W, H); ZB.cx = ZB.cv.getContext('2d'); // GPU: a CPU-backed one cost +2.6 ms a frame on a Mac
     ZB.img = ZB.cx.createImageData(W, H); ZB.col = new Uint32Array(ZB.img.data.buffer);
     ZB.dep = new Float32Array(W * H);
+    ZB.tw = Math.ceil(W / ZB_TS); ZB.th = Math.ceil(H / ZB_TS); ZB.tile = new Uint8Array(ZB.tw * ZB.th);
   }
-  ZB.col.fill(0); ZB.dep.fill(-1e9);
+  ZB.col.fill(0); ZB.dep.fill(-1e9); ZB.tile.fill(0);
   if (ZB.audit) { if (!ZB.own || ZB.own.length !== W * H) ZB.own = new Int32Array(W * H); ZB.own.fill(-1); ZB.names = []; ZB.cur = -1; }
   ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.px = 0;
   ZB.active = true; ZB.t0 = performance.now(); ZB.flushes = 0;
-}
-// k-coded copy of a model's strip: every opaque pixel of slice k becomes rgb(k + 1, 0, 0)
-function zbKStrip(m) {
-  if (m.kstrip) return m.kstrip;
-  const { sw, sh, n, strip } = m, c = makeCanvas(strip.width, strip.height), x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(strip, 0, 0);
-  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-  for (let y = 0; y < c.height; y++) for (let X = 0; X < c.width; X++) {
-    const p = (y * c.width + X) * 4, k = Math.min(254, (X / sw) | 0);
-    if (d[p + 3] > 0) { d[p] = k + 1; d[p + 1] = 0; d[p + 2] = 0; }
-  }
-  x.putImageData(im, 0, 0);
-  return (m.kstrip = c);
 }
 // ---- baked models: a compact CPU copy, kept at bake time ----
 // bakeModel (vendor/10_stack.js) already reads its finished atlas back to harden alpha and outline it; zbKeep takes
@@ -158,6 +146,9 @@ function zbB(ctx, m, sx, sy, ang, foot, lean) {
 }
 function zbDirty(x0, y0, x1, y1) {
   if (x0 < ZB.x0) ZB.x0 = x0; if (y0 < ZB.y0) ZB.y0 = y0; if (x1 > ZB.x1) ZB.x1 = x1; if (y1 > ZB.y1) ZB.y1 = y1;
+  const tx0 = Math.max(0, (x0 / ZB_TS) | 0), ty0 = Math.max(0, (y0 / ZB_TS) | 0);
+  const tx1 = Math.min(ZB.tw - 1, (x1 / ZB_TS) | 0), ty1 = Math.min(ZB.th - 1, (y1 / ZB_TS) | 0);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) ZB.tile[ty * ZB.tw + tx] = 1;
 }
 // blend src (ABGR with alpha a 0..255) over the buffer pixel
 function zbBlend(i, c, a) {
@@ -204,16 +195,20 @@ function zbBaked(m, sx, sy, ang, foot, lean) {
   return true;
 }
 // live stack (riders): the same geometry as drawStackLive, into scratch canvases, then composited with depth.
-const _zbS = { cv: null, x: null, kc: null, kx: null };
+const _zbS = { cd: new Uint32Array(0), kd: new Uint8Array(0) };
+// a live model's strip as 32-bit pixels, read once
+function zbStripPx(m) {
+  if (m.stripPx) return m.stripPx;
+  const st = m.strip, x = st.getContext ? st.getContext('2d', { willReadFrequently: true }) : null;
+  let d;
+  if (x) d = x.getImageData(0, 0, st.width, st.height).data;
+  else { const c = makeCanvas(st.width, st.height), cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(st, 0, 0); d = cx.getImageData(0, 0, st.width, st.height).data; }
+  return (m.stripPx = new Uint32Array(d.buffer.slice(0)));
+}
 function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
-  if (!_zbS.cv) {
-    _zbS.cv = makeCanvas(LS, LS); _zbS.x = _zbS.cv.getContext('2d', { willReadFrequently: true });
-    _zbS.kc = makeCanvas(LS, LS); _zbS.kx = _zbS.kc.getContext('2d', { willReadFrequently: true });
-  }
-  const { sw, sh, n, strip } = m, ks = zbKStrip(m);
+  const { sw, sh, n, strip } = m;
   const c = Math.cos(ang), s = Math.sin(ang);
   const roll = o.roll || 0, pitch = o.pitch || 0, sc = o.scale || 1, spread = o.spread == null ? 1 : o.spread;
-  const X = _zbS.x, KX = _zbS.kx;
   const inv = spread < 0;
   // tight box: union of every slice's rotated rectangle, so only those pixels are cleared, read back and composited
   const hx = (Math.abs(c) * sw + Math.abs(s) * sh) * sc / 2 + 1, hy = (Math.abs(s) * sw + Math.abs(c) * sh) * SQ * sc / 2 + 1;
@@ -227,22 +222,36 @@ function zbLive(m, sx, sy, ang, o, foot, alpha, xray) {
   bx1 = Math.min(LS, Math.ceil(bx1) + 1); by1 = Math.min(LS, Math.ceil(by1) + 1);
   if (bx1 <= bx0 || by1 <= by0) return;
   const BW = bx1 - bx0, BH = by1 - by0;
-  for (const q of [X, KX]) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(bx0, by0, BW, BH); q.imageSmoothingEnabled = false; }
+  // rasterise the slices in JS, as canvas drawImage does with smoothing off (nearest texel at each pixel centre):
+  // a canvas draw plus getImageData stalls on the read back, which cost ~3 ms a frame on a Mac
+  const sp = zbStripPx(m), SW = strip.width, NP = BW * BH;
+  if (_zbS.cd.length < NP) { _zbS.cd = new Uint32Array(NP * 2); _zbS.kd = new Uint8Array(NP * 2); }
+  const cd = _zbS.cd, kd = _zbS.kd; cd.fill(0, 0, NP); kd.fill(0, 0, NP);
+  const A = c * sc, B = s * SQ * sc, Cm = -s * sc, D = c * SQ * sc, det = A * D - B * Cm;
+  if (Math.abs(det) < 1e-9) return;
+  const ia = D / det, ib = -B / det, ic = -Cm / det, id = A / det; // u = ia*dx + ic*dy, v = ib*dx + id*dy
   for (let j = 0; j < n; j++) {
     const k = inv ? n - 1 - j : j, lx = pitch * k * sc, ly = roll * k * sc;
-    const ox = lx * c - ly * s, oy = (lx * s + ly * c) * SQ;
-    X.setTransform(c * sc, s * SQ * sc, -s * sc, c * SQ * sc, LAX + ox, LAY - k * spread * sc + oy);
-    X.drawImage(strip, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
-    KX.setTransform(c * sc, s * SQ * sc, -s * sc, c * SQ * sc, LAX + ox, LAY - k * spread * sc + oy);
-    KX.drawImage(ks, k * sw, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    const ex = LAX + lx * c - ly * s, ey = LAY - k * spread * sc + (lx * s + ly * c) * SQ;
+    const x0 = Math.max(bx0, Math.floor(ex - hx)), x1 = Math.min(bx1, Math.ceil(ex + hx));
+    const y0 = Math.max(by0, Math.floor(ey - hy)), y1 = Math.min(by1, Math.ceil(ey + hy));
+    const kb = k + 1, sx0 = k * sw;
+    for (let y = y0; y < y1; y++) {
+      const dy = y + 0.5 - ey, row = (y - by0) * BW - bx0;
+      let u = ia * (x0 + 0.5 - ex) + ic * dy + sw / 2 + 1e-3, v = ib * (x0 + 0.5 - ex) + id * dy + sh / 2 - 1e-3; // the nudge matches Skia's nearest texel on ties
+      for (let x = x0; x < x1; x++, u += ia, v += ib) {
+        if (u < 0 || v < 0 || u >= sw || v >= sh) continue;
+        const px = sp[(v | 0) * SW + sx0 + (u | 0)];
+        if (px >>> 24) { cd[row + x] = px; kd[row + x] = kb; }
+      }
+    }
   }
-  const cd = new Uint32Array(X.getImageData(bx0, by0, BW, BH).data.buffer), kd = KX.getImageData(bx0, by0, BW, BH).data;
   const X0 = Math.round(sx) - LAX + bx0, Y0 = Math.round(sy) - LAY + by0, L = foot - Math.round(sy);
   const W = ZB.W, H = ZB.H, col = ZB.col, dep = ZB.dep, a8 = Math.round(alpha * 255), xa = Math.round((xray || 0) * 255);
   const outline = o.outline !== false, OL = (215 << 24) | (OUTLINE[2] << 16) | (OUTLINE[1] << 8) | OUTLINE[0];
   zbDirty(Math.max(0, X0 - 1), Math.max(0, Y0 - 1), Math.min(W, X0 + BW + 1), Math.min(H, Y0 + BH + 1));
   // per pixel depth: foot row of the slice that painted it (slice height scaled with the stack)
-  const kAt = (p) => { const r = kd[p * 4]; return r ? (r - 1) * spread * sc : 0; };
+  const kAt = (p) => { const r = kd[p]; return r ? (r - 1) * spread * sc : 0; };
   for (let v = 0; v < BH; v++) {
     const Y = Y0 + v; if (Y < 0 || Y >= H) continue;
     for (let u = 0; u < BW; u++) {
@@ -297,17 +306,36 @@ function zbColour(s) {
   else { const m = h.match(/[\d.]+/g); if (m) { r = +m[0]; g = +m[1]; b = +m[2]; } }
   c = (r | (g << 8) | (b << 16) | (255 << 24)) >>> 0; _zbCol.set(s, c); return c;
 }
-// put what is in the buffer on the canvas (keeps the depth, so later sprites still test against it)
-function zbFlush(ctx) {
+// put what is in the buffer on the canvas (keeps the depth, so later sprites still test against it).
+// With a box (bx0, by0, bx1, by1) only what is waiting inside it goes out: what is drawn next with canvas paths (a rock
+// relief) only has to land on top of what it overlaps. Waiting pixels are tracked in 32 px tiles (ZB.tile, set by
+// zbDirty), so a box with nothing new in it costs nothing; Pocket Peak draws a dozen or more reliefs a frame, and
+// putting the whole buffer out before each was most of the depth pass (2026-12-15, Matt's 120 Hz chop).
+const ZB_TS = 32;
+function zbFlush(ctx, bx0, by0, bx1, by1) {
   if (ZB.x1 < 0) return;
-  const x0 = Math.max(0, ZB.x0), y0 = Math.max(0, ZB.y0), w = Math.min(ZB.W, ZB.x1) - x0, h = Math.min(ZB.H, ZB.y1) - y0;
-  if (w > 0 && h > 0) {
-    ZB.cx.putImageData(ZB.img, 0, 0, x0, y0, w, h);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ZB.cv, x0, y0, w, h, x0, y0, w, h);
-    ZB.cx.clearRect(x0, y0, w, h);
-    for (let y = y0; y < y0 + h; y++) ZB.col.fill(0, y * ZB.W + x0, y * ZB.W + x0 + w);
+  const box = bx0 !== undefined;
+  const X0 = Math.max(0, box ? Math.floor(bx0) : 0), Y0 = Math.max(0, box ? Math.floor(by0) : 0);
+  const X1 = Math.min(ZB.W, box ? Math.ceil(bx1) : ZB.W), Y1 = Math.min(ZB.H, box ? Math.ceil(by1) : ZB.H);
+  if (X1 <= X0 || Y1 <= Y0) return;
+  const tw = ZB.tw, T = ZB.tile, tx0 = (X0 / ZB_TS) | 0, ty0 = (Y0 / ZB_TS) | 0, tx1 = ((X1 - 1) / ZB_TS) | 0, ty1 = ((Y1 - 1) / ZB_TS) | 0;
+  let ux0 = 1e9, uy0 = 1e9, ux1 = -1, uy1 = -1;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const k = ty * tw + tx; if (!T[k]) continue;
+    const ax = tx * ZB_TS, ay = ty * ZB_TS;
+    if (ax < ux0) ux0 = ax; if (ay < uy0) uy0 = ay; if (ax + ZB_TS > ux1) ux1 = ax + ZB_TS; if (ay + ZB_TS > uy1) uy1 = ay + ZB_TS;
+    if (ax >= X0 && ay >= Y0 && ax + ZB_TS <= X1 && ay + ZB_TS <= Y1 || !box) T[k] = 0; // a tile half in the box keeps waiting
   }
-  ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; ZB.flushes++;
+  ZB.flushes++;
+  if (ux1 < 0) return;
+  const x0 = Math.max(X0, ux0), y0 = Math.max(Y0, uy0), w = Math.min(X1, ux1) - x0, h = Math.min(Y1, uy1) - y0;
+  if (w > 0 && h > 0) zbPut(ctx, x0, y0, w, h);
+  if (!box) { ZB.x0 = ZB.y0 = 1e9; ZB.x1 = ZB.y1 = -1; }
+}
+function zbPut(ctx, x0, y0, w, h) {
+  ZB.cx.putImageData(ZB.img, 0, 0, x0, y0, w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ZB.cv, x0, y0, w, h, x0, y0, w, h);
+  for (let y = y0; y < y0 + h; y++) ZB.col.fill(0, y * ZB.W + x0, y * ZB.W + x0 + w);
 }
 function zbEnd(ctx, G) { zbFlush(ctx); ZB.active = false; ZB.ms = performance.now() - ZB.t0; if (G) zbWarm(G); }
 // slice heights for cells not drawn yet, a little each frame (ZB.budget ms), so turning the camera into a new angle
@@ -356,7 +384,9 @@ function zbItem(G, _u, i, S) {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const A of [rf.bx, rf.tx]) if (A) for (let k = 0; k < A.length; k++) { if (A[k] < x0) x0 = A[k]; if (A[k] > x1) x1 = A[k]; }
       for (const A of [rf.by, rf.ty]) if (A) for (let k = 0; k < A.length; k++) { if (A[k] < y0) y0 = A[k]; if (A[k] > y1) y1 = A[k]; }
-      if (!(rf.bx && rf.by) || !(x1 < ZB.x0 - 2 || x0 > ZB.x1 + 2 || y1 < ZB.y0 - 2 || y0 > ZB.y1 + 2)) zbFlush(S.ctx);
+      // a lip draws past its outline (scoop, shadow): flush it whole. Faces and plateaus stay inside theirs, so only that box
+      if (!(rf.bx && rf.by) || rf.kind === 'lip') zbFlush(S.ctx);
+      else if (!(x1 < ZB.x0 - 2 || x0 > ZB.x1 + 2 || y1 < ZB.y0 - 2 || y0 > ZB.y1 + 2)) zbFlush(S.ctx, x0 - 4, y0 - 4, x1 + 4, y1 + 4);
     }
     drawRelief(G, S.ctx, rf);
   } else if (o <= -9000) {
