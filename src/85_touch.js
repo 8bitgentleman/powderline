@@ -5,6 +5,8 @@
 //   push up / pull down          = the verb for where you are: boost / scrub on snow, front / back flip in the air
 //   both thumbs                  = crouch on snow (lift one to pop the ollie), grab in the air
 //   let go                       = ride flat / ease out of the spin and flip to stomp the landing
+//   on a rail: lift one of both quickly = hop (hold both longer, then lift = ollie off); a quick flick of one thumb =
+//   switch-up (up nosegrind, down crooked, left boardslide, right lipslide); both thumbs slid to a side, then lift = transfer
 // touchGesture() is pure (no DOM), so test/touch.js can drive it headless.
 const THUMB = { R: 58, DEAD: 10, LEAN: 0.55, RAIL: 0.3, VERT: 0.5 };
 const TP = { L: null, R: null };
@@ -41,7 +43,7 @@ function touchGesture(T, st) {
       o.tag = o.up ? 'NOSE GRAB' : o.down ? 'TAIL GRAB' : 'GRAB';
     } else if (!T.L.air && !T.R.air) {
       // a thumb pressed in the air must lift before it can crouch, or a held grab would pop on landing
-      o.jump = true; o.tag = st.rail ? 'CROUCH · LIFT TO HOP' : 'CROUCH · LIFT TO POP';
+      o.jump = true; o.tag = st.rail ? 'LIFT QUICK: HOP · HOLD: OLLIE OFF' : 'CROUCH · LIFT TO POP';
     }
     return o;
   }
@@ -68,7 +70,7 @@ const TOUCHUI = { tag: '', hint: '', hintT: 0, rings: null };
 const TOUCH_HINTS = {
   start: 'HOLD A SIDE TO CARVE · HOLD BOTH, LIFT ONE TO POP',
   air: 'AIR: HOLD A SIDE TO SPIN · PUSH UP / PULL DOWN TO FLIP · BOTH THUMBS TO GRAB',
-  rail: 'RAIL: PUSH AWAY FROM THE NEEDLE · THUMB UP / DOWN TO PRESS · BOTH, LIFT ONE TO HOP',
+  rail: 'RAIL: PUSH AWAY FROM THE NEEDLE · FLICK A THUMB TO SWITCH UP · BOTH, LIFT ONE QUICKLY TO HOP',
   hype: 'HYPE: PUSH A THUMB UP TO BOOST',
 };
 function touchClassic() { return SAVE.set.touchButtons; }
@@ -89,11 +91,17 @@ function touchInit() {
     if (TP[s]) s = s === 'L' ? 'R' : 'L'; // a second finger on the same side takes the free thumb
     if (TP[s]) return;
     TOUCHUI.touched = true;
-    TP[s] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, air: false };
+    TP[s] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, air: false, t0: performance.now(), x0: e.clientX, y0: e.clientY };
     try { z.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
   });
   z.addEventListener('pointermove', (e) => { const s = find(e); if (s) { TP[s].x = e.clientX; TP[s].y = e.clientY; } });
-  const up = (e) => { const s = find(e); if (s) TP[s] = null; };
+  const up = (e) => {
+    const s = find(e); if (!s) return;
+    const t = TP[s], dx = t.x - t.x0, dy = t.y - t.y0;
+    // a quick flick (on a rail: a switch-up, read by touchRead)
+    if (performance.now() - t.t0 < 220 && Math.hypot(dx, dy) > THUMB.R * 0.5 && !(TP.L && TP.R)) TP.flick = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 1 : 2) : (dx < 0 ? 3 : 4);
+    TP[s] = null;
+  };
   z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
   $('t-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); GAME.togglePause(); });
   // rewind: back to the last spot you were cleanly on the run; the button shows only while you're stuck (stuckStep, 90_main.js)
@@ -108,13 +116,14 @@ function touchInit() {
 }
 // A new race: the side pads, divider and gesture names are onboarding, shown on the first runs only.
 function touchRun() { SAVE.set.touchRuns = (SAVE.set.touchRuns || 0) + 1; saveNow(); TOUCHUI.touched = false; }
-function touchReset() { TP.L = TP.R = null; TP.both = false; TOUCHUI.tag = ''; }
+function touchReset() { TP.L = TP.R = null; TP.both = false; TP.flick = 0; TOUCHUI.tag = ''; }
 
 // One sim step's touch input for rider r.
 function touchRead(r) {
   const st = { air: !!(r && r.air), rail: !!(r && r.rail) };
   if (st.air) { if (TP.L) TP.L.air = true; if (TP.R) TP.R.air = true; }
   const g = touchGesture(TP, st);
+  if (TP.flick) { if (st.rail) { g.gk = TP.flick; g.tag = 'SWITCH-UP'; } TP.flick = 0; }
   // nothing pressed on the snow: tuck and let it run
   if (!st.air && !st.rail && !g.steer && !g.down) g.up = true;
   TOUCHUI.tag = g.tag;
