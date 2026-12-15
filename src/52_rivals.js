@@ -167,6 +167,9 @@ function makeRivalBrain(P, seed, level, cid) {
     },
     aim(C, r, lat, sl) {
       if (this.safe(r)) return [lat, sl];
+      // into and under a hall's roof with column lines (63_cave.js) the pro bot's line is the clear one: no wobble, no dodge
+      // (the dodge saw the columns ahead and steered across the lines into them)
+      if (C.caves && C.caves.some(q => q.lines && r.s > q.s0 - 160 - speedOf(r) * 0.9 && r.s < q.s0 + q.lines.end)) return [lat, sl];
       if (K.wob) lat += Math.sin(r.s * 0.004 + seed) * K.wob * 30;
       if (!r.rail) lat = this.clear(C, r, lat, sl);
       // beside a tree island: never aim through it. A gate or a rail past its end can pull the line across;
