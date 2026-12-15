@@ -10,7 +10,7 @@
 //     finale air to the finish under the festival canopy, crowds on both banks.
 // Models: lr_stallf (a stall's front: counter, goods, striped awning, its lantern; the rows' faces), lr_crates (the
 // crate stair at a row's end), lr_biglant (a giant paper lantern on its frame, the plaza's two obstacles; their
-// T tokens are hidden, the model is what you see), lr_canopy (the finish canopy, hung over the line).
+// T tokens are hidden, the model is what you see), lr_pagoda (the shore pagodas, solid the same way), lr_canopy (the finish canopy, hung over the line).
 
 const LRF = { len: 10700, hw: 220, h: 12,
   rows: [
@@ -23,7 +23,7 @@ const LRF = { len: 10700, hw: 220, h: 12,
     { ds: 6640, len: 1700, lats: [-60, -90, -120, -110, -70], hw: 15 },
     { ds: 6600, len: 1800, lats: [60, 70, 40, 0, -10, 20], hw: 14 },
   ],
-  lants: [[3500, -70], [4000, 70]], plaza: [3200, 4700] };
+  lants: [[3500, -70], [4000, 70]], pagodas: [[3250, 160], [4560, -160]], plaza: [3200, 4700] };
 const LRF_AWN = [[0xd8443a, 0xf4ece0], [0xe8a030, 0xf4ece0], [0x3a8ac8, 0xf4ece0], [0x5aa84a, 0xf0e8d8]];
 function vLrStallF(k) {
   const v = new Vox(12, 9, 16), aw = LRF_AWN[k % 4], rnd = mulberry32(k * 13 + 1);
@@ -46,6 +46,35 @@ def('lr_crates', { N: 32, outline: 'soft' }, () => {
   for (let x = 0; x < 30; x++) { const h = Math.min(12, Math.floor(x / 2.5) + 1); v.box(x, 0, 0, x + 1, 20, h, (xx, y, z) => (y % 10 === 0 || z % 4 === 3) ? LRP.woodD : LRP.wood[((y / 10) | 0) & 1]); v.box(x, 0, h, x + 1, 20, h + 1, LRP.snow, 3); }
   return v;
 });
+// a five-storey pagoda on the lake shore, the fair's landmark: a stone plinth, each storey a red-pillared body with lit
+// lattice windows under its own jade roof with swept eaves, smaller as it climbs, a gold spire on top. Solid (a hidden
+// tor under it)
+def('lr_pagoda', { N: 64, outline: 'soft', night: true }, () => {
+  const S = 50, c = S / 2, v = new Vox(S, S, 116);
+  v.box(3, 3, 0, S - 3, S - 3, 5, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 4 ? 0xe2deec : 0xb8b4c6);
+  let z = 5;
+  for (let i = 0; i < 5; i++) {
+    const b = 30 - i * 4, h = i ? 11 : 16, x0 = Math.round(c - b / 2), x1 = x0 + b;
+    v.box(x0, x0, z, x1, x1, z + h, (x, y, zz) => {
+      const edge = x === x0 || x === x1 - 1 || y === x0 || y === x1 - 1;
+      if (!edge) return LRP.woodD;
+      const corner = (x === x0 || x === x1 - 1) && (y === x0 || y === x1 - 1), k = (x === x0 || x === x1 - 1) ? y : x;
+      if (corner || (k - x0) % 6 === 0) return lrPick(LRP.red, zz);
+      return zz > z + 2 && zz < z + h - 2 ? ((k + zz) % 3 === 0 ? LRP.woodD : LRP.lampL) : LRP.red[2];
+    }, 0);
+    for (let x = x0; x < x1; x++) for (let y = x0; y < x1; y++) if (x === x0 || x === x1 - 1 || y === x0 || y === x1 - 1) {
+      const zz = z + 3 + ((x + y) % 3 === 0 ? 0 : 1); const k = (x === x0 || x === x1 - 1) ? y : x;
+      if ((k - x0) % 6 && v.get(x, y, zz) === 0) v.set(x, y, zz, LRP.lampL, 2);
+    }
+    v.box(x0 - 1, x0 - 1, z + h, x1 + 1, x1 + 1, z + h + 1, (x, y) => lrBeamCol(x + y));
+    const r0 = x0 - 6, r1 = x1 + 6;
+    lrRoof(v, r0, r0, r1, r1, z + h + 1, { tile: LRP.jade, ridge: LRP.ridgeJ, rise: 6, snow: 0.45, orn: false });
+    z += h + 6;
+  }
+  for (let k = 0; k < 12; k++) v.set(c, c, z + k, k % 3 === 2 ? LRP.gilt[1] : LRP.gold);
+  v.ell(c + 0.5, c + 0.5, z + 2, 2.2, 2.2, 1.6, LRP.gold);
+  return v;
+});
 def('lr_biglant', { N: 48, outline: 'soft', shadow: false }, () => {
   const v = new Vox(44, 44, 64);
   for (const [x, y] of [[4, 4], [39, 4], [4, 39], [39, 39]]) v.box(x, y, 0, x + 2, y + 2, 60, (xx, yy, z) => z < 2 ? LRP.tang : LRP.woodD);
@@ -58,10 +87,11 @@ def('lr_biglant', { N: 48, outline: 'soft', shadow: false }, () => {
   return v;
 });
 function vLrCanopy(w) {
-  const v = new Vox(30, w, 60);
+  const v = new Vox(30, w, 64);
   for (const y0 of [0, w - 6]) for (const x0 of [2, 24]) v.box(x0, y0, 0, x0 + 4, y0 + 6, 44, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z % 8 === 0 ? LRP.gold : lrPick(LRP.red, z >> 2));
-  v.box(0, 0, 42, 30, w, 46, (x, y, z) => z === 42 ? LRP.woodD : (y % 30 < 3 ? LRP.gold : LRP.wood[(y >> 3) & 1]));
-  for (let z = 46; z < 58; z++) { const i = z - 46; v.box(i, 0, z, 30 - i, w, z + 1, (x, y) => (x === i || x === 29 - i) && z < 50 ? 0xc8342c : LRP.snow, 3); }
+  v.box(0, 0, 42, 30, w, 46, (x, y, z) => z === 42 ? LRP.woodD : lrBeamCol(y + z));
+  lrRoof(v, 0, 4, 30, w - 4, 46, { tile: LRP.gilt, ridge: LRP.ridgeG, rise: 10, snow: 0.3 });
+  for (const y0 of [-2, w - 26]) lrRoof(v, 2, Math.max(0, y0), 28, Math.min(w, y0 + 28), 40, { tile: LRP.jade, ridge: LRP.ridgeJ, rise: 5, snow: 0.35, orn: false });
   // the board over the line: chequered finish strip on the beam's face
   for (let y = 8; y < w - 8; y++) for (let z = 36; z < 42; z++) v.set(0, y, z, ((y >> 1) + (z >> 1)) & 1 ? 0xf8f8f8 : 0x1a1a22);
   for (let y = 12; y < w - 12; y += 20) { v.set(1, y, 35, 0x3a3040); v.box(0, y - 2, 28, 4, y + 2, 35, (x, yy, z) => z === 28 || z === 34 ? LRP.redD : LRP.lamp, 2); }
@@ -69,16 +99,19 @@ function vLrCanopy(w) {
 }
 def('lr_canopy', { N: 64, outline: 'soft', shadow: false }, () => vLrCanopy(LRF.hw * 2 + 40));
 if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
-  lr_biglant: { c: '#ff7a40', dz: 34, sz: 2.4, a: 0.85 }, lr_canopy: { c: '#ffc070', dz: 34, sz: 2.4, a: 0.7 },
+  lr_biglant: { c: '#ff7a40', dz: 34, sz: 2.4, a: 0.85 }, lr_pagoda: { c: '#ffb060', dz: 40, sz: 2.2, a: 0.6, night: 1 }, lr_canopy: { c: '#ffc070', dz: 34, sz: 2.4, a: 0.7 },
 });
-// the stall rows' roofs: tiles in runs across, snow on them, the ridge down the middle
+// the stall rows' roofs: glazed tiles in rows running down from the ridge (barrels and troughs), each stall its own
+// glaze (slate, jade or now and then gold), a gold ridge down the middle, a red eave line, snow in the troughs
 WALL_LOOKS.stall = (q, s, lat, u, out) => {
-  const dl = lat - wallMid(q, s), row = Math.floor((s - q.s) / 12);
+  const dl = lat - wallMid(q, s), ds = s - q.s, stall = Math.floor(ds / 48);
   if (u > 0) { out[0] = 60; out[1] = 50; out[2] = 70; return; }
-  const ridge = Math.abs(dl) < 1.5, tile = ((s - q.s) % 12 + 12) % 12 < 1.2, snow = clamp(vnoise(s * 0.06, dl * 0.2, 7) * 1.4 - 0.2, 0, 1);
-  const c = ridge ? [140, 60, 50] : tile ? [58, 62, 84] : (row & 1) ? [86, 92, 118] : [78, 84, 110];
+  const g = hashf(stall, q.s, 5), glaze = g < 0.5 ? [[74, 80, 104], [60, 66, 88]] : g < 0.85 ? [[46, 122, 94], [36, 104, 80]] : [[200, 158, 60], [176, 132, 44]];
+  const ridge = Math.abs(dl) < 1.6, eave = q.hw - Math.abs(dl) < 1.4, gap = ((ds % 48) + 48) % 48 < 1.2, trough = ((Math.floor(ds / 2.4) % 2) + 2) % 2 === 1;
+  const c = ridge ? [210, 160, 60] : eave ? [176, 52, 44] : gap ? [40, 40, 56] : trough ? glaze[1] : glaze[0];
+  const snow = ridge || eave ? 0 : trough ? clamp(vnoise(s * 0.06, dl * 0.2, 7) * 1.6 - 0.3, 0, 1) : 0;
   const sw = [236, 240, 250];
-  for (let k = 0; k < 3; k++) out[k] = c[k] + (sw[k] - c[k]) * snow * 0.8;
+  for (let k = 0; k < 3; k++) out[k] = c[k] + (sw[k] - c[k]) * snow * 0.85;
 };
 
 function lrfBuild() {
@@ -97,9 +130,11 @@ function lrfBuild() {
     for (const l of [-110, 110]) put('lr_string220', d, l, 0, { fl: NC | OB_OVER });
   }
   // the plaza: the giant lanterns (hidden tors make them solid and the bots go round), skaters, the banked S
-  for (const [d, l] of L.lants) { ev.push([d, `T22@${l}^56`]); put('lr_biglant', d, l); }
+  // (a tor written during a banked turn lands where the turn ends, so the models are put on their tors in objsFn)
+  for (const [d, l] of L.lants) ev.push([d, `T22@${l}^56`]);
+  for (const [d, l] of L.pagodas) ev.push([d, `T24@${l}^100`]);
   const rs = mulberry32(77);
-  for (let k = 0; k < 18; k++) { const d = L.plaza[0] + rs() * 1400, l = (rs() * 2 - 1) * 200; if (L.lants.some(([a, b]) => Math.hypot(a - d, b - l) < 60) || Math.abs(l) < 120) continue; put('fan' + (k % 6), d, l, rs() * TAU, { fl: NC }); }
+  for (let k = 0; k < 18; k++) { const d = L.plaza[0] + rs() * 1400, l = (rs() * 2 - 1) * 200; if (L.lants.concat(L.pagodas).some(([a, b]) => Math.hypot(a - d, b - l) < 90) || Math.abs(l) < 120) continue; put('fan' + (k % 6), d, l, rs() * TAU, { fl: NC }); }
   ev.push([3300, 'b22l22:900'], [3800, 'b22r26:900'], [4300, 'b18l8:900']);
   // furniture in the streets: benches to grind, a kicker in each market
   ev.push([1200, 'R180@10,0,-10^b:wood'], [1900, 'R160@0,10,20^b:wood'], [2200, 'K1@-10'], [5600, 'R200@-80,-70^b:wood'], [6100, 'K1@110'], [6500, 'R160@120,110^b:wood']);
@@ -113,8 +148,12 @@ function lrfBuild() {
     [9800, 'K3@0'], [9100, 'x'], [10100, 'x'], [10400, 'w360'], [7100, 'R200@-20,-30^b:wood'], [7700, 'K1@-30'], [8100, 'R180@40,30,40^b:wood']);
   // hide the plaza tors: the giant lanterns are what you see (61_depth.js skips a tor with hide)
   const objsFn = (C, room) => {
-    for (const t of C.F.tor) if (t.s > room.s0 + L.plaza[0] && t.s < room.s0 + L.plaza[1]) t.hide = true;
-    return objs;
+    const out = objs.slice();
+    for (const t of C.F.tor) if (t.s > room.s0 + L.plaza[0] && t.s < room.s0 + L.plaza[1] + 400) {
+      t.hide = true;
+      out.push(t.r === 24 ? { m: 'lr_pagoda', ds: t.s - room.s0, lat: t.lat, rot: 0.3, span: true } : { m: 'lr_biglant', ds: t.s - room.s0, lat: t.lat, rot: 0, span: true });
+    }
+    return out;
   };
   // the lake: dark clear ice with white cracks and blown snow, the shore snow at the room's top
   const paint = (ds, lat, cs) => {
