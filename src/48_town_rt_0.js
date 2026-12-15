@@ -35,7 +35,7 @@ const RT_THEMES = {
     bronze: [0x3ce0a0, 0x2cc890, 0x5cf0b8], bronzeD: 0x147a58, verd: [0xff6aa8, 0xe8508e, 0xff8cc0], verdD: 0x7a2448,
     room: { col: '#cfe8e0', tint: 0.45, offTint: 0.45, amb: '#a8d8cc' } },
 };
-const RT_PAL_DEFAULT = 'lapis';
+const RT_PAL_DEFAULT = 'lapis'; // Matt picked Lapis (2026-12-15)
 const RT_PAL = RT_THEMES[(typeof location !== 'undefined' && /rtpal=(\w+)/.test(location.hash || '') && RT_THEMES[RegExp.$1]) ? RegExp.$1 : RT_PAL_DEFAULT];
 for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'verd', 'verdD']) if (RT_PAL[k] != null) RT[k] = RT_PAL[k];
 // a temple room's own look under the theme: its ground colour, tint and light (the base look when the theme has none)

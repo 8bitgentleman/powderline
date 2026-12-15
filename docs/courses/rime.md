@@ -7,7 +7,7 @@ Ideas only: every layout, model and colour is ours.
 
 **Story:** midnight sun over a temple buried in the ice. A polar station dug down into it and was left. You leave
 the station, ride the temple, jump into the dig, cross the cavern on the old causeway, cross the flooded sump, get
-out through the dead lab and finish down the station's runway. **Motif:** the bronze octagon. **Light:** `tod 'day'`,
+out through the dead lab and finish down the station's runway. **Motif:** the bronze octagon. **Palette:** Lapis (Matt's pick, 2026-12-15): deep blue stone, gold leaf, rose accents in the temple rooms (`RT_THEMES` in `48_town_rt_0.js`, `#rtpal=<id>` to compare). **Light:** `tod 'day'`,
 each room has its own amb (peach midnight sun outside; dark blue cavern with warm work lamps; cold lab).
 
 | # | Room (file) | Rule | What changes how you ride |
@@ -36,5 +36,7 @@ bots finish). `pl line --course lab_rime`: pro 109.5 s, 0 bails, every room CLEA
 **Gotchas:** inside a town piece's ev, `scriptSeq` doesn't count an arc's length, and an arc's number is its
 **radius** (`r70:220` is 269 long). Use `M` meander inside pieces; Runway's hook is one ev string (s40 r50:180 s160 l100:180 s160 r50:180) and everything
 after it is written at `ds - RTR_HOOK`.
+
+**Set pieces added 2026-12-15 (Matt: more inventive temple):** fallen colossi in the hall aisles (`U…:giant`, ride up and off the head), floor that gives way as you arrive (`rtCaveIn`: D drop + slabs with `fall`, 62_fx), altar ziggurat at the Temple Drop cliff and a shrine in the colonnade (`U…:zig`).
 
 **Open:** Matt to ride it; not on the course list (ask first); no medal times or rivals routes checked yet.
