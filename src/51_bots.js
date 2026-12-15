@@ -19,12 +19,17 @@ function botInput(C, r, skill, mem) {
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
   if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
   for (const isl of C.F.island) if (r.s + look > isl.s0 - 200 && r.s < isl.s1) {
+    // a three-way split: an island with another one between it and the rider is not the one to ride beside
+    if (C.F.island.some(o => o !== isl && r.s + look > o.s0 - 200 && r.s < o.s1 && (o.lat - r.lat) * (o.lat - isl.lat) < 0)) continue;
     let side = skill === 'pro' && C.F.rail.some(q => q.s >= isl.s0 - 20 && q.s < isl.s1 && q.lat < isl.lat) ? -1 : 1;
     // already beside it (put back there after a crash): stay on this side, never cut through the trees
     if (mem.R) side = mem.R.side(C, r, isl, side, mem);
     if (r.s > isl.s0 - (skill === 'pro' ? 20 : 300) && Math.abs(r.lat - isl.lat) > isl.hw) side = Math.sign(r.lat - isl.lat);
     lat = isl.lat + side * (isl.hw + (C.hw[j] - isl.hw) * 0.45);
-    if (skill !== 'pro') { const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side); lat = kk ? kk.lat : lat; }
+    if (skill !== 'pro') { // a kicker on this side: not one out in a secret lane, nor one past another island (a three-way split's far lane)
+      const kk = C.F.kick.find(k => k.s > r.s && k.s < isl.s1 && Math.sign(k.lat - isl.lat) === side && Math.abs(k.lat) < C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)]
+        && !C.F.island.some(o => o !== isl && r.s < o.s1 && k.s > o.s0 && (o.lat - r.lat) * (o.lat - k.lat) < 0));
+      lat = kk ? kk.lat : lat; }
   }
   // already out in an outer lane, past an off-centre island: hold the middle of that lane till the island ends,
   // whatever line the other island of a three-way split would pick
