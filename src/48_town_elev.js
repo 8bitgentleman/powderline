@@ -392,7 +392,7 @@ function tneBuild() {
   const objs = [], put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
   const NC = OB_NOCOL;
   // the viaduct: spans stepped by their own length along the curve, a bent of two columns under every third
-  let tramK = 0;
+  let tramK = 0; const bents = []; // the bents' middles: the bots steer round a pair of columns as one piece
   const deck = (V, hf, first, last) => {
     let ds = V.s0 + 12, k = 0;
     while (ds < V.s1 + 2) {
@@ -401,7 +401,7 @@ function tneBuild() {
         const bent = k % 3 === 1, tp = V === TNE_B && ds > TNE_TRAM[0] && tramK < 3 ? tramK++ : -1, broken = (last && ds > V.s1 - 26) ? 0 : (first && ds < V.s0 + 20) ? Math.PI : -1;
         if (tp === 0) TNE_TRAM[0] = ds - 11; if (tp === 2) TNE_TRAM[1] = ds + 11;
         put(tp >= 0 ? 'tn_elev_spant' + tp : broken >= 0 ? 'tn_elev_spanb' : bent ? 'tn_elev_spanc' : 'tn_elev_span', ds, lat, rot + (broken > 0 ? broken : 0), { fl: NC, oz0: TNE_DECK - 7 });
-        if (bent) for (const sd of [-1, 1]) put('tn_elev_col', ds - Math.sin(rot) * sd * 19, lat + Math.cos(rot) * sd * 19, rot);
+        if (bent) { for (const sd of [-1, 1]) put('tn_elev_col', ds - Math.sin(rot) * sd * 19, lat + Math.cos(rot) * sd * 19, rot); bents.push([ds, lat]); }
         k++;
       } else { // the ramp: brick embankment pieces, their tops just under the tracks
         const a = TNE_ABUT.reduce((b, x) => Math.abs(x - (h - 2)) < Math.abs(b - (h - 2)) ? x : b, 2);
@@ -425,6 +425,8 @@ function tneBuild() {
     for (const V of [TNE_A, TNE_B]) if (d > V.s0 - 20 && d < V.s1 + 20 && Math.abs(l - tneLat(V, clamp(d, V.s0, V.s1))) < 30 + r) return true;
     if (d > 380 && d < 620 && l > tneLat(TNE_A, d) + 14 && l < tneLat(TNE_A, d) + 70 + r) return true; // the station and its stair
     if (KS.some(([kd, kl]) => d > kd - 150 && d < kd + 110 && Math.abs(l - kl) < 44 + r)) return true;
+    // and their landings: at a course's pace (~550) a K1 here flies 300-400, so keep a lane past each kicker clear
+    if (KS.some(([kd, kl]) => d >= kd + 110 && d < kd + 520 && Math.abs(l - kl) < 52 + r)) return true;
     if (d > 2170 && d < 2420 && Math.abs(l + 80) < 70) return true; // the drop off the buffers lands here
     if (d > 1580 && d < 1860 && Math.abs(l - 138) < 26 + r) return true; // the dock box rail
     if (Math.abs(l) > hw(d) - 26) return true;
@@ -483,7 +485,12 @@ function tneBuild() {
     [1600, 'R240@128,142,148,142,126^b:gold'],
     [2300, 'w270'], [2440, 'K2@-30'],
   ];
-  return { ev, room: { col: '#cfcbe0', tint: 0.4, pat: 'half', amb: '#4e4a8e', light: ['#ffb070', '#7ad0ff'], lightLats: [-0.9, 0.9], lightStep: 260, lightA: 0.4, clear: true, objs, paint } };
+  // the solids in the street for the bots (room.botSolids, read by 51_bots.js or the kit's tnBotSolids)
+  // the columns go in as one solid per bent (a bot threading between the two of a pair at speed clips one), near: the
+  // bents stand in a diagonal row, so a bot weighs only the next one or two (51_bots.js), or it never crosses the line
+  const botSolids = tnObjSolids(objs, 0, hw, 6, q => q.m !== 'tn_elev_col').map(([ds, lat, r]) => ({ ds, lat, r }));
+  for (const [ds, lat] of bents) botSolids.push({ ds, lat, r: 26, near: true });
+  return { ev, room: { col: '#cfcbe0', tint: 0.4, pat: 'half', amb: '#4e4a8e', light: ['#ffb070', '#7ad0ff'], lightLats: [-0.9, 0.9], lightStep: 260, lightA: 0.4, clear: true, objs, paint, botSolids } };
 }
 townPiece({
   id: 'elev', name: 'Elevated Line', rule: 'levels', len: 2600, w: 360, tod: 'night',
