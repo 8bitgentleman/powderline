@@ -224,6 +224,13 @@ function assemble(L, cols) {
   text(img, PW, PH, x + 18, 18, [def.diff, def.tod, Math.round(C.len) + ' units long', K + ' units a pixel', VER].filter(Boolean).join('  /  '), DIM);
   const file = path.join(OUT, def.id + '.png');
   fs.writeFileSync(file + '.tmp', png(PW, PH, img)); fs.renameSync(file + '.tmp', file);
+  // a sidecar for markup sheets (grid, room names, features): where the columns sit, and what is where by s and lat.
+  // A point (s, lat) is at x = X0 + c * (colW + GAP) + (LW - lat) / K, y = TOP + (s - c * colS) / K, c = floor(s / colS)
+  const F = C.F, R = (F.room || []).map((m, k, L) => ({ id: m.name, s0: m.s, s1: k + 1 < L.length ? L[k + 1].s : C.len }));
+  fs.writeFileSync(path.join(OUT, def.id + '.json'), JSON.stringify({ PW, PH, X0, TOP, GAP, colW, colH, colS, ncol, K, LW, len: C.len,
+    rooms: R,
+    kick: F.kick.map(k => ({ s: k.s, lat: k.lat, size: k.size, lip: !!k.lip, cut: !!k.gap })), gap: (F.gap || []).map(g => ({ s: g.s, ls: g.ls, len: g.len })),
+    rail: F.rail.map(q => ({ s: q.s, len: q.len, lat: q.lat, items: (q.items || []).length })), gate: F.gate.map(g => g.s) }));
   return file + '  ' + PW + ' x ' + PH + ' px, ' + ncol + ' columns';
 }
 
