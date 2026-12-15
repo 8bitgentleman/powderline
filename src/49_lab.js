@@ -46,5 +46,5 @@ for (const id in TOWN) LAB['town_' + id] = townCourse([id], { id: 'lab_town_' + 
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
 // Lantern Rampart (48_lantern_*.js): each room alone as #lab=lr_<id>, the whole course as #lab=lantern
 for (const id in LR) LAB['lr_' + id] = lrCourse([id], { id: 'lab_lr_' + id, name: 'Lantern: ' + LR[id].name, diff: 'Test', blurb: LR[id].what, lead: 'w' + (LR[id].w || 300) + ' g0.3 s500' });
-LAB.lantern = lanternCourse();
+LAB.lantern = Object.assign(lanternCourse(), { id: 'lab_lantern' }); // (its own ghost and save while it is a lab course)
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
