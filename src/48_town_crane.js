@@ -31,8 +31,8 @@
 // mixer truck), _cabin (two-high site cabins with a stair), _flood (work flood mast), _hoard (site hoarding),
 // _gate (gate beam), _wall (sheet-pile wall), _tower (the new tower going up), _peg<r>.
 // Surprising: (1) a car model is drawn centred, so the load car is placed at the middle of the load-plus-cable box,
-// not at the load. (2) room.botSolids is read by 51_bots.js only when it builds C.F.botSolid itself: a room before this
-// one that seeds C.F.botSolid from its objs (apron, hulls, rail...) skips them. (3) LIGHT_SRC gets the flood, cab, cabin.
+// not at the load. (2) room.botSolids is read by 51_bots.js when it builds C.F.botSolid itself, and by the kit's
+// tnBotSolids when an earlier room (apron, hulls, rail...) seeds the list first. (3) LIGHT_SRC gets the flood, cab, cabin.
 
 const TN_CRANE = {
   HW: 180, LEN: 3600, WALL: -32, P0: 540, P1: 2760, GAP: [1690, 1770], JZ: 95, LC: 72, DROP: 20, LH: 9, TH: 0.8, NF: 13,
