@@ -19,7 +19,7 @@ each room has its own amb (peach midnight sun outside; dark blue cavern with war
 | 5 | Hollow Causeway (`48_town_rt_cave.js`) | levels + route | stone causeway over the void (fast, falls off) vs the column floor (slow, safe), switching sides halfway |
 | 6 | Sump Pool (`48_town_rt_sump.js`) | surface | braid: holed sheet ice / pump-pipe rails / powder lanes; hole rows leave a swinging path |
 | 7 | Dead Lab (`48_town_rt_lab.js`) | architecture | split dome gap, tile hall partition walls with doorways and bench rails, greenhouse bed rails (three lanes), walled corridor with a pipe rail |
-| 8 | Runway (`48_town_rt_run.js`) | finish | container chicanes and a roof rail; the hangar hook with the course's one **Corner Cut** (`K3 A1000` straight over the hangar roof: a plain pop at 280-330 u/s makes it, no pop falls short); runway, cargo plane, octagon finish arch |
+| 8 | Runway (`48_town_rt_run.js`) | finish | container chicanes and a roof rail; the hangar hook with the course's one **Corner Cut** (`K3 A840` straight over the hangar roof: a plain pop at 250-360 u/s makes it, no pop falls short up to ~330; the deck sits where a plain pop lands, since a landing on the run short of the deck is a miss (PR 35)); runway, cargo plane, octagon finish arch |
 
 Shared models and helpers: `48_town_rt_0.js`. Course glue: `49_lab_rime.js` (rooms in a row, a checkpoint at each
 door, no links).

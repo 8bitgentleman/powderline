@@ -69,7 +69,7 @@ function rtrBuild() {
   for (let d = 820; d < 1080; d += 32) box(d + 16, 90, 1, 0, { fl: NC, low: true }); // the rail on its roof is the solid part
   ev.push([820, 'R260@90^12'], [960, 'K1@-70']);
   // ---- the hangar hook: K3 + corner cut, the hook itself (one string: see the banner)
-  ev.push([K - 260, 'w240 g0.3'], [K, `K3 A1000:220 s40 r50:180 s160 l100:180 s160 r50:180`]);
+  ev.push([K - 260, 'w240 g0.3'], [K, `K3 A840:220 s40 r50:180 s160 l100:180 s160 r50:180`]);
   // the hangar in the hook's pocket, square to the flight, its middle under the flight 425 out from the kicker: that
   // point is ds +308, lat -228 off the first leg, which runs 50 degrees off the kicker's heading (measured in the
   // built course: the pocket is off the piste from about 300 to 550 out). No colliders: only the flight goes over it
