@@ -1,0 +1,37 @@
+# Lantern Rampart — design doc
+
+Lab only: `#lab=lantern` (whole course), `#lab=lr_<room>` (one room). Not on the course list yet.
+Code: `src/48_lantern_*.js` (kit, wall terrain, one file per room, `48_lantern_9_course.js` for the order).
+Test: `node test/lantern.js [lr_<room> ...|lantern]`. Board: project files `refcourses/lantern_ref_vs_game.jpg`.
+
+Ideas came from one reference map (wall-top riding, ride-through halls, three-lane courtyards). Nothing is
+copied: no real landmark, layout or look. Everything is built fresh in Powderline's palette.
+
+## Identity
+
+- **Story**: on festival night you race along an old wall over the peaks and down into the lantern fair on the frozen lake.
+- **Motif**: red lanterns and the brick rampart. Strings of lanterns thicken down the run and peak in the fair's giant lanterns.
+- **Palette**: night snow · brick and grey coping · lantern red and gold · warm lamp glow (smooth additive, `59_light`).
+
+## Rooms
+
+| # | Room | len (u) | pro s | Job | Changes how you play |
+|---|---|---|---|---|---|
+| 1 | Chasm Hops | 6400 | ~20 | build | a gorge of crevasses, pits and needles: commit to a hop or take a snow bridge |
+| 2 | Rampart Ride | 10800 | ~34 | payoff | **two levels**: ride the wall top (fast, ice later, steps down) or the snow below; get up by stairs or breach kickers, ride off the top to drop |
+| 3 | Gatehouse Hall | 3300 | ~11 | release | a roofed hall: three aisles of columns, no spins under the roof, drum kickers, light well, full-width drop out |
+| 4 | Three Courtyards | 6900 | ~16 | build | three lanes (canal ice, paving rails, garden tors) split by low walls; lane order swaps at each gatehouse |
+| 5 | Ring Terraces | 3600 | ~13 | build | curved terrace drops (`D` arc lips) step down to a drum-stage pond; aisle handrails |
+| 6 | Lantern Fair | 10700 | ~35 | payoff | stall-roof rows you can ride on top of, banked turns round giant lanterns, finale run-out with K3 |
+
+Whole course: ~43,200 u. Pro bot ~102 s, clean bot ~123 s (target 110-130 s; pro runs short).
+
+## New engine pieces
+
+- `W` rampart token (docs/course-dsl.md): wall-top strip in the mound system, face shove, launch off the top, wall-top surfaces, `WALL_LOOKS`. Everything is gated on `C.mbWall`, so courses without walls are unchanged.
+- `D ... )r` arc lip for partial drops.
+- Cave `look: false`: a sim roof with no cave drawing (the hall draws its own roof); bots don't spin under it.
+
+## Open
+
+- Add to the course list? Lengthen toward 110+ s for the pro? A corner cut (PR 27) is not placed yet.

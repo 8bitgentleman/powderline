@@ -57,6 +57,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] Pocket Peak's finish-gate clock and timing tower now run with the HUD timer (v0.44.1): readable on a phone?
 - [ ] A real controller (only faked so far): dead zone, rumble, menus, Bluetooth on a phone
 - [ ] The First Tracks groomer (~13 s in): readable blade, fair launches?
+- [ ] Lantern Rampart (lab only, `#lab=lantern`, [docs/courses/lantern.md](docs/courses/lantern.md)): ride it. Wall-top riding fun? Add to the course list?
 - [ ] Couloir's partial icefall cliff and Glasswing's spiral overpass: do they read?
 - [ ] The ghost: never checked by eye when it diverges from the rider; no tint or label
 - [ ] Mill Row fallen logs (unpublished, 53cb38c, `src/47_logyard.js`): ~55 logs, across the run solid (ollie them; head-on
