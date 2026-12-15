@@ -4,6 +4,7 @@
 // places them on the real courses.
 // Pocket Peak graduated from the lab (v0.39.0): the fourth course on the list. #lab=mountain and #dev&course=mountain still find it.
 COURSES.push(MOUNTAIN);
+COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
 const LAB = {
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
   // gaps, a pair to transfer between, curved rails
@@ -50,6 +51,8 @@ const LAB = {
   // Pocket Peak's plaza on its own, at the scale Matt picked (48_mountain_plaza.js)
   plaza5: plazaLong({ id: 'lab_plaza5', name: 'Plaza 5: stretched', blurb: 'One feature at a time, a few seconds each, the sides still packed.', view: 0.7 }),
 };
+// Hoodoo's rooms, each alone (48_hoodoo_0_kit.js): #lab=hoodoo_<id>
+for (const id of HOODOO_ORDER) LAB['hoodoo_' + id] = hoodooLab(id);
 // town set pieces (48_town_*.js): each alone as #lab=town_<id>, all of them in a row as #lab=town
 for (const id in TOWN) LAB['town_' + id] = townCourse([id], { id: 'lab_town_' + id, name: 'Town: ' + TOWN[id].name, tod: TOWN[id].tod || 'day', blurb: TOWN[id].what });
 // Ice Coast: the coast pieces in the order the reference rides them (project files city/ideas_coast.png), day walking
