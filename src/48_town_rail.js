@@ -521,7 +521,7 @@ townPiece({
         ev.push([d0, `R${len}@${lats.join(',')}^${hs.join(',')}:track` + (it ? '~' + it : '')]);
       }
     };
-    rails(300, 1212, null, ['tok220,tok260,bar520,tok760,tok800', 'bar300,tok540,tok580,bar720']); // down the right side, past the halt
+    rails(300, 1212, null, ['tok220,tok260,bar520,tok760,tok800', 'bar280,tok520,tok560,bar860']); // down the right side, past the halt
     rails(1288, 1852, null, ['bar260', 'tok240,tok280']);                         // across the run after the crossing
     rails(1876, 2440, null, ['tok260,tok300', 'bar300']);                         // down the left, past the siding
     rails(2460, 3180, tnRailH, ['bar120,tok360,tok400,tok440', 'tok160,tok200,bar560']); // up the trestle, over the river (tokens over the water), down again
