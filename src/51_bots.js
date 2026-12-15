@@ -47,10 +47,12 @@ function botInput(C, r, skill, mem) {
   if (!C.F.botSolid) { C.F.botSolid = []; for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
     // a grandstand island's spine (i...:s): its middle and its two craggy ends, as 45_world.js makes them solid
     // solid set pieces a room lists (room.botSolids [{ ds, lat, r }]: Hoodoo's hoodoos, fins and boulders, 48_hoodoo_0_kit.js)
-    for (const R of roomsOf(C) || []) for (const q of R.botSolids || []) C.F.botSolid.push({ s: R.s0 + q.ds, lat: q.lat, r: q.r });
+    for (const R of roomsOf(C) || []) for (const q of R.botSolids || []) C.F.botSolid.push({ s: R.s0 + q.ds, lat: q.lat, r: q.r, ride: q.ride, near: q.near });
     for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); } }
   for (const t of C.F.botSolid) {
     if (t.s < r.s - 10 || t.s > r.s + 160 + sp * 0.7) continue;
+    if (t.ride && rq) continue; // a rock a rail runs along the top of (Hoodoo's fins): no obstacle to a bot heading for a rail
+    if (t.near && t.s > r.s + 60 + sp * 0.5) continue; // rows of slalom pillars: thread the next row, not every row in sight at once
     // drifting toward the line, the way to it can cross the piece: keep to the side the rider is on
     const band = t.r * 0.6 + 34, ref = Math.abs(r.lat - t.lat) < band ? r.lat : lat;
     if (Math.abs(ref - t.lat) < band || Math.sign(r.lat - t.lat) !== Math.sign(lat - t.lat)) lat = t.lat + (Math.sign(r.lat - t.lat) || 1) * (band + 6);
