@@ -6,6 +6,7 @@
 COURSES.push(MOUNTAIN);
 COURSES.push(HOODOO_COURSE); // the fifth course (48_hoodoo_*.js)
 COURSES.push(LAMPLINE); // the sixth course (48_town_lp_*.js)
+COURSES.push(ICE_COAST, WINTER_CAPITAL); // the seventh and eighth: the town courses (48_town_z1_coast.js, 48_town_z2_capital.js)
 const LAB = {
   lampline: LAMPLINE, // the whole Lampline course, as it was found while it was lab only
   // long rails that ask something of you (50_sim stepGrind, docs/rails_ideas.md): switch-ups, hops, bars, tokens,
@@ -57,7 +58,7 @@ const LAB = {
 for (const id of HOODOO_ORDER) LAB['hoodoo_' + id] = hoodooLab(id);
 // town set pieces (48_town_*.js): each alone as #lab=town_<id>, all of them in a row as #lab=town
 for (const id in TOWN) LAB['town_' + id] = townCourse([id], { id: 'lab_town_' + id, name: 'Town: ' + TOWN[id].name, tod: TOWN[id].tod || 'day', blurb: TOWN[id].what });
-// Ice Coast and Winter Capital, the town courses (48_town_z1_coast.js, 48_town_z2_capital.js)
+// Ice Coast and Winter Capital, the town courses, as they were found while they were lab only
 LAB.coast = ICE_COAST; LAB.capital = WINTER_CAPITAL;
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L && !COURSES.includes(L)) COURSES.push(L); }

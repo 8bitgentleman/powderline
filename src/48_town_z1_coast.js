@@ -1,6 +1,6 @@
 // ==== 48_town_z1_coast.js ====
 // Ice Coast: the coast set pieces (48_town_<id>.js) as one course, in the order the reference map rides them. Built by
-// the kit's townCourse (48_town_0_kit.js); #lab=coast. Pieces and their ideas: project files city/ideas_coast.png.
+// the kit's townCourse (48_town_0_kit.js). The seventh course (Matt, 2026-12-15), still found as #lab=coast. Pieces and their ideas: project files city/ideas_coast.png.
 // Ice Coast: the coast pieces in the order the reference rides them (project files city/ideas_coast.png), day walking
 // into dusk down to the sea. Not on the course list yet
 // the coast's rail items (def.railItems, 45_world / 50_sim): a narrow bar (20 across, so on the railway's twin rails,
@@ -28,7 +28,7 @@ def('tn_coast_tok', { N: 48, shadow: true }, () => {
   return v;
 });
 const ICE_COAST = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'quay', 'hulls', 'refinery'],
-  { id: 'lab_coast', name: 'Ice Coast', diff: 'Intermediate', tod: 'dusk', seed: 73, blurb: 'Down a mountain to the frozen sea: an event arena, hot springs, a railway river, the dock drop, the harbour, a quay town, a ship graveyard and the refinery shore.',
+  { id: 'coast', name: 'Ice Coast', diff: 'Intermediate', tod: 'dusk', seed: 73, cap: 8, blurb: 'Down a mountain to the frozen sea: an event arena, hot springs, a railway river, the dock drop, the harbour, a quay town, a ship graveyard and the refinery shore.',
     railItems: { bar: 'tn_coast_bar', tok: 'tn_coast_tok', tokName: 'Salmon' } },
   // links: short snow runs between the pieces, each round one banked bend (alternate sides, 45-120 deg, so the coast
   // snakes down to the sea instead of running straight; Matt 2026-12-15) with a pair of low curved rails (z 3-4, ridden
