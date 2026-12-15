@@ -451,6 +451,9 @@ function tnGorgeBuild() {
       if (TN_GORGE_RAILS.some(G => G.side === sd && d > G.d - 30 && d < G.d + G.len + 20)) continue;
       O('lamppost', d + (sd > 0 ? 65 : 0), sd * (tnGorgeHw(d + (sd > 0 ? 65 : 0)) - 4), sd > 0 ? Math.PI : 0);
     }
+    // in a course an earlier room may have seeded C.F.botSolid already (kit tnBotSolids, at cliffPrep, before these
+    // objs ran and filled bots): then add ours to it here, once. Alone, 51_bots.js reads room.botSolids when it seeds
+    if (C.F.botSolid && !C.F.botSolid.tnGorge) { C.F.botSolid.tnGorge = true; for (const q of bots) C.F.botSolid.push({ s: s0 + q.ds, lat: q.lat, r: q.r }); }
     return out;
   };
   // the floor: an old cobbled street under the snow, scree at the foot of the walls, wet dark rings round the vents
