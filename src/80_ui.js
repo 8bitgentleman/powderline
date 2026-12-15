@@ -6,7 +6,11 @@ const SAVE = (() => {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.best) d = Object.assign(d, s); } catch (e) { /* storage blocked */ }
   // saves from before the records screen: the best run becomes the first entry of its top five
   for (const id in d.best) { const b = d.best[id]; if (b.t != null && !d.runs[id]) d.runs[id] = { n: 1, top: [{ t: b.t, mode: '', place: 0, bails: null, score: b.score || 0, d: null }], sec: b.splits ? sectionTimes(b.splits, b.t) : [] }; }
-  d.set = Object.assign({ mute: false, sfx: 1, music: 1, voice: 1, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true }, d.set);
+  // audio defaults were 100% until v0.46.1, too loud (Matt). A save from before then that still sits at 100 never
+  // moved that slider, so it takes the new default; a level the player set themselves is kept.
+  const AUD = { sfx: 0.65, music: 0.6, voice: 0.65 };
+  if (d.set && !d.set.audio2) for (const k in AUD) if (d.set[k] === 1) d.set[k] = AUD[k];
+  d.set = Object.assign({ mute: false, sfx: AUD.sfx, music: AUD.music, voice: AUD.voice, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true }, d.set, { audio2: true });
   return d;
 })();
 function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); RIVAL.level = SAVE.set.rivals; RIVAL.catchup = SAVE.set.catchup ? 'light' : 'off'; ZB.on = ZB.force != null ? ZB.force : SAVE.set.depth !== false; }
