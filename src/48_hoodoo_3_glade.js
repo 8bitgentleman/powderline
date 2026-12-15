@@ -52,7 +52,7 @@ hoodooRoom({
       // stand C: pack | ice | pow
       [5800, stand(5800, 2100) + ' ' + braid(2100, ['pack', 'ice', 'pow'])],
       [6100, 'R1000@0,20,-20,15,0^3,9,11,12,10,4'],
-      [6050, 'K1@-155'], [6800, 'K2@-150'], [7500, 'K1@-160'],
+      [6050, 'K1@-155'], [6800, 'K2@-150'],
       [6150, 'J2@150'], [6700, 'U24@160^8'], [6840, 'U22@140^7'], [7400, 'J1@165'],
       [7900, 'w340'],
       [8200, 'bl26:800'],
@@ -62,7 +62,7 @@ hoodooRoom({
     ];
     const room = {
       col: '#f4f6fc', tint: 0.25, pat: 'powder', clear: true, objs, threshold: 'hd_ponderosa1',
-      edge: [{ m: ['hd_ponderosa0', 'snowspruce1', 'hd_ponderosa1', 'snowpine', 'snowspruce0'], d0: 10, rows: 3, gap: 22, rowGap: 22, skip: 0.2, jit: 12, ds1: 8000 },
+      edge: [{ m: ['hd_ponderosa0', 'snowspruce1', 'hd_ponderosa1', 'snowpine', 'snowspruce0'], d0: 34, rows: 3, gap: 22, rowGap: 22, skip: 0.2, jit: 12, ds1: 8000 },
         { m: ['hd_bluff0', 'hd_bluff1', 'hd_bluff2'], d0: 120, rows: 1, gap: 64, skip: 0.3, ds0: 7600 },
         { m: ['hd_boulder0', 'hd_ponderosa1', 'snowdrift'], d0: 10, rows: 1, gap: 40, skip: 0.4, jit: 16, ds0: 7900 }],
       paint(ds, lat, cs) {

@@ -76,7 +76,8 @@ courses. High noon: Ponderosa Rim, Cliff Band (three ledges), Glade Braid (ice /
 (ice creek vs street), Turquoise Slot (a Corner Cut over the snaking slot), Hoodoo Fins (fin-top rails, slalom gates, a fin
 across the run), Rock Amphitheatre (tiers of seats as drops, finish on the stage floor). One file a room
 (`src/48_hoodoo_*.js`), each alone at `#lab=hoodoo_<id>`; doc [docs/courses/hoodoo.md](docs/courses/hoodoo.md). Pro bot
-115 s, 0 bails; rivals 0.2 to 1.5 bails a run. Bots now read `room.botSolids` (51_bots.js). Boards: project files `hoodoo/`.
+117 s, 0 bails; rivals 0.2 to 1.5 bails a run. Bots now read `room.botSolids` (51_bots.js), and the clean bot no longer
+aims across one island of a three-way split at the far lane (Pocket Peak's clean time moved 0.7 s, so its medal times shift a little). Boards: project files `hoodoo/`.
 
 **Feel pass (v0.46.0, 2026-12-15, on Pages):** Matt felt something was off and couldn't name it. Five critic agents
 (game feel, level design, art, first-time player, reference games) reviewed 60 s of footage per course; report and
