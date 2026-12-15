@@ -95,6 +95,8 @@ function rtcBuild() {
     lanes.push({ l0: fl[0], l1: fl[1], boost: -0.18, ds0: H.s0, ds1: H.s1 });
   }
   return { ev, room: { col: '#a8b4d0', tint: 0.4, pat: 'ice', offTint: 0.5, amb: '#3e4676', light: '#ffc888', lightLats: [-0.95, 0.95], lightStep: 300, lightA: 0.45, clear: true, objs, paint, lanes, deck: 'stone', holeTrees: false,
+    // the causeway's balustrades are 1228 long (~3 s): something every ~250, staggered so a transfer pays
+    bridgeItems: { min: 900, a: 'tok240,bar500,tok760,gap980:80', b: 'bar300,tok560,gap760:80,tok1040' },
     edge: [{ m: ['tn_rt_cave_shard0', 'tn_rt_cave_shard1', 'tn_rt_cave_shard2', 'snowrock1'], d0: 6, rows: 3, gap: 20, skip: 0.2 }] } };
 }
 townPiece({

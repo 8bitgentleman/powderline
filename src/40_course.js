@@ -609,8 +609,12 @@ function bridgeRails(C) {
     if (deep.some(c => c !== a && c !== b && Math.abs(c.s - a.s) < 1 && c.l0 > a.l1 && c.l0 < b.l0)) continue;
     const e = crackEdge(a, (a.l1 + b.l0) / 2);
     // a room that builds its bridges in stone (deck: 'stone') gets gold balustrade rails instead of rope
-    const rm = (C.F.room || []).filter(r => r.s <= a.s + 1).pop(), stone = !!(rm && C.def.rooms && C.def.rooms[rm.name] && C.def.rooms[rm.name].deck === 'stone');
-    for (const l of [a.l1 + 3, b.l0 - 3]) C.F.rail.push({ s: e - 14, len: a.w + 28, lats: [l], hs: [3, 5, 5, 3], lat: l, mat: stone ? 'gold' : 'wood', bar: true, guard: true }); // guard: no rail speed-up (50_sim), so a bridge's run-in stays the speed its jump was built for
+    const rm = (C.F.room || []).filter(r => r.s <= a.s + 1).pop(), rd = rm && C.def.rooms && C.def.rooms[rm.name], stone = !!(rd && rd.deck === 'stone');
+    // a room's bridgeItems (R token ~ lists, e.g. 'tok260,bar560') go on the edge rails of its long bridges, so a
+    // long balustrade grind asks something of you (Matt's rail rule: no rail over ~2 s without an event)
+    // bridgeItems { min: shortest bridge to dress, a: the left rail's list, b: the right rail's (staggered, to transfer between) }
+    const bi = rd && rd.bridgeItems && a.w + 28 >= rd.bridgeItems.min ? rd.bridgeItems : null;
+    for (const [l, it] of [[a.l1 + 3, bi && bi.a], [b.l0 - 3, bi && (bi.b || bi.a)]]) C.F.rail.push({ s: e - 14, len: a.w + 28, lats: [l], hs: [3, 5, 5, 3], lat: l, mat: stone ? 'gold' : 'wood', bar: true, guard: true, items: it ? railItems(it, 'bridgeItems') : null }); // guard: no rail speed-up (50_sim), so a bridge's run-in stays the speed its jump was built for
   }
 }
 

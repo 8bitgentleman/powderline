@@ -40,3 +40,10 @@ after it is written at `ds - RTR_HOOK`.
 **Set pieces added 2026-12-15 (Matt: more inventive temple):** fallen colossi in the hall aisles (`U…:giant`, ride up and off the head), floor that gives way as you arrive (`rtCaveIn`: D drop + slabs with `fall`, 62_fx), altar ziggurat at the Temple Drop cliff and a shrine in the colonnade (`U…:zig`).
 
 **Open:** Matt to ride it; not on the course list (ask first); no medal times or rivals routes checked yet.
+
+## Long rails (Matt's rail rule, after PR 34)
+
+No rail over ~2 s without something happening. Causeway balustrades (1228 long) carry `bridgeItems` (a room key read by
+`bridgeRails` in 40_course.js): tokens, bars and a gap every ~250, staggered between the two edges so a transfer pays.
+Sump pipes R900/R1000, the greenhouse bed rails (bars and tokens alternate within each pair of rails, 16 apart) and the
+corridor pipe carry `~` items. Pro 110.4 s, 0 bails. Sheet: project files rime/rail_items.jpg.

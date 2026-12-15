@@ -122,13 +122,15 @@ function rtlBuild() {
   for (let d = HALL[0]; d < HALL[1]; d += 150) for (const l of [-60, 60]) put('tn_rt_lab_tube', d + (l > 0 ? 75 : 0), l, Math.PI / 2, { fl: NC, oz0: 34 });
   // ---- greenhouse: beds in two long rows (three lanes), hoops overhead, grow lights
   for (let d = GH[0] + 120; d < GH[1] - 80; d += 34) for (const l of [-50, 50]) if (!((d - GH[0]) % 340 < 34 && l > 0)) put('tn_rt_lab_bed', d, l, 0);
-  for (const l of [-50, 50]) for (const e of [-8, 8]) ev.push([GH[0] + 104, `R${GH[1] - GH[0] - 200}@${l + e}^6:gold`]);
+  // bed rails in pairs 16 apart, 1200 long: bars and tokens alternate between the two of a pair, so you hop the bar or
+  // transfer across to the token (Matt's rail rule: no rail over ~2 s without an event)
+  for (const l of [-50, 50]) for (const e of [-8, 8]) ev.push([GH[0] + 104, `R${GH[1] - GH[0] - 200}@${l + e}^6:gold~${(e < 0) === (l < 0) ? 'bar220,tok480,bar740,tok1000' : 'tok220,bar480,tok740,bar1000'}`]);
   for (let d = GH[0]; d < GH[1]; d += 120) { put('tn_rt_lab_arch', d, 0, 0, { fl: NC, oz0: 6 }); for (const l of (d / 120 | 0) % 2 ? [-90, 90] : [0]) put('tn_rt_lab_grow', d + 60, l, Math.PI / 2, { fl: NC, oz0: 32 }); }
   ev.push([GH[0] + 600, 'K1@-100'], [GH[0] + 900, 'K1@100']);
   // ---- corridor: walls both sides, red beacons, the pipe along the left wall, the doors out
   for (let d = COR[0] - 200; d < COR[1] - 120; d += 32) for (const sd of [-1, 1]) put('tn_rt_lab_wall', d, sd * 84, 0, { fl: NC });
   for (let d = COR[0]; d < COR[1] - 200; d += 220) put('tn_rt_lab_alarm', d + 110, 66);
-  ev.push([COR[0] + 60, `R${COR[1] - COR[0] - 400}@-62,-60,-56,-60,-62^4,7,7,7,7,5:gold`]);
+  ev.push([COR[0] + 60, `R${COR[1] - COR[0] - 400}@-62,-60,-56,-60,-62^4,7,7,7,7,5:gold~tok200,bar420,gap600:80,tok780`]);
   put('tn_rt_lab_door', COR[1] - 130, 0, 0, { fl: NC });
   // the lab's outer walls along both sides through the hall and greenhouse (look only; the piste edge holds you in)
   for (let d = HALL[0] - 60; d < GH[1] + 60; d += 32) for (const sd of [-1, 1]) put('tn_rt_lab_wall', d, sd * (hw + 4), 0, { fl: NC });

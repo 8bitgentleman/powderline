@@ -46,7 +46,7 @@ function rtpBuild() {
     if (k % 4 === 2) { const c = Math.round((rnd() - 0.5) * 50); ev.push([Math.round(d + 70), `Y26:90@${c - 13},${c + 13}`]); }
   }
   // the pump line along the middle: a long yellow pipe, curving, ridden straight on at its low end; a second further on
-  ev.push([700, 'R900@-20,-6,14,22,10,-12^4,5,5,5,5,4:gold'], [2600, 'R1000@16,4,-16,-24,-8,14^4,5,5,5,5,4:gold']);
+  ev.push([700, 'R900@-20,-6,14,22,10,-12^4,5,5,5,5,4:gold~tok220,bar440,gap620:80'], [2600, 'R1000@16,4,-16,-24,-8,14^4,5,5,5,5,4:gold~bar240,tok460,gap660:80,tok860']);
   for (const [d, l] of [[640, 36], [1700, -36], [2500, -36], [3700, 36]]) put('tn_rt_sump_pump', d, l, 0);
   // the powder lane: wind lips off floes, a kicker
   for (const [d, l, j] of [[900, 110, 'J1'], [1800, 90, 'J2'], [2900, 120, 'J1'], [3900, 100, 'J2']]) { put('tn_rt_sump_floe' + (d % 3), d - 30, l + 16, rnd() * TAU); ev.push([d, `${j}@${l}`]); }
