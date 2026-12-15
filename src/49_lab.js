@@ -40,15 +40,15 @@ LAB.coast = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'qua
   // links: short snow runs between the pieces with a pair of low curved rails (z 3-4, ridden straight on), so the run
   // breathes between rooms and the pro bot's time lands in the 90-120 s band (76 s with bare 300 links). No rollers or
   // kickers here: at the pro's 550 they threw riders 1000+ into the next room's door
-  { lead: 900, link: 300, first: true, links: [
-    's240 R220@-60,-40,-10,10^3,4,4,3:wood s380 R220@50,30,0,-20^3,4,4,3:wood s420',    // fence -> arena
-    's240 R220@40,20,-10,-30^3,4,4,3:gold s380 R220@-50,-30,0,20^3,4,4,3:gold s420',    // arena -> hot
-    's240 R220@-50,-30,0,20^3,4,4,3:wood s380 R220@60,40,10,-10^3,4,4,3:wood s420',     // hot -> rail
-    's240 R220@50,30,0,-20^3,4,4,3:metal s380 R220@-40,-20,10,30^3,4,4,3:metal s380',   // rail -> dock: down to the shore
+  { lead: 1600, link: 300, first: true, links: [
+    's240 R220@-60,-40,-10,10^3,4,4,3:wood s380 R220@50,30,0,-20^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',    // fence -> arena
+    's240 R220@40,20,-10,-30^3,4,4,3:gold s380 R220@-50,-30,0,20^3,4,4,3:gold s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',    // arena -> hot
+    's240 R220@-50,-30,0,20^3,4,4,3:wood s380 R220@60,40,10,-10^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',     // hot -> rail
+    's240 R220@50,30,0,-20^3,4,4,3:metal s380 R220@-40,-20,10,30^3,4,4,3:metal s200 R200@0,20,30,10^3,4,4,3:gold s380',   // rail -> dock: down to the shore
     's300',                                                                             // dock -> harbour (the dock's release is long already)
     's620',                                                                             // harbour -> quay: along the quay
-    's240 R220@-60,-40,-10,10^3,4,4,3:metal s380 R220@40,20,-10,-30^3,4,4,3:metal s420', // quay -> hulls
-    's240 R220@30,10,-20,-40^3,4,4,3:metal s380 R220@-50,-30,0,20^3,4,4,3:metal s420',  // hulls -> refinery
+    's240 R220@-60,-40,-10,10^3,4,4,3:metal s380 R220@40,20,-10,-30^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420', // quay -> hulls
+    's240 R220@30,10,-20,-40^3,4,4,3:metal s380 R220@-50,-30,0,20^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',  // hulls -> refinery
   ] });
 if (Object.keys(TOWN).length) LAB.town = townCourse(Object.keys(TOWN), { id: 'lab_town', name: 'Town Lab', blurb: 'Every town set piece in a row.' });
 if (typeof location !== 'undefined' && /lab=(\w+)/.test(location.hash || '')) { const L = LAB[RegExp.$1]; if (L) COURSES.push(L); }
