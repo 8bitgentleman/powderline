@@ -7,12 +7,16 @@
 //                 creek:  glare ice (Braid lane), fastest, slides wide at every bend, three little frozen falls to pop
 //                         off (partial drops), nothing to grind.
 //                 street: packed snow, grip; porch rails along the cabins (curved), a kicker or two, a lemon box.
-//   7700..9000  the town ends at a timber footbridge over the creek; the creek runs on down the left of a red-rock knob
-//               (ice, a frozen fall, a kicker), the street's end down its right (wind lip, curved rail); then into the slot.
+//   7700..8690  the town ends at a timber footbridge over the creek; the creek runs on down the left of a red-rock knob
+//               (ice, a frozen fall, a kicker), the street's end down its right (wind lip, curved rail).
+//   8690..9000  the run narrows to 150 onto a covered timber truss bridge over the creek gorge: ride through it, posts
+//               and lattice either side, trusses overhead; out of it into the slot.
+//   ~3700       an ice geyser (a cone of turquoise ice terraces and spires) stands past the creek's far bank: a landmark.
 // Play rule (surface): ice or grip, all the way down. The creek is quicker if you hold it round the bends; the street
 // scores (rails) and never slides.
 // Models (hd_creek_*): cabin_a/b/c (red-stone cabin, pitched roof under thick snow, porch, chimney; three trims),
 // icefall (frozen spring), woodpile, bridge (timber footbridge, look only, over the creek where the town ends).
+const HD_CB0 = 8760, HD_CB1 = 9000, HD_CB_HW = 75; // the covered bridge's stretch and inside half-width
 const HD_CK_DIV = -62, HD_CK_ALLEYS = [[1500, 1700], [3300, 3500], [5100, 5300], [6800, 7000]];
 
 // cabin: a red-stone cottage, gable along x (the run), a porch on the -y side (the street) with posts. 40 x 32 x 34
@@ -77,6 +81,53 @@ def('hd_creek_bridge', { N: 32, col: 0, outline: 'soft' }, () => {
   return v;
 });
 
+// ---- the covered bridge out of town (Matt picked it from the reference, 2026-12-15): the run narrows onto a long
+// timber truss bridge over the creek gorge and rides THROUGH it, lattice walls either side, tie beams and a gable
+// truss overhead every 40 (the roof boards long gone, so the rider stays in sight), plank deck painted underfoot.
+// wall panel: a 40-long lattice truss between two posts, 30 tall (look only: the posts are the solid part)
+def('hd_cb_wall', { N: 32, col: 0, outline: 'soft' }, () => {
+  const v = new Vox(40, 4, 31);
+  v.box(0, 0, 0, 40, 4, 3, MT.beam); v.box(0, 0, 26, 40, 4, 29, MT.beam); v.box(0, 0, 29, 40, 4, 31, HD.snow, 3);
+  for (let k = -40; k < 40; k += 8) { v.line(k, 1, 3, k + 23, 1, 26, MT.logD); v.line(k + 23, 2, 3, k, 2, 26, MT.logD); }
+  for (const x of [0, 1, 38, 39]) v.box(x, 0, 0, x + 1, 4, 29, MT.beam);
+  for (let x = 2; x < 38; x++) for (let z = 3; z < 26; z++) if (!v.get(x, 1, z) && hashf(x >> 2, z >> 2, 41) < 0.12) v.set(x, 0, z, HD.snowB); // snow caught in the lattice
+  return v;
+});
+// post: a squared timber post with a snow cap, the bridge's only solid parts
+def('hd_cb_post', { N: 16, col: 3, outline: 'soft' }, () => { const v = new Vox(5, 6, 33); v.box(0, 0, 0, 5, 6, 31, MT.beam); v.box(0, 0, 31, 5, 6, 33, HD.snow, 3); v.box(0, 0, 0, 5, 6, 3, MT.logD); return v; });
+// overhead truss: a tie beam right across, a king post and two rafters to a ridge, snow along the top (hung over the run)
+def('hd_cb_truss', { N: 32, col: 0, outline: 'soft' }, () => {
+  const W = 164, v = new Vox(6, W, 22), c = W / 2;
+  v.box(0, 0, 0, 6, W, 3, MT.beam);
+  for (let y = 0; y < W; y++) { const z = Math.round(3 + (1 - Math.abs(y + 0.5 - c) / c) * 15); v.box(1, y, z, 5, y + 1, z + 2, MT.beam); v.box(1, y, z + 2, 5, y + 1, z + 3, HD.snow, 3); }
+  v.box(2, c - 2, 3, 4, c + 2, 18, MT.logD);
+  for (const sd of [-1, 1]) v.line(3, c + sd * 2, 4, 3, c + sd * 40, 12, MT.logD);
+  return v;
+});
+// ---- the ice sculpture by the town (reference idea 2, our own shape): a frozen geyser, a cone of turquoise ice
+// terraces with white rims, frozen spills between them, five spires of clear ice. Look only, off the piste past the
+// creek's far bank, tall enough to show from the street. A cluster: 160, 110 and 72 across
+function vHdIceGeyser(S, H, seed) {
+  const v = new Vox(S, S, H), c = S / 2, CH = Math.round(H * 0.67), R = S * 0.47, T = Math.max(6, Math.round(H / 11));
+  const rad = (z, a) => { const t = z / CH, step = Math.floor(z / T); return (1 - t) * R * (0.9 + 0.1 * Math.sin(a * 3 + step * 1.7 + seed) + 0.06 * Math.sin(a * 7 + step)) - (z % T) * 0.9; };
+  for (let z = 0; z < CH; z++) for (let x = 0; x < S; x++) for (let y = 0; y < S; y++) {
+    const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), r = rad(z, a);
+    if (d > r) continue;
+    const rim = d > r - 2.2 && (z % T) > T - 3, spill = Math.sin(a * 5 + seed) > 0.86;
+    v.set(x, y, z, rim ? HD.tqW : spill ? HD.tqL : d > r - 5 ? mtPick(HD.tq, (x >> 2) + (z >> 3), seed) : HD.tqD);
+  }
+  // spires: clear ice needles off the top terraces
+  const sc = S / 120;
+  for (const [sx, sy, h, r0] of [[0, 0, 1, 7], [-14, 8, 0.85, 5], [12, 12, 0.79, 5], [10, -14, 0.88, 6], [-10, -12, 0.75, 4]]) {
+    const top = Math.round(H * h), z0 = Math.round(CH * 0.7);
+    for (let z = z0; z < top; z++) { const r = r0 * sc * (1 - (z - z0) / (top - z0)) + 0.6; v.cyl(c + sx * sc, c + sy * sc, z, z + 1, r, (x, y) => ((x + z) & 3) ? HD.tqL : HD.tqW); }
+  }
+  return v;
+}
+def('hd_ice_geyser', { N: 48, col: 0, outline: 'soft' }, () => vHdIceGeyser(160, 136, 5));
+def('hd_ice_geyser1', { N: 48, col: 0, outline: 'soft' }, () => vHdIceGeyser(110, 96, 9));
+def('hd_ice_geyser2', { N: 32, col: 0, outline: 'soft' }, () => vHdIceGeyser(72, 60, 13));
+
 hoodooRoom({
   id: 'creek', name: 'Creek Town', rule: 'surface', len: 9000, w: 360,
   what: 'A frozen creek runs down beside the main street of a stone town, split from it by a row of cabins with an alley every few seconds: glare ice that slides wide on the bends and pops off little frozen falls, or packed street with porch rails.',
@@ -112,6 +163,16 @@ hoodooRoom({
     // the town's last split: a red-rock knob between the creek and the street's end, a hoodoo standing on it
     for (let d = 7920; d < 8560; d += 60) o('hd_bluff' + (d / 60 % 3 | 0), d, (rnd() - 0.5) * 10, (rnd() - 0.5) * 0.4);
     o('hd_hoodoo2', 8300, 0);
+    // the ice geyser past the creek's far bank, where the town's middle bend swings the street toward it
+    // a cluster of three cones, the big one in the middle, as wide together as the street and creek
+    o('hd_ice_geyser', 3720, -340, 0, { fl: OB_NOCOL }); o('hd_ice_geyser1', 3560, -290, 1.1, { fl: OB_NOCOL }); o('hd_ice_geyser2', 3880, -280, 2.3, { fl: OB_NOCOL });
+    o('hd_ice_geyser2', 3420, -390, 0.6, { fl: OB_NOCOL });
+    // the covered bridge: posts every 40 either side of the narrowed run, lattice walls between, a truss overhead at each post
+    for (let d = HD_CB0; d <= HD_CB1; d += 40) for (const sd of [-1, 1]) {
+      o('hd_cb_post', d, sd * (HD_CB_HW + 4));
+      if (d < HD_CB1) o('hd_cb_wall', d + 20, sd * (HD_CB_HW + 4), 0, { fl: OB_NOCOL });
+    }
+    for (let d = HD_CB0; d <= HD_CB1; d += 40) o('hd_cb_truss', d, 0, 0, { fl: OB_HANG, oz0: 30 });
     // the footbridge where the town ends, high over the creek (look only)
     o('hd_creek_bridge', 7740, -140, Math.PI / 2, { fl: OB_NOCOL });
     const ev = [
@@ -144,19 +205,25 @@ hoodooRoom({
       // past the footbridge the creek runs on down the left of a red-rock knob (the town's last split): the creek side
       // is glare ice with a frozen fall to pop, the right side wind lips and a curved rail; the run weaves round the knob
       [7700, 'w340 g0.34 t1060:ice@-180,-50'],
-      [7760, 'i880+100@0:40 r24:900'],
+      [7760, 'i760+100@0:40 r24:900'],
       [8150, 'J2@100 D14@-180,-50'],
       [8180, 'R360@110,120,100^3,9,4'],
       [8300, 'K1@-110 l24:900'],
-      [8800, 'w260'],
+      [8690, 'w' + HD_CB_HW * 2],                                  // onto the covered bridge
     ];
     const room = {
       col: '#fbf8f6', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_creek_cabin_b',
       edge: [{ m: ['hd_creek_cabin_a', 'hd_creek_cabin_c', 'woodpile', 'hd_creek_cabin_b', 'hd_ponderosa1'], d0: 30, rows: 2, gap: 62, rowGap: 34, skip: 0.3, jit: 26, sides: [1], ds0: 300, ds1: 7700 },
         { m: ['hd_ponderosa0', 'hd_bluff1', 'hd_ponderosa1', 'hd_bluff0'], d0: 90, rows: 2, gap: 50, rowGap: 40, skip: 0.3, jit: 20, sides: [1] },
-        { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 40, rows: 1, gap: 64, skip: 0.1, ds0: 7700 }],
+        { m: ['hd_bluff0', 'hd_bluff2', 'hd_bluff1'], d0: 40, rows: 1, gap: 64, skip: 0.1, ds0: 7700, ds1: HD_CB0 - 60 }],
       paint(ds, lat, cs, on, hw) {
         hdNoon(cs, ds, lat);
+        // the covered bridge: a plank deck across the run, the creek gorge far below either side of it
+        if (ds > HD_CB0 - 20 && ds < HD_CB1 + 100) {
+          const al = Math.abs(lat), e = Math.min(ds - (HD_CB0 - 20), HD_CB1 + 100 - ds);
+          if (al < HD_CB_HW + 6) { const row = Math.floor(ds / 6), c = (ds % 6) < 1 ? MT.logD : mtPick(MT.deck, row + (Math.floor(lat / 30) & 1), 7); cs[0] = (c >> 16) & 255; cs[1] = (c >> 8) & 255; cs[2] = c & 255; return; }
+          if (e > 30) { const k = clamp((al - HD_CB_HW - 6) / 60, 0, 1), c = vnoise(ds * 0.03, lat * 0.03, 72) > 0.6 ? HD.tq[1] : HD.tqD; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, dk = 0.45 + 0.3 * k; cs[0] = r * dk; cs[1] = g * dk; cs[2] = b * dk; return; }
+        }
         // the creek: glare turquoise ice with white cracks, snow banks along its edges
         const bank = -(hw || 180) - 22 - 14 * Math.sin(ds * 0.006) - 8 * Math.sin(ds * 0.023 + 1); // the far bank wanders
         const cR = ds < 7720 ? HD_CK_DIV - 16 : -50; // past the bridge the creek is the knob's left lane
