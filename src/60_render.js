@@ -288,6 +288,8 @@ function waterPaint(c, W, us, uf, ed, s, lat, n1, out) {
 function moundPaint(C, s, lat, mz, n1, out) {
   const q = moundZ.q, u = moundZ.u;
   if (q.log) return logDeckPaint(q, s, lat, u, out);
+  if (q.zig) return zigPaint(q, s, lat, u, out);
+  if (q.giant) return giantPaint(q, s, lat, u, out);
   const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;
   // blotches of bare rock (bigger toward the top), rusty patches in them, a few ore glints
   const b1 = vnoise(s * 0.09 + q.lat, lat * 0.09, 93), b2 = vnoise(s * 0.05, lat * 0.05 + q.s, 94), h = hashf(Math.round(s / 2), Math.round(lat / 2), 92);
@@ -315,6 +317,55 @@ function logDeckPaint(q, s, lat, u, out) {
     if (v < 1.3) c = c.map(x => x * 0.75); // the shaded side of each log
   }
   if (u > 0.9 && Math.abs(ds) >= Math.abs(dl)) c = bark.map(x => x * 0.8); // the end logs' bark, up and down the run
+  out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+}
+// a stepped temple mound (U...:zig): stone tiers round its flanks, lighter on the uphill faces, the grand stair up the
+// middle of its uphill face (treads and dark risers, gold rails at its sides), a paved top with an octagon in bronze,
+// snow drifted in the corners. Colours from RT (48_town_rt_0.js, its palette theme) when loaded
+function zigPaint(q, s, lat, u, out) {
+  const P = typeof RT !== 'undefined' ? RT : { stone: [0xd6d4d2, 0xc8c6c6, 0xe2e0dc], stoneB: [0xb4b0b2, 0xa8a4a8], stoneD: 0x8a8690, bronze: [0xb67c3a, 0xa46e32, 0xc68c48], verd: [0x56b09c, 0x4a9e8c, 0x64c0aa] };
+  const ds = s - q.s, dl = lat - q.lat, R = q.r / 2, rgb = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  let c;
+  const stair = ds < 0 && Math.abs(dl) < R * 0.32 && u > 0.28;
+  if (stair) {
+    if (Math.abs(Math.abs(dl) - R * 0.32) < 2.5) c = rgb(P.bronze[0]); // the stair's gold rails
+    else { const t = ((ds % 6) + 6) % 6; c = t < 1.4 ? rgb(P.stoneD) : rgb(P.stone[(Math.floor(ds / 6) & 1) ? 0 : 2]); if (t > 4.6) c = c.map(x => x * 0.88); }
+  } else if (u < 0.3) { // the top: big flags, an octagon inlay in the middle
+    const oct = Math.max(Math.abs(ds), Math.abs(dl), (Math.abs(ds) + Math.abs(dl)) / 1.42);
+    if (oct < R * 0.2) c = oct > R * 0.17 ? rgb(P.bronze[1]) : rgb(P.verd[((ds / 5 | 0) + (dl / 5 | 0)) & 1 ? 0 : 2]);
+    else if (((ds % 16) + 16) % 16 < 1 || ((dl % 16) + 16) % 16 < 1) c = rgb(P.stoneB[0]);
+    else c = rgb(P.stone[(Math.floor(ds / 16) * 3 + Math.floor(dl / 16)) & 1 ? 1 : 2]);
+  } else { // the flanks: tiers, each a band with a dark lip, shaded by which way it faces
+    const tier = Math.floor((u - 0.3) / 0.7 * 4), tt = ((u - 0.3) / 0.7 * 4) % 1;
+    c = tt < 0.18 ? rgb(P.stoneD) : rgb(P.stone[tier % 3]);
+    const face = Math.abs(ds) >= Math.abs(dl) ? (ds < 0 ? 1.08 : 0.72) : (dl > 0 ? 0.84 : 0.95);
+    c = c.map(x => x * face * (0.86 + 0.14 * (1 - tier / 4)));
+  }
+  // snow drifted onto it: in the corners of the tiers and on the top's edges, never on the stair's treads
+  const sn = vnoise(s * 0.07, lat * 0.07, 97) + hashf(Math.round(s / 3), Math.round(lat / 3), 98) * 0.25;
+  if (!stair && sn > 0.78) c = [236, 240, 250];
+  out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+}
+// the fallen colossus (U...:giant), lying face up, feet uphill: two legs, a belted torso, arms along its sides, a
+// bronze octagon helmet at the downhill end; stone shaded by its slope, snow in its hollows. u is 0 at the feet,
+// 1 at the crown (moundZ). Colours from RT when loaded
+function giantPaint(q, s, lat, t, out) {
+  const P = typeof RT !== 'undefined' ? RT : { stone: [0xd6d4d2, 0xc8c6c6, 0xe2e0dc], stoneB: [0xb4b0b2, 0xa8a4a8], stoneD: 0x8a8690, carve: 0x6e6a78, bronze: [0xb67c3a, 0xa46e32, 0xc68c48], verd: [0x56b09c, 0x4a9e8c, 0x64c0aa] };
+  const rgb = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255], dl = lat - q.lat, W = q.r * 0.225, a = Math.abs(dl) / (W * giantW(t));
+  let c;
+  if (t > 0.78) { // the head and its helmet
+    c = a > 0.8 ? rgb(P.bronze[0]) : t > 0.9 ? (a > 0.5 ? rgb(P.bronze[1]) : rgb(P.verd[((s / 4 | 0) + (lat / 4 | 0)) & 1 ? 0 : 2])) : rgb(P.stone[2]);
+    if (t > 0.8 && t < 0.88 && a < 0.14) c = rgb(P.carve); // the face's nose ridge
+    if (Math.abs(t - 0.84) < 0.012 && a > 0.22 && a < 0.5) c = rgb(P.carve); // its closed eyes
+  } else if (t > 0.7) c = rgb(P.stone[1]); // the neck and collar
+  else if (a > 0.7 && t > 0.4) c = Math.abs(a - 0.7) < 0.05 ? rgb(P.stoneD) : rgb(P.stone[0]).map(x => x * 0.9); // the arms along its sides
+  else if (t < 0.36) { if (a < 0.08) c = rgb(P.stoneD); else c = rgb(P.stone[2]); } // the legs, split down the middle
+  else c = Math.abs(t - 0.4) < 0.025 ? rgb(P.bronze[1]) : rgb(P.stone[(Math.floor(t * 30) & 1) ? 0 : 2]); // the torso, its carved ribs and the belt
+  if (!c) return;
+  if (t < 0.06) c = rgb(P.carve); // the soles of its feet
+  const shade = a > 0.9 ? 0.55 : a > 0.8 ? 0.75 : a > 0.6 ? 0.9 : 1; c = c.map(x => x * shade * (0.9 + 0.12 * Math.min(1, t / 0.6)));
+  const sn = vnoise(s * 0.16, lat * 0.16, 99) + hashf(Math.round(s / 3), Math.round(lat / 3), 100) * 0.3;
+  if (sn > 0.9 && t < 0.78) c = [236, 240, 250];
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
 }
 function chunkKey(cx, cy) { return cx * 65536 + cy; }
