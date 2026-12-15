@@ -1,5 +1,12 @@
 # Rooms at the engine's edges: four ideas with mocks
 
+**Status (2026-12-15):** Matt picked the **Braid** and the **Corner Cut** (sparingly: hard, and costly to miss).
+Both are built (v0.47.0, `#lab=edges`, tokens in [course-dsl.md](course-dsl.md)). The Bowl is dropped (not fun
+enough without a reason to jump sideways). Whiteout is parked: it needs great care over how much it hides and
+what stands in the way.
+
+![Built: braid and corner cut in game](img/limits/built_edges.jpg)
+
 Follows [engine_limits.md](engine_limits.md). Each idea takes one engine edge and turns it into a room that looks
 unlike anything on the four courses and makes you ride differently. Each was mocked **in the engine**: the stock
 course painter and models, with a throwaway layer (`tools/mockup/edges_layer.js`) that changes the ground paint

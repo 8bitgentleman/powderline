@@ -306,6 +306,12 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
+  the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
+  (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;
+  plain riding falls short (back before the kicker), tuck+pop or a short boost makes it. Only on `#lab=edges` so far:
+  **not placed on a course yet** (Matt: corner cuts sparingly). Bots and rivals ride a corner-cut kicker as a plain
+  kicker and never take the gap. Pars on the four courses unchanged (bots identical). Test: `node test/edges.js`.
 - **Live course clocks** (2026-12-14, v0.44.1, unpublished): the Pocket Peak finish gate's clock had `0:52.61` painted into
   its voxels, and the summit timing tower `0:00`. Both now show the player's run time, the same number as the HUD (counting
   from the go, frozen on the finish time): `src/65_clock.js` draws each digit as a tiny baked model at its spot on the

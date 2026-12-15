@@ -48,6 +48,7 @@ node test/plaza.js         # its plaza, five scale versions (lab): every lane st
 node test/touch.js         # touch gesture grammar
 node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
+node test/edges.js         # Edges Lab: braid lane surfaces, corner cut missed/made by run-in, bots finish
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
