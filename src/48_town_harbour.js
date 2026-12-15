@@ -32,7 +32,7 @@ function tnHarbourQuay(ds) {
 // the leads: [ds, w, [lat0, lat1] spans]. Where a lead meets the quay its span starts just past the quay edge
 const TN_HARBOUR_LEADS = [
   [380, 64, [[0, 112], [146, 700]]],       // first lead, an ice neck at 112..146
-  [720, 80, [[0, -46], [-14, 700]]],       // a neck close in to the quay
+  [560, 80, [[0, -46], [-14, 700]]],       // a neck close in to the quay (the floe-edge kicker at 318 clears both leads)
   [1330, 96, [[0, 700]]],                  // past the jetty: water right across
   [1520, 70, [[-58, 700]]],                // the stepping-stone floe joins the quay on its inside
   [2000, 110, [[0, 700]]],                 // the big one
@@ -346,7 +346,8 @@ townPiece({
     const boatRail = (b) => { const p0 = onBoat(b, -B.L / 2 + 6, b[4] * B.off), p1 = onBoat(b, B.L / 2 - 4, b[4] * B.off); return [Math.round(p0[0]), `R${Math.round(p1[0] - p0[0])}@${Math.round(p0[1])},${Math.round(p1[1])}^${B.hs}:gold`]; };
     // the quay's edge: fender piles all along it, bollards on the cap between the rail stretches
     for (let d = 10; d < 2390; d += 96) o('tn_harbour_piles', d, Q(d) + 1, 0, { low: true });
-    const railAt = (d) => (d > 110 && d < 700) || (d > 1520 && d < 1980);
+    // (and none where a rider flies off a fender rail's end at speed and comes down on the quay edge: ~280 past it)
+    const railAt = (d) => (d > 110 && d < 960) || d > 1520;
     for (let d = 40; d < 2380; d += 64) if (!railAt(d) && !(d > 1060 && d < 1280)) o('tn_harbour_bollard', d, Q(d) - 5, 0);
     // the land side of the quay: crab pots, fishermen, lanterns, sheds beyond the edge
     for (let d = 60; d < 2380; d += 150 + rnd() * 70) { o('tn_harbour_pots', d, Q(d) - 62 - rnd() * 20, rnd() * TAU); if (rnd() < 0.6) o('fan' + ((rnd() * 6) | 0), d + 18, Q(d) - 52 - rnd() * 18, rnd() * TAU); }
@@ -357,7 +358,7 @@ townPiece({
     o('tn_harbour_pots', 1150, -84, 0.4); o('tn_harbour_bollard', 1110, -32, 0); o('tn_harbour_bollard', 1235, -30, 0);
     for (let k = 0; k < 4; k++) o('fan' + k, 1120 + k * 30, -60 - (k & 1) * 10, 0.5 + k);
     // skiffs frozen in on the floes: one to jump with its gangplank kicker, the rest out on the ice
-    o('tn_harbour_skiff', 960, 40, 0.2);
+    o('tn_harbour_skiff', 1070, 40, 0.2);
     o('tn_harbour_skiff', 230, 150, -0.6); o('tn_harbour_skiff', 1660, 140, 2.6);
     // ice-fishing shacks out on the floes, off the main hops
     for (const [d, l, r, k] of [[470, 150, 0.1, 0], [1000, 130, -0.2, 1], [1630, 90, 0.3, 0], [2150, 150, 0, 1], [2300, -40, 0.15, 0]]) o('tn_harbour_shack' + k, d, l, r);
@@ -369,6 +370,9 @@ townPiece({
       // the quay drags: snow on planks (a lane of the room's own, no paint of its own)
       lanes: [{ l0: -1000, l1: -112, boost: -0.06 }],
       objs,
+      // bots don't see room objs: the solid ones in the run (bollards, pots, skiffs, shacks, slabs, people) go on
+      // C.F.botSolid (kit tnObjSolids / tnBotSolids)
+      cliffPrep(C, s0) { tnBotSolids(C, tnObjSolids(objs, s0, HW)); },
       // the leads are open water (the engine's water look for holes, 60_render.js waterPaint), the harbour's own sea blue
       water: { col: '#1c3e58', floes: 0.5 },
       paint(ds, lat, cs) {
@@ -405,9 +409,9 @@ townPiece({
       // the ice line: floe-edge kickers before the leads, a gangplank over the skiff, the boats' gunwale rails
       [318, 'K1@40'],
       boatRail(boats[0]), boatRail(boats[1]),
-      [655, 'K1@-30'],
-      [890, 'K1w@40'],
-      [1240, 'K2@90'],
+      [500, 'K1@-30'],
+      [1000, 'K1w@40'],
+      [1240, 'K1@90'],
       [1452, 'K1@20'],
       [1918, 'K2@80'],
       ...tnHarbourLeadTokens(),

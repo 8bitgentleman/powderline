@@ -34,6 +34,16 @@ function tnBotSolids(C, list) {
   }
   for (const [s, lat, r] of list) C.F.botSolid.push({ s, lat, r });
 }
+// the solid objs of a room inside the run (|lat| < hw(ds) + pad), as tnBotSolids takes them: radius from the model's col
+function tnObjSolids(objs, s0, hw, pad = 6, test = null) {
+  const out = [];
+  for (const q of objs) {
+    const d = MODEL_DEFS[q.m]; if (!d || !d.col || q.low || (q.fl & OB_NOCOL) || (test && !test(q))) continue;
+    const r = typeof d.col === 'number' ? d.col : Math.max(d.col[0], d.col[1]) * 0.7;
+    if (Math.abs(q.lat) - r < (typeof hw === 'function' ? hw(q.ds) : hw) + pad) out.push([s0 + q.ds, q.lat, r]);
+  }
+  return out;
+}
 // pieces in a row, each in its own room with a checkpoint at its door and a short link after it.
 // opt: lead (snow before the first piece, default 700), link (snow between pieces, default 700; the next piece's width
 // eases in over its last 240), first (true: no checkpoint at the first piece's door, as a course's opening room)
