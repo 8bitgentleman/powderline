@@ -14,16 +14,21 @@
 
 const LRF = { len: 10700, hw: 220, h: 12,
   rows: [
-    { ds: 500, len: 2400, lats: [-150, -130, -80, -60, -90, -140], hw: 15 },
-    { ds: 650, len: 2250, lats: [40, 70, 120, 130, 100, 60], hw: 15 },
-    { ds: 5000, len: 1500, lats: [-120, -110, -70, -40, -60], hw: 15 },
-    { ds: 5150, len: 1350, lats: [10, 30, 60, 80, 70], hw: 14 },
-    { ds: 5300, len: 1200, lats: [150, 160, 170, 175, 165], hw: 14 },
+    { ds: 500, len: 2400, lats: [-150, -130, -80, -60, -90, -140], hw: 22 },
+    { ds: 650, len: 2250, lats: [40, 70, 120, 130, 100, 60], hw: 22 },
+    { ds: 5000, len: 1500, lats: [-120, -110, -70, -40, -60], hw: 22 },
+    { ds: 5150, len: 1350, lats: [10, 30, 60, 80, 70], hw: 20 },
+    { ds: 5300, len: 1200, lats: [150, 160, 170, 175, 165], hw: 20 },
     // the third market, past a gap you hop roof to roof: two rows bending the other way
-    { ds: 6640, len: 1700, lats: [-60, -90, -120, -110, -70], hw: 15 },
-    { ds: 6600, len: 1800, lats: [60, 70, 40, 0, -10, 20], hw: 14 },
+    { ds: 6640, len: 1700, lats: [-60, -90, -120, -110, -70], hw: 22 },
+    { ds: 6600, len: 1800, lats: [60, 70, 40, 0, -10, 20], hw: 20 },
   ],
-  lants: [[3500, -70], [4000, 70]], pagodas: [[3250, 160], [4560, -160]], plaza: [3200, 4700] };
+  lants: [[3500, -70], [4000, 70]], pagodas: [[3250, 160], [4560, -160]], plaza: [3200, 4700],
+  // the ice-lantern garden grown round the pagodas and the giant lanterns, carts spilled from the second market's end
+  ice: [[3330, 105], [3420, 140], [3560, 115], [3400, -135], [3600, -150], [3740, -115], [3860, -20], [4130, 135], [4290, 95], [4440, -45], [4520, -110], [3250, 30]],
+  carts: [[4340, 175], [4420, 150], [4620, 40], [4660, -60], [3720, 170]],
+  dragon: { ds: 7950, len: 950, lats: [-10, -60, -100, -110, -80, -40, -10, 0] },
+  shore: [['lr_temple', 8250, 182], ['lr_bell', 8950, -196], ['lr_temple', 9450, 182], ['lr_pavilion1', 9950, -190], ['lr_pavilion0', 2600, 190], ['lr_bell', 5000, 196]] };
 const LRF_AWN = [[0xd8443a, 0xf4ece0], [0xe8a030, 0xf4ece0], [0x3a8ac8, 0xf4ece0], [0x5aa84a, 0xf0e8d8]];
 function vLrStallF(k) {
   const v = new Vox(12, 9, 16), aw = LRF_AWN[k % 4], rnd = mulberry32(k * 13 + 1);
@@ -75,6 +80,48 @@ def('lr_pagoda', { N: 64, outline: 'soft', night: true }, () => {
   v.ell(c + 0.5, c + 0.5, z + 2, 2.2, 2.2, 1.6, LRP.gold);
   return v;
 });
+// the plaza's ice-lantern garden (as on a real lantern-festival lake): ice-block sculptures lit from inside, solid on
+// hidden tors (T10:ice), and food carts spilled out of the markets (T9)
+def('lr_icelant', { N: 32, outline: 'soft', night: true }, (n) => {
+  const v = new Vox(22, 22, 30), rnd = mulberry32(17);
+  const ice = (x, y, z) => { const h = hashf(x, y, z); return h < 0.15 ? 0xe8f6ff : h < 0.6 ? 0xa8daf2 : 0x8ccaea; };
+  v.box(2, 2, 0, 20, 20, 8, ice); v.box(4, 4, 8, 18, 18, 16, ice); v.box(6, 6, 16, 16, 16, 23, ice); v.box(8, 8, 23, 14, 14, 28, ice);
+  for (let k = 0; k < 18; k++) { const x = 3 + (rnd() * 16) | 0, y = 3 + (rnd() * 16) | 0, z = (rnd() * 26) | 0; if (v.get(x, y, z)) v.set(x, y, z, n ? (k & 1 ? 0xff9a50 : 0xffd070) : 0xd8f0ff, n ? 2 : 1); }
+  v.box(10, 10, 28, 12, 12, 30, n ? 0xffc060 : 0xe8f6ff, n ? 2 : 1);
+  for (let x = 2; x < 20; x++) for (const y of [2, 19]) v.set(x, y, 0, ((x >> 1) & 1) ? LRP.tang : LRP.ink);
+  return v;
+});
+def('lr_cart', { N: 32, outline: 'soft', night: true }, () => {
+  const v = new Vox(20, 14, 24);
+  v.box(2, 2, 3, 18, 12, 11, (x, y, z) => z === 10 ? LRP.wood[2] : LRP.wood[(x >> 2) & 1]);
+  for (const x of [4, 15]) v.cyl(x, 1.5, 0, 6, 3, LRP.woodD); for (const x of [4, 15]) v.cyl(x, 12.5, 0, 6, 3, LRP.woodD);
+  for (const [x, y] of [[2, 2], [17, 2], [2, 11], [17, 11]]) v.box(x, y, 11, x + 1, y + 1, 19, LRP.woodD);
+  v.box(1, 1, 19, 19, 13, 21, (x, y) => ((x >> 1) & 1) ? LRP.red[0] : 0xf4ece0); v.box(3, 3, 21, 17, 11, 22, LRP.red[1]);
+  for (const [x, y] of [[6, 6], [10, 7], [14, 5]]) v.box(x, y, 11, x + 3, y + 3, 13, [0xffd060, 0xf0f0f0, 0xff7050][(x >> 2) % 3]);
+  v.box(17, 6, 14, 19, 8, 18, LRP.lamp, 2);
+  for (let x = 2; x < 18; x++) for (const y of [2, 11]) v.set(x, y, 3, ((x >> 1) & 1) ? LRP.tang : LRP.ink);
+  return v;
+});
+// the lantern dragon of the run-out: its back is a long curved grind (a gold rail), its body lantern hoops of red and
+// gold scales on dancers' poles under the bar (lr_dseg, laid along the rail), its head at the far end where you leave it
+def('lr_dseg', { N: 32, shadow: false }, () => {
+  const v = new Vox(12, 18, 10);
+  for (let x = 0; x < 12; x++) for (let y = 3; y < 15; y++) for (let z = 3; z < 9; z++) {
+    const dy = (y - 8.5) / 6, dz = (z - 5.5) / 3; if (dy * dy + dz * dz > 1) continue;
+    v.set(x, y, z, z === 8 ? LRP.gold : ((x + (y >> 1)) % 4 === 0 ? 0xffd060 : (z > 5 ? 0xff5a3a : 0xd83a2a)), 2);
+  }
+  v.box(5, 8, 0, 7, 10, 3, LRP.woodD);
+  return v;
+});
+def('lr_dhead', { N: 32, outline: 'soft', night: true }, () => {
+  const v = new Vox(26, 22, 18);
+  v.ell(12, 11, 7, 11, 8, 6, (x, y, z) => z > 9 ? LRP.gold : (x + y) % 5 === 0 ? 0xffd060 : 0xe0402e, 2);
+  v.box(20, 6, 4, 26, 16, 8, (x, y, z) => z === 7 ? 0xf4ece0 : 0xe0402e, 2); // the snout
+  for (const y of [6, 15]) { v.box(17, y, 10, 19, y + 1, 12, 0xffffff, 2); v.set(18, y, 12, 0x111111); }
+  for (const y of [4, 17]) v.line(6, y, 12, 0, y + (y < 10 ? -3 : 3), 17, LRP.gold, 2); // horns
+  for (let x = 0; x < 10; x++) v.set(x, 11, 13 + (x & 1), 0x3aa060, 2); // a green mane
+  return v;
+});
 def('lr_biglant', { N: 48, outline: 'soft', shadow: false }, () => {
   const v = new Vox(44, 44, 64);
   for (const [x, y] of [[4, 4], [39, 4], [4, 39], [39, 39]]) v.box(x, y, 0, x + 2, y + 2, 60, (xx, yy, z) => z < 2 ? LRP.tang : LRP.woodD);
@@ -99,17 +146,24 @@ function vLrCanopy(w) {
 }
 def('lr_canopy', { N: 64, outline: 'soft', shadow: false }, () => vLrCanopy(LRF.hw * 2 + 40));
 if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
-  lr_biglant: { c: '#ff7a40', dz: 34, sz: 2.4, a: 0.85 }, lr_pagoda: { c: '#ffb060', dz: 40, sz: 2.2, a: 0.6, night: 1 }, lr_canopy: { c: '#ffc070', dz: 34, sz: 2.4, a: 0.7 },
+  lr_biglant: { c: '#ff7a40', dz: 34, sz: 2.4, a: 0.85 }, lr_dseg: { c: '#ff6a40', dz: 6, sz: 0.5, a: 0.5 }, lr_dhead: { c: '#ff7040', dz: 8, sz: 1.0, a: 0.7 }, lr_icelant: { c: '#ffc070', dz: 14, sz: 0.9, a: 0.7, night: 1 }, lr_cart: { c: '#ffa040', dz: 16, sz: 0.6, a: 0.6, night: 1 }, lr_pagoda: { c: '#ffb060', dz: 40, sz: 2.2, a: 0.6, night: 1 }, lr_canopy: { c: '#ffc070', dz: 34, sz: 2.4, a: 0.7 },
 });
 // the stall rows' roofs: glazed tiles in rows running down from the ridge (barrels and troughs), each stall its own
-// glaze (slate, jade or now and then gold), a gold ridge down the middle, a red eave line, snow in the troughs
+// glaze (slate, jade or now and then gold), a gold ridge down the middle, snow in the troughs; as a rideable top it
+// has a cyan edge and lemon arrows (a run of them up the plank ramp)
 WALL_LOOKS.stall = (q, s, lat, u, out) => {
   const dl = lat - wallMid(q, s), ds = s - q.s, stall = Math.floor(ds / 48);
   if (u > 0) { out[0] = 60; out[1] = 50; out[2] = 70; return; }
+  // rideable roof, in the course's language: a cyan edge, lemon arrows down the middle (the ramp up gets a run of them)
+  const e = q.hw - Math.abs(dl), ramp = ds < q.rin;
+  if (e < 2.2) { out[0] = 90; out[1] = 220; out[2] = 240; return; }
+  const ap = ramp ? 30 : 160, a = ((ds % ap) + ap) % ap, chev = a < 12 && Math.abs(Math.abs(dl) - (12 - a) * 0.9) < 1.6 && Math.abs(dl) < 11;
+  if (chev) { out[0] = 255; out[1] = 226; out[2] = 70; return; }
+  if (ramp) { const k = (Math.floor(ds / 6) & 1) ? 0.86 : 1; out[0] = 170 * k; out[1] = 150 * k; out[2] = 110 * k; return; } // plank ramp
   const g = hashf(stall, q.s, 5), glaze = g < 0.5 ? [[74, 80, 104], [60, 66, 88]] : g < 0.85 ? [[46, 122, 94], [36, 104, 80]] : [[200, 158, 60], [176, 132, 44]];
-  const ridge = Math.abs(dl) < 1.6, eave = q.hw - Math.abs(dl) < 1.4, gap = ((ds % 48) + 48) % 48 < 1.2, trough = ((Math.floor(ds / 2.4) % 2) + 2) % 2 === 1;
-  const c = ridge ? [210, 160, 60] : eave ? [176, 52, 44] : gap ? [40, 40, 56] : trough ? glaze[1] : glaze[0];
-  const snow = ridge || eave ? 0 : trough ? clamp(vnoise(s * 0.06, dl * 0.2, 7) * 1.6 - 0.3, 0, 1) : 0;
+  const ridge = Math.abs(dl) < 1.6, gap = ((ds % 48) + 48) % 48 < 1.2, trough = ((Math.floor(ds / 2.4) % 2) + 2) % 2 === 1;
+  const c = ridge ? [210, 160, 60] : gap ? [40, 40, 56] : trough ? glaze[1] : glaze[0];
+  const snow = ridge ? 0 : trough ? clamp(vnoise(s * 0.06, dl * 0.2, 7) * 1.6 - 0.3, 0, 1) : 0;
   const sw = [236, 240, 250];
   for (let k = 0; k < 3; k++) out[k] = c[k] + (sw[k] - c[k]) * snow * 0.85;
 };
@@ -117,12 +171,11 @@ WALL_LOOKS.stall = (q, s, lat, u, out) => {
 function lrfBuild() {
   const L = LRF, objs = [], put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
   const NC = OB_NOCOL, ev = [[0, `w${L.hw * 2} g0.22 t:pack`], [300, 't:ice']];
-  // the stall rows: ramparts whose faces are stalls, a crate stair at the uphill end
+  // the stall rows: ramparts whose faces are stalls, a long ramp up at the uphill end (painted with lemon arrows)
   L.rows.forEach((R, k) => {
-    const W = Object.assign({ h: L.h, rin: 70, rout: 0, look: 'stall', face: 'lr_stallf' + (k % 4), noMerlon: [[0, 1e9]] }, R);
+    const W = Object.assign({ h: L.h, rin: 150, rout: 0, look: 'stall', face: 'lr_stallf' + (k % 4), noMerlon: [[0, 1e9]] }, R);
     ev.push(...lrWallEv(W));
     lrWallDress(W, (m, ds, lat, rot, o) => put(m.startsWith('lr_stallf') ? 'lr_stallf' + ((Math.floor(ds / 11) + k) % 4) : m, ds, lat, rot, o));
-    put('lr_crates', R.ds + 20, lrWallMid(W, R.ds + 20), 0, { fl: NC, low: true });
   });
   // strings of lanterns over the streets
   for (let d = 420; d < L.len - 300; d += 260) {
@@ -133,6 +186,8 @@ function lrfBuild() {
   // (a tor written during a banked turn lands where the turn ends, so the models are put on their tors in objsFn)
   for (const [d, l] of L.lants) ev.push([d, `T22@${l}^56`]);
   for (const [d, l] of L.pagodas) ev.push([d, `T24@${l}^100`]);
+  for (const [d, l] of L.ice) ev.push([d, `T10@${l}^28:ice`]);
+  for (const [d, l] of L.carts) ev.push([d, `T9@${l}^22`]);
   const rs = mulberry32(77);
   for (let k = 0; k < 18; k++) { const d = L.plaza[0] + rs() * 1400, l = (rs() * 2 - 1) * 200; if (L.lants.concat(L.pagodas).some(([a, b]) => Math.hypot(a - d, b - l) < 90) || Math.abs(l) < 120) continue; put('fan' + (k % 6), d, l, rs() * TAU, { fl: NC }); }
   ev.push([3300, 'b22l22:900'], [3800, 'b22r26:900'], [4300, 'b18l8:900']);
@@ -143,15 +198,25 @@ function lrfBuild() {
   for (let d = 8900; d < L.len + 600; d += 70) for (const sd of [-1, 1]) if (rs() < 0.7) put('fan' + ((rs() * 6) | 0), d, sd * (L.hw + 10 + rs() * 30), sd < 0 ? Math.PI / 2 : -Math.PI / 2, { fl: NC });
   for (let d = 8800; d < L.len + 500; d += 200) for (const sd of [-1, 1]) put('lr_flag', d, sd * (L.hw - 6), sd < 0 ? 0 : Math.PI);
   put('lr_canopy', L.len + 180, 0, 0, { fl: NC | OB_OVER });
+  // the lantern dragon: a long S of gold rail on its back, the body laid along it, the head where it ends
+  const D = L.dragon, n = 6, lats = D.lats;
+  ev.push([D.ds, `R${D.len}@${lats.join(',')}^3,8,9,9,9,9,8,5:gold~tok${Math.round(D.len * 0.2)},tok${Math.round(D.len * 0.2) + 36},bar${Math.round(D.len * 0.55)},tok${Math.round(D.len * 0.85)}`]);
+  for (let u = 6; u < D.len - 4; u += 12) {
+    const l = splineAt(lats, u / D.len), l2 = splineAt(lats, (u + 4) / D.len), rot = Math.atan2(l2 - l, 4);
+    put('lr_dseg', D.ds + u, l, rot, { fl: NC, low: true });
+  }
+  put('lr_dhead', D.ds + D.len + 14, lats[lats.length - 1], 0, { fl: NC, low: true });
+  // temples and a bell tower on the shore (solid: on their own tors, put on them in objsFn)
+  for (const [m, d, l] of L.shore) ev.push([d, lrBuildingTok(m, l)]);
   // the run out: pressure ridges in the ice (rollers), a curved timber rail, a kicker, the big finale air over the crowd
-  ev.push([3000, 'K1w@-60 K1w@60'], [8550, 'R320@-70,-50,-20,-10^2,8,8,3:wood'], [8650, 'K2@70'], [9100, 'o8'], [9300, 'o10'], [9500, 'o8'],
-    [9800, 'K3@0'], [9100, 'x'], [10100, 'x'], [10400, 'w360'], [7100, 'R200@-20,-30^b:wood'], [7700, 'K1@-30'], [8100, 'R180@40,30,40^b:wood']);
+  ev.push([3000, 'K1w@-60 K1w@60'], [8650, 'K2@70'], [9100, 'o8'], [9300, 'o10'], [9500, 'o8'],
+    [9800, 'K3@0'], [9100, 'x'], [10100, 'x'], [10400, 'w360'], [7100, 'R200@-20,-30^b:wood'], [7700, 'K1@-30']);
   // hide the plaza tors: the giant lanterns are what you see (61_depth.js skips a tor with hide)
   const objsFn = (C, room) => {
-    const out = objs.slice();
-    for (const t of C.F.tor) if (t.s > room.s0 + L.plaza[0] && t.s < room.s0 + L.plaza[1] + 400) {
+    const out = objs.concat(lrBuildingObjs(C, room, L.shore.map(([m, d, l]) => [m, d, l, l > 0 ? Math.PI : 0])));
+    for (const t of C.F.tor) if (t.s > room.s0 + L.plaza[0] && t.s < room.s0 + L.plaza[1] + 400 && !t.hide) {
       t.hide = true;
-      out.push(t.r === 24 ? { m: 'lr_pagoda', ds: t.s - room.s0, lat: t.lat, rot: 0.3, span: true } : { m: 'lr_biglant', ds: t.s - room.s0, lat: t.lat, rot: 0, span: true });
+      out.push({ m: t.r === 24 ? 'lr_pagoda' : t.r === 22 ? 'lr_biglant' : t.r === 10 ? 'lr_icelant' : 'lr_cart', ds: t.s - room.s0, lat: t.lat, rot: t.r === 24 ? 0.3 : t.r === 9 ? (t.s % 3) : 0, span: true });
     }
     return out;
   };
