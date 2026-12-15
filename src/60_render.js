@@ -15,7 +15,7 @@ function resizeView(cssW, cssH, dpr) {
   let W = Math.ceil(cssW * dpr / k) + 2, H = Math.ceil(cssH * dpr / k) + 2;
   while (W * H > 700000) { k++; W = Math.ceil(cssW * dpr / k) + 2; H = Math.ceil(cssH * dpr / k) + 2; }
   V.k = k; V.W = W; V.H = H; V.portrait = portrait;
-  V.ay = Math.round(H * 0.68);
+  V.ay = Math.round(H * (portrait ? 0.74 : 0.70)); // look-ahead without zoom (feel pass): rider lower on a phone, more road above
   const cv = V.cv;
   cv.width = W; cv.height = H;
   cv.style.width = (W * k / dpr) + 'px'; cv.style.height = (H * k / dpr) + 'px';
@@ -41,7 +41,7 @@ function updateCam(G, dt, snap) {
   cam.ang += angDiff(want, cam.ang) * k;
   // lead ahead with speed, further while airborne so the landing is visible
   const sp = r.speed || 0;
-  const leadT = (V.portrait ? 0.16 : 0.12) * sp * (V.leadK || 1) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
+  const leadT = Math.min(150, (V.portrait ? 0.28 : 0.16) * sp * (V.leadK || 1)) + (r.air ? Math.min(90, r.z * 0.8) : 0); // leadK: touch looks further ahead
   // falling into a crevasse: the camera settles on the slot instead of looking ahead
   cam.lead += ((r.bail > 0 && r.bailCrack ? 0 : leadT) - cam.lead) * (snap ? 1 : Math.min(1, dt * (r.bail > 0 && r.bailCrack ? 4 : 2)));
   // follow the rider sideways but lag a bit so carving reads as movement
@@ -53,6 +53,9 @@ function updateCam(G, dt, snap) {
   cam.shake = Math.max(0, cam.shake - dt * 3);
   const sh = (cam.shake * cam.shake * 8 + (r.boosting ? 0.8 : 0)) * FXLEVEL.v;
   cam.sx = (Math.random() - 0.5) * sh; cam.sy = (Math.random() - 0.5) * sh;
+  // landing punch: a quick drop and spring back (whole pixels, no blur), and the rider's squash
+  cam.punch = (cam.punch || 0) * Math.exp(-16 * dt); cam.squash = (cam.squash || 0) * Math.exp(-14 * dt);
+  cam.sy += Math.round(cam.punch);
 }
 function camMatrix() {
   const phi = -Math.PI / 2 - cam.ang;
@@ -496,13 +499,13 @@ function drawWeather(ctx, amount, dt, drift) {
     const s = FX.s[i] > 1.25 ? 2 : 1; ctx.fillRect(x | 0, y | 0, s, s);
   }
 }
-function drawSpeedLines(ctx, strength, boost) {
+function drawSpeedLines(ctx, strength, boost, dt) {
   if (strength <= 0) return;
   const W = V.W, H = V.H;
   while (FX.lines.length < 40) FX.lines.push({ x: Math.random(), y: Math.random(), l: 0.5 + Math.random() });
   ctx.lineWidth = 1;
   for (const L of FX.lines) {
-    L.y += 0.05 * L.l * (1 + strength * 2);
+    L.y += 2.2 * (dt || 1 / 60) * L.l * (1 + strength * 2); // per second, not per frame (was 0.05 a frame: 2x faster on a 120 Hz phone)
     if (L.y > 1.2) { L.y = -0.2; L.x = Math.random(); }
     const x = L.x * W, y = L.y * H;
     // keep the middle clear: lines live near the sides
@@ -512,6 +515,26 @@ function drawSpeedLines(ctx, strength, boost) {
     ctx.strokeStyle = boost ? (L.l > 1 ? '#ff3d7f' : '#4fd8ff') : '#ffffff';
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 30 * L.l * strength + 6); ctx.stroke();
   }
+  ctx.globalAlpha = 1;
+}
+
+// early tells: kickers and rails just past the top of the screen get a pixel chevron on the top edge,
+// in their colour (signal red = air, lemon = rail), brighter as they come closer. So you see the next feature ~1 s early.
+const TELL_PX = [[0, 0], [1, 1], [2, 2], [3, 1], [4, 0], [0, 1], [1, 2], [2, 3], [3, 2], [4, 1]];
+function drawTells(ctx, G, r) {
+  const C = G.C, sp = Math.max(200, r.speed || 0), s0 = r.s || 0, s1 = s0 + sp * 2.4;
+  const put = (s, lat, col) => {
+    const P = trackPoint(C, s, lat), x = scrX(P.x, P.y), y = scrY(P.x, P.y);
+    if (y > 4) return; // already on screen
+    const ahead = clamp((-y) / (sp * 1.2 * SQ), 0, 1); // 0 = just above the edge, 1 = ~1.2 s away
+    const cx = Math.round(clamp(x, 8, V.W - 12)), cy = 3 + Math.round((1 - ahead) * 3);
+    ctx.globalAlpha = 0.95 - ahead * 0.6; ctx.fillStyle = '#1a1c2c';
+    for (const [dx, dy] of TELL_PX) ctx.fillRect(cx + dx - 2 + 1, cy + dy + 1, 1, 1);
+    ctx.fillStyle = col;
+    for (const [dx, dy] of TELL_PX) ctx.fillRect(cx + dx - 2, cy + dy, 1, 1);
+  };
+  for (const k of C.F.kick) if (k.s > s0 && k.s < s1) put(k.s, k.lat, k.size >= 3 ? '#ff4a3d' : '#ff7a5c');
+  for (const q of C.F.rail) if (q.s > s0 && q.s < s1) put(q.s, q.lat, '#ffe14d');
   ctx.globalAlpha = 1;
 }
 
@@ -534,7 +557,8 @@ function drawRider(ctx, look, x, y, z, a, flip, pose, alpha, outline, h, scl) {
   const sx = scrX(x, y), sy = scrY(x, y) - zLift(z);
   const fl = Math.cos(flip), pitch = Math.sin(flip) * 0.9;
   ctx.globalAlpha = alpha;
-  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl, pitch, scale: airScale(h) * (scl || 1), outline });
+  const sq = look === 'player' ? (cam.squash || 0) : 0; // landing squash: the stack compresses and widens
+  drawStackLive(ctx, m, sx, sy, a + cam.phi, { spread: fl * (1 - 0.45 * sq), pitch, scale: airScale(h) * (scl || 1) * (1 + 0.12 * sq), outline });
   ctx.globalAlpha = 1;
 }
 
@@ -744,7 +768,8 @@ function renderFrame(G, dt) {
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
   // --- screen fx ---
   const sp = r.speed || 0;
-  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : clamp((sp - 380) / 160, 0, 0.7)) * FXLEVEL.v, r.boosting);
+  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.85 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v, r.boosting, dt); // rails always stream lines
+  drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });
   // the crevasse camera beat: the screen closes in dark round the slot and opens again for the respawn
@@ -870,6 +895,12 @@ function scrDist(G, C, s0, s1) {
 function riderFx(G, dt) {
   const r = G.run.rider;
   if (FXD.on) { fxRider(G, dt); fxGroove(G, r); } // grooves, rooster tail, sparks, contact puffs (62_fx)
+  // rail speed you can feel: sparks streaming off the board, faster than the snow spray
+  if (r.rail && r.bail <= 0 && FXLEVEL.v > 0) for (let k = 0; k < 5; k++) {
+    const sp = r.speed || 1, ux = r.vx / sp, uy = r.vy / sp;
+    const side = (k & 1 ? 1 : -1) * (90 + Math.random() * 110), fwd = sp * (0.75 + Math.random() * 0.15); // out the sides (Matt), keeping up with the board
+    spawnP(k < 2 ? 1 : 2, r.x + (Math.random() - 0.5) * 6 * ux, r.y + (Math.random() - 0.5) * 6 * uy, r.z + 3, ux * fwd - uy * side, uy * fwd + ux * side, 40 + Math.random() * 60, 0.18 + Math.random() * 0.14, k < 2 ? 2 : 1, 0, Math.random() < 0.6 ? '#ffe14d' : '#ff7a2e', r.z);
+  }
   if (r.bail > 0 || r.air || r.rail) return;
   const sp = r.speed;
   // spray when the edge bites

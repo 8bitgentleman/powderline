@@ -10,12 +10,13 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.45.2** (2026-12-14, Matt picked "Merge and publish now"): the merge of PR 23, the choppy-runs fix
-  (v0.45.1 baked models during the run and was choppy on Matt's desktop). The artifact stays at v0.39.0 (not asked).
-  Tags v0.45.1 and v0.45.2 are not on GitHub: cloud sessions can't create tags; Matt pushes them from his Mac.
+- **GitHub Pages:** **v0.46.0** (2026-12-15, Matt: "make a PR and get this new version built on GitHub pages"): the merge of PR 24,
+  the feel pass. The artifact stays at v0.39.0 (not asked). Tags v0.45.1, v0.45.2 and v0.46.0 are not on GitHub: cloud
+  sessions can't create tags; Matt pushes them from his Mac.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.46.0 | (Pages only) | merge of PR 24 | feel pass: look further ahead (rider lower, edge tells), rails 1.25x entry speed with side sparks, speed marks across the snow, landing punch/squash/shake |
   | v0.45.2 | (Pages only) | merge of PR 23 | choppy runs fixed: models baked at course load again; medal times stay built in |
   | v0.45.1 | (Pages only) | merge of PR 22 | load time: lazy model baking, medal times built in at build time (picker 19 s -> 0.07 s) |
   | v0.45.0 | (Pages only) | merge of PR 21 | Pocket Peak lengthened to the longest course (Cornice Ridge, Mid Station, Larch Glades), dead patches filled; everything on main since v0.39.0 (wind, depth buffer, live clocks, normal zoom) |
@@ -67,6 +68,18 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Feel pass (v0.46.0, 2026-12-15, on Pages):** Matt felt something was off and couldn't name it. Five critic agents
+(game feel, level design, art, first-time player, reference games) reviewed 60 s of footage per course; report and
+images in project files `feel/` (README.md ranks the causes). Matt agreed and picked four fixes, each filmed A/B first
+(`feel/ab/`): (1) see further without zoom (he finds zoom-out makes everything tiny): rider lower on a phone, more
+camera lead, red/lemon chevrons on the top edge for the next kicker/rail; (2) rails faster than snow as an explicit rule,
+`PH.railK` = 1.25 x entry speed, sparks out the sides, speed lines on rails (bridge guard rails stay slow so the gorge
+BIG AIR still lands); (3) faint seams/specks across the fall line so speed reads; (4) landing camera punch + squash,
+short shake on stomps (he rejected a freeze-frame). Pro bot 87/122/119/125 s (was 105/129/133/139), medal times
+re-ridden by the build. Known: the props lab's pro bot now meets the moving groomer at 3792 (test/props_ride.js
+fails on that timing; lab only). Still open from the report: rivals rarely on screen, the First Tracks opener (rail
+magnet + balance bail at 5 s, touch steering slows you), the "BOOST ▶ BUTTON" hint with no touch boost button.
 
 **Choppy runs fix (v0.45.2, 2026-12-14, on Pages):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
 the start of the run. The lazy bakes (models baked as they came on screen, plus a background pump) were the change

@@ -83,7 +83,10 @@ COURSES[i] (script string)
   nearer end; switch take-offs score "Switch ..." at ×1.2.
 - **Rails.** `tryMount` catches a rider riding into a rail's low end or landing on it (capture
   radius 14 on the ground, 16 in the air + 0.02 × speed, magnet pull); `startGrind`/`stepGrind`
-  follow the spline; `endGrind` leaves along the end tangent.
+  follow the spline; `endGrind` leaves along the end tangent. **Rail speed rule** (Matt, 2026-12-14): on a rail you
+  ride `PH.railK` (1.25) × your entry speed, reached in ~0.3 s and held (slope nudges it, boost raises it), so the
+  grind line is the fast line. A bridge's guard rails (`guard: true`, `bridgeRails` in 40_course) keep the old slow
+  rail physics, because the BIG AIRs after them were built for that run-in speed.
 - **Tricks.** Scored on landing (`scoreTrick`: clean, sketchy or bail). Combo multiplier up to ×8,
   banked after `COMBO_HOLD` = 2.6 s on the ground. Trick points fill HYPE, which feeds boost.
 - **Bails and respawn.** `bail(r, msg, respawn)`. Out of bounds: past hw+24 is deep snow (heavy
@@ -114,6 +117,12 @@ COURSES[i] (script string)
   sort below still runs and decides ties and where canvas-drawn reliefs slot in. The rider scales with height above the ground (up to ×1.45); the shadow stays on the
   ground.
 - `TOD` holds day, dusk and night palettes; night adds floodlights.
+- **Feel pass (v0.46.0, project files `feel/`).** Portrait camera: rider at `V.ay` 0.74 H plus a lead of 0.28 × speed
+  (cap 150), so the rider sits ~85% down at speed and you see further without zooming out. `drawTells` puts a pixel
+  chevron on the top edge for kickers (red) and rails (lemon) up to ~2.4 s ahead. `cueSurface` paints faint seams and
+  specks *across* the fall line so speed reads as texture streaming past. Landings punch the camera down (`cam.punch`,
+  bigger with air time) and squash the rider (`cam.squash`); stomps add a short shake (Matt: no freeze-frame). Grinds
+  throw sparks out the sides and always show speed lines. Speed lines move per second, not per frame.
 - `FXLEVEL.v` (settings) scales shake, speed lines and boost tint. `CUE.on` and `FXD.on` toggle the
   cue paint and interaction FX.
 
