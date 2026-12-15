@@ -6,7 +6,8 @@
 //               lip of rim stone. Pop every step for a chain of airs (each one a trick). Outside them the seating is
 //               ramped (the ride-around of each partial drop) and the bowl's walls are banked: carve the outer berm
 //               round the tiers instead, no air, faster if you hold the wall.
-//   3500..5600  the stage floor: flattens, crowds and stands, the finish line; the stage stands past the corral.
+//   3500..5600  the stage floor: two big banked turns (right, a kicker, left) carve down into it, twin rails, a last
+//               kicker, crowds and stands, the finish line; the stage stands past the corral.
 // Play rule (levels): a staircase of small drops against a banked wall: combo the steps or carve the berm.
 // Models (hd_amph_*): seats (a length of stone seating tiers for the bowl's sides), stage (timber stage between two red
 // rock towers with a truss of lights and banners in the course's colours), totem? no: a stone marker post (the tiers' ends).
@@ -62,8 +63,10 @@ hoodooRoom({
     for (let k = 0; k < HD_AMPH_N; k++) ev.push([HD_AMPH_T0 + k * HD_AMPH_STEP, `D13@-${HD_AMPH_HALF},${HD_AMPH_HALF}`]);
     ev.push([HD_AMPH_T0 - 100, `Q${HD_AMPH_N * HD_AMPH_STEP + 200}l:28 Q${HD_AMPH_N * HD_AMPH_STEP + 200}r:28`]);
     // the finale: a big air between the stands, twin curved rails, a last kicker at the line
-    ev.push([3750, 'K2@0'], [4250, 'R480@-70,-56,-64,-80^3,10,10,4'], [4251, 'R480@70,56,64,80^3,10,10,4'], [4900, 'K1@0']);
-    ev.push([HD_AMPH_T0 + HD_AMPH_N * HD_AMPH_STEP + 300, 'g0.16'], [3900, 'x Pstand@-235:-1 Pstand@235'], [4300, 'x'], [4700, 'g0.1']);
+    // then two big banked turns carve down into the arena (reference idea 4, Matt 2026-12-15): right, a kicker on the
+    // straight between, left, then the twin rails and a last kicker at the line
+    ev.push([3640, 'b27r28:700'], [4020, 'K2@0'], [4140, 'b27l28:700'], [4520, 'R420@-70,-56,-64,-80^3,10,10,4'], [4521, 'R420@70,56,64,80^3,10,10,4'], [5000, 'K1@0']);
+    ev.push([HD_AMPH_T0 + HD_AMPH_N * HD_AMPH_STEP + 120, 'g0.16'], [4000, 'x Pstand@-235:-1 Pstand@235'], [4500, 'x'], [4800, 'g0.1']);
     const tierAt = (ds) => { const u = (ds - HD_AMPH_T0) / HD_AMPH_STEP, k = Math.round(u); return k >= 0 && k < HD_AMPH_N ? ds - (HD_AMPH_T0 + k * HD_AMPH_STEP) : null; };
     const room = {
       col: '#fbf6f4', tint: 0.2, pat: 'cord', clear: true, objs, threshold: 'hd_hoodoo2',
