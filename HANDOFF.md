@@ -333,6 +333,14 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Rime Temple course** (2026-12-15, v0.52.0, lab only `#lab=rime`, not on the course list; PR 33 from
+  `claude/project-thread-gd9u1h`): the Antarctica-inspired course, eight rooms (temple steps, pillar hall, temple drop,
+  cavern causeway, sump braid, dead lab, runway with one corner cut). Sunlit Lapis palette (Matt's pick; `#rtpal=` to
+  compare). Set pieces: fallen colossi to ride up and launch off (`U:giant`), ziggurat shrines (`U:zig`), cave-in floors
+  that give way (room obj `fall`). Every long rail carries rail items (room `bridgeItems` for bridge balustrades). Pro
+  110.4 s / 0 bails, clean 143 s / 2. Room `botPath(ds,look,r,skill)` hook, stone bridge decks. `node test/rime.js`.
+  [docs/courses/rime.md](docs/courses/rime.md).
+
 - **Ice Coast and the town set pieces** (2026-12-15, v0.50.0, unpublished, PR from `claude/project-thread-8a0y3g`): Matt picked
   set-piece ideas from top-down maps and beat strips of three snow-racing levels (ideas only, our own versions; boards in
   project files `city/`). 13 set-piece rooms, one file each (`src/48_town_<id>.js`, kit `48_town_0_kit.js`): hot springs,
