@@ -81,6 +81,13 @@ re-ridden by the build. Known: the props lab's pro bot now meets the moving groo
 fails on that timing; lab only). Still open from the report: rivals rarely on screen, the First Tracks opener (rail
 magnet + balance bail at 5 s, touch steering slows you), the "BOOST ▶ BUTTON" hint with no touch boost button.
 
+**120 Hz chop (v0.46.2, 2026-12-15, unpublished):** the v0.45.2 fix didn't help. Measured on Matt's M1 Max (Brave,
+real GPU): his display runs at 120 Hz, so a frame has 8.3 ms; Pocket Peak's renderFrame takes ~11 ms (depth buffer ~half,
+soft glow ~3 ms, wind ~0), so frames swung 8-17 ms. First Tracks (3.9 ms) was fine. The cloud's headless browser runs at
+60 Hz and never showed it. Fix: `frame` (90_main) draws at most ~60 times a second (skips a refresh closer than 11 ms
+to the last drawn one); `#fps=max` lifts the cap. Matt picked "cap at 60 fps, then speed up depth": a cheaper depth pass
+is next, to get 120 fps back. The lazy bakes reverted in v0.45.2 were not the cause.
+
 **Choppy runs fix (v0.45.2, 2026-12-14, on Pages):** Matt played v0.45.1 on desktop: "weirdly slow and choppy" from
 the start of the run. The lazy bakes (models baked as they came on screen, plus a background pump) were the change
 under the run, so they are reverted: a course's models are baked when its world is built, as in v0.45.0, behind
