@@ -19,7 +19,7 @@
 const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64,
   // the weave: bronze incense altars stand in the carpet, folding screens across the bench aisle, so no aisle runs clear
   // and the fast line steps between them through the gaps in the columns (the bots switch lines, 63_cave.js)
-  altars: [600, 1950], screens: [[1050, 92], [1260, -92], [2400, 92]] };
+  altars: [600, 1950], screens: [[1050, 92], [1330, -92], [2400, 92]] };
 // a bronze incense altar (ding): a stone plinth, a round cauldron on three legs, handles, embers and incense smoke-sticks.
 // Solid (a hidden tor, T16)
 def('lr_altar', { N: 32, outline: 'soft', night: true }, () => {
