@@ -4,12 +4,15 @@ Lab only: `#lab=lantern` (whole course), `#lab=lr_<room>` (one room). Not on the
 Code: `src/48_lantern_*.js` (kit, wall terrain, one file per room, `48_lantern_9_course.js` for the order).
 Test: `node test/lantern.js [lr_<room> ...|lantern]`. Board: project files `refcourses/lantern_ref_vs_game.jpg`.
 
-Ideas came from one reference map (wall-top riding, ride-through halls, three-lane courtyards). Nothing is
-copied: no real landmark, layout or look. Everything is built fresh in Powderline's palette.
+Ideas came from one reference map (wall-top riding, ride-through halls, three-lane courtyards). The look is the Great
+Wall of China and Chinese buildings (Matt, 2026-12-15), built fresh in our voxels: grey brick wall on granite footings,
+outer battlements and inner parapet, brick watchtowers with a pavilion on top; glazed tile roofs with swept eaves
+(`lrRoof` in the kit) on the hall gates, pailou gates, drum stage and finish gate; shore pagodas at the fair. No
+layout or look is taken from the reference game. Board: project files `refcourses/lantern_chinese_before_after.jpg`.
 
 ## Identity
 
-- **Story**: on festival night you race along an old wall over the peaks and down into the lantern fair on the frozen lake.
+- **Story**: on festival night you race along the Great Wall over the peaks and down into the lantern fair on the frozen lake.
 - **Motif**: red lanterns and the brick rampart. Strings of lanterns thicken down the run and peak in the fair's giant lanterns.
 - **Palette**: night snow · brick and grey coping · lantern red and gold · warm lamp glow (smooth additive, `59_light`).
 
