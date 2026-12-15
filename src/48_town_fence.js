@@ -139,12 +139,14 @@ function vTnFenceHut() {
   for (let z = 0; z < 49; z++) v.box(MX, MY, z, MX + 1, MY + 1, z + 1, z < 4 ? TN.tang : z % 6 === 0 ? 0xa8a2b6 : 0xd6d2e0);
   v.set(MX, MY, 49, TN.lemon, 2);
   v.line(MX, MY, 30, MX + 10, MY - 6, 0, 0x6b687a); v.line(MX, MY, 30, MX + 3, MY + 3, 0, 0x6b687a);
-  for (let x = 0; x < 15; x++) for (let z = 0; z < 10; z++) {
-    const y = MY + Math.round(Math.sin(x * 0.55) * 1.2 * x / 14), zz = 47 - z - Math.round(x * 0.12);
-    const zig = Math.abs(z - 5 + Math.round(Math.abs(((x + 2) % 6) - 3) * 1.5 - 2)) < 1; // a lemon zigzag down the fly
-    const f = Math.cos(x * 0.55);
-    const c = x === 14 || z === 0 || z === 9 ? 0xfff1dc : zig ? TN.lemon : TN.violet;
-    v.set(MX + 1 + x, y, zz, shadeCol(c, f > 0.5 ? 1.12 : f < -0.5 ? 0.85 : 1), 3);
+  // the flag flies across the run (along -y), so its face is the side the camera sees
+  for (let u = 0; u < 16; u++) for (let z = 0; z < 10; z++) {
+    const x = MX + Math.round(Math.sin(u * 0.55) * 1.2 * u / 15), zz = 47 - z - Math.round(u * 0.12);
+    const zig = Math.abs(z - 4.5 - (Math.abs(((u + 2) % 6) - 3) - 1.5) * 1.6) < 1.1; // a lemon zigzag along the fly
+    const f = Math.cos(u * 0.55);
+    const c = u === 15 || z === 0 || z === 9 ? 0xfff1dc : zig ? TN.lemon : TN.violet;
+    v.set(x, MY - 1 - u, zz, shadeCol(c, f > 0.5 ? 1.12 : f < -0.5 ? 0.85 : 1), 3);
+    v.set(x + 1, MY - 1 - u, zz, shadeCol(c, 0.8), 3);
   }
   return v;
 }
@@ -176,7 +178,7 @@ function vTnFenceShack() {
     v.set(x, y, RZ, MT.beam); v.set(x, y, RZ + 1, rim ? MT.snowD : MT.snowB, 3); if (!rim) v.set(x, y, RZ + 2, hashf(x >> 1, y >> 1, 3) < 0.1 ? 0xeef4ff : MT.snow, 3);
   }
   // the clock board on the roof, facing up the run (-x): ink, lemon segment digits, a tangerine rim; legs behind
-  const BX = x0 + 1, BZ = RZ + 3;
+  const BX = x1 - 4, BZ = RZ + 3;
   v.box(BX, y0 + 1, BZ, BX + 2, y1 - 1, BZ + 8, (x, y, z) => z === BZ || z === BZ + 7 || y === y0 + 1 || y === y1 - 2 ? TN.tang : TN.ink);
   const dig = ['111101101101111', '010110010010111', '111001111100111', '111001111001111']; // 3x5 digits: 0 1 2 3 (reads "03:21")
   const show = [0, 3, -1, 2, 1];
@@ -187,10 +189,10 @@ function vTnFenceShack() {
     yy += 2;
     if (yy > y1 - 3) break;
   }
-  v.box(BX + 2, y0 + 3, RZ + 2, BX + 3, y0 + 4, BZ + 6, MT.ink); v.box(BX + 2, y1 - 4, RZ + 2, BX + 3, y1 - 3, BZ + 6, MT.ink);
+  v.box(BX + 2, y0 + 3, RZ + 2, BX + 3, y0 + 4, BZ + 6, MT.ink); v.box(BX + 2, y1 - 4, RZ + 2, BX + 3, y1 - 3, BZ + 6, MT.ink); // legs behind it
   // aerial with a rose lamp, a stove pipe
-  v.box(x1 - 3, y1 - 3, RZ + 2, x1 - 2, y1 - 2, 29, (x, y, z) => z % 5 === 0 ? 0xa8a2b6 : MT.ink); v.set(x1 - 3, y1 - 3, 29, TN.rose, 2);
-  v.box(x1 - 6, y0 + 2, RZ + 2, x1 - 4, y0 + 4, RZ + 7, MT.ink); v.box(x1 - 6, y0 + 2, RZ + 7, x1 - 4, y0 + 4, RZ + 8, MT.snow, 3);
+  v.box(x0 + 2, y1 - 3, RZ + 2, x0 + 3, y1 - 2, 29, (x, y, z) => z % 5 === 0 ? 0xa8a2b6 : MT.ink); v.set(x0 + 2, y1 - 3, 29, TN.rose, 2);
+  v.box(x0 + 4, y0 + 2, RZ + 2, x0 + 6, y0 + 4, RZ + 7, MT.ink); v.box(x0 + 4, y0 + 2, RZ + 7, x0 + 6, y0 + 4, RZ + 8, MT.snow, 3);
   // a cable reel and a snowed-in crate beside the door
   v.cyl(x1 + 2, y0 + 1.5, 0, 4, 2.2, (x, y, z) => z === 0 || z === 3 ? TN.tang : MT.ink); v.cyl(x1 + 2, y0 + 1.5, 4, 5, 1.6, MT.snow, 3);
   v.box(x1 + 1, y1 - 4, 0, x1 + 4, y1, 3, (x, y, z) => mtPick(MT.deck, x + y, 4)); v.box(x1 + 1, y1 - 4, 3, x1 + 4, y1, 4, MT.snow, 3);
@@ -338,19 +340,19 @@ function tnFencePaint(d, lat, cs) {
 
 function tnFenceBuild() {
   const HW = TN_FENCE_HW, objs = [], bots = [], O = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
-  const ev = [[0, 'g0.3 t:pack']];
+  const ev = [[0, 'g0.3 t:pack'], [70, 'h']];
   // ---- the start terrace ----
-  O('tn_fence_hut', 70, -(HW + 18), 0);
-  O('tn_fence_shack', 50, HW + 20, Math.PI);
-  O('mt_helipad', 170, HW + 96, 0); O('prop_heli', 172, HW + 96, 0.6);
-  O('prop_snowcat', 210, -(HW + 40), -0.4);
-  O('tn_fence_ref0', 110, -(HW - 6), 0); O('tn_fence_ref1', 96, HW - 4, Math.PI); O('tn_fence_ref1', 150, -(HW + 6), 0.4);
-  O('tn_fence_ref0', 40, -(HW - 2), 0.2);
+  O('tn_fence_hut', 40, -122, 0); bots.push([40, -122, 24]);
+  O('tn_fence_shack', 50, 124, 0); bots.push([50, 124, 16]);
+  O('mt_helipad', 150, HW + 62, 0); O('prop_heli', 152, HW + 62, 0.6);
+  O('prop_snowcat', 190, -(HW + 26), -0.4);
+  O('tn_fence_ref0', 86, -92, 0); O('tn_fence_ref1', 78, 98, Math.PI); O('tn_fence_ref1', 12, -94, 0.4);
+  O('tn_fence_ref0', 24, 100, 0.2); O('tn_fence_ref1', 120, HW + 8, 2.5);
   // ---- course markers along the edges, out of the bends' fences ----
   for (let d = 30; d < TN_FENCE_REAL - 20; d += 48) for (const sd of [-1, 1]) {
     const B = TN_FENCE_BENDS.find(b => d > b.at - TN_FENCE_IN.d0 - 10 && d < b.end + 10);
     if (B && sd === -B.dir) continue; // the outer fence is the marker there
-    O(sd < 0 ? 'tn_fence_mark_t' : 'tn_fence_mark_c', d + (sd > 0 ? 24 : 0), sd * (HW + 4), 0);
+    O(sd < 0 ? 'tn_fence_mark_t' : 'tn_fence_mark_c', d + (sd > 0 ? 24 : 0), sd * (HW - 12), 0);
   }
   // ---- the doglegs ----
   const RS = mulberry32(37);
@@ -379,11 +381,13 @@ function tnFenceBuild() {
     void bi;
   });
   // ---- the straights: snow-fence wings slanting in from the edges (knock them flat or weave between), rocks ----
-  for (const [d0, sd] of [[TN_FENCE_BENDS[0].end + 40, -1], [TN_FENCE_BENDS[0].end + 150, 1], [TN_FENCE_BENDS[1].end + 40, 1], [TN_FENCE_BENDS[1].end + 150, -1],
-    [TN_FENCE_BENDS[2].end + 40, -1], [TN_FENCE_BENDS[2].end + 150, 1], [TN_FENCE_BENDS[3].end + 40, 1], [TN_FENCE_BENDS[3].end + 170, -1]])
+  // (on the side the last bend turned to, clear of the next corner's fence)
+  const wings = [];
+  TN_FENCE_BENDS.forEach((B, k) => { const N = TN_FENCE_BENDS[k + 1]; wings.push([B.end + 50, B.dir], [B.end + 170, N ? -N.dir : -B.dir]); });
+  for (const [d0, sd] of wings)
     tnFenceLine(objs, d0, d0 + 64, (d) => sd * (HW + 4 - (d - d0) * 0.9), 'tn_fence_slat', (k) => k ? 'tn_fence_post' : 'tn_fence_postf', null);
   // ---- the straights between: rocks on the face, a wind lip off the last one ----
-  ev.push([tnFenceAfter(0) + 100, 'T20@-12^24'], [tnFenceAfter(1) + 110, 'T18@20^22'], [tnFenceAfter(2) + 100, 'T20@-16^26'],
+  ev.push([tnFenceAfter(0) + 100, 'T20@-48^24'], [tnFenceAfter(1) + 110, 'T18@20^22'], [tnFenceAfter(2) + 100, 'T20@-16^26'],
     [TN_FENCE_BENDS[3].end + 70, 'T24@-40^28'], [TN_FENCE_BENDS[3].end + 120, 'J2@-10']);
   // the lanes: the cuts' powder drags
   const lanes = TN_FENCE_BENDS.map(B => B.dir < 0
@@ -391,7 +395,7 @@ function tnFenceBuild() {
     : { l0: TN_FENCE_IN.l + 3, l1: 400, boost: -0.3, ds0: B.at + TN_FENCE_IN.d1, ds1: B.end - TN_FENCE_IN.open });
   const room = {
     col: '#eef3fb', tint: 0.3, pat: 'cord', offTint: 0.25, clear: true, paint: tnFencePaint, lanes,
-    edge: [{ m: ['snowrock1', 'snowrock2', 'mt_crag0'], d0: 44, rows: 1, gap: 70, skip: 0.6 }],
+    edge: [{ m: ['snowrock1', 'snowrock2', 'snowrock2', 'mt_crag0'], d0: 44, rows: 1, gap: 70, skip: 0.7 }],
     objs: (C, Rm) => {
       if (!C.F.botSolid) { // as botInput builds it (51_bots.js)
         C.F.botSolid = [];
