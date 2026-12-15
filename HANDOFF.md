@@ -325,6 +325,14 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Rail moves** (2026-12-15, v0.48.0, unpublished, PR from `claude/project-thread-f9bhgy`): Matt found long rails (Lantern
+  Rampart) passive and picked four ideas ([rails_ideas.md](docs/rails_ideas.md)). On every rail: switch-ups (Z X C V / pad
+  grab + stick / touch flick), tap-jump hops that stay on the rail (spin them; hold still ollies off), transfers to a rail
+  beside you, and rail items via `R...~bar300,tok560,gap820:90` (bar: hop or knocked off; token: hype + rail speed; gap).
+  Trick card, rail tip banner, RAIL MOVES column in the book. `#lab=rails`, `node test/rails.js`. Bots never switch up or
+  transfer and only hop items, so pars on the four courses are unchanged (bots, rivals, terrain identical). **Not placed
+  on any course yet**: Lantern's placement and `railItems` look (lantern bars, gold lanterns) handed to its thread.
+
 - **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
   the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
   (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;

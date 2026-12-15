@@ -50,6 +50,7 @@ node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
 node test/edges.js         # Edges Lab: braid lane surfaces, corner cut missed/made by run-in, bots finish
 node test/lantern.js       # Lantern Rampart (lab): both bots ride every room and the course, wall-top rules
+node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / tokens / gaps on rails, bots hop them
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 

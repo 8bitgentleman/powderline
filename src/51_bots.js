@@ -108,6 +108,14 @@ function botInput(C, r, skill, mem) {
     // lean against the wobble and ahead of the bends
     const R = railAt(r.rail, r.railU);
     inp.steer = -clamp(r.bal * 2 + r.balV * 0.8 + R.kappa * r.railSpeed * r.railSpeed * 0.004 / 4.2, -1, 1);
+    // things on the rail (50_sim rail items): hop bars and gaps; the pro also hops for the tokens
+    if (r.rail.items && !r.hopOn) for (let j = 0; j < r.rail.items.length; j++) {
+      const it = r.rail.items[j], du = it.u - r.railU;
+      if (r.itemHit && r.itemHit[j]) continue;
+      if (it.kind === 'tok' && skill !== 'pro') continue;
+      const lead = it.kind === 'gap' ? 0.03 : 0.24;
+      if (du > 0 && du < r.railSpeed * lead + 4) { inp.hop = true; break; }
+    }
     // a higher rail next in line: load on this one and jump off so the drop lands on it
     const q2 = skill === 'pro' ? botRailPlan(C, r, mem) : null;
     if (q2 && q2 !== r.rail && q2.z0 > R.z + 3) {
