@@ -333,6 +333,14 @@ collar after a groomer launch (mine thread's room).
 
 ## Recent passes
 
+- **Braids and a corner cut on the courses** (2026-12-15, v0.48.0, unpublished, PR from `claude/project-thread-v1mzsw`):
+  from [edges_placements.md](docs/edges_placements.md). First Tracks Logger's Cut has two pack ruts through the powder
+  (riding a rut is ~0.7 s faster over the room). The Couloir Trident's violet lane is real ice and its magenta rail lane powder,
+  so the ice lane is now the fastest line and the rails are how you keep speed in powder. Glasswing timber gets the one corner cut: after the mid K3 the
+  run snakes (`br85:110 s90 bl170:110 s90 br85:110`, w180) and `A970` lands on a deck past it. A plain pop at cruising
+  speed (~260-290 at the lip) makes it, no pop falls short. Sim: landing on the run in the bends short of the deck now counts as a miss
+  (`GAP_HOP`, `GAP_SHORT`). Room scatter keeps out of braid lanes. Pars: Glasswing +2.8 s pro, +3.7 s clean (the snake);
+  the others move by about 0.1 s. Images: docs/img/limits/built_*.jpg.
 - **Braid and Corner Cut** (2026-12-15, v0.47.0, unpublished, PR from `claude/project-thread-v1mzsw`): two rooms from
   the engine-limits study Matt liked ([engine_ideas.md](docs/engine_ideas.md)). Braid = `t<len>:<surf>@lat0,lat1` lanes
   (ice/pack/powder side by side). Corner Cut = `A<ds>` after a kicker: fly a bend's inside to a painted landing deck;
