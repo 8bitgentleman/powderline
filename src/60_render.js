@@ -211,6 +211,7 @@ function crackPaint(c, u, ed, lat, n1, out, L) {
 function moundPaint(C, s, lat, mz, n1, out) {
   const q = moundZ.q, u = moundZ.u;
   if (q.log) return logDeckPaint(q, s, lat, u, out);
+  if (q.wall) return wallPaint(q, s, lat, u, out);
   const ga = (moundZ(C, s + 2, lat) - moundZ(C, s - 2, lat)) / 4, gl = (moundZ(C, s, lat + 2) - moundZ(C, s, lat - 2)) / 4;
   // blotches of bare rock (bigger toward the top), rusty patches in them, a few ore glints
   const b1 = vnoise(s * 0.09 + q.lat, lat * 0.09, 93), b2 = vnoise(s * 0.05, lat * 0.05 + q.s, 94), h = hashf(Math.round(s / 2), Math.round(lat / 2), 92);
