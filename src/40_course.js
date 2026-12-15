@@ -57,6 +57,9 @@
 //                     (it lifts you, and an ollie off its face or a fast crest throws you); painted as rock under snow
 //   U<r>...:log       the same heap as a crib log deck (Mill Row's floor line): squarer, flat-topped, painted as snow-capped
 //                     logs laid across the run, their cut ends at the rim
+//   U<r>...:zig       a stepped temple mound (Rime Temple): square, flat-topped, steep stone flanks and back, a grand
+//                     stair up the middle of its uphill face you ride up; off the top's downhill edge you fly. Painted
+//                     as stone tiers (60_render zigPaint, RT's palette when it is loaded)
 //   M<deg>[:<wavelength>]  meander from here: the heading sways +-deg over each wavelength units
 //                     (default 1400), eased in; M0 straightens it out again
 //   A<ds>[:<len>][@<lat>]  corner cut: write it right after a K kicker. The kicker's flight is no longer bent back onto
@@ -168,7 +171,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^E(\d+)([lr])(?::(\d+))?(?::(\d+))?$/))) F.ledge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, deep: +(m[3] || 160), wd: +(m[4] || 240), inset: 8 });
     else if ((m = tok.match(/^T(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:ice)?$/))) F.tor.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] * 1.3)), ice: !!m[4] });
     else if ((m = tok.match(/^G(\d+)([lr])(?:\^(\d+))?(:ice)?(?:~(\d+))?$/))) F.gorge.push({ s0: s, s1: s + +m[1], side: m[2] === 'l' ? -1 : 1, h: +(m[3] || 110), ice: !!m[4], inset: 3, amp: +(m[5] || 0) });
-    else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: !!m[4] });
+    else if ((m = tok.match(/^U(\d+)(?:@(-?\d+))?(?:\^(\d+))?(:log|:zig)?$/))) F.mound.push({ s, r: +m[1], lat: +(m[2] || 0), h: +(m[3] || Math.round(+m[1] / 4)), log: m[4] === ':log', zig: m[4] === ':zig' });
     else if ((m = tok.match(/^S(\d+)@(-?\d+):(\d+)$/))) F.secret.push({ s0: s, s1: s + +m[1], lat: +m[2], hw: +m[3] });
     else if ((m = tok.match(/^M(\d+)(?::(\d+))?$/))) { mAT = +m[1] * Math.PI / 180; if (m[2]) mL = +m[2]; }
     else if (c === 'w') { hwT = +tok.slice(1) / 2; hwRate = Math.abs(hwT - hw) / (240 / STEP); }
@@ -743,9 +746,13 @@ function moundZ(C, s, lat) {
     const q = L[k], ds = s - q.s, dl = lat - q.lat;
     if (ds > q.R || ds < -q.R || dl > q.R || dl < -q.R) continue;
     // a log deck is a squared heap (a superellipse) with a flat top and short sides; a spoil heap a lumpy dome
-    const d = q.log ? Math.pow(ds ** 4 + dl ** 4, 0.25) : Math.hypot(ds, dl), rr = q.log ? q.r / 2 : moundR(q, Math.atan2(dl, ds));
+    const d = q.log ? Math.pow(ds ** 4 + dl ** 4, 0.25) : q.zig ? Math.pow(ds ** 6 + dl ** 6, 1 / 6) : Math.hypot(ds, dl), rr = q.log || q.zig ? q.r / 2 : moundR(q, Math.atan2(dl, ds));
     if (d >= rr) continue;
-    const u = d / rr, h = q.log ? q.h * Math.min(1, (1 - u) * 4.5) : q.h * (1 - u * u) * (1 - u * u) * (ds < 0 ? 1 : 0.85 + 0.15 * (1 - u));
+    const u = d / rr;
+    // a temple mound: the grand stair up the middle of its uphill face climbs from the foot to the top (u 0.3); the
+    // flanks and the back rise in 30% of its half width, steep enough to launch you off the top
+    const h = q.zig ? q.h * Math.min(1, ds < 0 && Math.abs(dl) < rr * 0.32 ? (1 - u) / 0.7 : (1 - u) / 0.3)
+      : q.log ? q.h * Math.min(1, (1 - u) * 4.5) : q.h * (1 - u * u) * (1 - u * u) * (ds < 0 ? 1 : 0.85 + 0.15 * (1 - u));
     if (h > z) { z = h; moundZ.q = q; moundZ.u = u; }
   }
   return z;
