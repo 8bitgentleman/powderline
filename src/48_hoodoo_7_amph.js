@@ -59,8 +59,10 @@ hoodooRoom({
     o('hd_hoodoo3', 300, -190); o('hd_hoodoo1', 420, 200); o('hd_hoodoo0', 640, -230);
     const ev = [[0, 'w420 g0.32 t:pack'], [300, 'J1@-120'], [500, 'K1@60']];
     // the tiers: partial drops in the middle, a lip of stone at each
-    for (let k = 0; k < HD_AMPH_N; k++) ev.push([HD_AMPH_T0 + k * HD_AMPH_STEP, `D9@-${HD_AMPH_HALF},${HD_AMPH_HALF}`]);
+    for (let k = 0; k < HD_AMPH_N; k++) ev.push([HD_AMPH_T0 + k * HD_AMPH_STEP, `D13@-${HD_AMPH_HALF},${HD_AMPH_HALF}`]);
     ev.push([HD_AMPH_T0 - 100, `Q${HD_AMPH_N * HD_AMPH_STEP + 200}l:28 Q${HD_AMPH_N * HD_AMPH_STEP + 200}r:28`]);
+    // the finale: a big air between the stands, twin curved rails, a last kicker at the line
+    ev.push([3750, 'K2@0'], [4250, 'R480@-70,-56,-64,-80^3,10,10,4'], [4251, 'R480@70,56,64,80^3,10,10,4'], [4900, 'K1@0']);
     ev.push([HD_AMPH_T0 + HD_AMPH_N * HD_AMPH_STEP + 300, 'g0.16'], [3900, 'x Pstand@-235:-1 Pstand@235'], [4300, 'x'], [4700, 'g0.1']);
     const tierAt = (ds) => { const u = (ds - HD_AMPH_T0) / HD_AMPH_STEP, k = Math.round(u); return k >= 0 && k < HD_AMPH_N ? ds - (HD_AMPH_T0 + k * HD_AMPH_STEP) : null; };
     const room = {

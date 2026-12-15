@@ -38,14 +38,16 @@ hoodooRoom({
     // the cross fin: segments turned across the run, two gaps of 44 at lat -100 and +80
     for (let l = -190; l <= 190; l += 12) { if (Math.abs(l + 100) < 26 || Math.abs(l - 80) < 26) continue; o('hd_fin' + ((l / 12 & 1) + 1), 4800, l, Math.PI / 2); }
     // the release: a rock garden, kept off the middle
-    for (const [d, l, k] of [[5400, -140, 0], [5560, 120, 1], [5700, -60, 2], [5900, 150, 0], [6300, -150, 1], [6500, 90, 2]]) o('hd_boulder' + k, d, l);
+    for (const [d, l, k] of [[5400, -140, 0], [5560, 120, 1], [5700, -110, 2], [5900, 150, 0], [6300, -150, 1], [6500, 90, 2]]) o('hd_boulder' + k, d, l);
     o('hd_hoodoo1', 5600, 30); o('hd_hoodoo0', 6000, -110);
     const ev = [
       [0, 'w360 g0.3 t:pack'],
       [200, 'J1@120'],
       finRail(700, 1120, 0),
-      [800, 'J2@140'],
+      [800, 'J2@80'],                                        // lands you lined up with a gap in the first gate row
       [1300, 'w380 g0.2 t:pow'],
+      // pillows of powder between the gate rows: pop one, or steer round
+      [1590, 'U20@-40^6'], [1870, 'U20@40^6'], [2150, 'U20@-40^6'], [2430, 'U20@40^6'],
       [2650, 'g0.3 t:pack'],
       finRail(2700, 3500, -72), finRail(2700, 3500, 72),
       [3000, 'K1@0'],
