@@ -33,10 +33,11 @@ const tneHB = (ds, left) => {
   return h;
 };
 // a rail token along a viaduct half: lats offset o from the centre, heights from hf, both sampled every step
-function tneRail(V, o, hf, step, mat) {
+// items: rail items (50_sim: bars to hop, tokens, gaps) along it, so no stretch of track rides ~2 s with nothing on it
+function tneRail(V, o, hf, step, mat, items) {
   const n = Math.round((V.s1 - V.s0) / step), lats = [], hs = [];
   for (let k = 0; k <= n; k++) { const d = V.s0 + (V.s1 - V.s0) * k / n; lats.push(Math.round(tneLat(V, d) + o)); hs.push(Math.round(hf(d))); }
-  return `R${V.s1 - V.s0}@${lats.join(',')}^${hs.join(',')}${mat ? ':' + mat : ''}`;
+  return `R${V.s1 - V.s0}@${lats.join(',')}^${hs.join(',')}${mat ? ':' + mat : ''}${items ? '~' + items : ''}`;
 }
 // the station: platform ds 480..576 beside A on its right, the stair below it from 408
 const TNE_ST = { s0: 480, s1: 576, y0: 22 }; // y0: the platform's track edge, out from A's centre
@@ -475,13 +476,15 @@ function tneBuild() {
   };
   const ev = [
     [0, 'w360 g0.3'],
-    [TNE_A.s0, tneRail(TNE_A, -TNE_G, tneHA, 40) + ' ' + tneRail(TNE_A, TNE_G, tneHA, 40)],
+    // the tracks carry items staggered between the two (hop a bar on one or step across to the other), at least ~250
+    // apart on each: at a course's pace a hop carries you ~150 and the next needs room to clear a bar
+    [TNE_A.s0, tneRail(TNE_A, -TNE_G, tneHA, 40, '', 'tok330,bar620,tok900') + ' ' + tneRail(TNE_A, TNE_G, tneHA, 40, '', 'bar460,tok760')],
     [300, 'K1@40'],
     // the station stair rail: up the stair, along the platform, then a hop across onto A's near track
     [TNE_ST.s0 - 72, (() => { const lats = [], hs = [], ys = [23, 23, 23, 23, 23, 22, 18, 11, 4]; for (let k = 0; k < 9; k++) { const d = TNE_ST.s0 - 72 + 24 * k; lats.push(Math.round(tneLat(TNE_A, d) + TNE_ST.y0 + ys[k])); hs.push(Math.round(k < 3 ? 3 + 25 * k / 3 : TNE_H)); } return `R192@${lats.join(',')}^${hs.join(',')}:gold`; })()],
     [780, 'K2@70'],
     [1288, 'K1@112'],
-    [TNE_B.s0, tneRail(TNE_B, -TNE_G, (d) => tneHB(d, true), 20) + ' ' + tneRail(TNE_B, TNE_G, (d) => tneHB(d, false), 40)],
+    [TNE_B.s0, tneRail(TNE_B, -TNE_G, (d) => tneHB(d, true), 20, '', 'tok120,tok480,bar720') + ' ' + tneRail(TNE_B, TNE_G, (d) => tneHB(d, false), 40, '', 'tok200,gap430:44,tok650')],
     [1600, 'R240@128,142,148,142,126^b:gold'],
     [2300, 'w270'], [2440, 'K2@-30'],
   ];
