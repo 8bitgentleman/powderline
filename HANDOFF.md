@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
 - [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
 - [ ] Pocket Peak (now the fourth course): ride the whole run, settle its line, length and medal times
 - [ ] Steering feel, trick input timing, landing tolerance (`land` in `50_sim`)
@@ -71,6 +72,14 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Lampline, the sixth course (v0.53.0, 2026-12-15, unpublished):** blue hour to night down a lamp-lit valley (ideas from
+one alpine reference map). The Groove (half-pipe trench on a meander, ice runnel lane), Rock Gate (K3 off a cliff in a
+neck), Berm Valley (powder lane inside every berm), Slot Gorge (a snaking ice canyon, ledge rails with tokens, a bar and a
+gap), Frozen Falls (K3 over a frozen cascade into a slush pool), Lamplight Village (grown village, light strings, roof
+line), Pond Loop (a corner cut over a frozen pond, made by a plain pop). Town-kit pieces `src/48_town_lp_*.js`, each
+alone at `#lab=town_lp_<name>`; doc [docs/courses/lampline.md](docs/courses/lampline.md); `node test/lampline.js`. Pro bot
+102 s / 1 bail, clean 124 s / 0; rivals 0 to 1.3 bails a race. Boards: project files `lampline/`.
 
 **Hoodoo, the fifth course (v0.51.0, 2026-12-15, unpublished):** Matt picked the red-rock reference first of three new
 courses. High noon: Ponderosa Rim, Cliff Band (three ledges), Glade Braid (ice / pack / powder lanes that swap), Creek Town
@@ -332,6 +341,14 @@ Known: `test/cave.js` pro bot clips a cave ice column (timing shift from upstrea
 collar after a groomer launch (mine thread's room).
 
 ## Recent passes
+
+- **Rime Temple course** (2026-12-15, v0.52.0, lab only `#lab=rime`, not on the course list; PR 33 from
+  `claude/project-thread-gd9u1h`): the Antarctica-inspired course, eight rooms (temple steps, pillar hall, temple drop,
+  cavern causeway, sump braid, dead lab, runway with one corner cut). Sunlit Lapis palette (Matt's pick; `#rtpal=` to
+  compare). Set pieces: fallen colossi to ride up and launch off (`U:giant`), ziggurat shrines (`U:zig`), cave-in floors
+  that give way (room obj `fall`). Every long rail carries rail items (room `bridgeItems` for bridge balustrades). Pro
+  110.4 s / 0 bails, clean 143 s / 2. Room `botPath(ds,look,r,skill)` hook, stone bridge decks. `node test/rime.js`.
+  [docs/courses/rime.md](docs/courses/rime.md).
 
 - **Ice Coast and the town set pieces** (2026-12-15, v0.50.0, unpublished, PR from `claude/project-thread-8a0y3g`): Matt picked
   set-piece ideas from top-down maps and beat strips of three snow-racing levels (ideas only, our own versions; boards in
