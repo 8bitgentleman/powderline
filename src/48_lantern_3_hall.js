@@ -16,7 +16,36 @@
 // from it; hung, not solid), lr_heave (tiled eave over a side wall), lr_hdoor (the gate's doorway: frame and open
 // leaves; hung over the run, its posts at the walls), lr_drum (a festival drum on its stand, solid).
 
-const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64 };
+const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64,
+  // the weave: bronze incense altars stand in the carpet, folding screens across the bench aisle, so no aisle runs clear
+  // and the fast line steps between them through the gaps in the columns (the bots switch lines, 63_cave.js)
+  altars: [600, 1950], screens: [[1050, 92], [1260, -92], [2400, 92]] };
+// a bronze incense altar (ding): a stone plinth, a round cauldron on three legs, handles, embers and incense smoke-sticks.
+// Solid (a hidden tor, T16)
+def('lr_altar', { N: 32, outline: 'soft', night: true }, () => {
+  const v = new Vox(32, 32, 26), B = [0x8a6a2a, 0x6e5220, 0xa8843a];
+  v.box(2, 2, 0, 30, 30, 5, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : z === 4 ? 0xe8e4f0 : 0xc8c4d4);
+  for (const [x, y] of [[9, 9], [22, 9], [16, 23]]) v.box(x, y, 5, x + 2, y + 2, 10, B[1]);
+  v.cyl(16, 16, 9, 19, (t) => 9 + Math.sin(t * Math.PI) * 2, (x, y, z) => z === 12 || z === 17 ? LRP.gold : lrPick(B, (x + y + z) >> 1));
+  for (const x of [5, 26]) v.box(x, 15, 18, x + 1, 17, 23, B[0]);
+  v.cyl(16, 16, 18, 19, 8, (x, y) => hashf(x, y, 3) < 0.5 ? 0xff7a30 : 0xffb040, 2);
+  for (const [x, y] of [[14, 15], [17, 16], [16, 18]]) v.box(x, y, 19, x + 1, y + 1, 24, (xx, yy, z) => z === 23 ? 0xff8040 : 0x7a3a2a);
+  return v;
+});
+// a folding screen across an aisle: four lacquered panels, red frames, painted pines on blue-green, gold hinges. Solid
+def('lr_screen', { N: 32, outline: 'soft' }, () => {
+  const v = new Vox(6, 44, 24);
+  for (let y = 0; y < 44; y++) {
+    const p = Math.floor(y / 11), x0 = p & 1 ? 1 : 3, frame = y % 11 === 0 || y % 11 === 10;
+    for (let z = 0; z < 24; z++) {
+      let c = frame || z < 3 || z > 21 ? LRP.red[(p + z) & 1] : (z > 6 && z < 18 && hashf(y >> 1, z >> 1, p) < 0.35 ? 0x2e6a4a : (z === 12 && y % 11 === 5 ? LRP.gold : 0x3a6a7a));
+      if (z < 2) c = (((y + z) >> 1) & 1) ? LRP.tang : LRP.ink;
+      v.set(x0, y, z, c); v.set(x0 + 1, y, z, c);
+    }
+    if (y % 11 === 0) v.set(x0, y, 23, LRP.gold);
+  }
+  return v;
+});
 def('lr_hcol', { N: 24, col: 4.5, outline: 'soft' }, () => {
   const v = new Vox(10, 10, LRH.h);
   v.box(0, 0, 0, 10, 10, 4, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.stone[(x + y) % 3]);
@@ -80,6 +109,7 @@ def('lr_drum', { N: 24, col: 6, outline: 'soft' }, () => {
   return v;
 });
 if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, {
+  lr_altar: { c: '#ff8a30', dz: 18, sz: 0.8, a: 0.8, flick: 1 },
   lr_hbeam: { c: '#ffa848', dz: 36, sz: 1.2, a: 0.35, night: 1 }, lr_hwall: { c: '#ffb870', dz: 16, sz: 0.8, a: 0.4, night: 1 },
   lr_hdoor: { c: '#ffc070', dz: 40, sz: 1.6, a: 0.6, night: 1 },
 });
@@ -101,6 +131,7 @@ function lrhBuild() {
   // the drum stands in the right aisle, the drums at the light well
   for (const d of [420, 820, 1200, 1900, 2300, 2650]) { put('lr_drum', d - 30, 118); put('lr_drum', d - 30, 64); }
   for (const sd of [-1, 1]) for (const d of [L.sky[0] + 40, L.sky[1] - 40]) put('lr_drum', d, sd * 30);
+  // the weave's altars and screens (models put on their tors in the objs function)
   // lanterns on the light well's corners, strings across it
   put('lr_string160', L.sky[0] + 60, 0, 0, { fl: NC | OB_OVER }); put('lr_string160', L.sky[1] - 60, 0, 0, { fl: NC | OB_OVER });
   // the procession carpet: a red runner with a gold border down the middle aisle; the floor elsewhere old flagstones
@@ -113,11 +144,20 @@ function lrhBuild() {
     const sn = clamp(vnoise(ds * 0.04, lat * 0.04, 9) - 0.2, 0, 0.6);
     for (let j = 0; j < 3; j++) { const c = ((st >> (16 - 8 * j)) & 255) * f; cs[j] = c + (cs[j] - c) * sn; }
   };
+  const objsFn = (C, room) => {
+    const out = objs.slice();
+    for (const t of C.F.tor) if (t.s > room.s0 && t.s < room.s0 + L.end) {
+      t.hide = true;
+      out.push(t.r === 16 ? { m: 'lr_altar', ds: t.s - room.s0, lat: t.lat, span: true } : { m: 'lr_screen', ds: t.s - room.s0, lat: t.lat, rot: Math.PI / 2, span: true });
+    }
+    return out;
+  };
   const ev = [
     [0, `w${L.hw * 2} g0.24 t:pack G${L.end}l^${L.h} G${L.end}r^${L.h}`],
-    [200, 'R300@-92^b:wood' + lrRailItems(300)], [540, 'R300@-92^b:wood' + lrRailItems(300)], [960, 'R180@-92,-96,-92^b:wood'], [1200, 'R140@-92^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290)], [2150, 'R290@-92^b:wood' + lrRailItems(290)], [2520, 'R300@-92^b:wood'],
+    [200, 'R300@-92^b:wood' + lrRailItems(300)], [540, 'R300@-92^b:wood' + lrRailItems(300)], [960, 'R180@-92,-96,-92^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290)], [2150, 'R290@-92^b:wood' + lrRailItems(290)],
     [420, 'K1@92'], [820, 'K1@92'], [1200, 'K1@92'], [1900, 'K1@92'], [2300, 'K1@92'], [2650, 'K1@92'],
     [L.sky[0] + 60, 'K2@0'],
+    ...L.altars.map(d => [d, 'T16@0^24']), ...L.screens.map(([d, l]) => [d, `T18@${l}^24`]),
     [L.end + 70, 'D26@-400,400'],
     [L.end + 200, 'w300 g0.3'],
   ];
@@ -125,7 +165,7 @@ function lrhBuild() {
     lanes: [{ l0: -24, l1: 24, boost: 0.05, ds0: 40, ds1: L.end }],
     cave: { h: L.h, ds1: L.end, sky: [L.sky], look: false, melt: [-24, 24],
       lines: { at: [[-L.hw + 8, L.cols[0] - 10], [L.cols[0] + 10, L.cols[1] - 10], [L.cols[1] + 10, L.hw - 8]], end: L.end - 40 } },
-    edge: [{ m: ['lr_pine', 'snowrock1'], d0: 40, rows: 2, gap: 26, skip: 0.4, ds0: L.end }], objs, paint } };
+    edge: [{ m: ['lr_pine', 'snowrock1'], d0: 40, rows: 2, gap: 26, skip: 0.4, ds0: L.end }], objs: objsFn, paint } };
 }
 lrRoom({ id: 'hall', name: 'Gatehouse Hall', rule: 'levels', len: LRH.len, w: LRH.hw * 2,
   what: 'Ride the gatehouse hall: its roof caps your air, three aisles split by red columns (bench rails, the fast carpet, drum-stand kickers), one big air under the light well, and burst out of the far doors.',

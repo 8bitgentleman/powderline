@@ -87,7 +87,12 @@ function caveBotLat(C, r, lat, sp) {
   if (M) { const D = caveDoors(C, M); let best = D[0]; for (const d of D) if (Math.abs(d.c - r.lat) < Math.abs(best.c - r.lat)) best = d; lat = clamp(lat, best.c - best.w + 26, best.c + best.w - 26); }
   const K = caveAt(C, r.s); if (!K) return lat;
   // through the colonnade: stay in the line we came in on (the columns stand between them)
-  const ds = r.s - K.s0, L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
+  const ds = r.s - K.s0; let L = K.lines && ds > -20 && ds < K.lines.end ? K.lines.at.reduce((b, q) => Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((b[0] + b[1]) / 2 - r.lat) ? q : b) : null;
+  // a tor standing in our line ahead (the hall's altars and screens): change to the nearest line that is clear
+  if (L && C.F.tor.length) {
+    const blocked = (q) => { const c = (q[0] + q[1]) / 2; for (let d = 20; d < 60 + sp * 1.1; d += 12) { const t = torAt(C, r.s + d, c, 6); if (t) return true; } return false; };
+    if (blocked(L)) { let best = null; for (const q of K.lines.at) if (q !== L && !blocked(q) && (!best || Math.abs((q[0] + q[1]) / 2 - r.lat) < Math.abs((best[0] + best[1]) / 2 - r.lat))) best = q; if (best) L = best; }
+  }
   // keep to the middle of the line (low grip on the ice: a line aimed at its edge drifts into the columns)
   if (L) { const c = (L[0] + L[1]) / 2, h = (L[1] - L[0]) / 4; lat = clamp(lat, c - h, c + h); }
   for (const q of K.dripAt) {
