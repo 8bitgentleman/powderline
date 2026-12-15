@@ -28,6 +28,9 @@
 //
 // Cost: one pass over the light (W x H / res^2, ~118 x 255 on a phone) reading two small CPU canvases and writing
 // them back, then two drawImage calls. Measured in docs/glow.md. Only on courses with night lights (tod.lights); day and dusk skip it.
+// render experiments for frame-time tests on real GPUs, off unless named in the link (#perf=zbcpu,glowcpu,noclr)
+const PERFX = {};
+(() => { try { const m = /[?#&]perf=([\w,]+)/.exec(location.href); if (m) for (const k of m[1].split(',')) PERFX[k] = true; } catch (e) { /* node */ } })();
 const LIGHTFX = { mode: 'soft', res: 4, dither: false, Q: 4, dw: 0.5, knee: 0.7, cap: 0.68, alb: 0.85, ms: 0 };
 (() => { try { const m = /[?#&]glow=(\w+)/.exec(location.href); if (m) { const g = m[1]; LIGHTFX.mode = g === 'classic' ? 'classic' : 'soft'; LIGHTFX.dither = g === 'dither' || g === 'full'; if (g === 'full') LIGHTFX.res = 1; if (g === 'half') LIGHTFX.res = 2; } } catch (e) { /* node */ } })();
 // what every light draw multiplies its alpha by: 1 classic, 1 / LENC while a soft light layer is being drawn
