@@ -1,28 +1,40 @@
 // ==== 48_town_hulls.js ====
 // Hull Graveyard (town set piece, rule 'jib'; idea board: project files city/ideas_capital.png, tile 15). A breaker's
-// yard: you come in through the gate of a walled yard, and the basin inside is frozen solid round old ship hulls that
-// were left there to be cut up. They lie pitched (stern sunk in the ice, bow lifted), turned a little off the fall line,
-// and they are the jib field: ride up the snow drift onto a sunk stern and grind the lemon-capped gunwale all the way
-// up the sheer to the bow, transfer from one bow onto the next hull's stern, or take the ice lanes between them.
-// Halfway down a small trawler lies across the run (jump it off the red-chevroned kicker, or go round its bow), and
-// the yard's gantry crane spans the run with a cut plate hanging off its hook. A sunk container is a box to jib.
+// yard on the frozen shore: you come in through the gate of a yard walled on its landward side, and the basin inside
+// opens to the sea on the other. Old ships wait in the ice to be cut up, and they are three lines down the room:
+//   high (left, lat -165): a chain of seven hulls lying nose to tail down the fall line, nearly level. Grind a
+//     lemon-capped gunwale, fly off the bow onto the next one's stern gunwale, and so on to the bottom gate without
+//     touching the ice (ds 250-2900). Tokens and cutters' stays (bars) on most of them, late on the rail.
+//     Hidden in it, the hold (ds ~1050-1360): the bulk carrier's deck is broken open; the hatch coaming down its middle
+//     (a rail from its stern, or a transfer off either gunwale) bends down into the hold and leaves you on its floor.
+//     Ride the hold and swing right out through the gash torn in its side; miss it and the bow closes in.
+//   middle: a hull cut open lengthwise lying on its keel, its sides a half-pipe (H in a span: blue frames for rungs,
+//     torch-cut lips, ds 400-1260); then a capsized hull along the lead's edge, its red bottom a quarter-pipe (Q in a
+//     span) up to the keel to air off (ds 1440-2160); below them the sunk container box and a mast lying down the line.
+//   low (right, lat 100-180): the icebreaker that cut the lead lies frozen in at its head; the lead is black ice (fast),
+//     with open water both sides (X..:w) and twice across it (ollie it), two masts lying in it to grind (ds 280-3060).
 //
-// Play rule: the hulls are solid walls you cannot ride through (invisible peg colliders down each hull's keel line,
-// bots told of them as botSolids); their gunwales are rails (bar drawn by the hull model, not by the engine) that
-// rise from z 4 at the sunk stern to about 30 at the bow, so the line through the yard is grind, fly, grind.
+// Play rule: the hulls are solid (invisible peg colliders down each keel, or round the hold's walls), their gunwales are
+// rails (the bar drawn by the hull model, not the engine). The pipes are terrain (40_course.js pipeZ, PIPE_LOOKS here).
 //
 // Models (all new, one voxel = one unit):
-//   tn_hulls_<v>_<0|1|2>  hull sections (stern, middle, bow) of six hull variants <v>: a cargo ship, an icebreaker and a
-//                         trawler, each in two of three rust colourways (oxide red, ochre, flaking teal). Each section is
-//                         a third of the hull, built from one hull function so they meet; superstructure on the sections
-//   tn_hulls_gleg, tn_hulls_girder, tn_hulls_trolley, tn_hulls_hook   the gantry crane: legs on rail bogies, the girder
-//                         (chained in 48-unit lengths so it stays inside the bake limits), the cab, the hook and its plate
-//   tn_hulls_wall, tn_hulls_gatepost, tn_hulls_gateleaf   the yard wall (concrete panels, mesh and wire), the gate
-//   tn_hulls_box_<r|b|v>, tn_hulls_boxjib, tn_hulls_plates, tn_hulls_scrap, tn_hulls_lamp, tn_hulls_bollard
-//   tn_hulls_peg<r>       invisible colliders (radius r) laid down each hull
-// Surprising: the room's cliffPrep hook (run once the course is built) marks its hull rails (mat 'hull' in the script) bar:false and adds the
-// hull pegs to C.F.botSolid (seeding it the way 51_bots.js does when it is still empty). Hull rotations are kept to
-// multiples of 7.5 degrees so the 48 baked angles of the three sections line up without seams on a straight run.
+//   tn_hulls_<v>_<0|1|2>  hull sections (stern, middle, bow) of the hull variants <v> (TN_HULLS_V): cargo ships,
+//                         icebreakers, a trawler and the bulk carrier with the open hold, in three rust colourways (oxide
+//                         red, ochre, flaking teal). Each section is a third of the hull, built from one hull function
+//   tn_hulls_rib, tn_hulls_bulb, tn_hulls_screw   frame stubs along the cut-open hull's lips; the capsized hull's bow
+//                         bulb and its rudder and propeller (both solid)
+//   tn_hulls_mastfoot, tn_hulls_floe   the foot of a mast lying in the lead (its boom the rail), brash on the lead's edges
+//   tn_hulls_wall, tn_hulls_gatepost, tn_hulls_gateleaf, tn_hulls_girder   the yard wall (concrete panels, mesh and
+//                         wire), the gates and their sign girders
+//   tn_hulls_box_<r|b|v>, tn_hulls_boxjib, tn_hulls_plates, tn_hulls_scrap, tn_hulls_lamp, tn_hulls_bollard, tn_hulls_sheet,
+//   tn_hulls_chain        the yard's scrap
+//   tn_hulls_peg<r>       invisible colliders (radius r)
+// Surprising: the room's cliffPrep hook marks the gunwale rails (mat 'hull' in the script) bar:false, the hold's coaming
+// (mat 'coam') noBot (a player's line: bots never plan or mount it; one that falls in is steered out through the gash by
+// botPath), and pushes the hulls and the water's edges to C.F.botSolid far-first (railed hulls with ride, so a bot heading
+// for a gunwale is not pushed off it). The gunwale rails end a little into the bow's taper: one that followed the bow round
+// threw riders across onto the next hull's far side, or into the hold. Hull rotations are kept to multiples of 7.5
+// degrees so the 48 baked angles of the three sections line up without seams. Ice Coast rides it straight (no sway).
 
 // ---------- the hulls ----------
 const TN_HULLS_T = {
@@ -30,20 +42,26 @@ const TN_HULLS_T = {
   cargo: { L: 288, B: 56, xb: 0.74, pw: 1.7, tr: 0.82, fc: 0.9 },
   ice: { L: 222, B: 62, xb: 0.7, pw: 2.6, tr: 0.7, fc: 0 },
   trawl: { L: 144, B: 42, xb: 0.62, pw: 1.8, tr: 0.62, fc: 0.8 },
+  bulk: { L: 348, B: 76, xb: 0.8, pw: 1.8, tr: 0.86, fc: 0 }, // the bulk carrier with the open hold
 };
 const TN_HULLS_CW = {
   a: { hull: [0x8a3a2e, 0x7a3228, 0x9a4436], band: 0x2a2436, deck: [0x6a4a3c, 0x5e4236, 0x765446], house: [0xe8e0cc, 0xd8d0bc, 0xf0e8d8], trim: 0x2a2436 },
   b: { hull: [0xae863a, 0x9c7632, 0xbc9446], band: 0x3a3442, deck: [0x5e5048, 0x54473f, 0x6a5a50], house: [0xd8d4c4, 0xc8c4b4, 0xe4e0d0], trim: 0x8a3a2e },
   c: { hull: [0x3f7a78, 0x366c6a, 0x4a8886], band: 0xe4dece, deck: [0x5a4a44, 0x4e403b, 0x665650], house: [0xe0dccc, 0xd0ccbc, 0xece8d8], trim: 0x2a2436 },
 };
-// a hull variant: type, colourway, deck height at the stern (z0) and at the bow (z1), heel (deck z per unit of y)
+// a hull variant: type, colourway, deck height at the stern (z0) and at the bow (z1), heel (deck z per unit of y),
+// sh the sheer's lift over the last third (default 7). The chain's hulls lie nearly level (sh 1): off a steep bow the
+// flight carried a fast rider clean over the next hull. hold: [x0, x1] of an open hold (no deck, floor on the ice),
+// gash: [x0, x1, side] a hole torn in the side down to the ice
 const TN_HULLS_V = {
-  cargoA: { t: 'cargo', cw: 'a', z0: 3, z1: 30, heel: 0, seed: 1 },
-  cargoC: { t: 'cargo', cw: 'c', z0: 4, z1: 22, heel: 0.06, seed: 2 },
-  iceB: { t: 'ice', cw: 'b', z0: 4, z1: 28, heel: -0.05, seed: 3 },
-  iceA: { t: 'ice', cw: 'a', z0: 3, z1: 24, heel: 0, seed: 4 },
-  trawlC: { t: 'trawl', cw: 'c', z0: 4, z1: 18, heel: 0, seed: 5 },
-  trawlB: { t: 'trawl', cw: 'b', z0: 9, z1: 13, heel: 0.08, seed: 6, bare: true }, // lying across the run: nearly level
+  ch1: { t: 'cargo', cw: 'a', z0: 3, z1: 12, sh: 1, heel: 0, seed: 1 },
+  ch2: { t: 'ice', cw: 'b', z0: 4, z1: 12, sh: 1, heel: 0, seed: 3 },
+  hold: { t: 'bulk', cw: 'c', z0: 4, z1: 13, sh: 1, heel: 0, seed: 7, hold: [100, 322], gash: [206, 318, 1] },
+  ch4: { t: 'cargo', cw: 'c', z0: 3, z1: 12, sh: 1, heel: 0.04, seed: 2 },
+  ch5: { t: 'ice', cw: 'a', z0: 4, z1: 12, sh: 1, heel: 0, seed: 4 },
+  ch6: { t: 'cargo', cw: 'b', z0: 3, z1: 12, sh: 1, heel: -0.04, seed: 8 },
+  ch7: { t: 'trawl', cw: 'c', z0: 4, z1: 11, sh: 1, heel: 0, seed: 5 },
+  brk: { t: 'ice', cw: 'a', z0: 3, z1: 24, heel: 0.05, seed: 6 }, // the icebreaker frozen in at the head of its lead
 };
 const TN_HULLS_PAD = 7, TN_HULLS_BUL = 2; // ice collar beside the hull; bulwark above the deck
 // half-beam at x (0 stern .. L bow)
@@ -59,7 +77,7 @@ function tnHullsHB(T, x) {
 // deck top at hull x, y (the pitch, the sheer rising to the bow, a raised forecastle, the heel)
 function tnHullsDeck(V, x, y) {
   const T = TN_HULLS_T[V.t], L = T.L, u = x / L;
-  let z = V.z0 + (V.z1 - V.z0) * u + 7 * Math.pow(Math.max(0, (u - 0.7) / 0.3), 2);
+  let z = V.z0 + (V.z1 - V.z0) * u + (V.sh != null ? V.sh : 7) * Math.pow(Math.max(0, (u - 0.7) / 0.3), 2);
   if (T.fc && u > T.fc) z += 4;
   return Math.max(1, Math.round(z + V.heel * y));
 }
@@ -68,6 +86,9 @@ function tnHullsGun(V, side, x) {
   const T = TN_HULLS_T[V.t], y = side * (tnHullsHB(T, x) - 1);
   return { x, y, z: tnHullsDeck(V, x, y) + TN_HULLS_BUL + 1 };
 }
+// where a gunwale rail ends: a little into the bow's taper, so it leaves you heading straight down the run (one that
+// followed the bow round threw riders across onto the next hull's far gunwale, or into the hold)
+const tnHullsRailEnd = (V) => { const T = TN_HULLS_T[V.t]; return Math.round(T.xb * T.L + 10); };
 const tnHullsPick = (a, n, s) => a[(hashf(n, s, 11) * a.length) | 0];
 
 // one third of a hull. part 0 stern (with the drift and the collar round the transom), 1 middle, 2 bow
@@ -89,6 +110,11 @@ function tnHullsSection(vk, part) {
     if ((sc === 9 || sc === 10) && hashf(Math.floor(hx / 18), face, S) < 0.6 && z > 4 + hashf(Math.floor(hx / 18), 3, S) * 8) return sc === 9 ? rust[2] : rust[0];
     return tnHullsPick(CW.hull, pl * 5 + st * 13 + face, S);
   };
+  // an open hold: the deck is gone between HO[0] and HO[1] but for a ragged strip along each side; the floor is on the ice
+  const HO = V.hold, GA = V.gash;
+  const open = (hx, yc, hb) => HO && hx >= HO[0] + Math.floor(hashf(Math.floor(yc / 4), 9, S) * 7) && hx < HO[1] - Math.floor(hashf(Math.floor(yc / 4), 8, S) * 5) && Math.abs(yc) < hb - 5 - Math.floor(hashf(hx >> 2, yc > 0 ? 1 : 2, S) * 5);
+  // the gash: how high the hole torn in that side reaches at hx (0 none): full height in its middle, ragged at its ends
+  const gash = (hx, side, dz) => !GA || side !== GA[2] || hx < GA[0] || hx >= GA[1] ? 0 : Math.round((dz - 1) * Math.min(1, Math.min(hx - GA[0], GA[1] - 1 - hx) / 9) - hashf(hx >> 1, 5, S) * 3);
   for (let hx = x0 - pa; hx < x1 + pb; hx++) {
     const hb = tnHullsHB(T, hx + 0.5);
     for (let iy = -SY / 2; iy < SY / 2; iy++) {
@@ -96,16 +122,25 @@ function tnHullsSection(vk, part) {
       if (hb > 0 && ay <= hb) {
         const dz = tnHullsDeck(V, hx + 0.5, yc), shell = ay > hb - 2 || hx < 1 || tnHullsHB(T, hx + 1.5) < ay + 0.5;
         if (shell) {
-          const zt = dz + TN_HULLS_BUL, side = Math.sign(yc), railSide = !V.bare;
+          const zt = dz + TN_HULLS_BUL, side = Math.sign(yc), railSide = !V.bare, gh = gash(hx, side, dz);
           for (let z = 0; z <= zt; z++) {
+            if (z < gh) continue; // torn open down to the ice
             let c = plate(hx + (hx < 1 ? Math.round(yc) : 0), z, side + 2);
-            if (z >= zt - 1) c = z === zt ? (railSide ? TN.lemon : CW.band) : CW.band;
+            if (gh > 0 && z < gh + 2) { v.set(vx, vy, z, hashf(hx, z, S + 9) < 0.5 ? TN.tang : rust[2]); continue; } // its torn edge, fresh rust
+            if (z >= zt - 1) c = z === zt ? (railSide && hx <= tnHullsRailEnd(V) + 2 ? TN.lemon : CW.band) : CW.band;
             else if (z >= zt - 3 && V.cw === 'c') c = CW.band; // the white sheer stripe
             else if (z < 3) c = ((hx + z + (iy >> 1)) >> 1) & 1 ? TN.tang : TN.ink; // the cutting line: hazard band
             v.set(vx, vy, z, c);
           }
           // draft marks at both ends, white ticks
           if ((hx === 6 || hx === L - Math.round((1 - T.xb) * L) + 4) && ay > hb - 1) for (let z = 4; z < dz - 2; z += 3) v.set(vx, vy, z, 0xf4f0e6);
+        } else if (open(hx, yc, hb)) {
+          // the hold: the tank top on the ice, steel plates with dark seams and the keelson down its middle, snow blown
+          // in; the frames standing inside the shell
+          const seam = hx % 16 === 0 || ((iy % 12) + 12) % 12 === 0, n = vnoise(hx * 0.08, yc * 0.15, S + 11);
+          v.set(vx, vy, 0, Math.abs(yc) < 1.5 ? TN.ink : seam ? 0x2a3040 : TN.steel[((hx >> 4) + (iy >> 3)) & 1 ? 1 : 0]);
+          if (n > 0.62) v.set(vx, vy, 1, n > 0.72 ? TN.snow : TN.snowB, 3);
+          if (hx % 24 < 2 && Math.abs(yc) > hb - 8) for (let z = 1; z < dz - 1; z++) v.set(vx, vy, z, z % 4 ? TN.steel[2] : TN.steel[0]);
         } else {
           // deck plates under snow; the snow lies in drifts, blocky, with the rust showing through
           const n = vnoise(hx * 0.07, yc * 0.12, S + 7);
@@ -133,7 +168,7 @@ function tnHullsSection(vk, part) {
   }
   const deckAt = (hx, y) => tnHullsDeck(V, hx, y);
   // a box on the deck (hatch, house), its top following the deck's pitch at its stern end
-  const onDeck = (hx0, hx1, y0, y1, h, col, f) => { const b = deckAt(hx0, 0); for (let hx = Math.max(hx0, x0 - pa); hx < Math.min(hx1, x1 + pb); hx++) for (let y = y0; y < y1; y++) for (let z = deckAt(hx, y); z < b + h; z++) v.set(X(hx), Y(y + 0.5), z, typeof col === 'function' ? col(hx, y, z - b, hx === hx0 || hx === hx1 - 1 || y === y0 || y === y1 - 1) : col, f); return b + h; };
+  const onDeck = (hx0, hx1, y0, y1, h, col, f) => { const b = deckAt(hx0, 0); for (let hx = Math.max(hx0, x0 - pa); hx < Math.min(hx1, x1 + pb); hx++) for (let y = y0; y < y1; y++) for (let z = deckAt(hx, y); z < b + h; z++) { const c = typeof col === 'function' ? col(hx, y, z - b, hx === hx0 || hx === hx1 - 1 || y === y0 || y === y1 - 1) : col; if (c != null) v.set(X(hx), Y(y + 0.5), z, c, f); } return b + h; };
   const snowCap = (hx0, hx1, y0, y1, z) => { for (let hx = Math.max(hx0, x0 - pa); hx < Math.min(hx1, x1 + pb); hx++) for (let y = y0; y < y1; y++) { const rim = hx === hx0 || hx === hx1 - 1 || y === y0 || y === y1 - 1; v.set(X(hx), Y(y + 0.5), z, rim ? TN.snowB : snowC(hx, y, 4), 3); if (!rim && hashf(hx >> 1, y >> 1, S) < 0.4) v.set(X(hx), Y(y + 0.5), z + 1, TN.snow, 3); } };
   // windows: a row every storey, dark glass, a few still lit (the watchman's lamp)
   const house = (hx0, hx1, y0, y1, storeys, seed) => {
@@ -193,6 +228,22 @@ function tnHullsSection(vk, part) {
       bollard(x0 + 20, -12); bollard(x0 + 20, 10);
       cylOnDeck(x0 + 34, -1, 3, 4, 0x3e4858);
     }
+  } else if (V.t === 'bulk') {
+    if (part === 0) {
+      // the house is already cut away: its stump (torn walls a storey high) to one side, bollards; the middle of the deck
+      // is clear for the coaming rail that dives into the hold
+      onDeck(10, 52, -H + 6, -12, 6, (hx, y, h, e) => !e ? (h < 1 ? CW.deck[1] : null) : h > 3 + hashf(hx >> 1, y, S) * 3 ? null : hashf(hx, y + h, S) < 0.3 ? rust[h % 3] : CW.house[1]);
+      for (const y of [-H + 4, H - 6]) { bollard(6, y); bollard(70, y); }
+      mast(60, H - 12, 16, true);
+    } else if (part === 2) {
+      // the beams left across the hold, the forecastle's windlass and foremast
+      for (const bx of [HO[0] + 62, HO[0] + 128]) if (bx >= x0 && bx < x1 + pb) { const b = deckAt(bx, 0); v.box(X(bx), Y(-H + 3), b - 2, X(bx) + 3, Y(H - 3), b, TN.steel[0]); for (let y = -H + 3; y < H - 3; y += 2) if (hashf(bx, y, S) < 0.6) v.set(X(bx) + 1, Y(y), b, TN.snow, 3); }
+      onDeck(x1 - 18, x1 - 10, -6, 6, 4, 0x3e4858);
+      mast(x1 - 24, -1, 20, true);
+    } else {
+      const bx = HO[0] + 62; const b = deckAt(bx, 0);
+      if (bx < x1) v.box(X(bx), Y(-H + 3), b - 2, X(bx) + 3, Y(H - 3), b, TN.steel[0]);
+    }
   } else {
     if (part === 0) {
       // the stern ramp and gallows, a net drum wound with teal net
@@ -215,25 +266,109 @@ function tnHullsSection(vk, part) {
 }
 for (const vk in TN_HULLS_V) for (let p = 0; p < 3; p++) def(`tn_hulls_${vk}_${p}`, { N: 48, col: 0 }, () => tnHullsSection(vk, p));
 // invisible colliders down a hull's keel line
-for (const r of [8, 12, 16, 20, 24, 28]) def('tn_hulls_peg' + r, { N: 1, col: r, outline: false }, () => new Vox(1, 1, 1));
+for (const r of [6, 8, 12, 16, 20, 24, 28]) def('tn_hulls_peg' + r, { N: 1, col: r, outline: false }, () => new Vox(1, 1, 1));
 
-// ---------- the gantry crane ----------
-// a leg: a lattice tower on a rail bogie, the hazard band at its foot; 18 x 14 x 64
-def('tn_hulls_gleg', { N: 48, col: 9 }, () => {
-  const v = new Vox(18, 16, 66);
-  v.box(0, 2, 0, 18, 14, 4, (x, y, z) => z < 3 && (y === 2 || y === 13 || x === 0 || x === 17) ? (((x + y + z) >> 1) & 1 ? TN.tang : TN.ink) : 0x3e4858);
-  for (const wx of [2, 13]) v.box(wx, 5, 4, wx + 3, 11, 6, 0x2a2436); // the wheels
-  for (const [x, y] of [[3, 4], [13, 4], [3, 10], [13, 10]]) v.box(x, y, 4, x + 2, y + 2, 64, 0xd8b040);
-  for (let z = 6; z < 62; z += 8) {
-    v.line(3, 4, z, 13, 4, z + 8, 0xb89030); v.line(3, 11, z, 13, 11, z + 8, 0xb89030);
-    v.line(3, 4, z + 8, 3, 11, z, 0xb89030); v.line(14, 4, z, 14, 11, z + 8, 0xb89030);
-    v.box(3, 4, z, 15, 12, z + 1, 0xd8b040);
-  }
-  v.box(1, 2, 62, 17, 14, 66, TN.ink); v.box(1, 2, 65, 17, 14, 66, TN.snow, 3);
-  v.box(15, 7, 30, 17, 9, 32, TN.glow, 2);
+// ---------- the cut-open hull and the capsized hull (their walls are terrain: H and Q in a span, PIPE_LOOKS) ----------
+// a frame end left standing above the cut-open hull's lip where the torches went through: a rib stub, rusting, the
+// torch-cut top blackened, a cap of snow. 4 x 4 x 12
+def('tn_hulls_rib', { N: 16, col: 0, outline: false }, () => {
+  const v = new Vox(4, 4, 12);
+  v.box(1, 1, 0, 3, 3, 10, (x, y, z) => z > 8 ? 0x3a2a2a : hashf(x, z, 4) < 0.35 ? TN.rust[z % 3] : TN_HULLS_CW.c.hull[(z >> 2) % 3]);
+  v.box(0, 1, 0, 4, 3, 2, TN.steel[1]);
+  v.box(1, 1, 10, 3, 3, 11, TN.snow, 3);
   return v;
 });
-// the girder: a box truss 48 long, chained across the run; lemon with ink bracing, snow along its top
+// the capsized hull's stern: the rudder and a four-bladed propeller standing up out of the ice at the end of its keel,
+// the hazard band round their foot (solid). 30 x 26 x 40
+def('tn_hulls_screw', { N: 48, col: 10 }, () => {
+  const v = new Vox(30, 28, 42), rust = TN.rust, bronze = [0xc8983c, 0xb8883c, 0xd8a84c];
+  v.box(4, 8, 0, 26, 20, 3, (x, y, z) => ((x + y + z) >> 1) & 1 ? TN.tang : TN.ink);
+  // the stern post and the rudder blade behind it, hull red going to rust
+  v.box(13, 12, 3, 17, 16, 36, (x, y, z) => hashf(x, z >> 1, 3) < 0.3 ? rust[z % 3] : TN_HULLS_CW.a.hull[(z >> 3) % 3]);
+  v.box(17, 13, 6, 28, 15, 34, (x, y, z) => x === 27 || z === 6 || z === 33 ? 0x3a2a2a : vnoise(x * 0.3, z * 0.2, 7) > 0.6 ? rust[(x + z) % 3] : TN_HULLS_CW.a.hull[(x >> 2) % 3]);
+  // the shaft boss and four blades, bronze, turned a little so they read from above
+  v.cyl(8, 14, 18, 26, 3.5, bronze[1]);
+  for (let k = 0; k < 4; k++) {
+    const a = k * TAU / 4 + 0.4;
+    for (let t = 3; t < 12; t++) { const w = 3 - Math.abs(t - 7) * 0.35; for (let o = -w; o <= w; o++) v.set(9 + Math.cos(a) * t, 14 + Math.sin(a) * t * 0.4 + o * 0.3, 22 + Math.sin(a) * t, t > 10 ? bronze[2] : bronze[(t + k) % 3]); }
+  }
+  v.box(12, 11, 36, 18, 17, 37, TN.snow, 3); v.box(17, 13, 34, 28, 15, 35, TN.snow, 3);
+  return v;
+});
+// the capsized hull's bow: the bulb and the stem rising out of the ice where the keel starts, an anchor still in its
+// hawse pipe, the draft marks upside down. Solid. 34 x 30 x 30
+def('tn_hulls_bulb', { N: 48, col: 13 }, () => {
+  const v = new Vox(34, 30, 32), C = TN_HULLS_CW.a;
+  v.ell(17, 15, 0, 15, 12, 14, (x, y, z) => z < 2 ? (((x + y + z) >> 1) & 1 ? TN.tang : TN.ink) : vnoise(x * 0.2, z * 0.2 + y * 0.1, 5) > 0.62 ? TN.rust[(x + z) % 3] : C.hull[((x >> 3) + (z >> 2)) % 3]);
+  v.box(15, 13, 8, 19, 17, 30, (x, y, z) => z % 6 === 0 ? 0xf4f0e6 : C.hull[(z >> 2) % 3]);
+  v.box(10, 5, 10, 16, 8, 16, TN.ink); v.line(13, 6, 10, 13, 4, 2, TN.steel[0]);
+  for (let x = 2; x < 32; x++) for (let y = 3; y < 27; y++) { let t = 31; while (t > 0 && !v.get(x, y, t)) t--; if (t > 2 && hashf(x >> 1, y >> 1, 6) < 0.7) v.set(x, y, t + 1, TN.snow, 3); }
+  return v;
+});
+// a mast lying in the lead, the lemon-capped boom its rail (drawn by the engine); a steel stump with a lamp at its foot
+def('tn_hulls_mastfoot', { N: 48, col: 6 }, () => {
+  const v = new Vox(12, 12, 16);
+  v.box(1, 1, 0, 11, 11, 3, (x, y, z) => ((x + y + z) >> 1) & 1 ? TN.tang : TN.ink);
+  v.box(3, 3, 3, 9, 9, 12, (x, y, z) => (z >> 1) & 1 ? TN.steel[2] : TN.steel[0]);
+  v.box(4, 4, 12, 8, 8, 14, TN.glow, 2); v.box(3, 3, 14, 9, 9, 15, TN.snow, 3);
+  return v;
+});
+// ice floes and brash heaped along the lead's edges (low, ridden over)
+def('tn_hulls_floe', { N: 16, col: 0, outline: false }, () => {
+  const v = new Vox(20, 14, 4), rnd = mulberry32(5);
+  for (let k = 0; k < 5; k++) { const x = 3 + rnd() * 14, y = 3 + rnd() * 8, rx = 2 + rnd() * 4, ry = 2 + rnd() * 3, h = 1 + (rnd() * 3 | 0); v.box(x - rx, y - ry, 0, x + rx, y + ry, h, (xx, yy, z) => z === h - 1 ? (hashf(xx, yy, k) < 0.5 ? TN.snow : TN.ice) : TN.iceD, 3); }
+  return v;
+});
+LIGHT_SRC.tn_hulls_mastfoot = { c: '#ffd27a', dz: 13, sz: 0.7, a: 0.6 };
+
+// ground of the two terrain hulls (40_course.js pipeZ: u 0 floor .. 1 lip, 1..2 the outer face)
+const tnHullsRGB = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+// the cut-open hull: inside its shell red oxide primer in strakes and plates, the frames across it painted blue as a
+// half-pipe's rungs, snow lying in the bilge; a bright torch-cut edge at the lips; outside, its teal hull with rust
+// running down it and an ice collar at the waterline
+PIPE_LOOKS.hull = (q, s, lat, u, out) => {
+  const ds = s - q.s, side = lat < q.lat ? -1 : 1, n = vnoise(ds * 0.06, lat * 0.08, 41);
+  let c;
+  if (u > 1) {
+    const o = u - 1, rs = vnoise(ds * 0.25, o * 3, 42) > 0.6 && ((ds | 0) % 13 < 3);
+    c = o > 0.82 ? (hashf(Math.round(ds / 2), Math.round(lat), 43) < 0.5 ? [191, 230, 242] : [140, 200, 224]) : rs ? tnHullsRGB(TN.rust[(ds | 0) % 3]) : o < 0.12 ? [42, 36, 54] : tnHullsRGB(TN_HULLS_CW.c.hull[(Math.floor(ds / 14) + Math.floor(o * 4)) % 3]);
+    const k = side < 0 ? 0.78 : 0.95; c = c.map(x => x * k);
+  } else if (u > 0.94) c = hashf(Math.round(ds / 3), side, 44) < 0.25 ? [58, 42, 42] : [216, 212, 226];
+  else {
+    const rung = ((ds % 36) + 36) % 36 < 4, strake = Math.floor(u * 6), seam = ((ds % 14) + 14) % 14 < 1 || (u * 6) % 1 < 0.08;
+    if (u < 0.02) c = (Math.abs(lat - q.lat) < 2) ? tnHullsRGB(TN.ink) : tnHullsRGB(TN.steel[(Math.floor(ds / 16) & 1) ? 0 : 1]); // the keel's tank top
+    else if (rung) c = ((ds % 36) + 36) % 36 < 1 ? [40, 70, 150] : [74, 128, 222];
+    else c = seam ? [70, 40, 36] : tnHullsRGB(TN_HULLS_CW.a.hull[(Math.floor(ds / 14) + strake) % 3]);
+    if (!rung && vnoise(ds * 0.15, u * 4 + side, 45) > 0.66) c = tnHullsRGB(TN.rust[(strake + (ds | 0)) % 3]);
+    // the walls lit from the left: the right wall faces the light
+    const k = side > 0 ? 1.06 : 0.84 - u * 0.1; c = c.map(x => Math.min(255, x * k));
+    if (u < 0.35 && n > 0.56) c = n > 0.66 ? [244, 248, 255] : [221, 232, 246]; // snow blown into the bilge
+  }
+  out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+};
+// the capsized hull: its bottom up, old red antifouling gone to oxide, weld seams, blue streaks up it to the keel (a
+// quarter-pipe's), the bilge keel a dark stripe along it, the black boot-topping at the foot; the keel a steel bar
+// along the lip; beyond it the deck side falls away in shadow
+PIPE_LOOKS.keel = (q, s, lat, u, out) => {
+  const ds = s - q.s, n = vnoise(ds * 0.05, lat * 0.07, 51);
+  let c;
+  if (u > 1) c = [52, 44, 62].map(x => x * (1 - (u - 1) * 0.2));
+  else if (u > 0.93) c = hashf(Math.round(ds / 4), 1, 52) < 0.3 ? [30, 36, 50] : tnHullsRGB(TN.steel[(Math.floor(ds / 10) & 1) ? 1 : 2]);
+  else {
+    const streak = ((ds % 40) + 40) % 40 < 3, seam = ((ds % 18) + 18) % 18 < 1 || (u * 7) % 1 < 0.07;
+    if (u < 0.12) c = [36, 32, 44];
+    else if (Math.abs(u - 0.56) < 0.035) c = tnHullsRGB(TN.steel[0]);
+    else if (streak) c = [74, 128, 222];
+    else c = seam ? [74, 34, 32] : [[150, 58, 46], [136, 50, 40], [164, 68, 54]][(Math.floor(ds / 18) + Math.floor(u * 7)) % 3];
+    if (!streak && vnoise(ds * 0.12, u * 5, 53) > 0.64) c = tnHullsRGB(TN.rust[Math.floor(u * 7) % 3]);
+    if (u < 0.45 && n > 0.6) c = n > 0.7 ? [244, 248, 255] : [221, 232, 246]; // drifted snow at its foot
+    c = c.map(x => Math.min(255, x * (0.86 + u * 0.22)));
+  }
+  out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+};
+
+// ---------- the yard ----------
+// the gates' sign girder: a box truss 48 long, chained across the run; lemon with ink bracing, snow along its top
 def('tn_hulls_girder', { N: 48, col: 0 }, () => {
   const v = new Vox(48, 12, 12);
   for (const y of [0, 10]) for (const z of [0, 9]) v.box(0, y, z, 48, y + 2, z + 2, 0xd8b040);
@@ -242,26 +377,6 @@ def('tn_hulls_girder', { N: 48, col: 0 }, () => {
   for (let x = 0; x < 48; x++) for (let y = 0; y < 12; y++) if (hashf(x >> 1, y, 3) < 0.7) v.set(x, y, 11, y === 0 || y === 11 ? TN.snowB : TN.snow, 3);
   return v;
 });
-// the trolley and cab hung under the girder: lit windows, our hazard stripes on its ends
-def('tn_hulls_trolley', { N: 48, col: 0 }, () => {
-  const v = new Vox(22, 18, 16);
-  v.box(0, 0, 8, 22, 18, 16, (x, y, z) => z === 15 ? TN.snow : (x === 0 || x === 21) && z < 11 ? (((y + z) >> 1) & 1 ? TN.tang : TN.ink) : 0x56627a);
-  v.box(4, 2, 0, 14, 16, 8, (x, y, z) => (y === 2 || y === 15) && z > 2 && z < 7 && x > 5 && x < 13 ? TN.glow : TN.lemon);
-  for (let i = 0; i < v.c.length; i++) if (v.f[i] && v.c[i] === TN.glow) v.f[i] = 2;
-  return v;
-});
-// the hook, its chains and a cut hull plate hanging from it (hung by oz0: only riders in the air reach it)
-def('tn_hulls_hook', { N: 48, col: 16 }, () => {
-  const v = new Vox(40, 8, 40), rust = TN.rust;
-  for (let z = 26; z < 40; z++) v.set(20, 4, z, (z & 1) ? 0x56627a : 0x3e4858);
-  v.box(18, 3, 22, 23, 6, 26, TN.tang);
-  v.line(20, 4, 22, 3, 4, 14, 0x3e4858); v.line(20, 4, 22, 37, 4, 14, 0x3e4858);
-  v.box(1, 2, 0, 39, 6, 14, (x, y, z) => vnoise(x * 0.2, z * 0.25, 4) > 0.55 ? rust[(x + z) % 3] : (x === 1 || x === 38 || z === 0) ? 0x3a2a2a : TN_HULLS_CW.a.hull[(x >> 3) % 3]);
-  for (let x = 1; x < 39; x++) v.set(x, 2 + (x % 4 ? 0 : 1), 14, TN.snow, 3);
-  return v;
-});
-
-// ---------- the yard ----------
 // a length of yard wall: concrete panels on a hazard-banded footing, mesh and barbed wire on top. 48 x 6 x 22
 def('tn_hulls_wall', { N: 48, col: 0 }, () => {
   const v = new Vox(48, 6, 24);
@@ -358,22 +473,25 @@ def('tn_hulls_chain', { N: 48, col: 0 }, () => {
 def('tn_hulls_bollard', { N: 16, col: 3 }, () => { const v = new Vox(8, 8, 8); v.cyl(4, 4, 0, 6, 2.5, TN.ink); v.cyl(4, 4, 6, 7, 3.5, TN.ink); v.cyl(4, 4, 7, 8, 3, TN.snow, 3); return v; });
 LIGHT_SRC.tn_hulls_lamp = { c: '#ffb060', dz: 34, sz: 1.3, a: 0.85 };
 LIGHT_SRC.tn_hulls_gatepost = { c: '#ffd27a', dz: 22, sz: 0.9, a: 0.7 };
-LIGHT_SRC.tn_hulls_trolley = { c: '#ffd27a', dz: 50, sz: 1.2, a: 0.6 };
 
 // ---------- the room ----------
 const TN_HULLS_STEP = Math.PI / 24; // 7.5 degrees: one of the 48 baked angles
+// the three lines across the basin (lat): the ships' chain on the left, the cut-open hull and the capsized hull in the
+// middle, the icebreaker's lead (black ice between open water) on the right
+const TN_HULLS_HW = 240, TN_HULLS_CHAIN = -165, TN_HULLS_LEAD = [100, 180];
+const TN_HULLS_PIPE = { ds: 400, len: 860, l0: -90, l1: 30, h: 30 }, TN_HULLS_CAP = { ds: 1440, len: 720, l0: -10, l1: 50, h: 34 };
 townPiece({
-  id: 'hulls', name: 'Hull Graveyard', rule: 'jib', len: 2600, w: 400, tod: 'dusk',
-  what: 'A breaker\'s yard: old ship hulls frozen into the basin are the jib field. Ride up a sunk stern and grind the gunwale to the bow, transfer hull to hull, or thread the ice lanes between them.',
+  id: 'hulls', name: 'Hull Graveyard', rule: 'jib', len: 3400, w: TN_HULLS_HW * 2, tod: 'dusk',
+  what: 'A breaker\'s yard frozen into the sea, three lines through the wrecks: grind the chain of hulls bow to stern without touching the ice (and drop through one\'s broken deck into its hold), ride a hull cut open lengthwise as a half-pipe and a capsized one as a quarter-pipe, or run the icebreaker\'s black-ice lead between open water.',
   build() {
     const objs = [], ev = [], solids = [];
-    const HW = 200;
+    const HW = TN_HULLS_HW;
     const put = (m, ds, lat, rot, o) => objs.push(Object.assign({ m, ds, lat, rot: rot || 0 }, o));
-    // a hull: variant, where its middle lies (ds, lat), its turn off the fall line in 7.5 degree steps, the gunwale
-    // that carries the rail (+1 right, -1 left, 0 none)
-    const hull = (vk, dsC, latC, k, side, o = {}) => {
+    // a hull: variant, where its middle lies (ds, lat), its turn off the fall line in 7.5 degree steps.
+    // o.rails: both gunwales are rails (with o.items(sd, len) their items); o.base turns it (pi: bow uphill);
+    // o.parts [p0, p1]: only those sections (a cut piece); o.deco: scenery only (no colliders)
+    const hull = (vk, dsC, latC, k, o = {}) => {
       const V = TN_HULLS_V[vk], T = TN_HULLS_T[V.t], L = T.L, yaw = (o.base || 0) + k * TN_HULLS_STEP, cs = Math.cos(yaw), sn = Math.sin(yaw);
-      // (a cut section alone: ds, lat is the middle of the sections placed)
       const pa0 = o.parts ? o.parts[0] : 0, pa1 = o.parts ? o.parts[1] : 2, hx0 = pa0 * L / 3, hx1 = (pa1 + 1) * L / 3, xm = (hx0 + hx1) / 2;
       const P = (x, y) => [dsC + (x - xm) * cs - y * sn, latC + (x - xm) * sn + y * cs];
       for (let p = pa0; p <= pa1; p++) {
@@ -381,19 +499,35 @@ townPiece({
         const [d, l] = P((x0 - pa + x1 + pb) / 2, 0);
         put(`tn_hulls_${vk}_${p}`, d, l, yaw, { fl: OB_NOCOL });
       }
+      const out = { bow: P(L, 0), stern: P(0, 0), P };
+      if (o.deco) return out;
+      const peg = (x, y, r, bot) => { const [d, l] = P(x, y); put('tn_hulls_peg' + r, d, l, 0); if (bot) solids.push([d, l, r, bot === 'ride']); };
+      if (V.hold) {
+        // the hold's walls: small pegs down the inside of each side (none in the gash) and across the transom, clear of
+        // the three rails' starts; the bots are told of the whole hull (they never drop in)
+        for (let x = 22; x < L - 8; x += 8) for (const sd of [-1, 1]) {
+          if (V.gash && sd === V.gash[2] && x > V.gash[0] + 2 && x < V.gash[1] - 2) continue;
+          peg(x, sd * Math.max(0, tnHullsHB(T, x) - 3), 6, false);
+        }
+        for (const y of [-20, -12, 12, 20]) peg(8, y, 6, false); // (the coaming's start between them)
+        // and the bulkhead closing the hold's bow end
+        for (let y = -tnHullsHB(T, V.hold[1]) + 3; y < tnHullsHB(T, V.hold[1]) - 2; y += 8) peg(V.hold[1] + 3, y, 6, false);
+      }
       // pegs down the keel line, sized to the beam there; none over the first metres of a railed stern
-      for (let x = hx0 + (side && !pa0 ? 22 : 8); x < Math.min(L - 6, hx1 - 4); x += 18) {
+      for (let x = hx0 + (o.rails && !pa0 ? 22 : 8); x < Math.min(L - 6, hx1 - 4); x += 18) {
         const hb = tnHullsHB(T, x), r = [8, 12, 16, 20, 24, 28].reduce((a, b) => Math.abs(b - (hb - 3)) < Math.abs(a - (hb - 3)) ? b : a);
         // a railed stern stays open to the rail's start: a peg whose ring reached back over it wiped out riders lining up
         // for the gunwale (Ice Coast run, peg24 at x 22 covered x -6..50)
-        if (side && !pa0 && x - r < 8) continue;
-        const [d, l] = P(x, 0); put('tn_hulls_peg' + r, d, l, 0);
-        // the bots: a railed hull's pegs are told to them shifted off the rail side, so the line onto the gunwale stays open
-        solids.push({ ds: d, lat: l, r: side ? 0 : r });
+        if (o.rails && !pa0 && x - r < 8) continue;
+        // (the hold: only its decked stern is solid to the bots; one that falls into the hold is steered out, botPath)
+        if (V.hold) { if (x > 40 && x < V.hold[0]) { const [d, l] = P(x, 0); solids.push([d, l, r, true]); } continue; }
+        // the bots: a railed hull's stern stays open to them too, so the line onto the gunwale does; one heading for
+        // a rail pays its hull no heed (ride)
+        peg(x, 0, r, !o.rails || (x > 60 && 'ride'));
       }
-      if (side) for (const sd of [-1, 1]) {
+      if (o.rails) for (const sd of [-1, 1]) {
         // the rails: each gunwale from the stern drift to just short of the bow, resampled evenly along the run
-        const n = 9, xs = hx0 + 2, xe = Math.min(L - 16, hx1 - 3), pts = [];
+        const n = 9, xs = hx0 + 2, xe = Math.min(tnHullsRailEnd(V), hx1 - 3), pts = [];
         for (let j = 0; j < n; j++) { const g = tnHullsGun(V, sd, xs + (xe - xs) * j / (n - 1)), [d, l] = P(g.x, g.y); pts.push([d, l, g.z]); }
         const d0 = pts[0][0], d1 = pts[n - 1][0], len = Math.round(d1 - d0), lats = [], hs = [];
         for (let j = 0; j < 7; j++) {
@@ -402,96 +536,125 @@ townPiece({
           lats.push(Math.round(lerp(pts[q][1], pts[q + 1][1], u))); hs.push(Math.max(1, Math.round(lerp(pts[q][2], pts[q + 1][2], u))));
         }
         if (!pa0) hs[0] = Math.min(hs[0], 4);
-        // things on a whole hull's gunwales (50_sim rail items): one carries two tokens half way up, the other a
-        // cutter's stay across it low down to hop, so the deck between them is a transfer (hop + steer) to pick a side.
-        // Both sit early: a hop carries ~280 along the rail, and one still in the air at the bow throws you ~10 higher
-        // off it, far enough to clear the next hull and come down on the cut bow beyond (a stay at 0.72 did)
-        // (o.land: a hull flown onto off the bow before it: riders come down 70-110 up its short gunwale, so the flight is
-        // its event and the gunwale stays clear; a stay there knocked them off, a token hop carried them off the bow)
-        const it = o.parts || o.land || len < 180 ? '' : sd < 0 ? `~tok${Math.round(len * 0.42)},tok${Math.round(len * 0.42) + 36}` : `~bar${Math.round(len * 0.3)}`;
-        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull${it}`]);
+        const it = o.items ? o.items(sd, len) : '';
+        ev.push([Math.round(d0), `R${len}@${lats.join(',')}^${hs.join(',')}:hull${it ? '~' + it : ''}`]);
       }
-      return { bow: P(L, 0), stern: P(0, 0) };
+      return out;
     };
-    // the gate: posts at the piste edges, the leaves pushed open along the wall, a sign girder over the run
+    // ---- the yard: the gates, its wall down the landward side; seaward the basin opens onto the sea ----
     for (const sd of [-1, 1]) {
       put('tn_hulls_gatepost', 60, sd * (HW + 8), 0);
       put('tn_hulls_gateleaf', 20, sd * (HW + 18), 0);
       put('tn_hulls_lamp', 120, sd * (HW + 14), sd < 0 ? Math.PI : 0);
+      put('tn_hulls_gatepost', 3360, sd * (HW + 8), 0); put('tn_hulls_gateleaf', 3330, sd * (HW + 18), 0);
     }
-    for (let l = -HW - 8; l < HW + 8; l += 48) put('tn_hulls_girder', 60, l + 24, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 32 });
-    // the yard wall down both sides, behind it stacked containers, plate stacks and scrap
-    for (const sd of [-1, 1]) for (let d = 90; d < 2560; d += 48) put('tn_hulls_wall', d, sd * (HW + 30), sd < 0 ? Math.PI : 0);
+    for (const d0 of [60, 3360]) for (let l = -HW - 8; l < HW + 8; l += 48) put('tn_hulls_girder', d0, l + 24, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 32 });
+    for (let d = 90; d < 3340; d += 48) put('tn_hulls_wall', d, -(HW + 30), Math.PI);
+    for (const [a, b] of [[90, 290], [3090, 3340]]) for (let d = a; d < b; d += 48) put('tn_hulls_wall', d, HW + 30, 0);
     const rnd = mulberry32(151);
-    for (const sd of [-1, 1]) for (let d = 160; d < 2560; d += 70 + rnd() * 50) {
-      const q = rnd(), out = HW + 58 + rnd() * 30;
-      if (Math.abs(d - 1500) < 40) continue; // the crane's legs
-      if (q < 0.45) { const b = 'tn_hulls_box_' + 'rbv'[(rnd() * 3) | 0]; put(b, d, sd * out, (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.2); if (rnd() < 0.4) put('tn_hulls_box_' + 'rbv'[(rnd() * 3) | 0], d, sd * out, 0, { oz0: 16 }); }
-      else if (q < 0.7) put('tn_hulls_plates', d, sd * out, rnd() * TAU);
-      else put('tn_hulls_scrap', d, sd * out, rnd() * TAU);
+    for (let d = 160; d < 3320; d += 70 + rnd() * 50) {
+      const q = rnd(), out = -(HW + 58 + rnd() * 30);
+      if (q < 0.45) { const b = 'tn_hulls_box_' + 'rbv'[(rnd() * 3) | 0]; put(b, d, out, (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.2); if (rnd() < 0.4) put('tn_hulls_box_' + 'rbv'[(rnd() * 3) | 0], d, out, 0, { oz0: 16 }); }
+      else if (q < 0.7) put('tn_hulls_plates', d, out, rnd() * TAU);
+      else put('tn_hulls_scrap', d, out, rnd() * TAU);
     }
-    // yard lamps along the inside of the wall, every 260
-    for (let d = 330; d < 2500; d += 260) for (const sd of [-1, 1]) put('tn_hulls_lamp', d + (sd > 0 ? 130 : 0), sd * (HW + 14), sd < 0 ? Math.PI : 0);
-    // ---- the hulls ----
-    // 1. the big cargo ship on the left, bow swung in: its rail is the first line, into hull 3's stern
-    hull('cargoA', 420, -70, 1, 1);
-    // 2. a trawler on the right, bow out: a short grind, then the lane
-    hull('trawlC', 470, 125, -1, -1);
-    // 3. the icebreaker in the middle-left: hull 1's bow flies onto its stern rail; the right lane goes by its starboard
-    hull('iceB', 800, -70, -1, 1, { land: true });
-    // 4. a cargo ship on the right
-    hull('cargoC', 1090, 110, -1, -1);
-    // 5. the trawler lying across the run: a wall from lat -60 to the right. The kicker jumps it, the left lane goes round
-    hull('trawlB', 1330, 50, 0, 0, { base: Math.PI / 2 });
-    ev.push([1200, 'K2@40'], [1200, 'K1@120']);
-    // the gantry crane over the run; its hook hangs a cut plate over the landing of the trawler jump: duck the plate
-    for (const sd of [-1, 1]) put('tn_hulls_gleg', 1500, sd * (HW + 16), Math.PI / 2);
-    for (let l = -HW - 24; l < HW + 24; l += 48) put('tn_hulls_girder', 1500, l + 24, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 58 });
-    put('tn_hulls_trolley', 1500, -50, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 44 });
-    put('tn_hulls_hook', 1500, -50, Math.PI / 2, { fl: OB_HANG, oz0: 20 });
-    // 6. the second icebreaker on the right, then 7. the last cargo ship on the left: a long double line to the gate
-    hull('iceA', 1740, 95, 1, -1);
-    hull('cargoA', 2180, -70, -1, 1);
-    hull('trawlC', 2160, 150, 0, 1);
-    // cut sections the torches have already freed: a sunk stern to grind, a bow and a midbody standing alone
-    hull('iceA', 1100, -112, 0, 1, { parts: [0, 0] }); // (square to the run: turned 15 deg its rail's end threw a fast rider across the run into hull 6)
-    hull('trawlC', 700, 140, 0, 1, { parts: [2, 2] });
-    hull('cargoA', 1720, -180, 2, 1, { parts: [2, 2] }); // (at -148 it stood where riders flown off hull 3's bow come down)
-    hull('cargoC', 1960, 150, 1, 1, { parts: [1, 1] });
-    hull('trawlC', 2430, -40, -1, 1, { parts: [0, 1] });
-    hull('iceB', 1900, -150, 0, 1, { parts: [1, 1] });
-    // loose plates and chain lying on the ice all over the basin (flat, ridden over)
+    for (let d = 330; d < 3300; d += 260) put('tn_hulls_lamp', d, -(HW + 34), Math.PI); // on the wall, clear of riders flown off the chain
+    ev.push([0, `w${HW * 2}`]);
+
+    // ---- the high line: a chain of hulls lying nose to tail down the fall line, nearly level. Grind a gunwale, fly off
+    // the bow onto the next one's stern, and so on to the bottom gate without touching the ice. Their sterns lie ~140
+    // past the bow before, so the flight off a bow (0.6-0.8 s) comes down on the next gunwale's first half at any
+    // speed from ~250 to the pro's 550. One thing on most of them (items, 50_sim): a token on one gunwale, a cutter's
+    // stay across the other to hop, late on the rail so the riders that land on it are settled first ----
+    const C0 = TN_HULLS_CHAIN, chain = [];
+    const link = (vk, stern, lat, items) => { const L = TN_HULLS_T[TN_HULLS_V[vk].t].L; chain.push(hull(vk, stern + L / 2, lat, 0, { rails: true, items })); return stern + L; };
+    let at = 250;
+    at = link('ch1', at, C0, (sd, len) => sd < 0 ? `tok${Math.round(len * 0.42)},tok${Math.round(len * 0.42) + 36}` : `bar${Math.round(len * 0.3)}`) + 142;
+    at = link('ch2', at, C0, (sd, len) => sd < 0 ? `tok${Math.round(len * 0.66)}` : '') + 142;
+    const holdS = at;
+    at = link('hold', at, C0, () => '') + 142;
+    at = link('ch4', at, C0, (sd, len) => sd < 0 ? `tok${Math.round(len * 0.64)}` : `bar${Math.round(len * 0.6)}`) + 142;
+    at = link('ch5', at, C0, (sd, len) => sd > 0 ? `tok${Math.round(len * 0.66)}` : '') + 142;
+    at = link('ch6', at, C0, (sd, len) => sd < 0 ? `bar${Math.round(len * 0.6)}` : `tok${Math.round(len * 0.62)}`) + 142;
+    link('ch7', at, C0 + 4, () => '');
+    // ---- hidden in it: the hold. The bulk carrier's deck is broken open from x 100: a hatch coaming down its middle (a
+    // rail, from its stern drift or a transfer off either gunwale) bends down into the hold and leaves you on its floor,
+    // between the walls of the hull; ride the hold and swing right out through the gash torn in its side, onto the ice
+    // by the middle line. Miss the gash and the bow closes in ----
+    ev.push([holdS + 4, `R124@${TN_HULLS_CHAIN}^4,9,11,10,6,2:coam~tok56`]);
+
+    // ---- the middle line: a hull cut open lengthwise lies on its keel, its sides a half-pipe (blue frames for rungs,
+    // the torch-cut edges its lips); then a capsized hull along the lead's edge, its bottom a quarter-pipe to ride up
+    // and air off the keel ----
+    const PI0 = TN_HULLS_PIPE, CQ = TN_HULLS_CAP;
+    ev.push([PI0.ds, `H${PI0.len}@${PI0.l0},${PI0.l1}^${PI0.h}:hull`]);
+    for (let d = PI0.ds + 70; d < PI0.ds + PI0.len - 60; d += 36) for (const l of [PI0.l0 - 2, PI0.l1 + 2]) if (hashf(d, l, 3) < 0.7) put('tn_hulls_rib', d + 2, l, 0, { fl: OB_NOCOL });
+    ev.push([CQ.ds, `Q${CQ.len}r@${CQ.l0},${CQ.l1}^${CQ.h}:keel`]);
+    put('tn_hulls_bulb', CQ.ds - 20, CQ.l1 - 4, Math.PI / 2); solids.push([CQ.ds - 20, CQ.l1 - 4, 14]);
+    put('tn_hulls_screw', CQ.ds + CQ.len + 18, CQ.l1 - 6, -Math.PI / 2); solids.push([CQ.ds + CQ.len + 18, CQ.l1 - 6, 10]);
+    // below them: the sunk container to jib, a mast lying down the line, a last kick out of the yard
+    put('tn_hulls_boxjib', 2300, -50, 0, { fl: OB_NOCOL });
+    ev.push([2276, 'R50@-50^6:hull']);
+    put('tn_hulls_mastfoot', 2480, -72, 0); solids.push([2480, -72, 8]);
+    ev.push([2496, 'R340@-70,-52,-40,-50^3,6,7,3:metal~tok170']);
+
+    // ---- the low line: the lead the icebreaker cut on its way in, refrozen as black ice (fast), with open water still
+    // either side of it; it lies frozen in at the head of its lead. Two floes across it to jump off (red kickers), two
+    // masts lying in it to grind ----
+    const [la, lb] = TN_HULLS_LEAD;
+    hull('brk', 236, 236, 0, { base: Math.PI });
+    ev.push([280, `t2780:ice@${la},${lb}`], [300, `X2760@${lb + 6},${HW + 140}:w`]);
+    // (beside the capsized hull the water keeps clear of its fallen side)
+    for (const [d, w, l0] of [[320, 600, la - 34], [1000, 420, la - 34], [1500, 560, la - 26], [2180, 520, la - 34], [2760, 300, la - 34]]) {
+      ev.push([d, `X${w}@${l0},${la - 4}:w`]);
+      for (let k = d + 20; k < d + w - 10; k += 40) solids.push([k, (l0 + la - 4) / 2, 12]); // the bots keep out of the water
+    }
+    for (let k = 320; k < 3050; k += 40) solids.push([k, lb + 26, 12]);
+    // (no kickers before them: a K1 at the lead's speed flew riders 1000 down it; an ollie clears them)
+    ev.push([1180, `X40@${la - 34},${HW + 140}:w`], [2130, `X44@${la - 34},${HW + 140}:w`]);
+    put('tn_hulls_mastfoot', 1384, 128, 0); solids.push([1384, 128, 8]);
+    ev.push([1400, `R380@130,150,160,148^3,5,5,3:metal~tok150,tok186`]);
+    put('tn_hulls_mastfoot', 2384, 162, 0); solids.push([2384, 162, 8]);
+    ev.push([2400, `R340@160,145,128,138^3,5,5,3:metal~bar240`]);
+    { const r2 = mulberry32(91); for (let d = 330; d < 3020; d += 40 + r2() * 50) put('tn_hulls_floe', d, (r2() < 0.5 ? la - 2 : lb + 4) + (r2() - 0.5) * 6, r2() * TAU, { low: true, fl: OB_NOCOL }); }
+    // out at sea: wrecks the yard never got to
+    hull('ch5', 1000, 330, 2, { deco: true, parts: [2, 2] });
+    hull('ch1', 2050, 320, -1, { deco: true, parts: [0, 1] });
+
+    // loose plates and chain on the ice of the middle line (flat, ridden over)
     { const r2 = mulberry32(77);
-      for (let k = 0; k < 34; k++) {
-        const d = 220 + r2() * 2300, l = (r2() * 2 - 1) * (HW - 16);
-        if (solids.some(q => Math.hypot(q.ds - d, q.lat - l) < q.r + 22)) continue;
+      for (let k = 0; k < 30; k++) {
+        const d = 220 + r2() * 3000, l = -120 + r2() * 190;
+        if (solids.some(q => Math.hypot(q[0] - d, q[1] - l) < q[2] + 22) || (d > PI0.ds - 20 && d < CQ.ds + CQ.len + 20)) continue;
         put(r2() < 0.7 ? 'tn_hulls_sheet' : 'tn_hulls_chain', d, l, r2() * TAU, { low: true });
       } }
-    // the sunk container box in the middle lane, boxes and plates on the ice beside the lanes
-    put('tn_hulls_boxjib', 1980, 30, 0, { fl: OB_NOCOL });
-    ev.push([1956, 'R50@30^6:hull']);
-    for (const [m, d, l, r] of [['tn_hulls_box_r', 640, 150, 0.15], ['tn_hulls_plates', 990, -150, 0.4], ['tn_hulls_box_b', 1590, -150, -0.1], ['tn_hulls_scrap', 1560, 160, 0], ['tn_hulls_plates', 2440, 120, 1.2], ['tn_hulls_box_v', 2470, -150, 0.05]]) {
-      put(m, d, l, r); solids.push({ ds: d, lat: l, r: 14 });
-    }
-    for (const [d, l] of [[250, -178], [250, 178], [1420, 175], [2400, -182]]) put('tn_hulls_bollard', d, l, 0);
-    // the way out: the lower gate, open
-    for (const sd of [-1, 1]) { put('tn_hulls_gatepost', 2560, sd * (HW + 8), 0); put('tn_hulls_gateleaf', 2530, sd * (HW + 18), 0); }
-    for (let l = -HW - 8; l < HW + 8; l += 48) put('tn_hulls_girder', 2560, l + 24, Math.PI / 2, { fl: OB_NOCOL | OB_OVER, oz0: 32 });
-    ev.push([0, `w${HW * 2}`], [330, 't:ice'], [2450, 't:pack']);
+    for (const [d, l] of [[250, -(HW - 4)], [250, HW - 4], [3200, -(HW - 4)], [3200, HW - 4]]) put('tn_hulls_bollard', d, l, 0);
     const room = {
-      col: '#c8dcec', tint: 0.45, pat: 'ice', offTint: 0.35, amb: '#9a86b4', clear: true, objs,
-      // outside the wall the yard is in shadow
+      col: '#d4e2ee', tint: 0.4, pat: 'ice', offTint: 0.35, amb: '#9a86b4', clear: true, objs,
       paint(ds, lat, cs) {
-        if (Math.abs(lat) > HW + 22) { cs[0] *= 0.92; cs[1] *= 0.92; cs[2] *= 0.95; }
+        if (lat < -(HW + 22)) { cs[0] *= 0.92; cs[1] *= 0.92; cs[2] *= 0.95; } // outside the wall the yard is in shadow
+        // the lead: black ice, dark blue-grey with white cracks and bubbles frozen in it
+        if (ds > 300 && ds < 3060 && lat > la - 2 && lat < lb + 4) {
+          const n = vnoise(ds * 0.02, lat * 0.05, 61), cr = (Math.abs(((ds + lat * 3) % 53) - 26) < 0.7 || Math.abs(((ds * 0.7 - lat * 2) % 71) - 35) < 0.6) && n > 0.4;
+          const k = cr ? [210, 232, 246] : hashf(Math.round(ds / 2), Math.round(lat / 2), 62) > 0.985 ? [180, 210, 230] : n > 0.6 ? [70, 96, 124] : [56, 78, 104];
+          for (let c = 0; c < 3; c++) cs[c] = k[c];
+        }
+      },
+      // the clean bot rides the middle line (the pipe's floor, then beside the capsized hull); the others choose
+      botPath(ds, look, r, skill) {
+        // down in the hold (fallen in off the chain): out through the gash
+        if (ds > holdS + 90 && ds < holdS + 330 && Math.abs(r.lat - C0) < 34 && !r.air && !r.rail) return ds > holdS + 170 ? C0 + 60 : C0 + 14;
+        if (skill !== 'clean' || ds < 150 || ds > 3100) return null;
+        const d = ds + look;
+        return d < CQ.ds - 60 ? (PI0.l0 + PI0.l1) / 2 : d < CQ.ds + CQ.len + 40 ? (CQ.l0 - 116) / 2 - 8 : -50;
       },
       cliffPrep(C, s0) {
-        for (const q of C.F.rail) if (q.mat === 'hull') { q.bar = false; q.mat = 'metal'; } // the hull model draws the gunwale
-        if (!C.F.botSolid) { // as 51_bots.js seeds it, so props elsewhere on the course keep theirs
-          C.F.botSolid = [];
-          for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
-          for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); }
+        for (const q of C.F.rail) {
+          if (q.mat === 'hull') { q.bar = false; q.mat = 'metal'; } // the hull model draws the gunwale
+          else if (q.mat === 'coam') { q.mat = 'metal'; q.noBot = true; } // the hold's coaming: a player's line, not the bots'
         }
-        for (const q of solids) C.F.botSolid.push({ s: s0 + q.ds, lat: q.lat, r: q.r });
+        tnBotSolids(C, []); // (seeds the list)
+        for (const [d, l, r, ride] of solids.slice().sort((a, b) => b[0] - a[0])) C.F.botSolid.push(Object.assign({ s: s0 + d, lat: l, r }, ride ? { ride: true } : null));
       },
     };
     // every distance a multiple of the course STEP, so the script's straights don't drift from the room's ds
