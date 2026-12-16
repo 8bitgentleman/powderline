@@ -16,6 +16,8 @@
 //   Pportc[@lat][:phase]   a portcullis hung under a gatehouse arch (Lantern Rampart's courtyards), one per lane:
 //                          up (ride under), half (tuck or go low to slide under), shut (a wall). A strip of light on
 //                          the paving before it shows which: green up, amber half, red shut
+//   Pportcm / Pportcs      the same, 80 / 48 wide (a side arch; Winter Capital's fort gate tunnel)
+//   Pshut / Pshutm         the same mover as a steel roll-down shutter, 116 / 80 wide (Winter Capital's mall arches)
 // :phase is in tenths of a second, so gates side by side can take turns.
 //
 // RAIL RIDERS: carts that roll along a rail you grind (R token item `run<speed>[:<n>]`, 40_course railItems). A train
@@ -192,26 +194,35 @@ PROPS.geyser = {
   line(o) { return geySpec(o); },
 };
 
-// ---------- portcullis ----------
-// the grid at 6 heights: its spikes' tips at z = lerp(40, 0, b). 4 thick, 104 across, 44 tall. Iron bars, red bands,
-// lemon spike tips. Then the light strip on the paving before it: green, amber, red. 6 x 104 x 1
-const PORTC_W = 58;
-function vPortc(k) {
+// ---------- portcullis (and roll-down shutters) ----------
+// the grid at 6 heights: its spikes' tips at z = lerp(40, 0, b). 4 thick, W across, 46 tall. Iron bars, red bands,
+// lemon spike tips. Then the light strip on the paving before it: green, amber, red, 8 x W x 1. Sizes: W 116 (a wide
+// gatehouse, Lantern), 80 (a side arch), 48 (a fort's gate tunnel). The shutter style (Winter Capital's mall arches) is
+// the same mover drawn as a steel roll-down shutter: slats across, a lemon bottom bar, red slats every few.
+const PORTC_SIZES = { '': 116, m: 80, s: 48 };
+function vPortc(k, W, shut) {
   if (k >= 6) { // the light strip
-    const col = [0x3cff7a, 0xffb030, 0xff3040][k - 6], v = new Vox(8, 116, 1);
-    v.box(0, 0, 0, 8, 116, 1, (x, y) => x === 0 || x === 7 || y === 0 || y === 115 ? PR_INK : ((y >> 2) & 1) || x === 1 || x === 6 ? col : mixCol(col, 0xffffff, 0.5));
+    const col = [0x3cff7a, 0xffb030, 0xff3040][k - 6], v = new Vox(8, W, 1);
+    v.box(0, 0, 0, 8, W, 1, (x, y) => x === 0 || x === 7 || y === 0 || y === W - 1 ? PR_INK : ((y >> 2) & 1) || x === 1 || x === 6 ? col : mixCol(col, 0xffffff, 0.5));
     return v;
   }
-  const gap = Math.round(lerp(40, 0, k / 5)), v = new Vox(4, 116, 46);
-  for (let y = 2; y < 116; y += 6) for (let z = gap; z < 46; z++) v.box(1, y, z, 3, y + 2, z + 1, z < gap + 2 ? PR_LEMON : (z % 8 < 2 ? 0xe8343c : 0x4a4250));
-  for (let z = gap + 6; z < 46; z += 8) v.box(0, 0, z, 4, 116, z + 2, 0x3a3440);
+  const gap = Math.round(lerp(40, 0, k / 5)), v = new Vox(4, W, 46);
+  if (shut) {
+    v.box(1, 0, gap, 3, W, 46, (x, y, z) => z < gap + 2 ? PR_LEMON : (z - gap) % 9 < 2 ? 0xe8343c : (z & 1) ? 0x8a94a6 : 0x6a7486);
+    v.box(0, 0, gap, 4, 2, 46, PR_INK); v.box(0, W - 2, gap, 4, W, 46, PR_INK);
+    return v;
+  }
+  for (let y = 2; y < W; y += 6) for (let z = gap; z < 46; z++) v.box(1, y, z, 3, y + 2, z + 1, z < gap + 2 ? PR_LEMON : (z % 8 < 2 ? 0xe8343c : 0x4a4250));
+  for (let z = gap + 6; z < 46; z += 8) v.box(0, 0, z, 4, W, z + 2, 0x3a3440);
   return v;
 }
-for (let k = 0; k < 9; k++) def('mv_portc' + k, { N: 48, outline: k < 6 ? 'soft' : false, shadow: false, night: k >= 6 }, () => vPortc(k));
+for (const sz in PORTC_SIZES) for (const st of ['portc', 'shut']) if (st === 'portc' || sz !== 's')
+  for (let k = 0; k < 9; k++) def('mv_' + st + sz + k, { N: 48, outline: k < 6 ? 'soft' : false, shadow: false, night: k >= 6 }, () => vPortc(k, PORTC_SIZES[sz], st === 'shut'));
 const portcZ = (b) => lerp(40, 0, b); // the spikes' height over the paving
-function portcSpec(o) {
-  return { kind: 'portcullis', w: PORTC_W, period: 5.4, prof: [[0.34, 0], [0.08, 0.6], [0.22, 0.6], [0.06, 1], [0.18, 1], [0.12, 0]], phase: ((o && o.phase) || 0) / 10, car: 'mv_portc', nCar: 9, hang: 0,
-    anchors: [{ ds: -50, z: 0 }, { ds: 10, z: 0 }], span: [-60, 10], clear: [-60, 10, -PORTC_W, PORTC_W], carsAt: portcCars, collide: portcCollide, botBrake: portcBrake };
+function portcSpec(o, car, W) {
+  const hw = W / 2;
+  return { kind: 'portcullis', w: hw, period: 5.4, prof: [[0.34, 0], [0.08, 0.6], [0.22, 0.6], [0.06, 1], [0.18, 1], [0.12, 0]], phase: ((o && o.phase) || 0) / 10, car, nCar: 9, hang: 0,
+    anchors: [{ ds: -50, z: 0 }, { ds: 10, z: 0 }], span: [-60, 10], clear: [-60, 10, -hw, hw], carsAt: portcCars, collide: portcCollide, botBrake: portcBrake };
 }
 function portcCars(L, t, out) {
   const b = beatB(L, t), zb = portcZ(b);
@@ -233,14 +244,20 @@ function portcBrake(L, r, sp) {
   for (const dt of [-0.25, 0, 0.25]) if (portcZ(beatB(L, SIM_W.t + eta + dt)) < RIDER_TALL + 2) return true;
   return false;
 }
-PROPS.portcullis = {
-  name: 'Portcullis', what: 'an iron grid under a gatehouse arch on its own beat: up (ride under), half (tuck under), shut (a wall); a light strip before it shows green, amber or red',
-  role: ['timing'], size: [4, 104, 46], token: 'Pportc[@lat][:phase]', opts: { phase: 0 },
-  pieces() { return []; },
-  preview() { const out = []; for (let k = 0; k < 9; k++) out.push({ m: prM('mv_portc' + k), ds: 14 * k, dl: 0, rot: 0, col: 0, sort: 'up' }); return out; },
-  line(o) { return portcSpec(o); },
-};
-Object.assign(PROP_TOK, { sluice: ['sluice', 'phase'], draw: ['drawbridge', 'phase'], geyser: ['geyser', 'phase'], portc: ['portcullis', 'phase'] });
+for (const sz in PORTC_SIZES) for (const st of ['portc', 'shut']) {
+  if (st === 'shut' && sz === 's') continue;
+  const W = PORTC_SIZES[sz], car = 'mv_' + st + sz, key = (st === 'portc' ? 'portcullis' : 'shutter') + (sz ? '_' + sz : '');
+  PROPS[key] = {
+    name: (st === 'portc' ? 'Portcullis' : 'Roll-down shutter') + (sz ? ` (${W} wide)` : ''),
+    what: (st === 'portc' ? 'an iron grid under a gatehouse arch' : 'a steel shutter in an archway') + ' on its own beat: up (ride under), half (tuck under), shut (a wall); a light strip before it shows green, amber or red',
+    role: ['timing'], size: [4, W, 46], token: `P${st}${sz}[@lat][:phase]`, opts: { phase: 0 },
+    pieces() { return []; },
+    preview() { const out = []; for (let k = 0; k < 9; k++) out.push({ m: prM(car + k), ds: 14 * k, dl: 0, rot: 0, col: 0, sort: 'up' }); return out; },
+    line(o) { return portcSpec(o, car, W); },
+  };
+  PROP_TOK[st + sz] = [key, 'phase'];
+}
+Object.assign(PROP_TOK, { sluice: ['sluice', 'phase'], draw: ['drawbridge', 'phase'], geyser: ['geyser', 'phase'] });
 
 // ---------- rail riders ----------
 // a big ore cart: rust body, lemon rim and buffers, a lamp on its nose, ore heaped. 26 x 14 x 12, x along the rail
@@ -295,9 +312,14 @@ function botRunHop(r) {
 // a W.lifts line per rail with carts, so the renderer draws them and the snow riders hit them (45_world calls this)
 function railRunLines(C, W, mi) {
   const m = (C.def.railItems && C.def.railItems.run) || 'mv_orecart';
+  const done = new Set();
   for (const q of C.F.rail) {
-    if (!q.run) continue;
-    W.lifts.push({ kind: 'run', q, C, s: q.s, lat: 0, anchors: [{ ds: 0, z: 0 }, { ds: q.len, z: 0 }], span: [-RUN_LEAD, q.len + RUN_LEAD], car: m, nCar: 1, hang: 0,
+    if (!q.run || done.has(q)) continue;
+    // the two rails of one track (same start, same carts, a gauge apart): one wagon drawn across both, each rail
+    // still knocks off its own grinder (stepGrind)
+    const q2 = C.F.rail.find(p => p !== q && p.run && !done.has(p) && Math.abs(p.s - q.s) < 1 && p.run.v === q.run.v && p.run.n === q.run.n && p.n === q.n && Math.abs(p.la[0] - q.la[0]) <= 24);
+    if (q2) done.add(q2);
+    W.lifts.push({ kind: 'run', q, q2, C, s: q.s, lat: 0, anchors: [{ ds: 0, z: 0 }, { ds: q.len, z: 0 }], span: [-RUN_LEAD, q.len + RUN_LEAD], car: m, nCar: 1, hang: 0,
       mCar: [mi(m)], carsAt: runCarsAt, collide: runCollide, botBrake: runBrake });
   }
 }
@@ -307,7 +329,7 @@ function runCarsAt(L, t, out) {
   for (const u of _cu) {
     if (u < 0 || u > q.L) continue;
     const R = railAt(q, u, _rr), f = clamp(u / q.L, 0, 1) * (q.n - 1), k = Math.min(q.n - 2, Math.floor(f)), w = f - k;
-    const s = q.s + f * q.ds, lat = lerp(q.la[k], q.la[k + 1], w), P = trackPoint(C, s, lat);
+    const q2 = L.q2, s = q.s + f * q.ds, lat = (q2 ? lerp(q.la[k] + q2.la[k], q.la[k + 1] + q2.la[k + 1], w) / 2 : lerp(q.la[k], q.la[k + 1], w)), P = trackPoint(C, s, lat);
     out.push({ ds: s - q.s, dl: lat, z: R.z - terrainAt(C, P.x, P.y) - 2, k: 0, rot: Math.atan2(R.ty, R.tx) - P.a });
   }
 }
