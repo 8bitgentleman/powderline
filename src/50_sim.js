@@ -677,6 +677,7 @@ function stepGrind(C, r, inp, run) {
 function throwAssist(C, r, vz) {
   const q0 = locate(C, r.x, r.y, r.i), i = q0.i;
   if (C.F.secret.length && secretAt(C, q0.s, q0.lat)) return;
+  if (flightCatches(C, r, vz)) return;
   const a = C.a[i], ca = Math.cos(a), sa = Math.sin(a);
   const sp = Math.hypot(r.vx, r.vy); if (sp < 1) return;
   const va = r.vx * ca + r.vy * sa, vl = -r.vx * sa + r.vy * ca;
@@ -710,6 +711,27 @@ function throwAssist(C, r, vz) {
     r.a += d; r.airA = r.a; // the board turns with you
     r.railAssist = (r.railAssist || 0) + 1;
   }
+}
+
+// a flight that comes down onto a rail before the snow is left alone by throwAssist (the rail is on the course): Hull
+// Graveyard's chain aims each bow across the next hull's gunwale, some of them toward the piste edge. Straight flight,
+// the same tests as tryMount (in air), sampled every 1/60 s
+function flightCatches(C, r, vz) {
+  const sp = Math.hypot(r.vx, r.vy), cap = RAIL_CAP_AIR + 0.02 * sp;
+  for (let t = 1 / 60; t < 1.5; t += 1 / 60) {
+    const x = r.x + r.vx * t, y = r.y + r.vy * t, z = r.z + vz * t - PH.grav * t * t / 2, vzt = vz - PH.grav * t;
+    if (z < terrainAt(C, x, y)) return false;
+    if (vzt >= 80) continue;
+    for (const q of r.rails) {
+      if (q === r.lastRail || (q.noBot && r.bot) || x < q.x0 - cap || x > q.x1 + cap || y < q.y0 - cap || y > q.y1 + cap) continue;
+      const P = railProject(q, x, y), u = P.u;
+      if (u < 0 || u > q.L - 8 || Math.abs(P.v) > cap || railGapAt(q, u)) continue;
+      const R = railAt(q, u);
+      if (z < R.z - 3 || z > R.z + 18 || r.vx * R.tx + r.vy * R.ty < sp * 0.6) continue;
+      return true;
+    }
+  }
+  return false;
 }
 
 const PRESS_NAME = ['', 'Nosepress', 'Tailpress'];
