@@ -7,7 +7,8 @@
 // (bladeAt over { cyc, period, phase }, as the groomer's blade), so pars, ghosts and rivals repeat.
 //   Psluice[@lat][:phase]  a weir gate leaf (Glasswing's spillway). Hinged at the weir crest: flat (ride through),
 //                          rising (a lemon-edged ramp with red chevrons: it launches you over the weir), up (a steel
-//                          wall with a hazard band on the face toward you: wait or wipe out)
+//                          wall with a hazard band on the face toward you: wait or wipe out). A strip on the snow before
+//                          each leaf gate says which: green arrows (flat), lemon with red chevrons (air), red crosses (wall)
 //   Pdraw[@lat][:phase]    a drawbridge leaf over the first span of a plank bridge (Pocket Peak's right shelf): down
 //                          (cross), rising (a kicker over the break), up (a wall: take another line)
 //   Pgeyser[@lat][:phase]  an ice vent in the snow (Hoodoo's Creek Town street): dormant it is a glazed ring you ride
@@ -53,13 +54,28 @@ const hazU = (u, y) => (((Math.floor(u) + y) >> 2) & 1) ? PR_TANG : PR_INK;
 // red chevrons pointing downhill (the air language), on any frame but the flat one
 const chevOn = (u, y, wid, b) => b > 0.01 && Math.abs(((u + Math.abs(y - wid / 2) * 0.7) % 12) - 6) < 1.7;
 
+// the signal strip on the snow before a leaf gate (frames BEAT_FR..+2): green with white arrows (flat: ride through),
+// lemon with red chevrons (rising: air), red with ink crosses (up: a wall). Height doesn't read from straight above,
+// so the strip says which. 12 along, wid across, 1 high
+function vLeafSig(wid, k) {
+  const v = new Vox(12, wid, 1), c = [0x3cff7a, PR_LEMON, 0xff3040][k], m = [0xffffff, 0xe8343c, PR_INK][k];
+  v.box(0, 0, 0, 12, wid, 1, (x, y) => {
+    if (x === 0 || x === 11 || y === 0 || y === wid - 1) return PR_INK;
+    const u = (y % 12) - 6;
+    if (k === 2) return Math.abs(Math.abs(u) - Math.abs(x - 5.5)) < 1 ? m : c;          // crosses
+    return Math.abs(x - 3 - Math.abs(u) * 0.9) < 1.1 && Math.abs(u) < 6 ? m : c;        // arrows / chevrons downhill (+x)
+  });
+  return v;
+}
 // the sluice leaf: steel, 26 long, 46 wide
-for (let k = 0; k < BEAT_FR; k++) def('mv_sluice' + k, { N: 48, outline: 'soft' }, () => {
+for (let k = 0; k < BEAT_FR + 3; k++) def('mv_sluice' + k, { N: 48, outline: k < BEAT_FR ? 'soft' : false, shadow: k < BEAT_FR, night: k >= BEAT_FR }, () => {
+  if (k >= BEAT_FR) return vLeafSig(46, k - BEAT_FR);
   const b = k / (BEAT_FR - 1);
   return vLeaf(26, 46, b, (u, y) => chevOn(u, y, 46, b) ? 0xe8343c : ((Math.floor(u) >> 2) & 1 ? PR_STEEL2 : 0x6a7484), hazU, () => PR_LEMON);
 });
 // the drawbridge leaf: planks across, two iron straps, 54 long, 80 wide
-for (let k = 0; k < BEAT_FR; k++) def('mv_draw' + k, { N: 48, outline: 'soft' }, () => {
+for (let k = 0; k < BEAT_FR + 3; k++) def('mv_draw' + k, { N: 48, outline: k < BEAT_FR ? 'soft' : false, shadow: k < BEAT_FR, night: k >= BEAT_FR }, () => {
+  if (k >= BEAT_FR) return vLeafSig(80, k - BEAT_FR);
   const b = k / (BEAT_FR - 1);
   return vLeaf(54, 80, b, (u, y) => chevOn(u, y, 80, b) ? 0xe8343c : (y === 16 || y === 63) ? PR_STEEL : ((Math.floor(u) >> 2) & 1 ? PR_TIMB : PR_TIMB2), hazU, (u) => u > 52 ? PR_LEMON : PR_TIMBD);
 });
@@ -68,7 +84,7 @@ for (let k = 0; k < BEAT_FR; k++) def('mv_draw' + k, { N: 48, outline: 'soft' },
 // L: { len (leaf), w (half across), ds0 (hinge from the token's s), cyc, period, phase }
 function leafSpec(o, k) {
   const sl = k === 'sluice', len = sl ? 26 : 54, w = sl ? 22 : 38, ds0 = sl ? -26 : -54;
-  return { kind: k, leaf: true, len, w, ds0, car: sl ? 'mv_sluice' : 'mv_draw', nCar: BEAT_FR, hang: 0, anchors: [{ ds: -40, z: 0 }, { ds: 60, z: 0 }],
+  return { kind: k, leaf: true, len, w, ds0, car: sl ? 'mv_sluice' : 'mv_draw', nCar: BEAT_FR + 3, hang: 0, anchors: [{ ds: -40, z: 0 }, { ds: 60, z: 0 }],
     prof: [[0.34, 0], [0.08, 0.4], [0.22, 0.4], [0.06, 1], [0.18, 1], [0.12, 0]], period: sl ? 4.4 : 5.4, phase: ((o && o.phase) || 0) / 10,
     span: [-60, 80], clear: [-20, 70, -w - 10, w + 10], carsAt: leafCars, collide: leafCollide, botBrake: leafBrake };
 }
@@ -76,6 +92,7 @@ function leafCars(L, t, out) {
   const b = beatB(L, t), k = Math.round(b * (BEAT_FR - 1));
   // the model's centre: the hinge sits 3 in from its uphill end
   out.push({ ds: L.ds0 + (L.len + 4) / 2 - 3, dl: 0, z: 0, k, rot: 0 });
+  out.push({ ds: L.ds0 - 44, dl: 0, z: 0, k: BEAT_FR + (b < 0.08 ? 0 : b < 0.6 ? 1 : 2), rot: 0 });
 }
 function leafCollide(L, W, r, sp, air) {
   if (r.bail > 0 || r.rail) return;
@@ -110,14 +127,14 @@ PROPS.sluice = {
   name: 'Sluice gate', what: 'a steel gate leaf in a weir\'s spillway on its own beat: flat (ride through), rising (a ramp that launches you over the weir), up (a wall)',
   role: ['timing', 'air'], size: [30, 46, 30], token: 'Psluice[@lat][:phase]', opts: { phase: 0 },
   pieces() { return []; },
-  preview() { const out = []; for (let k = 0; k < BEAT_FR; k++) out.push({ m: prM('mv_sluice' + k), ds: 0, dl: 50 * k, rot: 0, col: 0, sort: 'up' }); return out; },
+  preview() { const out = []; for (let k = 0; k < BEAT_FR + 3; k++) out.push({ m: prM('mv_sluice' + k), ds: 0, dl: 50 * k, rot: 0, col: 0, sort: 'up' }); return out; },
   line(o) { return leafSpec(o, 'sluice'); },
 };
 PROPS.drawbridge = {
   name: 'Drawbridge', what: 'a plank drawbridge leaf at the near end of a bridge, on its own beat: down (cross), rising (a kicker over the break), up (a wall)',
   role: ['timing', 'air'], size: [58, 80, 58], token: 'Pdraw[@lat][:phase]', opts: { phase: 0 },
   pieces() { return []; },
-  preview() { const out = []; for (let k = 0; k < BEAT_FR; k++) out.push({ m: prM('mv_draw' + k), ds: 0, dl: 90 * k, rot: 0, col: 0, sort: 'up' }); return out; },
+  preview() { const out = []; for (let k = 0; k < BEAT_FR + 3; k++) out.push({ m: prM('mv_draw' + k), ds: 0, dl: 90 * k, rot: 0, col: 0, sort: 'up' }); return out; },
   line(o) { return leafSpec(o, 'drawbridge'); },
 };
 
@@ -235,14 +252,14 @@ def('mv_orecart', { N: 48, outline: 'soft' }, () => {
   v.box(0, 4, 3, 1, 10, 6, PR_LEMON); v.box(25, 4, 3, 26, 10, 6, PR_LEMON); v.box(25, 6, 6, 26, 8, 8, 0xfff4c0);
   return v;
 });
-// a goods flatcar (Winter Capital's viaduct): a steel bed with lemon edge stripes, snowed-over crates lashed low, lamps
-// at both ends. 28 x 14 x 10
+// a goods flatcar (Winter Capital's viaduct): a steel bed with tangerine-and-ink hazard sides (solid: hop it), bright
+// crates with snow caps, lamps at both ends, bright enough to read at night. 28 x 14 x 10
 def('mv_flatcar', { N: 48, outline: 'soft' }, () => {
   const v = new Vox(28, 14, 10);
   for (const x of [5, 22]) for (const y of [0, 13]) v.box(x - 2, y, 0, x + 2, y + 1, 4, PR_INK);
-  v.box(0, 1, 3, 28, 13, 5, (x, y, z) => z === 4 && (y === 1 || y === 12) ? (((x >> 1) & 1) ? PR_LEMON : PR_INK) : 0x3a4250);
-  for (const [x0, x1, h, c] of [[2, 11, 9, 0x8a5a34], [12, 19, 8, 0x2a6a8a], [20, 26, 9, 0x8a3a2a]]) v.box(x0, 3, 5, x1, 11, h, (x, y, z) => z === h - 1 ? 0xeef4fc : (x + z) % 4 === 0 ? shadeCol(c, 0.8) : c);
-  for (const x of [0, 27]) v.box(x, 6, 5, x + 1, 8, 6, 0xfff4c0);
+  v.box(0, 1, 3, 28, 13, 5, (x, y, z) => y === 1 || y === 12 || x === 0 || x === 27 ? (((x + y) >> 2) & 1 ? PR_TANG : PR_INK) : z === 4 ? PR_LEMON : PR_STEEL);
+  for (const [x0, x1, h, c] of [[2, 11, 10, 0xc87a3a], [12, 19, 9, 0x3a9ac8], [20, 26, 10, 0xd0503a]]) v.box(x0, 3, 5, x1, 11, h, (x, y, z) => z === h - 1 ? PR_WHITE : (x + z) % 4 === 0 ? shadeCol(c, 0.8) : c);
+  for (const x of [0, 27]) v.box(x, 5, 5, x + 1, 9, 7, 0xfff4c0);
   return v;
 });
 const RUN_LEN = 28, RUN_GAP = 190, RUN_CLEAR = 9, RUN_LEAD = 160; // a cart's length along the rail; carts this far apart (a hop each); hop height to clear
@@ -305,7 +322,7 @@ function runCollide(L, W, r, sp, air) {
   for (const u of _cu) {
     if (Math.abs(P.u - u) > RUN_LEN * 0.5) continue;
     const R = railAt(q, u, _rr);
-    if (r.z > R.z + RUN_CLEAR + 2) continue;
+    if (r.z > R.z + RUN_CLEAR + 2 || r.z + RIDER_TALL < R.z - 2) continue; // over it, or under it (a viaduct's open span)
     bail(r, 'WIPEOUT', false, 'cart-snow'); return;
   }
 }
