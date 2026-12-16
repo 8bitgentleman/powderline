@@ -36,6 +36,21 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
   takeoff heading, and lag or wobble there sent riders into the Trident's tree islands (Couloir s 27400).
 - **Skill** `K`: lag (steering delay), wob (line wobble), tuck share, boost use, nerve; `RIVAL_LEVELS`
   scales them. Chill also holds a cruising speed (`cap`, carving off the rest).
+- **Mistakes** (`P.oops`, 2026-12-16): real, visible errors, made through the rival's inputs only (no forced bails). Each
+  is rolled once per chance on a seeded stream of its own (`R.slip(kind, key)`, kept in `R.oops`, counted in `R.oopsN`),
+  so a seed's lines don't move when the rates do. Never during the 700 units after a crash.
+  - `greed`: on an air of 0.8 s or more, goes for as many half turns as the air could hold at full spin and holds the
+    spin to the end. Sometimes it comes round (a bigger trick), often it lands still turning: `land-spin-held` bail.
+  - `miss`: lined up for a rail it chose, it drifts 56 units off the line in the last 260 and rides past it.
+  - `fall`: 0.2 s into a grind it leans into the wobble instead of against it: `rail-balance` bail (a short rail can run
+    out first).
+  - `wide`: too fast into a bend (the bend the pro bot brakes for), it keeps the tuck and turns in late for 0.7 s.
+  - `late`: rides at a tree island's nose until 170 before it, then swerves to the side it had already picked
+    (the side is still decided once: only the execution is late).
+  Rates per chance (Pro): Pip 0.02-0.05 (misses the odd rail), Bram greed 0.16, Sela wide 0.14, Moz late 0.16,
+  Dot 0.10-0.20 everywhere. `RIVAL_LEVELS.*.oops` scales them: Chill 1.7, Pro 1, Legend 0.35. Ahead of the player
+  (catch-up mood) a rival gets greedier, behind it overcooks more bends. On Pro that is 2-6 mistakes per rival per run.
+  Their bails (BAIL, WIPEOUT, KNOCKED OFF) and MISSED THE RAIL show struck through over the name tag (`G.rvShow`).
 - **Catch-up** (`RIVAL.catchup`, Settings "Rivals keep the race close"): `rivalMood` from the gap to the player
   in seconds, only past 3 s. Behind: faster choices, tuck and boost more, a higher Chill cap. Ahead: showier.
 

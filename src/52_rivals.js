@@ -22,11 +22,14 @@ const RIVALS = [
   // kick/rail/roof/explore: taste for each kind of fork (0..1); air: spin size; flip: chance of a flip on a
   // long air; lane: favourite lane on open snow (share of half-width, + = right); nerve: risk it takes;
   // grab: its signature grab (direct grab key 1-4: Nose Grab, Tail Grab, Melon, Indy; 0 = whatever the bot holds)
-  { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', grab: 1, kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8 },
-  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9 },
-  { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    grab: 0, kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0 },
-  { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', grab: 3, kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7 },
-  { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   grab: 2, kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5 },
+  // oops: its mistakes, the chance of each at every chance to make it (see rivalOops below): greed (one half turn too
+  // many on a big air), miss (lines up a rail it chose and rides past it), fall (loses the balance on a rail), wide (too
+  // fast into a bend: turns in late and runs wide), late (calls a tree island's side late and swerves at its nose)
+  { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', grab: 1, kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8, oops: { greed: 0.04, miss: 0.05, fall: 0.02, wide: 0.04, late: 0.05 } },
+  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9, oops: { greed: 0.16, miss: 0.08, fall: 0.08, wide: 0.06, late: 0.05 } },
+  { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    grab: 0, kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0, oops: { greed: 0.03, miss: 0.05, fall: 0.05, wide: 0.14, late: 0.03 } },
+  { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', grab: 3, kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7, oops: { greed: 0.07, miss: 0.06, fall: 0.05, wide: 0.05, late: 0.16 } },
+  { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   grab: 2, kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5, oops: { greed: 0.10, miss: 0.12, fall: 0.12, wide: 0.12, late: 0.20 } },
 ];
 const RIVAL_LOOKS = {
   pip:  { jacket: 0xffe14d, hem: 0x1a1626, beanie: 0x1aa88f, pom: 0xffffff, pack: 0x1aa88f, top: 0xffe14d, pants: 0x2a3550 },
@@ -42,7 +45,8 @@ const RIVAL = { level: 'pro', catchup: 'light' };
 // Pro tucks and boosts less than the rivals' own taste (Matt 2026-12-13: a good player should be able to win).
 // Slowing them with more reaction lag was tried and rejected: they crashed more and stopped stomping.
 // test/race_human.js measures a human-modelled player against the field (docs/race_balance.md)
-const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25, cap: 265 }, pro: { lag: 0, wob: 0, tuck: -0.3, boost: -0.35, nerve: 0 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15 } };
+// oops: how often they make mistakes (times each rival's own oops rates)
+const RIVAL_LEVELS = { chill: { lag: 0.1, wob: 0.25, tuck: -0.25, boost: -0.35, nerve: -0.25, cap: 265, oops: 1.7 }, pro: { lag: 0, wob: 0, tuck: -0.3, boost: -0.35, nerve: 0, oops: 1 }, legend: { lag: -0.03, wob: -0.4, tuck: 0.15, boost: 0.2, nerve: 0.15, oops: 0.35 } };
 // per course, on top of the level: Glasswing's long open straights were a walkover, Couloir is where players bail most
 const RIVAL_COURSE = { glass: { tuck: 0.15, boost: 0.15 }, couloir: { tuck: -0.2, boost: -0.2 } };
 
@@ -74,9 +78,11 @@ function makeRivalBrain(P, seed, level, cid) {
   const L = RIVAL_LEVELS[level || RIVAL.level] || RIVAL_LEVELS.pro, CK = RIVAL_COURSE[cid] || {};
   const K = { cap: L.cap ? L.cap + 60 * (P.tuck - 0.75) : 0, lag: Math.max(0, P.lag + L.lag), wob: Math.max(0, P.wob + L.wob), tuck: clamp(P.tuck + L.tuck + (CK.tuck || 0), 0, 1), boost: clamp(P.boost + L.boost + (CK.boost || 0), 0, 1), nerve: clamp(P.nerve + L.nerve, 0, 1) };
   const rnd = mulberry32(seed), pick = {};
+  // mistakes roll on a stream of their own, so the lines a seed rides don't move when the mistake rates do
+  const rndO = mulberry32((seed ^ 0x9e3779b9) >>> 0), oops = {}, OM = L.oops == null ? 1 : L.oops;
   let laneT = 0, laneV = P.lane, laneW = P.lane;
   const R = {
-    P, K, pick, mood: 0, safeUntil: -1, // safeUntil: after a crash, ride the plain pro line (no choices) to here // mood: -1 well behind the player (push), +1 well ahead (show off), 0 close or no player
+    P, K, pick, oops, oopsN: {}, mood: 0, safeUntil: -1, // safeUntil: after a crash, ride the plain pro line (no choices) to here // mood: -1 well behind the player (push), +1 well ahead (show off), 0 close or no player
     spinK: P.air,
     // a fork's decision, made once when it first comes in reach and kept
     decide(f) {
@@ -98,6 +104,15 @@ function makeRivalBrain(P, seed, level, cid) {
         v = roll < clamp(p, 0.02, 0.98) ? 1 : 0;
       }
       return (pick[f.key] = v);
+    },
+    // a mistake, rolled once for each chance to make it (key) and kept: kind is one of P.oops. The race moves it: ahead of
+    // the player a rival shows off and gets greedy, behind it pushes and overcooks the bends
+    slip(kind, key) {
+      if (oops[key] != null) return oops[key];
+      const m = this.mood, p = (P.oops ? P.oops[kind] || 0 : 0) * OM * (kind === 'greed' ? 1 + Math.max(0, m) : kind === 'wide' ? 1 + 0.5 * Math.max(0, -m) : 1);
+      const v = rndO() < p ? 1 : 0;
+      if (v) this.oopsN[kind] = (this.oopsN[kind] || 0) + 1;
+      return (oops[key] = v);
     },
     // decide every fork within reach: about two seconds ahead
     look(C, r) {
@@ -157,7 +172,14 @@ function makeRivalBrain(P, seed, level, cid) {
       const f = rivalForks(C).find(f => f.kind === 'lane' && r.s >= f.s && r.s < f.RM.s1);
       return f ? this.decide(f) : null;
     },
-    air(C, r, inp, total, tLeft) {
+    air(C, r, inp, total, tLeft, mem) {
+      // greed: goes for as many half turns as the air could hold at full spin, at least one more than it planned. It holds
+      // the spin to the last moment: sometimes it comes round (a bigger trick), often it lands still turning and bails
+      if (mem && mem.greedK == null) {
+        mem.greedK = 1;
+        if (!this.safe(r) && total > 0.8 && mem.plan != null && !mem.railHop && !(C.caves && caveRoof(C, r.s)) && this.slip('greed', 'g' + Math.round(r.s / 40)))
+          mem.plan = Math.max(mem.plan + Math.PI, Math.floor(total * PH.spinMax / Math.PI) * Math.PI);
+      }
       // flips for the brave on a long hang time, stopped in time to let go and land
       const key = 'f' + Math.round(r.s / 200);
       if (P.flip && total > 1.25) {
@@ -171,6 +193,19 @@ function makeRivalBrain(P, seed, level, cid) {
       // (the dodge saw the columns ahead and steered across the lines into them)
       if (C.caves && C.caves.some(q => q.lines && r.s > q.s0 - 160 - speedOf(r) * 0.9 && r.s < q.s0 + q.lines.end)) return [lat, sl];
       if (K.wob) lat += Math.sin(r.s * 0.004 + seed) * K.wob * 30;
+      // late: rides at a tree island's nose before calling its side, then swerves round it
+      for (const f of rivalForks(C)) {
+        if (f.kind !== 'island' || f.forced || r.s < f.s - 420 || r.s > f.s - 170) continue;
+        if (this.slip('late', 'L' + f.key)) { lat = f.isl.lat + this.decide(f) * 8; sl = Math.min(sl, f.s - 60); }
+        break;
+      }
+      // miss: lined up for the rail it chose, it drifts off the line in the last stretch and rides past it
+      const q = this.mem && this.mem.rail;
+      if (q && !r.rail && q.s - r.s < 260 && q.s - r.s > -20 && this.slip('miss', 'M' + q.s)) {
+        const sd = Math.sign(r.lat - q.lat0) || (q.lat0 > 0 ? -1 : 1);
+        lat = q.lat0 + sd * 56 * clamp((260 - (q.s - r.s)) / 160, 0.3, 1);
+        if (!this.missed || this.missed !== q) { this.missed = q; this.say = 'MISSED THE RAIL'; }
+      }
       if (!r.rail) lat = this.clear(C, r, lat, sl);
       // beside a tree island: never aim through it. A gate or a rail past its end can pull the line across;
       // then aim at the island's end corner instead, so the turn comes round it, not through the last trees
@@ -236,10 +271,14 @@ function rivalInput(v) {
       bail(r, 'REWIND', true); v.prog = null;
     }
   }
+  if (!r.air) v.mem.greedK = null;
   const inp = botInput(C, r, 'pro', v.mem);
   // its signature grab (GRAB_NAMES by direct grab key: 1 nose, 2 tail, 3 melon, 4 indy; 0 the bot's own pick)
   if (r.air && inp.grab && v.P.grab) inp.gk = v.P.grab;
   if (R.safe(r)) return inp; // back on the plain pro line after a crash: the bot's own hands too
+  // fall: a moment into a grind it over-corrects:
+  // leans the wrong way into it (a short rail can run out first: a wobbly grind, still on its feet)
+  if (r.rail && r.grindT > 0.2 && R.slip('fall', 'F' + r.rail.s + ':' + r.rail.lat0)) { inp.steer = (Math.sign(r.bal) || 1) * 0.6; inp.hop = false; inp.jump = false; }
   if (K.cap && !r.air && !r.rail) { const sp = speedOf(r), cap = K.cap * (1 + 0.15 * Math.max(0, -R.mood)); if (sp > cap) { inp.up = false; inp.boost = false; if (sp > cap + 25) inp.down = true; } }
   // reaction: steering follows the bot's wish with a lag
   if (K.lag > 0) { v.st = v.st == null ? inp.steer : v.st + (inp.steer - v.st) * Math.min(1, DT / K.lag); inp.steer = clamp(v.st, -1, 1); }
@@ -249,6 +288,15 @@ function rivalInput(v) {
   if (!r.air && !r.rail) {
     const k = C.F.kick.find(q => q.size >= 3 && q.s > r.s && q.s - r.s < 160 && Math.abs(r.lat - q.lat) < 30);
     if (k) { const want = C.a[r.i] + clamp((k.lat - r.lat) * 0.006, -0.05, 0.05); inp.steer = v.st = clamp(angDiff(want, Math.atan2(r.vy, r.vx)) * 4, -1, 1); }
+  }
+  // wide: too fast into a bend, it keeps the tuck and turns in late, runs wide and loses the speed it saved
+  if (!r.air && !r.rail && v.wideT == null) {
+    const sp = speedOf(r), j = clamp(Math.round((r.s + 90 + sp * 0.45) / STEP), 0, C.n - 1);
+    if (sp > 320 && Math.abs(angDiff(C.a[j], C.a[r.i])) > 0.5 && R.slip('wide', 'W' + Math.floor(r.s / 600))) v.wideT = v.run.t + 0.7;
+  }
+  if (v.wideT != null) {
+    if (v.run.t > v.wideT + 2) v.wideT = null; // (one per bend: rolled again 2 s on)
+    else if (v.run.t < v.wideT && !r.air && !r.rail) { inp.up = true; inp.down = false; inp.steer *= 0.35; }
   }
   if (!r.air && !r.rail && C.vil && r.s > C.vil.S0 - 100 && r.s < C.vil.S1) {
     // the village streets bend between houses: no tuck or boost, and check speed (the bots ride its roofs)
@@ -288,7 +336,7 @@ const RACE_GRID = [-0.5, 0.5, -1.5, 1.5, -2.5, 2.5].map(k => ({ lat: k * RACE_GA
 function makeRivals(C, W, seed, ids, level, grid) {
   return (ids || RIVALS.map(p => p.id)).map((id, k) => {
     const P = RIVALS.find(q => q.id === id), run = makeRun(C, W, grid ? { grid: RACE_GRID[1 + k] } : {}), mem = { R: makeRivalBrain(P, ((seed || 1) * 2654435761 + k * 40503) >>> 0, level, C.def && C.def.id) };
-    run.rider.hype = 0; run.rider.look = id;
+    run.rider.hype = 0; run.rider.look = id; mem.R.mem = mem;
     return { P, run, mem, trail: [], st: null };
   });
 }
@@ -316,9 +364,16 @@ function raceStep(G) {
   for (const v of L) {
     // past the line a rival carves to a stop in the finish corral (finishInput) instead of freezing on the line
     stepRun(v.run, v.run.done ? null : rivalInput(v));
-    // their tricks and stomps, for the screen (90_main rivalShow: a trick name over the rider, a stomp ring).
+    // their tricks and stomps, for the screen (90_main rivalShow: a trick name over the rider, a stomp ring), and their
+    // mistakes: a bail's word (BAIL, WIPEOUT, KNOCKED OFF) or a rail ridden past, struck through over the tag.
     // Display only: nothing here feeds back into the sim
-    for (const e of v.run.rider.events) if (e.k === 'trick' && G.rvShow.length < 32) G.rvShow.push({ v, k: L.indexOf(v), name: e.name, pts: e.pts, mult: e.mult, stomp: e.stomp, sketchy: e.sketchy });
+    const k = L.indexOf(v), R = v.mem.R;
+    for (const e of v.run.rider.events) {
+      if (G.rvShow.length >= 32) break;
+      if (e.k === 'trick') G.rvShow.push({ v, k, name: e.name, pts: e.pts, mult: e.mult, stomp: e.stomp, sketchy: e.sketchy });
+      else if (e.k === 'bail' && e.msg !== 'REWIND') G.rvShow.push({ v, k, name: e.msg, pts: 0, sketchy: true, oops: true });
+    }
+    if (R.say) { if (G.rvShow.length < 32) G.rvShow.push({ v, k, name: R.say, pts: 0, sketchy: true, oops: true }); R.say = null; }
     v.run.rider.events.length = 0;
   }
   raceBump([me].concat(L.map(v => v.run.rider)), play ? me : null);
