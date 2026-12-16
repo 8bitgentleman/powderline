@@ -62,7 +62,7 @@ hazard. Family B (carts, viaduct train) second; family C last, since it needs gr
 Open questions for Matt: which family (or which single course) first; whether rider-triggered movers (a cornice-style
 "it goes when you arrive") are wanted, which are deterministic but act differently for rivals behind you.
 
-## What was built (2026-12-16, v0.59.0)
+## What was built (2026-12-16, v0.60.0)
 
 Matt: "beat gates and rail riders sound like the best. sweepers are cool but complex and maybe not worth it yet."
 All of it lives in `src/48_movers.js`; each mover is a `W.lifts` line (`carsAt`, `collide`, `botBrake`), a pure
@@ -76,6 +76,11 @@ function of sim time, so ghosts, pars and rival seeds stay deterministic. Test: 
 | Portcullis | `Pportc[@lat][:phase]` | Lantern Rampart yards, every gate lane | a grid that drops: up passes, half passes only a tucked rider, shut is a wall |
 | Ore carts | rail item `~run<speed>[:<n>]` | Couloir mine rails (`run120:2`, `run105:3`) | carts roll down the rail; hop one (Cart Hop, +bonus) or get knocked off; on the snow they are solid |
 | Flatcars | same, model from `def.railItems.run` | Winter Capital viaduct, right track of span A (`run115:3`) | goods flatcars (`mv_flatcar`) on the elevated line |
+| Flatcars | `run110:2` on both rails of a track | Ice Coast rail yard, the main line past the halt | one wagon drawn across a twin-rail track (`railRunLines` pairs the two rails) |
+| Bascule span | `Pdraw@64` | Ice Coast dock, the slipway (the safe line) | the drawbridge leaf on the ride-around |
+| Steam vents | `Pgeyser` | Ice Coast refinery, five in the open lanes | geysers in pipework |
+| Portcullis (48 wide) | `Pportcs` (also `Pportcm`, 80) | Winter Capital fort, the gate tunnel's mouth | the safe line is timed too |
+| Roll-down shutters | `Pshut` (116), `Pshutm` (80) | Winter Capital mall, the Lantern Gate's three arches, uphill face | the portcullis rule drawn as steel shutters; the pool line meets the middle one head on |
 
 Readability: height doesn't read from straight above, so each leaf gate has a signal strip on the snow just uphill
 (green arrows = flat, lemon with red chevrons = ramp, red with crosses = wall) and each portcullis a light strip
