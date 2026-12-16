@@ -361,6 +361,7 @@ var PLX = (() => {
     if (K) X.clipEnd();
     const ci = X.courseIndex(o.course), fps = o.fps || 30, sub = Math.max(1, Math.round(120 / fps));
     K = { o, ci, fps, sub, dtf: sub / 120, log: [], undo: X.patch(ci, o), hud: !!o.hud };
+    if (o.mockSrc) { window.SHOT = Object.assign({ after: true }, o.mockData || {}, o); (0, eval)(o.mockSrc); } // --mock layer.js (monkey-patches the page: one clip per page)
     // --glow for the clip only, as in shoot (59_light.js)
     if (o.glow && typeof LIGHTFX !== 'undefined') {
       K.glowKeep = [LIGHTFX.mode, LIGHTFX.res, LIGHTFX.dither]; const g = o.glow;

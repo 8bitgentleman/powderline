@@ -481,6 +481,7 @@ async function filmPanel(P, dir) {
   if (P.flip === true) o.flip = 'back';
   if (P.rivals) o.rivals = true;
   if (P.hud) o.hud = true;
+  if (P.mock && /\.js$/.test(P.mock)) { o.mockSrc = fs.readFileSync(path.resolve(P.mock), 'utf8'); if (P.mockdata) o.mockData = JSON.parse(fs.readFileSync(path.resolve(P.mockdata), 'utf8')); } // a mock layer for this clip (as shoot)
   o.fps = o.fps || 30; o.secs = o.secs || 4;
   if (120 % o.fps) throw new Error('--fps must divide 120 (15, 20, 24, 30, 40, 60): the sim steps at 120 Hz');
   const G = Object.assign({}, P);
