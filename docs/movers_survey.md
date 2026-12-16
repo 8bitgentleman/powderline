@@ -62,7 +62,7 @@ hazard. Family B (carts, viaduct train) second; family C last, since it needs gr
 Open questions for Matt: which family (or which single course) first; whether rider-triggered movers (a cornice-style
 "it goes when you arrive") are wanted, which are deterministic but act differently for rivals behind you.
 
-## What was built (2026-12-16, v0.57.0)
+## What was built (2026-12-16, v0.59.0)
 
 Matt: "beat gates and rail riders sound like the best. sweepers are cool but complex and maybe not worth it yet."
 All of it lives in `src/48_movers.js`; each mover is a `W.lifts` line (`carsAt`, `collide`, `botBrake`), a pure

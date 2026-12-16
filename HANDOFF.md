@@ -47,7 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
-- [ ] Movers (v0.57.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts and Capital flatcars; are the cycles readable and fair?
+- [ ] Movers (v0.59.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts and Capital flatcars; are the cycles readable and fair?
 - [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
 - [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the hull graveyard (Matt to pick an idea), the crane loads' timing, the mall K3 behind the gate; medal times
 - [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
@@ -77,7 +77,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**Movers: beat gates and rail riders (v0.57.0, 2026-12-16, unpublished, PR from `claude/project-thread-dkhcg5`):**
+**Movers: beat gates and rail riders (v0.59.0, 2026-12-16, unpublished, PR from `claude/project-thread-dkhcg5`):**
 Matt picked families A and B from the movers survey ([docs/movers_survey.md](docs/movers_survey.md)). `src/48_movers.js`:
 sluice (Glasswing), drawbridge (Pocket gorge), geysers (Hoodoo creek), portcullises (Lantern yards), carts on rails
 (`~run`, Couloir mine, Capital viaduct). `node test/movers.js`. Clips: project files `movers/clips/`.
