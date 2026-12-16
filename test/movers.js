@@ -66,7 +66,7 @@ const R = vm.runInContext(`(function () {
     out.cartNoHop = bails; }
   // both bots on every course with movers; the pro hops a Couloir cart
   out.bots = {};
-  for (const id of ['glass', 'couloir', 'pocket', 'hoodoo', 'lantern', 'capital']) for (const skill of ['pro', 'clean']) {
+  for (const id of ['glass', 'couloir', 'pocket', 'hoodoo', 'lantern', 'coast', 'capital']) for (const skill of ['pro', 'clean']) {
     const { C, W } = get(id); SIM_W = W;
     const C2 = buildCourse(COURSES.find(c => c.id === id)), W2 = buildWorld(C2); SIM_W = W2;
     const run = makeRun(C2, W2), r = run.rider, mem = {}, names = [], bails = [];
