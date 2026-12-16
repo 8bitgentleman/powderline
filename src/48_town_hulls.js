@@ -810,10 +810,9 @@ townPiece({
 
     // ---- loose wrecks between the lines: sections the torches have already freed, thrown down at all angles (solid,
     // the stern a short jib) ----
-    hull('ch5', 300, 34, -3, { parts: [2, 2] }); // an icebreaker's bow at the gate
     hull('ch8', 1330, 36, 4, { parts: [2, 2] }); // a trawler's bow between the two terrain hulls
-    hull('ch7', 2420, 22, 4, { parts: [0, 0], rails: true }); // a trawler's stern, its gunwales to grind
-    hull('ch2', 2960, 10, -6, { parts: [1, 1] }); // an icebreaker's midbody turned across, its house still on it
+    hull('ch7', 2400, 30, -4, { parts: [0, 0], rails: true }); // a trawler's stern, its gunwales to grind (off them away from the lead's water)
+    hull('ch8', 2980, 22, -6, { parts: [1, 1] }); // a trawler's midbody turned across (clear of the middle line's -50)
 
     // ---- the low line: the lead the icebreaker cut on its way in, refrozen as black ice (fast), with open water still
     // either side of it; it lies frozen in at the head of its lead. Two floes across it to jump off (red kickers), two
