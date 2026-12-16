@@ -188,10 +188,12 @@ const TN_CRANE_HOOKS = [
   { tl: -214, jib: -420, cj: 1, per: 4.2, ph: 0.6 },
 ];
 // swing angle at time t
-const tnCraneTh = (L, t) => TN_CRANE.TH * Math.sin(TAU * (t + L.ph) / L.per);
+// (L.G: the swing's geometry, TN_CRANE's keys JZ LC DROP LH TH; another room's swinging load (48_town_hulls.js derrick)
+// brings its own and shares tnCraneLoadAt, tnCraneCollide and tnCraneBrake. Those run at world build, so load order is fine)
+const tnCraneTh = (L, t) => (L.G || TN_CRANE).TH * Math.sin(TAU * (t + L.ph) / L.per);
 // the load's centre lat offset from the anchor, and its bottom above the snow, at time t
 function tnCraneLoadAt(L, t) {
-  const th = tnCraneTh(L, t), T = TN_CRANE;
+  const th = tnCraneTh(L, t), T = L.G || TN_CRANE;
   return { th, dl: L.tl + T.LC * Math.sin(th), zb: T.JZ - T.LC * Math.cos(th) - T.DROP };
 }
 function tnCraneSpec(o) {
@@ -211,7 +213,7 @@ function tnCraneCollide(L, W, r, sp, air) {
   const q = tnCraneLoadAt(L, W.t);
   if (Math.abs(r.lat - (L.lat + q.dl)) > 15) return;
   const g = terrainAt(W.C, r.x, r.y), zb = g + q.zb, top = r.z + (air || r.tuck || r.load > 0.15 ? RIDER_LOW : RIDER_TALL);
-  if (top > zb && r.z < zb + TN_CRANE.LH) bail(r, 'SMACKED', false, 'crane-load');
+  if (top > zb && r.z < zb + (L.G || TN_CRANE).LH) bail(r, 'SMACKED', false, L.why || 'crane-load');
 }
 // bots: if the load will be low across our lat when we get there, ease off
 function tnCraneBrake(L, r, sp) {
