@@ -92,6 +92,7 @@ function botInput(C, r, skill, mem) {
     }
     break;
   }
+  if (SIM_W) for (const L of SIM_W.lifts) if (L.botLat) lat = L.botLat(L, r, lat, sp); // a swinging load's safe lane (48_town_hulls.js derrick)
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
   if (C.mbWall) lat = wallBotLat(C, r, lat, sl, skill); // ramparts: ride the top, or keep off the faces (48_lantern_0_wall.js)
   if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
@@ -185,7 +186,7 @@ function botRailPlan(C, r, mem) {
   if (q && r.s > q.s + 30) q = mem.rail = null; // ridden or missed: on to the next
   if (q && behindIsl(q)) q = mem.rail = null; // picked before an island came between (Hoodoo's glade twist): drop it
   if (!q) for (const c of C.F.rail) {
-    if (c.s < r.s + 40 || c.s > r.s + 1100) continue;
+    if (c.s < r.s + 40 || c.s > r.s + 1100 || c.noBot) continue; // noBot: a player's line (Hull Graveyard's hold coaming)
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)

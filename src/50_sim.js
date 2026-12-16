@@ -218,6 +218,17 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
       return true;
     }
   }
+  // the same at the lip of a pipe in a span of the width (H/Q with @lat0,lat1, 40_course.js pipeZ). Its outer face falls
+  // away, so even a slow one going over is turned back in (else the crest below threw it out over the side)
+  if (C.mbPipe) {
+    const sd = pipeLip(C, gnd.j * STEP, r.lat, lat), vlo = (-r.vx * ty + r.vy * tx) * sd;
+    if (sd && vlo > 0 && tz > 8) {
+      const k = vlo * 1.1 + 12;
+      r.vx += ty * sd * k; r.vy -= tx * sd * k;
+      launch(r, Math.max(prev, vlo * 0.85, 30), 'lip');
+      return true;
+    }
+  }
   // a cliff edge: the ground is suddenly well below. A roll-over or the top of a ramp: the ground
   // keeps curving away faster than gravity for a few steps running
   const d2 = (gvz - prev) / DT;
@@ -459,7 +470,7 @@ function tryMount(C, r, inp, air) {
   if (sp < 40) return false;
   const cap = (air ? RAIL_CAP_AIR : RAIL_CAP) + 0.02 * sp, m = cap * 2 + 8;
   for (const q of r.rails) {
-    if (q === r.lastRail && r.railCool > 0) continue;
+    if ((q === r.lastRail && r.railCool > 0) || (q.noBot && r.bot)) continue; // noBot: a player's line (Hull Graveyard's hold)
     if (r.x < q.x0 - m || r.x > q.x1 + m || r.y < q.y0 - m || r.y > q.y1 + m) continue;
     const P = railProject(q, r.x, r.y), u = P.u, v = P.v;
     if (u < (air ? 0 : -2) || u > q.L - 8 || railGapAt(q, u)) continue;
@@ -666,6 +677,7 @@ function stepGrind(C, r, inp, run) {
 function throwAssist(C, r, vz) {
   const q0 = locate(C, r.x, r.y, r.i), i = q0.i;
   if (C.F.secret.length && secretAt(C, q0.s, q0.lat)) return;
+  if (flightCatches(C, r, vz)) return;
   const a = C.a[i], ca = Math.cos(a), sa = Math.sin(a);
   const sp = Math.hypot(r.vx, r.vy); if (sp < 1) return;
   const va = r.vx * ca + r.vy * sa, vl = -r.vx * sa + r.vy * ca;
@@ -699,6 +711,27 @@ function throwAssist(C, r, vz) {
     r.a += d; r.airA = r.a; // the board turns with you
     r.railAssist = (r.railAssist || 0) + 1;
   }
+}
+
+// a flight that comes down onto a rail before the snow is left alone by throwAssist (the rail is on the course): Hull
+// Graveyard's chain aims each bow across the next hull's gunwale, some of them toward the piste edge. Straight flight,
+// the same tests as tryMount (in air), sampled every 1/60 s
+function flightCatches(C, r, vz) {
+  const sp = Math.hypot(r.vx, r.vy), cap = RAIL_CAP_AIR + 0.02 * sp;
+  for (let t = 1 / 60; t < 1.5; t += 1 / 60) {
+    const x = r.x + r.vx * t, y = r.y + r.vy * t, z = r.z + vz * t - PH.grav * t * t / 2, vzt = vz - PH.grav * t;
+    if (z < terrainAt(C, x, y)) return false;
+    if (vzt >= 80) continue;
+    for (const q of r.rails) {
+      if (q === r.lastRail || (q.noBot && r.bot) || x < q.x0 - cap || x > q.x1 + cap || y < q.y0 - cap || y > q.y1 + cap) continue;
+      const P = railProject(q, x, y), u = P.u;
+      if (u < 0 || u > q.L - 8 || Math.abs(P.v) > cap || railGapAt(q, u)) continue;
+      const R = railAt(q, u);
+      if (z < R.z - 3 || z > R.z + 18 || r.vx * R.tx + r.vy * R.ty < sp * 0.6) continue;
+      return true;
+    }
+  }
+  return false;
 }
 
 const PRESS_NAME = ['', 'Nosepress', 'Tailpress'];
