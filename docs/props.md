@@ -125,7 +125,12 @@ Built but unplaced: the Dustline crash pad (`pad` in `30_models.js`).
 
 ## Movers
 
-The groomer is the only mover so far. Movers live in `W.movers`; their state is a pure function of
+Beat gates and rail riders (`src/48_movers.js`, survey and table in [movers_survey.md](movers_survey.md)):
+`Psluice`, `Pdraw`, `Pgeyser`, `Pportc` and the rail item `~run<speed>[:<n>]` (carts on a rail). Each is a `W.lifts`
+line whose `carsAt`, `collide` and `botBrake` read sim time only. Leaf gates and portcullises show their state with a
+signal strip on the snow, since height doesn't read from above.
+
+The groomer was the first mover. Movers live in `W.movers`; their state is a pure function of
 sim time (`moverAt(C, mv, t)`), so they stay deterministic. It shuttles uphill and back down a
 stretch `len` long, blade toward the riders coming down, the blade cycling up and down. Hitting the
 blade throws you (`collideMovers` in `50_sim.js`): a big launch when it's raised like a kicker lip,

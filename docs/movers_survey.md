@@ -2,7 +2,7 @@
 
 Matt: "the early levels have movers, objects that actually move and change how you interact with them. We don't really
 do that anywhere else." This is the survey: what moves today, what the engine supports, and one pick per course.
-Nothing is built into a course yet. Mocks are posed voxel models in the real rooms (`tools/mockup/movers_layer.js`,
+Matt picked families A and B (2026-12-16); they are built, see **What was built** at the end. Mocks are posed voxel models in the real rooms (`tools/mockup/movers_layer.js`,
 used with `pl shoot ... --mock tools/mockup/movers_layer.js --mockdata '{"objs":[{s, lat, m, rot, zl}]}'`).
 
 ![today](img/movers/movers_today.jpg)
@@ -61,3 +61,26 @@ hazard. Family B (carts, viaduct train) second; family C last, since it needs gr
 
 Open questions for Matt: which family (or which single course) first; whether rider-triggered movers (a cornice-style
 "it goes when you arrive") are wanted, which are deterministic but act differently for rivals behind you.
+
+## What was built (2026-12-16, v0.57.0)
+
+Matt: "beat gates and rail riders sound like the best. sweepers are cool but complex and maybe not worth it yet."
+All of it lives in `src/48_movers.js`; each mover is a `W.lifts` line (`carsAt`, `collide`, `botBrake`), a pure
+function of sim time, so ghosts, pars and rival seeds stay deterministic. Test: `node test/movers.js`.
+
+| Mover | Token | Where | What it does |
+|---|---|---|---|
+| Sluice gate | `Psluice[@lat][:phase]` | Glasswing, below the weir | a hinged leaf that cycles flat / rising / up every 4.4 s: flat rides over, rising launches you (a ramp), up is a wall |
+| Drawbridge | `Pdraw[@lat][:phase]` | Pocket Peak, the gorge drop bridge | the same leaf, 54 long, 5.4 s cycle |
+| Geyser | `Pgeyser[@lat][:phase]` | Hoodoo creek, seven vents in three clusters | hisses, then blows a steam column for ~0.8 s: on it you get a big launch (`geyser` pop) |
+| Portcullis | `Pportc[@lat][:phase]` | Lantern Rampart yards, every gate lane | a grid that drops: up passes, half passes only a tucked rider, shut is a wall |
+| Ore carts | rail item `~run<speed>[:<n>]` | Couloir mine rails (`run120:2`, `run105:3`) | carts roll down the rail; hop one (Cart Hop, +bonus) or get knocked off; on the snow they are solid |
+| Flatcars | same, model from `def.railItems.run` | Winter Capital viaduct, right track of span A (`run115:3`) | goods flatcars (`mv_flatcar`) on the elevated line |
+
+Readability: height doesn't read from straight above, so each leaf gate has a signal strip on the snow just uphill
+(green arrows = flat, lemon with red chevrons = ramp, red with crosses = wall) and each portcullis a light strip
+(green = ride, amber = tuck, red = shut). Bots brake for a gate that would be up when they reach it, hop carts on a
+rail, and wait for a cart crossing on the snow. Rivals see the same.
+
+Not built: family C (sweepers). A known skilled bypass: Lantern's coping rails at lat +-64 run past the gatehouses,
+so a grinder can skip the portcullises.

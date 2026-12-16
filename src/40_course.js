@@ -21,6 +21,7 @@
 //                     k kink, d down-rail. Rails starting low (z <= 5) can be ridden straight onto.
 //                     ~items: things on the rail at u units along it (railItems): bar<u> a bar across it to hop or be
 //                     knocked off, tok<u> a token at hop height to take, gap<u>:<len> a gap to hop across.
+//                     run<speed>[:<n>] n carts rolling down it at speed (48_movers.js): hop them or be knocked off.
 //                     Example R1200@-30~bar300,tok560,tok600,gap820:90. A rail made in code takes items: [{ u, kind, len }]
 //   i<len>@<lat>:<hw> tree island over the next len units (splits the run into two lines)
 //   i<len>@<lat>:<hw>:s  the same, but a rock spine with a grandstand on it (mt_spinestand, Pocket Peak) instead of trees

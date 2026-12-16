@@ -77,7 +77,7 @@ for example `strip:w240 g0.25 s500 Pstilts s700`.
 | `--bot pro\|clean\|none` | who rides the rider there (default pro, so it arrives with real speed, lean and spray) |
 | `--overlay ...` | `line` (where the pro bot (green) and the clean bot (blue) ride, bails marked ✗), `edge` (piste edges), `props` (ids and `s`), `solids` (red collision rings, on and beside the piste), `s` (ticks every 100), `rooms` (room starts), `inview` (legend of models in frame), or `all` |
 | `--replace 'old=>new;;a=>b'` / `--script '...'` | try a course-script edit for this shot only; nothing is saved. Errors if `old` isn't in the script |
-| `--mock layer.js [--mockdata f.json]` | evaluate a throwaway mock layer (like `tools/mockup/layer.js`) before the shot; the JSON is merged into `window.SHOT` |
+| `--mock layer.js [--mockdata f.json]` | evaluate a throwaway mock layer (like `tools/mockup/layer.js`) before the shot (`clip` takes it too); the JSON is merged into `window.SHOT` |
 | `--until air\|spin\|grab\|flip\|rail\|jump\|land\|stomp\|trick\|bail` | keep riding the bot past the spot (up to 6 s) until that moment: well off the snow, mid-spin, grabbing, mid-flip or grinding. `--until-delay 0.3` rides that many seconds more, `--until-skip 1` skips the first match. For hero shots: `pl shoot couloir --s 48590 --cam target --ahead 170 --until grab --frame landscape` |
 | `--px N` | output long side (default 1400; scaled up nearest-neighbour, so pixels stay crisp) |
 | `--html f`, `--out f`, `--no-caption`, `--title t` | |
