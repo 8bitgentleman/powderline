@@ -780,18 +780,30 @@ function bakeMounds(C) {
 // a pipe in a span (H/Q with @lat0,lat1): height at s, lat. pipeZ.u is 0 on the floor rising to 1 at a lip, 1..2 down the
 // outer face (PIPE_FACE wide). A half-pipe's middle 30% is flat floor; a quarter's wall takes its whole span. Both ease
 // in and out over the first and last stretch (E) so you ride in and out of their ends
+// A room may taper a pipe's ends (q.ta, q.tb: over that far from its top and bottom end its span narrows to nothing,
+// toward its middle, or toward the lip for a quarter): a hull's bow and stern (48_town_hulls.js)
 const PIPE_FACE = 16, PIPE_LOOKS = {};
+function pipeSpan(q, s) {
+  const f = Math.min(1, q.ta ? (s - q.s) / q.ta : 1, q.tb ? (q.s1 - s) / q.tb : 1), k = f >= 1 ? 1 : Math.sqrt(Math.max(0, f));
+  if (q.side > 0) { _ps[0] = q.l1 - (q.l1 - q.l0) * k; _ps[1] = q.l1; }
+  else if (q.side < 0) { _ps[0] = q.l0; _ps[1] = q.l0 + (q.l1 - q.l0) * k; }
+  else { const hw = (q.l1 - q.l0) / 2 * k; _ps[0] = q.lat - hw; _ps[1] = q.lat + hw; }
+  return _ps;
+}
+const _ps = [0, 0];
 function pipeZ(q, s, lat) {
   pipeZ.u = 0;
   if (s < q.s || s > q.s1) return 0;
   const E = Math.min(90, (q.s1 - q.s) / 4), e = smooth(clamp(Math.min(s - q.s, q.s1 - s) / E, 0, 1));
+  const [l0, l1] = pipeSpan(q, s);
+  if (l1 - l0 < 2) return 0;
   let u;
   if (q.side) {
-    const t = q.side > 0 ? (lat - q.l0) / (q.l1 - q.l0) : (q.l1 - lat) / (q.l1 - q.l0), o = q.side > 0 ? lat - q.l1 : q.l0 - lat;
+    const t = q.side > 0 ? (lat - l0) / (l1 - l0) : (l1 - lat) / (l1 - l0), o = q.side > 0 ? lat - l1 : l0 - lat;
     if (t <= 0) return 0;
     u = o > 0 ? 1 + o / PIPE_FACE : t;
   } else {
-    const hw = (q.l1 - q.l0) / 2, d = Math.abs(lat - q.lat), o = d - hw;
+    const hw = (l1 - l0) / 2, d = Math.abs(lat - q.lat), o = d - hw;
     u = o > 0 ? 1 + o / PIPE_FACE : Math.max(0, (d - hw * 0.3) / (hw * 0.7));
   }
   if (u >= 2) return 0;
@@ -805,7 +817,8 @@ function pipeLip(C, s, lat0, lat1) {
   for (let k = 0; k < L.length; k++) {
     const q = L[k];
     if (!q.pipe || s < q.s + 40 || s > q.s1 - 40) continue;
-    for (const sd of q.side ? [q.side] : [-1, 1]) { const l = sd > 0 ? q.l1 : q.l0; if ((lat0 - l) * sd < 0 && (lat1 - l) * sd >= 0) return sd; }
+    const [l0, l1] = pipeSpan(q, s);
+    for (const sd of q.side ? [q.side] : [-1, 1]) { const l = sd > 0 ? l1 : l0; if ((lat0 - l) * sd < 0 && (lat1 - l) * sd >= 0) return sd; }
   }
   return 0;
 }
