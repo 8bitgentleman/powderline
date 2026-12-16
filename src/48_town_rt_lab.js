@@ -158,7 +158,7 @@ function rtlBuild() {
     const nxt = doors.find(([d]) => d > ds - 24); if (!nxt || nxt[0] - ds > 420) return null;
     return nxt[1].reduce((b, c) => Math.abs(c - r.lat) < Math.abs(b - r.lat) ? c : b);
   };
-  return { ev, room: { botPath, col: '#dfe2ec', tint: 0.3, pat: 'cord', offTint: 0.3, amb: '#848cba', clear: true, objs, paint } };
+  return { ev, room: { botPath, botSolids: rtBotSolids(objs, hw, q => q.m === 'tn_rt_lab_bed'), col: '#dfe2ec', tint: 0.3, pat: 'cord', offTint: 0.3, amb: '#848cba', clear: true, objs, paint } };
 }
 townPiece({
   id: 'rt_lab', name: 'Dead Lab', rule: 'architecture', len: RTL_LEN, w: RTL_W, tod: 'day',

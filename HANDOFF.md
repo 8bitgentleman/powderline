@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
 - [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the hull graveyard (Matt to pick an idea), the crane loads' timing, the mall K3 behind the gate; medal times
 - [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
 - [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
@@ -74,6 +75,12 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Rime Temple, the tenth course (v0.56.0, 2026-12-16, unpublished, PR from `claude/project-thread-gd9u1h`):** Matt
+promoted it from the lab (id `rime`, `#lab=rime` still finds it). Medal times from build/pars.json (pro 110.5 s, clean
+140.5 s). For the CPU rivals the steps and the lab's greenhouse beds now list their solids (`rtBotSolids` in
+48_town_rt_0.js -> room.botSolids), which cut their falls from ~11 to ~2.5 a run, and the pro lines up on the
+causeway's inner side (cave botPath, pro only). [docs/courses/rime.md](docs/courses/rime.md).
 
 **Ice Coast and Winter Capital, the eighth and ninth courses (v0.55.0, 2026-12-15, unpublished, PR from
 `claude/project-thread-8a0y3g`):** both are built by the town kit (`townCourse`, 48_town_0_kit.js) from set pieces
