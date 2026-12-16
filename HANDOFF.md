@@ -48,7 +48,8 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
-- [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the hull graveyard (Matt to pick an idea), the crane loads' timing, the mall K3 behind the gate; medal times
+- [ ] Ice Coast's new Hull Graveyard (v0.57.0): hull chain, hold drop, cut-open hull pipe, capsized quarter, icebreaker lead, wreck derrick. Fair? Readable? Board: project files city/hulls/hulls_before_after.png
+- [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the crane loads' timing, the mall K3 behind the gate; medal times
 - [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
 - [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
 - [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
