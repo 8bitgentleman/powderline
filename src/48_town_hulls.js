@@ -639,7 +639,10 @@ const TN_HULLS_HW = 270, TN_HULLS_CHAIN = -165, TN_HULLS_LEAD = [100, 180], TN_H
 // cargo ship's bow a slow rider (~250 on the rail) comes down on the ice ~170 on
 const TN_HULLS_CHS = [['ch1', 15, 0, [0.42, 'tt']], ['ch2', 0, 80, [0.66, 't-']], ['hold', -15, 95], ['ch4', 15, 70, [0.64, 'tb']], ['ch5', -15, 80, [0.66, '-t']],
   ['ch6', 15, 100, [0.62, 'bt']], ['ch8', -15, 95, [0.6, 't-']], ['ch7', -22.5, 100], -232];
-const TN_HULLS_PIPE = { ds: 400, len: 860, l0: -90, l1: 30, h: 30 }, TN_HULLS_CAP = { ds: 1440, len: 720, l0: -10, l1: 50, h: 34 };
+// (sk: the span drifts across the run, lat per unit of ds about its middle: the two hulls lie a little askew, leaning
+// opposite ways; pipeSpan in 40_course.js. Their lats are at the middle)
+const TN_HULLS_PIPE = { ds: 400, len: 860, l0: -80, l1: 30, h: 30, sk: 0.03 }, TN_HULLS_CAP = { ds: 1440, len: 720, l0: -20, l1: 40, h: 34, sk: -0.03 };
+const tnHullsSk = (q, d) => q.sk * (d - q.ds - q.len / 2);
 townPiece({
   id: 'hulls', name: 'Hull Graveyard', rule: 'jib', len: 3400, w: TN_HULLS_HW * 2, tod: 'dusk',
   what: 'A breaker\'s yard frozen into the sea, three lines through the wrecks: grind the chain of hulls bow to stern without touching the ice (and drop through one\'s broken deck into its hold), ride a hull cut open lengthwise as a half-pipe and a capsized one as a quarter-pipe, or run the icebreaker\'s black-ice lead between open water.',
@@ -783,17 +786,34 @@ townPiece({
     ev.push([PI0.ds, `H${PI0.len}@${PI0.l0},${PI0.l1}^${PI0.h}:hull`]);
     // (frame stubs on the lips, in from the bow's taper as pipeSpan narrows it: ta 50, tb 230 in cliffPrep)
     for (let d = PI0.ds + 70; d < PI0.ds + PI0.len - 40; d += 36) {
-      const k = Math.sqrt(Math.min(1, (PI0.ds + PI0.len - d - 2) / 230)), m = (PI0.l0 + PI0.l1) / 2, hw = (PI0.l1 - PI0.l0) / 2 * k;
+      const k = Math.sqrt(Math.min(1, (PI0.ds + PI0.len - d - 2) / 230)), m = (PI0.l0 + PI0.l1) / 2 + tnHullsSk(PI0, d), hw = (PI0.l1 - PI0.l0) / 2 * k;
       for (const sd of [-1, 1]) if (hashf(d, sd, 3) < 0.7) put('tn_hulls_rib', d + 2, m + sd * (hw + 2), 0, { fl: OB_NOCOL });
     }
     ev.push([CQ.ds, `Q${CQ.len}r@${CQ.l0},${CQ.l1}^${CQ.h}:keel`]);
-    put('tn_hulls_bulb', CQ.ds - 20, CQ.l1 - 4, Math.PI / 2); solids.push([CQ.ds - 20, CQ.l1 - 4, 14]);
-    put('tn_hulls_screw', CQ.ds + CQ.len + 18, CQ.l1 - 6, -Math.PI / 2); solids.push([CQ.ds + CQ.len + 18, CQ.l1 - 6, 10]);
+    { const lb = CQ.l1 - 4 + tnHullsSk(CQ, CQ.ds - 20), ls = CQ.l1 - 6 + tnHullsSk(CQ, CQ.ds + CQ.len + 18), a = Math.atan(CQ.sk);
+      put('tn_hulls_bulb', CQ.ds - 20, lb, Math.PI / 2 + a); solids.push([CQ.ds - 20, lb, 14]);
+      put('tn_hulls_screw', CQ.ds + CQ.len + 18, ls, -Math.PI / 2 + a); solids.push([CQ.ds + CQ.len + 18, ls, 10]); }
     // below them: the sunk container to jib, a mast lying down the line, a last kick out of the yard
     put('tn_hulls_boxjib', 2300, -50, 0, { fl: OB_NOCOL });
     ev.push([2276, 'R50@-50^6:hull']);
     put('tn_hulls_mastfoot', 2480, -72, 0); solids.push([2480, -72, 8]);
     ev.push([2496, 'R340@-70,-52,-40,-50^3,6,7,3:metal~tok170']);
+    // the cut-open hull's plating: sheets the torches cut off it lying askew on the ice along its lips (flat), a stack of
+    // them at its head (solid). Not on its left at the chain's ice hull (ds 600-830 lies close)
+    { const r3 = mulberry32(203);
+      for (let d = PI0.ds + 40; d < PI0.ds + PI0.len - 20; d += 50 + r3() * 40) for (const sd of [-1, 1]) {
+        if (sd < 0 && d > 560 && d < 1000 || r3() < 0.35) continue;
+        const k = Math.sqrt(clamp((PI0.ds + PI0.len - d) / 230, 0, 1)), l = (PI0.l0 + PI0.l1) / 2 + tnHullsSk(PI0, d) + sd * ((PI0.l1 - PI0.l0) / 2 * k + 20 + r3() * 8);
+        put(r3() < 0.8 ? 'tn_hulls_sheet' : 'tn_hulls_chain', d, l, r3() * TAU, { low: true, fl: OB_NOCOL });
+      }
+      put('tn_hulls_plates', 372, 44, 0.6); solids.push([372, 44, 10]); put('tn_hulls_scrap', 1300, -118, 1.3); solids.push([1300, -118, 12]); }
+
+    // ---- loose wrecks between the lines: sections the torches have already freed, thrown down at all angles (solid,
+    // the stern a short jib) ----
+    hull('ch5', 300, 34, -3, { parts: [2, 2] }); // an icebreaker's bow at the gate
+    hull('ch8', 1330, 36, 4, { parts: [2, 2] }); // a trawler's bow between the two terrain hulls
+    hull('ch7', 2420, 22, 4, { parts: [0, 0], rails: true }); // a trawler's stern, its gunwales to grind
+    hull('ch2', 2960, 10, -6, { parts: [1, 1] }); // an icebreaker's midbody turned across, its house still on it
 
     // ---- the low line: the lead the icebreaker cut on its way in, refrozen as black ice (fast), with open water still
     // either side of it; it lies frozen in at the head of its lead. Two floes across it to jump off (red kickers), two
@@ -862,11 +882,11 @@ townPiece({
         }
         if (skill !== 'clean' || ds < 150 || ds > 3100) return null;
         const d = ds + look;
-        return d < CQ.ds - 60 ? (PI0.l0 + PI0.l1) / 2 : d < CQ.ds + CQ.len + 40 ? (CQ.l0 - 116) / 2 - 8 : -50;
+        return d < CQ.ds - 60 ? (PI0.l0 + PI0.l1) / 2 + tnHullsSk(PI0, Math.min(d, PI0.ds + PI0.len)) : d < CQ.ds + CQ.len + 40 ? (CQ.l0 + tnHullsSk(CQ, clamp(d, CQ.ds, CQ.ds + CQ.len)) - 116) / 2 - 8 : -50;
       },
       cliffPrep(C, s0) {
         // the cut-open hull's stern rounds in a little and its bow comes to a point; the capsized one's both ends
-        for (const q of C.F.mound) if (q.pipe && q.s >= s0 && q.s < s0 + 3400) Object.assign(q, q.look === 'hull' ? { ta: 50, tb: 230 } : { ta: 150, tb: 110 });
+        for (const q of C.F.mound) if (q.pipe && q.s >= s0 && q.s < s0 + 3400) Object.assign(q, q.look === 'hull' ? { ta: 50, tb: 230, sk: TN_HULLS_PIPE.sk } : { ta: 150, tb: 110, sk: TN_HULLS_CAP.sk });
         for (const q of C.F.rail) {
           if (q.mat === 'hull') { q.bar = false; q.mat = 'metal'; } // the hull model draws the gunwale
           else if (q.mat === 'coam') { q.mat = 'metal'; q.noBot = true; } // the hold's coaming: a player's line, not the bots'
