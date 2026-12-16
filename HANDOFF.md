@@ -47,6 +47,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
 - [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
 - [ ] Ice Coast's new Hull Graveyard (v0.59.0): hull chain, hold drop, cut-open hull pipe, capsized quarter, icebreaker lead, wreck derrick. Fair? Readable? Board: project files city/hulls/hulls_before_after.png
 - [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the crane loads' timing, the mall K3 behind the gate; medal times
@@ -76,6 +77,11 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**Movers: beat gates and rail riders (v0.60.0, 2026-12-16, unpublished, PR from `claude/project-thread-dkhcg5`):**
+Matt picked families A and B from the movers survey ([docs/movers_survey.md](docs/movers_survey.md)). `src/48_movers.js`:
+sluice (Glasswing), drawbridge (Pocket gorge), geysers (Hoodoo creek), portcullises (Lantern yards), carts on rails
+(`~run`, Couloir mine, Capital viaduct, Ice Coast rail yard); Ice Coast dock bascule and refinery vents; Capital fort portcullis and mall shutters. `node test/movers.js`. Clips: project files `movers/clips/`.
 
 **Course select scenes (v0.58.0, 2026-12-16, unpublished):** Matt asked for little pictures on the Pick a run cards. Each
 card now shows a small invented side-on voxel scene of its course, built from the course's own models, with Kiko doing

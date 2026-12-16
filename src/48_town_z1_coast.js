@@ -29,7 +29,7 @@ def('tn_coast_tok', { N: 48, shadow: true }, () => {
 });
 const ICE_COAST = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour', 'quay', 'hulls', 'refinery'],
   { id: 'coast', name: 'Ice Coast', diff: 'Intermediate', tod: 'dusk', seed: 73, cap: 8, blurb: 'Down a mountain to the frozen sea: an event arena, hot springs, a railway river, the dock drop, the harbour, a quay town, a ship graveyard and the refinery shore.',
-    railItems: { bar: 'tn_coast_bar', tok: 'tn_coast_tok', tokName: 'Salmon' } },
+    railItems: { bar: 'tn_coast_bar', tok: 'tn_coast_tok', tokName: 'Salmon', run: 'mv_flatcar' } },
   // links: short snow runs between the pieces, each round one banked bend (alternate sides, 45-120 deg, so the coast
   // snakes down to the sea instead of running straight; Matt 2026-12-15) with a pair of low curved rails (z 3-4, ridden
   // straight on) on the straights either side, so the run breathes between rooms. Rails stay off the bends so their

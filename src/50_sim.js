@@ -624,6 +624,8 @@ function stepGrind(C, r, inp, run) {
       emit(r, { k: 'hopland' });
     }
   }
+  // carts rolling along it (48_movers.js): hop them or be knocked off
+  if (q.run && railRunStep(C, r, q)) { endGrind(r, false); r.z = R.z; bail(r, 'KNOCKED OFF', false, 'cart'); return; }
   // what stands on the rail
   if (q.items) for (let j = 0; j < q.items.length; j++) {
     const it = q.items[j];

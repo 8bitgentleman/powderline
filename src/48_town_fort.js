@@ -333,6 +333,7 @@ townPiece({
       // the choice: the mega kicker against the wall; the gate lane on the left
       [850, 'K3w@-4 K3w@70'],
       // the moat: a pit across the run with the bridge gap at the gate lane
+      [F.WALL - 16, `Pportcs@${F.GATE}`], // a portcullis at the gate tunnel's mouth (48_movers.js): the safe line is timed too
       [F.MOAT0, `Y${F.MOAT}:30@-600,${F.GATE - F.GW} Y${F.MOAT}:30@${F.GATE + F.GW},600`],
       [F.MOAT0 + F.MOAT + 40, 'w300'],
       // the glacis: a curved rail along each arm of the redan, a kicker in the lee of the left arm

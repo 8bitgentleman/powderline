@@ -129,6 +129,7 @@ function botInput(C, r, skill, mem) {
       const lead = it.kind === 'gap' ? 0.03 : 0.24;
       if (du > 0 && du < r.railSpeed * lead + 4) { inp.hop = true; break; }
     }
+    if (!inp.hop && botRunHop(r)) inp.hop = true; // carts on the rail (48_movers.js)
     // a higher rail next in line: load on this one and jump off so the drop lands on it
     const q2 = skill === 'pro' ? botRailPlan(C, r, mem) : null;
     if (q2 && q2 !== r.rail && q2.z0 > R.z + 3) {

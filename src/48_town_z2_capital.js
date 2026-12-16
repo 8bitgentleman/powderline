@@ -9,7 +9,7 @@
 // them are short. Sway: the crane works and the elevated line meander as well; the apron keeps its own three bends only
 // (a meander there put its K2 and jet wings off the bots' line at a course's pace).
 const WINTER_CAPITAL = townCourse(['fort', 'apron', 'gorge', 'round', 'floe', 'crane', 'mall', 'elev', 'dome'],
-  { id: 'capital', name: 'Winter Capital', diff: 'Expert', tod: 'night', seed: 91, cap: 8, blurb: 'A night run through a frozen city: out of a star fort, across the airport apron, down a gorge of towers, round the star roundabout, over the floe river, through the crane works and the frozen mall, under the elevated line to the glass dome garden.' },
+  { id: 'capital', railItems: { run: 'mv_flatcar' }, name: 'Winter Capital', diff: 'Expert', tod: 'night', seed: 91, cap: 8, blurb: 'A night run through a frozen city: out of a star fort, across the airport apron, down a gorge of towers, round the star roundabout, over the floe river, through the crane works and the frozen mall, under the elevated line to the glass dome garden.' },
   { link: 300, first: true,
     sway: { crane: 'M7:1400', elev: 'M8:1300' }, links: [
     's240 R220@-50,-30,0,20^3,4,4,3:metal s300 br120:560 s160 R220@40,20,-10,-30^3,4,4,3:metal s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',   // fort -> apron

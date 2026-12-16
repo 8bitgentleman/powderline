@@ -542,6 +542,8 @@ townPiece({
     // ---- rails and kickers ----
     for (const [d, len, lats, hs, it] of TN_REF_RAILS) ev.push([d, `R${len}@${lats.join(',')}^${hs.join(',')}:refpipe` + (it ? '~' + it : '')]);
     for (const [d, t] of TN_REF_KICK) ev.push([d, t]);
+    // steam vents in the open lanes (48_movers.js geysers), blowing in turn: ride one while it blows for a big launch
+    for (const [d, l, ph] of [[1050, 50, 0], [1600, -50, 12], [1620, 70, 35], [2200, 0, 23], [2550, 30, 8]]) ev.push([d, `Pgeyser@${l}:${ph}`]);
     ev.push([1780, 'c']);
     const room = {
       col: '#d8dcea', tint: 0.4, pat: 'cord', offTint: 0.35, amb: '#8a76a8', clear: true,

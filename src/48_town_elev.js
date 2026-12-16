@@ -489,8 +489,9 @@ function tneBuild() {
   const ev = [
     [0, 'w360 g0.3'],
     // the tracks carry items staggered between the two (hop a bar on one or step across to the other), at least ~250
+    // apart on each; the right track of A has goods wagons rolling down it instead (48_movers.js rail riders: hop them)
     // apart on each: at a course's pace a hop carries you ~150 and the next needs room to clear a bar
-    [TNE_A.s0, tneRail(TNE_A, -TNE_G, tneHA, 40, '', 'tok330,bar620,tok900') + ' ' + tneRail(TNE_A, TNE_G, tneHA, 40, '', 'bar460,tok760')],
+    [TNE_A.s0, tneRail(TNE_A, -TNE_G, tneHA, 40, '', 'tok330,bar620,tok900') + ' ' + tneRail(TNE_A, TNE_G, tneHA, 40, '', 'run115:3')],
     [300, 'K1@40'],
     // the station stair rail: up the stair, along the platform, then a hop across onto A's near track
     [TNE_ST.s0 - 72, (() => { const lats = [], hs = [], ys = [23, 23, 23, 23, 23, 22, 18, 11, 4]; for (let k = 0; k < 9; k++) { const d = TNE_ST.s0 - 72 + 24 * k; lats.push(Math.round(tneLat(TNE_A, d) + TNE_ST.y0 + ys[k])); hs.push(Math.round(k < 3 ? 3 + 25 * k / 3 : TNE_H)); } return `R192@${lats.join(',')}^${hs.join(',')}:gold`; })()],
