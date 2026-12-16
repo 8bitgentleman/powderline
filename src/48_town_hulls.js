@@ -13,6 +13,8 @@
 //     span) up to the keel to air off (ds 1440-2160); below them the sunk container box and a mast lying down the line.
 //   low (right, lat 100-180): the icebreaker that cut the lead lies frozen in at its head; the lead is black ice (fast),
 //     with open water both sides (X..:w) and twice across it (ollie it), two masts lying in it to grind (ds 280-3060).
+//     At ds 860 a sunken cargo ship's derrick off its seaward edge swings its last load across the lead (Matt's pick,
+//     2026-12-16): low in the lead's middle, high at its edges; ride an edge under it, time it, or ollie it.
 //
 // Play rule: the hulls are solid (invisible peg colliders down each keel, or round the hold's walls), their gunwales are
 // rails (the bar drawn by the hull model, not the engine). The pipes are terrain (40_course.js pipeZ, PIPE_LOOKS here).
@@ -29,6 +31,10 @@
 //   tn_hulls_box_<r|b|v>, tn_hulls_boxjib, tn_hulls_plates, tn_hulls_scrap, tn_hulls_lamp, tn_hulls_bollard, tn_hulls_sheet,
 //   tn_hulls_chain        the yard's scrap
 //   tn_hulls_peg<r>       invisible colliders (radius r)
+//   tn_hulls_derrick      (a PROP, token Ptnhullsderrick@<mast lat>) the wreck's derrick: tn_hulls_dkdeck (the foredeck
+//                         in the ice), _dkmast (king post), _dkboom, _dkload0..12 (crate in a cargo net at 13 swing
+//                         angles). Its swing shares the crane loads' pendulum and hit (48_town_crane.js, L.G); its
+//                         bots move to a safe lane (line.botLat, 51_bots.js)
 // Surprising: the room's cliffPrep hook marks the gunwale rails (mat 'hull' in the script) bar:false, the hold's coaming
 // (mat 'coam') noBot (a player's line: bots never plan or mount it; one that falls in is steered out through the gash by
 // botPath), and pushes the hulls and the water's edges to C.F.botSolid far-first (railed hulls with ride, so a bot heading
@@ -477,6 +483,149 @@ def('tn_hulls_bollard', { N: 16, col: 3 }, () => { const v = new Vox(8, 8, 8); v
 LIGHT_SRC.tn_hulls_lamp = { c: '#ffb060', dz: 34, sz: 1.3, a: 0.85 };
 LIGHT_SRC.tn_hulls_gatepost = { c: '#ffd27a', dz: 22, sz: 0.9, a: 0.7 };
 
+// ---------- the derrick: a wreck's cargo boom still swinging its last load across the lead ----------
+// A cargo ship sunk off the lead's seaward edge: only its foredeck shows above the ice, a king post standing on it and
+// its derrick boom topped out over the lead. The last load (a crate in a cargo net) hangs on the fall and swings across
+// the lead on its own beat, a pendulum like the crane loads (48_town_crane.js; this file sorts first, but the shared
+// tnCraneLoadAt and tnCraneCollide only run at world build, by when every file is loaded).
+// PROPS.tn_hulls_derrick, token Ptnhullsderrick@<mast lat>: the boom points toward -lat, its head TL off the mast.
+// The swing: low in the middle of the lead (a wall: SMACKED), high at its edges (ride under standing), so you ride an
+// edge, wait for it, or ollie it. Its span is the lead's width (TL from the mast +- LC sin TH), never the middle line.
+// JZ the boom head's sheave, LC the fall from it to the hook, DROP hook to the load's bottom, LH the load's height, TH the
+// swing's half angle, TL the head's lat off the mast; FOOT the boom's heel, TOP the king post's top, DECK the wreck's deck.
+// A short fall swung wide: the load's bottom is 12 in the middle (a wall even tucked: SMACKED) and rises fast off it, so
+// tucked you pass under it within ~22 of the lead's edges, standing within ~5; at the ends of its swing it is 27 up.
+// An ollie clears the middle (needs ~22). Its middle crosses the lead's every 1.7 s.
+const TN_HULLS_DK = { JZ: 56, LC: 30, DROP: 14, LH: 10, TH: 1.05, NF: 13, TL: -66, FOOT: 20, TOP: 74, DECK: 12, per: 3.4, ph: 0.4 };
+const TN_HULLS_DKC = { steel: [0xae863a, 0x9c7632, 0xbc9446], timb: [0xc8a06a, 0xb88f5a, 0xd4ae78], timbD: 0x8a6438, rope: 0x2a2436, net: 0x3a3442, iron: 0x4a5466 };
+const tnHullsHaz = (u, z) => (((u + z) >> 1) & 1) ? TN.tang : TN.ink;
+// the wreck's foredeck in the ice: plating (the oxide colourway), a raised deck at DECK with its bulwark, a hatch, a
+// pair of bitts and the winch house at the king post's foot; brash heaped round it. The mast stands at its x 22, y 12.
+// 44 x 40 x DECK + 8
+def('tn_hulls_dkdeck', { N: 48, col: 0 }, () => {
+  const D = TN_HULLS_DK.DECK, v = new Vox(44, 40, D + 9), C = TN_HULLS_CW.a, rust = TN.rust;
+  // the hull's bow third, its stem toward +x, set a little askew in the ice
+  const hb = (x) => x < 26 ? 16 : Math.max(0, 16 * (1 - Math.pow((x - 26) / 16, 1.6)));
+  for (let x = 2; x < 42; x++) for (let y = 2; y < 38; y++) {
+    const yc = y + 0.5 - 20, h = hb(x + 0.5);
+    if (Math.abs(yc) > h) {
+      if (Math.abs(yc) < h + 3 && hashf(x >> 1, y >> 1, 21) < 0.7) v.box(x, y, 0, x + 1, y + 1, 1 + ((hashf(x, y, 22) * 2) | 0), (xx, yy, z) => z ? TN.snow : TN.iceD, 3);
+      continue;
+    }
+    const shell = Math.abs(yc) > h - 2 || x < 3, zt = D + (shell ? 2 : 0);
+    for (let z = 0; z <= zt; z++) {
+      let c = vnoise(x * 0.12, z * 0.25 + y * 0.05, 23) > 0.62 ? rust[(x + z) % 3] : C.hull[((x >> 3) + (z >> 2)) % 3];
+      if (z < 3) c = tnHullsHaz(x + y, z); // the waterline cut: solid
+      else if (shell && z >= zt - 1) c = C.band;
+      else if (!shell && z === D) c = hashf(x >> 1, y >> 1, 24) < 0.18 ? TN.snow : vnoise(x * 0.2, y * 0.2, 24) > 0.6 ? rust[(x + y) % 3] : C.deck[(x >> 2) % 3];
+      v.set(x, y, z, c, !shell && z === D && c === TN.snow ? 3 : 0);
+    }
+  }
+  // the hatch (ink coaming, its cover half gone), the bitts, the winch house round the king post
+  v.box(8, 13, D + 1, 18, 27, D + 3, (x, y, z) => x === 8 || x === 17 || y === 13 || y === 26 ? TN.ink : z === D + 2 && hashf(x, y, 25) < 0.5 ? TN.snow : 0x1c1a24);
+  for (const [x, y] of [[32, 16], [32, 23]]) { v.cyl(x, y, D + 1, D + 4, 1.6, TN.ink); v.set(x, y, D + 4, TN.snow, 3); }
+  v.box(18, 6, D + 1, 27, 11, D + 6, (x, y, z) => z === D + 5 ? TN.snow : x === 18 && z === D + 3 ? TN.glow : TN_HULLS_CW.b.hull[(x + z) % 3]);
+  return v;
+});
+// the king post: a steel column in the ochre colourway with white bands, a crosstree with a lamp at its top and the
+// topping lift's block; a gooseneck where the boom's heel pins on. 10 x 10 x (TOP - DECK + 4)
+def('tn_hulls_dkmast', { N: 32, col: 0, outline: 'soft' }, () => {
+  const T = TN_HULLS_DK, K = TN_HULLS_DKC, H = T.TOP - T.DECK, v = new Vox(10, 16, H + 4);
+  v.box(3, 6, 0, 7, 10, H, (x, y, z) => z % 14 === 7 ? 0xf4f0e6 : vnoise(x * 0.5 + y * 0.3, z * 0.15, 26) > 0.6 ? TN.rust[z % 3] : K.steel[(x + y + (z >> 2)) % 3]);
+  v.box(2, 5, T.FOOT - T.DECK - 2, 8, 11, T.FOOT - T.DECK, TN.ink); // the gooseneck
+  v.box(4, 1, H - 4, 6, 15, H - 2, TN.ink); // the crosstree
+  for (const y of [1, 14]) v.set(5, y, H - 5, TN.glow, 2);
+  v.box(3, 6, H, 7, 10, H + 2, 0xff3a3a, 2); v.box(3, 6, H + 2, 7, 10, H + 3, TN.snow, 3);
+  return v;
+});
+// the boom, heel at x 0 on the mast, head at x LEN over the lead: a tapered steel tube with ink bands, the topping
+// lift from the mast's top to its head, the head block. Hung at FOOT - 2. LEN + 4 x 8 x (TOP - FOOT + 6)
+def('tn_hulls_dkboom', { N: 48, outline: 'soft' }, () => {
+  const T = TN_HULLS_DK, K = TN_HULLS_DKC, LEN = -T.TL, hb = T.FOOT - 2, v = new Vox(LEN + 4, 8, T.TOP - hb + 6);
+  const zh = T.JZ - hb; // the head's sheave, where the fall comes down
+  for (let x = 0; x <= LEN; x++) {
+    const z = Math.round(2 + (zh + 2 - 2) * x / LEN), w = x < LEN * 0.6 ? 2 : 1;
+    for (let dy = -w; dy < w; dy++) for (let dz = -w; dz < w; dz++) v.set(x, 4 + dy, z + dz, x % 12 < 2 ? TN.ink : vnoise(x * 0.2, dy, 27) > 0.62 ? TN.rust[x % 3] : K.steel[(x >> 2) % 3]);
+    if (hashf(x >> 1, 1, 28) < 0.5) v.set(x, 4, z + w, TN.snow, 3);
+  }
+  // the head: the block with the fall's sheave and a hazard-striped cheek, the topping lift up to the mast
+  v.box(LEN - 2, 2, zh - 1, LEN + 3, 6, zh + 4, (x, y, z) => tnHullsHaz(x + y, z));
+  const zt = T.TOP - hb - 2;
+  for (let i = 0; i <= 90; i++) { const t = i / 90; v.set(Math.round(lerp(1, LEN - 1, t)), 4, Math.round(lerp(zt, zh + 3, t)), K.rope); }
+  return v;
+});
+// the load at swing angle th: a timber crate in a cargo net (ink cords), iron corners, the hazard band round its foot
+// (it is solid), four net legs up to the hook and the fall up to the boom's head, leaning LC sin th across y. Model z 0
+// is the load's bottom. 28 x (22 + |off|) x (DROP + rise + 2)
+const TN_HULLS_DKFR = [];
+function vTnHullsDkLoad(th) {
+  const T = TN_HULLS_DK, K = TN_HULLS_DKC, off = Math.round(T.LC * Math.sin(th)), rise = Math.round(T.LC * Math.cos(th));
+  const Y = 22 + Math.abs(off), yl = off >= 0 ? 11 + off : 11, yt = yl - off, v = new Vox(28, Y, T.DROP + rise + 2);
+  const x0 = 3, x1 = 25, y0 = yl - 9, y1 = yl + 9, H = T.LH - 1;
+  v.box(x0, y0, 0, x1, y1, H, (x, y, z) => {
+    const ex = x === x0 || x === x1 - 1, ey = y === y0 || y === y1 - 1, top = z === H - 1;
+    if (z < 2) return tnHullsHaz(x + y, z);
+    if ((ex || top) && (y - z) % 5 === 0 || (ey || top) && (x + z) % 5 === 0 || top && (x + y) % 5 === 0) return K.net; // the net
+    if ((ex || ey) && (z === 2 || z === H - 1) || ex && ey) return K.iron;
+    return z % 3 === 0 ? K.timbD : K.timb[(x + (z >> 1)) % 3];
+  });
+  for (let x = x0 + 2; x < x1 - 2; x++) for (let y = y0 + 2; y < y1 - 2; y++) if (hashf(x >> 1, y >> 1, 29) < 0.4) v.set(x, y, H, TN.snow, 3);
+  const hz = T.DROP - 4;
+  for (const [x, y] of [[x0, y0], [x1 - 1, y0], [x0, y1 - 1], [x1 - 1, y1 - 1]]) v.line(x, y, H, 14, yl, hz, K.net);
+  v.box(12, yl - 2, hz, 17, yl + 2, hz + 4, (x, y, z) => tnHullsHaz(x + y, z));
+  const n = Math.max(Math.abs(off), rise) * 2;
+  for (let i = 0; i <= n; i++) { const t = i / n, y = Math.round(lerp(yl, yt, t)), z = Math.round(lerp(hz + 4, hz + 4 + rise, t)); v.set(14, y, z, K.rope); v.set(15, y, z, i % 9 < 1 ? TN.lemon : K.rope); }
+  return { v, yl, Y };
+}
+for (let k = 0; k < TN_HULLS_DK.NF; k++) {
+  const th = -TN_HULLS_DK.TH + 2 * TN_HULLS_DK.TH * k / (TN_HULLS_DK.NF - 1);
+  TN_HULLS_DKFR.push({ th, yl: null, Y: null });
+  def('tn_hulls_dkload' + k, { N: 32, outline: 'soft' }, () => { const r = vTnHullsDkLoad(th); TN_HULLS_DKFR[k].yl = r.yl; TN_HULLS_DKFR[k].Y = r.Y; return r.v; });
+}
+function tnHullsDkFrame(k) {
+  const F = TN_HULLS_DKFR[k];
+  if (F.yl == null) { const off = Math.round(TN_HULLS_DK.LC * Math.sin(F.th)); F.Y = 22 + Math.abs(off); F.yl = off >= 0 ? 11 + off : 11; }
+  return F;
+}
+function tnHullsDkCars(L, t, out) {
+  const T = TN_HULLS_DK, q = tnCraneLoadAt(L, t), k = clamp(Math.round((q.th + T.TH) / (2 * T.TH) * (T.NF - 1)), 0, T.NF - 1), F = tnHullsDkFrame(k);
+  out.push({ ds: 0, dl: q.dl - (F.yl - F.Y / 2), z: q.zb, k, rot: 0 }); // (a car is drawn centred on its box)
+  return out;
+}
+// bots: they ride tucked, and the black ice is too fast to stop on, so a bot in the lead coming up on the derrick moves
+// out to a lane the load can't reach low (33 off the middle, the mast's side unless already over the other) till it is past (51_bots.js
+// calls a line's botLat after the room's own path and the solids)
+function tnHullsDkBotLat(L, r, lat, sp) {
+  const d = L.s - r.s, m = L.lat + L.tl;
+  if (d < -22 || d > 300 + sp * 1.2 || r.rail || Math.abs(r.lat - m) > 40 || Math.abs(lat - m) > 40) return lat;
+  // (the mast's side unless already well over the other: back from there it would cross the mast foot lying in the lead
+  // at ds 1384; over-aim while still in the low zone, on black ice a bot drifts across slowly)
+  const sd = r.lat < m - 12 ? -1 : 1;
+  return m + sd * (Math.abs(r.lat - m) < 26 ? 46 : 33);
+}
+function tnHullsDkSpec() {
+  const T = TN_HULLS_DK, amp = T.LC * Math.sin(T.TH) + 16;
+  return { kind: 'tnhullsderrick', anchors: [{ ds: -20, z: 0 }, { ds: 20, z: 0 }], car: 'tn_hulls_dkload', nCar: T.NF, hang: 0, G: T, tl: T.TL, per: T.per, ph: T.ph,
+    why: 'derrick-load', span: [-40, 40], clear: [-30, 30, T.TL - amp, 30], carsAt: tnHullsDkCars, collide: tnCraneCollide, botLat: tnHullsDkBotLat };
+}
+Object.assign(PROPS, {
+  tn_hulls_derrick: {
+    name: 'Wreck derrick', what: 'a sunken cargo ship\'s king post and boom beside the lead, still swinging its last load (a crate in a cargo net) across it: low in the middle of the swing (a wall), high at its edges',
+    role: ['landmark', 'overhead', 'timing'], size: [44, 40, TN_HULLS_DK.TOP + 4], token: 'Ptnhullsderrick[@lat]', opts: {},
+    pieces() {
+      const T = TN_HULLS_DK;
+      return [
+        { m: getModel('tn_hulls_dkdeck'), ds: 2, dl: 8, rot: 0, col: 0, sort: 'up' }, // (the mast at its x 22, y 12)
+        { m: getModel('tn_hulls_dkmast'), ds: 0, dl: 0, rot: 0, col: 0, sort: 'up', hang: T.DECK },
+        { m: getModel('tn_hulls_dkboom'), ds: 0, dl: T.TL / 2 - 2, rot: -Math.PI / 2, col: 0, sort: 'up', hang: T.FOOT - 2 },
+      ];
+    },
+    botSolids() { return [{ ds: 0, dl: 6, r: 18 }]; },
+    line() { return tnHullsDkSpec(); },
+  },
+});
+Object.assign(PROP_TOK, { tnhullsderrick: ['tn_hulls_derrick'] });
+
 // ---------- the room ----------
 const TN_HULLS_STEP = Math.PI / 24; // 7.5 degrees: one of the 48 baked angles
 // the three lines across the basin (lat): the ships' chain on the left, the cut-open hull and the capsized hull in the
@@ -630,6 +779,9 @@ townPiece({
     for (let k = 320; k < 3050; k += 40) solids.push([k, lb + 26, 12]);
     // (no kickers before them: a K1 at the lead's speed flew riders 1000 down it; an ollie clears them)
     ev.push([1180, `X40@${la - 34},${HW + 140}:w`], [2130, `X44@${la - 34},${HW + 140}:w`]);
+    // the wreck's derrick off the lead's seaward edge, its load swinging across the lead (timing: an edge, wait, or ollie)
+    const DK = TN_HULLS_DK, dkS = 860, dkW = DK.LC * Math.sin(DK.TH) + 12, lm = (la + lb) / 2;
+    ev.push([dkS, `Ptnhullsderrick@${lm - DK.TL}`]);
     put('tn_hulls_mastfoot', 1384, 128, 0); solids.push([1384, 128, 8]);
     ev.push([1400, `R380@130,150,160,148^3,5,5,3:metal~tok150,tok186`]);
     put('tn_hulls_mastfoot', 2384, 162, 0); solids.push([2384, 162, 8]);
@@ -661,6 +813,13 @@ townPiece({
           const n = vnoise(ds * 0.02, lat * 0.05, 61), cr = (Math.abs(((ds + lat * 3) % 53) - 26) < 0.7 || Math.abs(((ds * 0.7 - lat * 2) % 71) - 35) < 0.6) && n > 0.4;
           const k = cr ? [210, 232, 246] : hashf(Math.round(ds / 2), Math.round(lat / 2), 62) > 0.985 ? [180, 210, 230] : n > 0.6 ? [70, 96, 124] : [56, 78, 104];
           for (let c = 0; c < 3; c++) cs[c] = k[c];
+          // under the derrick's swing: a hatched tangerine band across the lead (as under the crane loads)
+          const dd = Math.abs(ds - dkS);
+          if (dd < 24 && Math.abs(lat - lm) < dkW) {
+            const rim = dd > 19 || Math.abs(lat - lm) > dkW - 4, hatch = ((Math.floor((ds + lat) / 5)) & 1) === 0;
+            const c = rim ? (hatch ? [255, 122, 26] : [27, 27, 32]) : [255, 160, 90], a = rim ? 0.9 : 0.22;
+            for (let j = 0; j < 3; j++) cs[j] += (c[j] - cs[j]) * a;
+          }
         }
       },
       // the clean bot rides the middle line (the pipe's floor, then beside the capsized hull); the others choose
