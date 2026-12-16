@@ -128,3 +128,37 @@ First Tracks 122.3 -> 135.2, Glasswing 140.2 -> 162.0, Couloir 164.1 -> 183.4, P
 What still costs time: 5-6 bails a run (half are landing while still spinning or flipping), 6-9 s a run holding
 boost on an empty bar, 12-15 s of full bar unspent. First Tracks lost 5 s in 80-90% (three spin bails);
 Glasswing lost 6 s in 20-30% (crevasse bails).
+
+## Real mistakes (2026-12-16)
+
+Matt asked for rivals that make real mistakes. Tricky Madness's COMs (his notes, `AI_BRAIN_PLAN.md` and
+`AI_RELATIONSHIPS_RE.md`) lose by being under-driven: every choice is a coin flip on one `competence` scalar, tuck is
+random, no air steering, no brake, and one rival is rubber-banded to the human. That reads as a weak rider, not as a
+mistake. The SSX notes in the same folder are path and format work, with nothing on the AI brain. So Powderline's
+rivals keep their full skill and make specific, visible errors instead (docs/rivals.md, Mistakes): greedy spins, missed
+rails, rail falls, wide bends and late island calls, rated per rival and per level.
+
+`test/rivals.js` (6 races per course, Pro) counts them: 2-6 mistakes per rival per run, most rival bail counts up by
+0.5-2 a run. Rivals lose 1-5 s a run to them.
+
+Human model racing the field (`test/race_human.js`, 8 races per course, average place of 6 and wins):
+
+| Course | Good, before | Good, after | Average, before | Average, after |
+|---|---|---|---|---|
+| First Tracks | 1.4 (5) | 1.3 (6) | 5.4 | 5.1 |
+| Glasswing | 2.6 (2) | 1.9 (4) | 5.5 | 5.5 |
+| Couloir | 3.0 (1) | 2.9 (0) | 5.0 | 4.8 |
+| Pocket Peak | 3.6 (1) | 4.0 (0) | 5.5 | 5.1 |
+| Hoodoo | 2.8 (1) | 2.9 (2) | 5.5 | 5.4 |
+| Lampline | 2.9 (3) | 3.3 (2) | 5.5 | 5.6 |
+| Lantern Rampart | 5.4 (0) | 6.0 (0) | 6.0 | 5.8 |
+| Ice Coast | 4.8 (0) | 4.4 (0) | 5.9 | 6.0 |
+| Winter Capital | 5.5 (0) | 5.5 (0) | 6.0 | 6.0 |
+| Rime Temple | 3.4 (1) | 3.3 (2) | 6.0 | 6.0 |
+| All ten | 3.54 (14 of 80) | 3.55 (16 of 80) | 5.63 | 5.53 |
+
+Mistakes barely move places: they cost the field a few seconds, while the gap to an average player is 20-60 s, and
+the human model's own times swing more than that from run to run. A "mistake rubber band" (every mistake rate
+times 1 + 2 or 4 x the lead mood) changed nothing either: the rivals that beat a good player are within 3 s of
+them, where the mood is still 0. Lantern Rampart, Ice Coast and Winter Capital (and Pocket Peak) are where the field is far ahead of a good player;
+the three newer ones have no `RIVAL_COURSE` tuning yet.
