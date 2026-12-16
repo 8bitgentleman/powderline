@@ -160,5 +160,5 @@ Human model racing the field (`test/race_human.js`, 8 races per course, average 
 Mistakes barely move places: they cost the field a few seconds, while the gap to an average player is 20-60 s, and
 the human model's own times swing more than that from run to run. A "mistake rubber band" (every mistake rate
 times 1 + 2 or 4 x the lead mood) changed nothing either: the rivals that beat a good player are within 3 s of
-them, where the mood is still 0. The four newer courses (Lantern, Ice Coast, Winter Capital, and Pocket Peak) are where
-the field is far ahead; they have no `RIVAL_COURSE` tuning yet.
+them, where the mood is still 0. Lantern Rampart, Ice Coast and Winter Capital (and Pocket Peak) are where the field is far ahead of a good player;
+the three newer ones have no `RIVAL_COURSE` tuning yet.
