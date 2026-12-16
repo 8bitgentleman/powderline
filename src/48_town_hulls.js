@@ -2,15 +2,19 @@
 // Hull Graveyard (town set piece, rule 'jib'; idea board: project files city/ideas_capital.png, tile 15). A breaker's
 // yard on the frozen shore: you come in through the gate of a yard walled on its landward side, and the basin inside
 // opens to the sea on the other. Old ships wait in the ice to be cut up, and they are three lines down the room:
-//   high (left, lat -165): a chain of seven hulls lying nose to tail down the fall line, nearly level. Grind a
+//   high (left, lat -265..-100): a chain of eight hulls thrown down the yard nose to tail, each at its own yaw (0 to 22.5
+//     degrees either way, up to 30 off the last), staggered across the left of the yard, two heeled well over. Grind a
 //     lemon-capped gunwale, fly off the bow onto the next one's stern gunwale, and so on to the bottom gate without
-//     touching the ice (ds 250-2900). Tokens and cutters' stays (bars) on most of them, late on the rail.
+//     touching the ice (ds 250-2850): TN_HULLS_CHS lays them, each stern on the flights off the last bow. Tokens and
+//     cutters' stays (bars) on most of them, late on the rail.
 //     Hidden in it, the hold (ds ~1050-1360): the bulk carrier's deck is broken open; the hatch coaming down its middle
 //     (a rail from its stern, or a transfer off either gunwale) bends down into the hold and leaves you on its floor.
 //     Ride the hold and swing right out through the gash torn in its side; miss it and the bow closes in.
 //   middle: a hull cut open lengthwise lying on its keel, its sides a half-pipe (H in a span: blue frames for rungs,
 //     torch-cut lips, ds 400-1260); then a capsized hull along the lead's edge, its red bottom a quarter-pipe (Q in a
-//     span) up to the keel to air off (ds 1440-2160); below them the sunk container box and a mast lying down the line.
+//     span) up to the keel to air off (ds 1440-2160). Both lie a little askew, leaning opposite ways (q.sk), plating cut
+//     off them lying on the ice; below them the sunk container box and a mast lying down the line. Loose wrecks (cut
+//     sections: two bows, a midbody, a stern with gunwales to grind) lie at all angles between the lines.
 //   low (right, lat 100-180): the icebreaker that cut the lead lies frozen in at its head; the lead is black ice (fast),
 //     with open water both sides (X..:w) and twice across it (ollie it), two masts lying in it to grind (ds 280-3060).
 //     At ds 860 a sunken cargo ship's derrick off its seaward edge swings its last load across the lead (Matt's pick,
@@ -39,7 +43,7 @@
 // (mat 'coam') noBot (a player's line: bots never plan or mount it; one that falls in is steered out through the gash by
 // botPath), and pushes the hulls and the water's edges to C.F.botSolid far-first (railed hulls with ride, so a bot heading
 // for a gunwale is not pushed off it). The gunwale rails end a little into the bow's taper: one that followed the bow round
-// threw riders across onto the next hull's far side, or into the hold. Hull rotations are kept to multiples of 7.5
+// threw riders across onto the next hull's far side, or into the hold. The room is 540 wide (the chain needs the left 165). Hull rotations are kept to multiples of 7.5
 // degrees so the 48 baked angles of the three sections line up without seams. Ice Coast rides it straight (no sway).
 
 // ---------- the hulls ----------
