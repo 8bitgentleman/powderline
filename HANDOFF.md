@@ -10,13 +10,16 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.46.2** (2026-12-15, Matt picked "Merge and publish now"): the merge of PR 28, the 60 fps cap
-  for 120 Hz displays (also carries v0.46.1, quieter default audio). The artifact stays at v0.39.0 (not asked).
-  Tags v0.45.1, v0.45.2, v0.46.0 and v0.46.2 are not on GitHub: cloud sessions can't create tags; Matt pushes them from his Mac.
+- **GitHub Pages:** **v0.60.0** (2026-12-16, Matt: "ok pr 41 is merged let's publish"): the merge of PR 41 (movers), built
+  from `04826df` by a workflow run on main. Carries everything on main since v0.47.1: Hoodoo, Lampline, Lantern Rampart,
+  Ice Coast, Winter Capital and Rime Temple as courses, rail moves, rival mistakes, course-select scenes, the hull
+  graveyard and the movers. The artifact stays at v0.39.0 (not asked). Tags v0.45.1, v0.45.2, v0.46.0, v0.46.2,
+  v0.47.1 and v0.60.0 are not on GitHub: cloud sessions can't create tags; Matt pushes them from his Mac.
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.47.1 | (not published) | PR from claude/zbuf-perf-1797305460 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
+  | v0.60.0 | (Pages only) | `04826df`, merge of PR 41 | movers (beat gates, rail riders) on seven courses; everything on main since v0.47.1 |
+  | v0.47.1 | (Pages only) | `c65b6fe`, merge of PR 30 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
   | v0.46.2 | (Pages only) | merge of PR 28 | 60 fps cap on 120 Hz displays (the chop on Matt's Mac); v0.46.1 quieter default audio |
   | v0.46.0 | (Pages only) | merge of PR 24 | feel pass: look further ahead (rider lower, edge tells), rails 1.25x entry speed with side sparks, speed marks across the snow, landing punch/squash/shake |
   | v0.45.2 | (Pages only) | merge of PR 23 | choppy runs fixed: models baked at course load again; medal times stay built in |
