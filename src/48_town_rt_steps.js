@@ -120,7 +120,7 @@ function rtsBuild() {
     if (((ds % 24) + 24) % 24 < 1.2 || ((lat + 600) % 24) < 1.2) { cs[0] -= 70 * k; cs[1] -= 70 * k; cs[2] -= 60 * k; return; }
     cs[0] += (((c >> 16) & 255) - cs[0]) * k; cs[1] += (((c >> 8) & 255) - cs[1]) * k; cs[2] += ((c & 255) - cs[2]) * k;
   };
-  return { ev, room: rtLook({ col: '#fffaf4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e2', clear: true, objs, paint }) };
+  return { ev, room: rtLook({ col: '#fffaf4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e2', clear: true, objs, paint, botSolids: rtBotSolids(objs, hw) }) };
 }
 townPiece({
   id: 'rt_steps', name: 'Temple Steps', rule: 'levels', len: RTS_LEN, w: RTS_W, tod: 'day',

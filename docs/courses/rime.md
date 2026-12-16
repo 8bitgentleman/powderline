@@ -31,7 +31,7 @@ door, no links).
   `holeTrees: false` keeps trees out of canyon floors.
 
 **Checks (2026-12-15):** `node test/rime.js` (corner cut made with a plain pop at 280 and 330 u/s, missed without;
-bots finish). `pl line --course lab_rime`: pro 109.5 s, 0 bails, every room CLEAR; clean bot 147.5 s, 2 bails (a hall pillar, a greenhouse bed). Each room alone: `#lab=town_rt_<room>`.
+bots finish). `pl line --course rime`: pro 109.5 s, 0 bails, every room CLEAR; clean bot 147.5 s, 2 bails (a hall pillar, a greenhouse bed). Each room alone: `#lab=town_rt_<room>`.
 
 **Gotchas:** inside a town piece's ev, `scriptSeq` doesn't count an arc's length, and an arc's number is its
 **radius** (`r70:220` is 269 long). Use `M` meander inside pieces; Runway's hook is one ev string (s40 r50:180 s160 l100:180 s160 r50:180) and everything
@@ -47,3 +47,11 @@ No rail over ~2 s without something happening. Causeway balustrades (1228 long) 
 `bridgeRails` in 40_course.js): tokens, bars and a gap every ~250, staggered between the two edges so a transfer pays.
 Sump pipes R900/R1000, the greenhouse bed rails (bars and tokens alternate within each pair of rails, 16 apart) and the
 corridor pipe carry `~` items. Pro 110.4 s, 0 bails. Sheet: project files rime/rail_items.jpg.
+
+## On the course list (v0.56.0, 2026-12-16)
+
+Matt promoted it: id `rime`, pushed to COURSES in 49_lab_rime.js (`#lab=rime` still works). Bots and rivals: the steps
+and the greenhouse beds give room.botSolids (`rtBotSolids`), so rivals steer round lanterns, cheeks, pillars and beds
+(falls ~11 -> ~2.5 a run in `node test/rivals.js 6`); the lab hall's posts are left out (they broke the pro's doorway
+line). Cave botPath (pro only) lines the pro up on the causeway's inner side before each half: at ~500 u/s it otherwise
+ollied for the outer rail into the void. Pro 110.5 s / 0 bails, clean 140.5 s / 1.

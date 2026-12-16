@@ -50,6 +50,17 @@ const RT_PAL = RT_THEMES[(typeof location !== 'undefined' && /rtpal=(\w+)/.test(
 for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'verd', 'verdD']) if (RT_PAL[k] != null) RT[k] = RT_PAL[k];
 // a temple room's own look under the theme: its ground colour, tint and light (the base look when the theme has none)
 const rtLook = (base) => Object.assign({}, base, RT_PAL.room);
+// the solid objs of a room inside the run, as room.botSolids ({ ds, lat, r }, 51_bots.js) so bots and CPU rivals steer
+// round them (room objs are otherwise invisible to bots). test(q) narrows it to some of them
+function rtBotSolids(objs, hw, test) {
+  const out = [];
+  for (const q of objs) {
+    const d = MODEL_DEFS[q.m]; if (!d || !d.col || q.low || (q.fl & OB_NOCOL) || (test && !test(q))) continue;
+    const r = typeof d.col === 'number' ? d.col : Math.max(d.col[0], d.col[1]) * 0.7;
+    if (Math.abs(q.lat) - r < hw + 6) out.push({ ds: q.ds, lat: q.lat, r });
+  }
+  return out;
+}
 const rtPick = (a, n, s) => a[(hashf(n, s, 13) * a.length) | 0];
 // an octagon of radius r round (cx, cy): true inside (a square with its corners cut at 45 degrees)
 const rtOct = (x, y, cx, cy, r) => { const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy); return dx <= r && dy <= r && dx + dy <= r * 1.42; };
