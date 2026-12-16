@@ -80,7 +80,7 @@ function of sim time, so ghosts, pars and rival seeds stay deterministic. Test: 
 | Bascule span | `Pdraw@64` | Ice Coast dock, the slipway (the safe line) | the drawbridge leaf on the ride-around |
 | Steam vents | `Pgeyser` | Ice Coast refinery, five in the open lanes | geysers in pipework |
 | Portcullis (48 wide) | `Pportcs` (also `Pportcm`, 80) | Winter Capital fort, the gate tunnel's mouth | the safe line is timed too |
-| Roll-down shutters | `Pshut` (116), `Pshutm` (80) | Winter Capital mall, the Lantern Gate's three arches, uphill face | the portcullis rule drawn as steel shutters; the pool line meets the middle one head on |
+| Roll-down shutters | `Pshutm` (80; `Pshut` is 116) | Winter Capital mall, the Lantern Gate's two side arches, uphill face | the portcullis rule drawn as steel shutters. Not the middle arch: the pool line is ice, nobody can brake there to wait |
 
 Readability: height doesn't read from straight above, so each leaf gate has a signal strip on the snow just uphill
 (green arrows = flat, lemon with red chevrons = ramp, red with crosses = wall) and each portcullis a light strip

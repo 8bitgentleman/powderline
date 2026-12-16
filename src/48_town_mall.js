@@ -441,8 +441,9 @@ function tnMallBuild() {
   for (const sd of [-1, 1]) { O('tn_mall_statue0', T.GATE - 70, sd * 196, sd > 0 ? X : -X); O('tn_mall_lamp', T.P1 + 60, sd * 120, 0); O('tn_mall_lamp', T.P1 + 220, sd * 120, 0); O('tn_mall_lamp', T.GATE - 70, sd * 120, 0); }
   // ---- the Lantern Gate: the middle arch over the kicker lane, a side arch each side, solid pier feet
   O('tn_mall_gate', T.GATE, 0, X, { fl: OB_NOCOL | OB_OVER });
-  // roll-down shutters in the three arches (48_movers.js), on their own beats: the pool line meets the middle one head on
-  ev.push([T.GATE - 12, 'Pshut@0'], [T.GATE - 12, 'Pshutm@-103:18'], [T.GATE - 12, 'Pshutm@103:36']); // on the uphill face: the gate's roof hides what stands under it
+  // roll-down shutters in the two side arches (48_movers.js), on their own beats, on the uphill face (the gate's roof
+  // hides what stands under it). Not the middle arch: the pool line is ice, where nobody can brake to wait for one
+  ev.push([T.GATE - 12, 'Pshutm@-103:18'], [T.GATE - 12, 'Pshutm@103:36']);
   O('tn_mall_wing', T.GATE, 115, X, { fl: OB_NOCOL | OB_OVER }); O('tn_mall_wing', T.GATE, -115, -X, { fl: OB_NOCOL | OB_OVER });
   for (const l of [-146, -60, 60, 146]) for (const dd of [-9, 9]) O('tn_mall_pier', T.GATE + dd, l, 0, { fl: 0 });
   // ---- the grand steps: K3 at the top on the middle lane, the steps a roll-over drop across the run
