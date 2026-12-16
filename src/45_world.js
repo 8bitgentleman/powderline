@@ -140,7 +140,7 @@ function buildWorld(C) {
     // rail items (50_sim stepGrind): a bar on its posts, a token hung at hop height; a gap leaves pieces out
     const gaps = r.items ? r.items.filter(it => it.kind === 'gap') : [];
     if (r.items) for (const it of r.items) {
-      if (it.kind === 'gap') continue;
+      if (it.kind === 'gap' || it.kind === 'run') continue;
       const R = railAt(r, it.u, {}), g = terrainAt(C, R.x, R.y), ta = Math.atan2(R.ty, R.tx);
       if (it.kind === 'bar') add(mi(RI.bar), R.x, R.y, ta, OB_NOCOL, 0, g, Math.max(0, R.z - g - 8), true);
       else add(mi(RI.tok), R.x, R.y, ta, OB_NOCOL | OB_OVER, 0, R.z, 16, true);
@@ -162,6 +162,7 @@ function buildWorld(C) {
       add(m, mx, my, Math.atan2(dy, dx), OB_NOCOL, 0, oz, 0, span);
     }
   }
+  railRunLines(C, W, mi); // carts rolling along rails (48_movers.js)
   // setpiece props: pieces from PROPS at their anchor. Low pieces (troughs, fences, logs) are ridden
   // like rails and kickers, so they never collide; upright ones with a radius are solid like trees
   const propIdx = new Map();

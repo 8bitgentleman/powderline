@@ -205,7 +205,7 @@ function buildCourse(def) {
     else if ((m = tok.match(/^R(\d+)(?:@(-?\d+(?:,-?\d+)*))?(?:\^([bmtkd]|\d+(?:,\d+)*))?(?::(\w+))?(?:~([a-z0-9:,]+))?$/))) {
       const lats = (m[2] || '0').split(',').map(Number);
       const hs = RAIL_HP[m[3] || 'm'] || m[3].split(',').map(Number);
-      F.rail.push({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal', items: m[5] ? railItems(m[5], tok) : null });
+      F.rail.push(railRunSplit({ s, len: +m[1], lats, hs, lat: lats[0], mat: m[4] || 'metal', items: m[5] ? railItems(m[5], tok) : null }));
     }
     else if ((m = tok.match(/^i(\d+)(?:\+(\d+))?@(-?\d+):(\d+)(:v|:s)?$/))) F.island.push({ s0: s + +(m[2] || 0), s1: s + +(m[2] || 0) + +m[1], lat: +m[3], hw: +m[4], v: m[5] === ':v', stand: m[5] === ':s' });
     else if ((m = tok.match(/^P([a-z]+)(?:@(-?\d+))?(?::(-?\d+))?$/))) {
@@ -347,10 +347,19 @@ function findCrossings(T, F) {
 // rail items from an R token's ~ suffix: 'bar300,tok560,gap820:90' -> [{ u, kind, len }] in order along the rail
 function railItems(str, tok) {
   return str.split(',').map(p => {
-    const m = p.match(/^(bar|tok|gap)(\d+)(?::(\d+))?$/);
+    const m = p.match(/^(bar|tok|gap|run)(\d+)(?::(\d+))?$/);
     if (!m) throw new Error('bad rail item ' + p + ' in ' + tok);
+    if (m[1] === 'run') return { kind: 'run', u: -1, v: +m[2], n: +(m[3] || 2) }; // carts rolling along it (48_movers.js)
     return { kind: m[1], u: +m[2], len: m[1] === 'gap' ? +(m[3] || 80) : 0 };
   }).sort((a, b) => a.u - b.u);
+}
+// a run item (carts on the rail, 48_movers.js) leaves the items list for the rail's own run: { v, n, ph }
+function railRunSplit(q) {
+  const it = q.items && q.items.find(i => i.kind === 'run');
+  if (!it) return q;
+  q.items = q.items.filter(i => i !== it); if (!q.items.length) q.items = null;
+  q.run = { v: it.v, n: it.n, ph: (q.s * 0.013) % 7 };
+  return q;
 }
 // ----- rails: a spline baked into samples every RS units of course length -----
 const RS = 4;
@@ -937,7 +946,7 @@ const COURSES = [
       Zfins w280 s200 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 Q320l:45 s160 Pwingwall@-160:-1 s240 Q320r:45 s160 Pwingwall@160:1 s240 K2 s800 w260 s300 br30:650 s450 Pfin@0 s400 K2 s800
       c Zicefall t:ice g0.28 Plift@-175:3 s250 K1@-30 w200 s500 Ppylon@-60:2 s750 X50/0.2 s250 K2@-30 s800 w240 R140@0^k s450 K2@-20 s650 R140@-10^k s450 K2@10 s170 X80 s130 R1020@0,10,0,-25,-20,20,40,25,10,10^3,4,5,5,5,5,5,4,3,3:gold s170 T28@-60^56:ice s60 J1@-60 s200 T32@40^64:ice s260 T26@-20^50:ice s260 T30@70^60:ice s300 o9 s300 t:pack br30:650 s200 h s200
       c Ztimber w300 Ptrestle@0 i3200@0:60 s200 Pfence@-95:4 K1@95 s650 s600 Pflume@-104:3 K2@100 s700 R180@-90:wood s800 Pfence@-95:3 s300 Premnant@100 s550 Plean@0 s300 w260 Pfence@95:3 s250 bl30:700 s300 K3 A970:220 s100 w180 br85:110 s90 bl170:110 s90 br85:110 w260 s280 Pfence@-100:3 s100 Pramp@40:180 s180 J1@-115 s300 w320 s100 i1100@-40:28 R650@-112^b s1100 l12:900 w260 s500
-      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 s60 D30 w200 s400 R160@-45 s100 Ppump@45 s350 K1@-40 s800 R180@-45,25,35,35^d s400 R160@0 s400 K1 s120 Ptram@0 s380 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 w320 s700 ${GLASS_CAVE_SCRIPT}
+      c Zspill Ptank@-200 Pstand@225 x s300 Ppower@0 g0.32 Psign@-138 S2000@-265:40 s500 R300@-265 s350 K1 s500 K2@-265 R160@-30,30,-30:wood s1050 Pweir@0:300 Psluice@0 s60 D30 w200 s400 R160@-45 s100 Ppump@45 s350 K1@-40 s800 R180@-45,25,35,35^d s400 R160@0 s400 K1 s120 Ptram@0 s380 w260 o8 s250 Pgroomer@30:500 s750 g0.4 b30r135:420 b36r135:420 s700 r90:380 w320 s700 ${GLASS_CAVE_SCRIPT}
       w260 Zpipe g0.3 s1200
       c g0.36 K1 s700 w200 s300 H1400:30 s1400 Pwrap@0:1 s500 w260 r25:900 s100 K2@-30 s700 Q700r s150 R140@-50 s550 Zwing l20:900 s300 K3 s1000
       c w400 Pstand@250 r20:1000 s1000 Q500l:45 Q500r:45 s240 Pwingsbig@0:380 s260 K4 s260 X110 s1000 K3@20 s1000 g0.2 x Pstand@-225:-1 s900`,
@@ -989,7 +998,7 @@ const COURSES = [
       w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i1500@0:40 R160@-95 K1@95 s450 o9 s250 K1@95 s830 Pfest@0 s500 w220 s252 Pburied@0:1 s120 l20:800 s250 K1@-40 s100 Proad@0:240 s300 K2 s250 J1@80 s98
       Zlift Plift@150:3 s200 R140@-30 s400 K1@-30 s300 Pliftx@0 s250 br30:600 s150 Pfence@45:3 s500 Pwires@0:-1 o9 s250 K2 s450 Pxing@0 s350
       c Pgondola@-150:4 w240 g0.26 s300 K1 s350 Pgroomer@0:600 s950
-      c Zmine w300 g0.3 s100 Phead s100 R800@-125,-125,-80,-30^3,3,3,3 R800@125,125,80,30^3,3,3,3 s148 U64@-20^8 s152 U46@40^6 s100 U58@-45^8 U50@50^7 s148 U40@0^6 s152 U66@5^9 s148 K1@0 s200 R400@0^3,8,15,15,15 s100 U80@-62^10 s152 U56@68^8 s200 o9 s100 Pcarts s200 R700@-20,-60,-120,-125^3,3,3,3 R700@20,60,120,125^3,3,3,3 s148 U60@0^8 s152 K2@0 s148 U40@-20^5 s50 U60@-55^8 U60@55^8 s204 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
+      c Zmine w300 g0.3 s100 Phead s100 R800@-125,-125,-80,-30^3,3,3,3~run120:2 R800@125,125,80,30^3,3,3,3~run105:3 s148 U64@-20^8 s152 U46@40^6 s100 U58@-45^8 U50@50^7 s148 U40@0^6 s152 U66@5^9 s148 K1@0 s200 R400@0^3,8,15,15,15 s100 U80@-62^10 s152 U56@68^8 s200 o9 s100 Pcarts s200 R700@-20,-60,-120,-125^3,3,3,3 R700@20,60,120,125^3,3,3,3 s148 U60@0^8 s152 K2@0 s148 U40@-20^5 s50 U60@-55^8 U60@55^8 s204 Zpipe w200 g0.18 s300 H1300:30 g0.32 s1300 R140@0 s450 r30:700 s250 K2@30 s800 t:ice o8 s300 o8 s300 t:pack bl30:600 s200 R200@-40,10,-40^t s400 K3 s1000
       c Zgully g0.32 G1500l^130~60 R400@80,60,20,-10,20,60,80^3,4,5,6,5,4,3:gold s200 T24@40^60 s400 Ppylon@-50:3 s300 T30@-20^44 s60 J1@-20 s240 T22@60^70 s60 J2@60 s240 Psign@124 M0 S2200@240:44 K2@-30 s800 t:ice R140@0^k R300@240^t s450 K2@20 R240@244,234:wood s1000 Pfin@-15 s400 M9:1300 t:pack s200 Pwrap@0:1 s450 br30:700 s300
       c Ztrident w380 t3000:pow@-200,-110 t3000:ice@110,200 i3000@-75:35 i3000@75:35 s200 R240@-140 K4@0 s1200 R200@-140 o9 s700 R180@-140:wood K1@0 s1000 w300 g0.4 l15:1000 w320 s100 i1100@-40:28 R650@-112^b:wood s1100 s400 w260 K1 s550
       c Zmill w340 g0.32 Pstand@220 s200 Pmill@-225:-1 s300 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4:belt Pflume@110:14 s120 K1@0 Pshed@156 s120 Pshed@55 s120 Plog@-15 s100 Pgantry@110 U70@-20^7:log s120 K1@10 s200 R140@0:wood Pshed@156 s200 R300@-100,100^4,8,8,4:wood s364 U80^7:log s88 i780@110:48:v s40 R640@110^2,12,12,12,12,12,4:belt Pflume@-110:14 s120 K1@0 Pshed@-156 s120 Pshed@-55 s120 Plog@15 s100 Pgantry@-110 U70@20^7:log s120 Pcrane@-150:1 K1@-10 s200 R140@0:wood Pshed@-156 s200 R300@100,-100^4,8,8,4:wood s364 U80^7:log s88 i780@-110:48:v s40 R640@-110^2,12,12,12,12,12,4:belt Pflume@110:14 s120 Plog@0 Pshed@156 s120 Pshed@55 s130 Pstilts@0 s148 Pgantry@110 U70@-20^7:log s152 K2@0 Pshed@156 s300 R160@0:wood s100 Pmill@225:1 s400 w260 s300 g0.42 b40l140:240 s50 b40r160:230 s50 b40l140:240 g0.32 s300
