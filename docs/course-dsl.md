@@ -59,7 +59,7 @@ centre line (negative = left). The piste's half-width `hw` is half of the `w` va
 |---|---|
 | `H<len>[:<deg>]` | half-pipe over len (walls default 35°; lips launch you) |
 | `Q<len><l\|r>[:<deg>]` | quarter-pipe wall on one side |
-| `H<len>@<lat0>,<lat1>^<h>[:<look>]` | half-pipe in a span of the width only (a trough with lips at lat0 and lat1, walls h high): other lines ride on beside it. Lips launch you up and back in. `:look` paints it (`PIPE_LOOKS`). Hull Graveyard's cut-open hull |
+| `H<len>@<lat0>,<lat1>^<h>[:<look>]` | half-pipe in a span of the width only (a trough with lips at lat0 and lat1, walls h high): other lines ride on beside it. Lips launch you up and back in. `:look` paints it (`PIPE_LOOKS`). Hull Graveyard's cut-open hull. A room may taper its ends (`q.ta`, `q.tb`) or skew it across the run (`q.sk`, lat per unit of s) in its cliffPrep |
 | `Q<len><l\|r>@<lat0>,<lat1>^<h>[:<look>]` | the same with one wall, rising over the span to its lip on the l or r side. Hull Graveyard's capsized hull |
 | `V<len>[:<deg>]` | V-chute (sides default 12°) |
 | `D<h>[:<len>][@<lat0>,<lat1>[)<r>]]` | drop: the run falls away by h, a cliff, or a rounded roll-over len long. The ground before it is lifted so the run keeps its overall line. With `@lat0,lat1` it is a **partial cliff**: only that span drops as written; the rest of the width rolls down a gentle ride-around ramp (`max(300, 10h)` long), blended over 20 units at the span's edges. Use a span past the piste edge (e.g. `@-200,15`) to cliff one whole side. `)r` (span only) bends the lip into an arc of radius r, bowing downhill at the middle (Ring Terraces). |

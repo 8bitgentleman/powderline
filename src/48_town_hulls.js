@@ -7,7 +7,7 @@
 //     lemon-capped gunwale, fly off the bow onto the next one's stern gunwale, and so on to the bottom gate without
 //     touching the ice (ds 250-2850): TN_HULLS_CHS lays them, each stern on the flights off the last bow. Tokens and
 //     cutters' stays (bars) on most of them, late on the rail.
-//     Hidden in it, the hold (ds ~1050-1360): the bulk carrier's deck is broken open; the hatch coaming down its middle
+//     Hidden in it, the hold (ds ~940-1280): the bulk carrier's deck is broken open; the hatch coaming down its middle
 //     (a rail from its stern, or a transfer off either gunwale) bends down into the hold and leaves you on its floor.
 //     Ride the hold and swing right out through the gash torn in its side; miss it and the bow closes in.
 //   middle: a hull cut open lengthwise lying on its keel, its sides a half-pipe (H in a span: blue frames for rungs,
