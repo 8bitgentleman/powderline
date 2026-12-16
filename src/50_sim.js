@@ -218,6 +218,17 @@ function terrainAir(C, r, gnd, wasKick, tx, ty) {
       return true;
     }
   }
+  // the same at the lip of a pipe in a span of the width (H/Q with @lat0,lat1, 40_course.js pipeZ). Its outer face falls
+  // away, so even a slow one going over is turned back in (else the crest below threw it out over the side)
+  if (C.mbPipe) {
+    const sd = pipeLip(C, gnd.j * STEP, r.lat, lat), vlo = (-r.vx * ty + r.vy * tx) * sd;
+    if (sd && vlo > 0 && tz > 8) {
+      const k = vlo * 1.1 + 12;
+      r.vx += ty * sd * k; r.vy -= tx * sd * k;
+      launch(r, Math.max(prev, vlo * 0.85, 30), 'lip');
+      return true;
+    }
+  }
   // a cliff edge: the ground is suddenly well below. A roll-over or the top of a ramp: the ground
   // keeps curving away faster than gravity for a few steps running
   const d2 = (gvz - prev) / DT;
@@ -459,7 +470,7 @@ function tryMount(C, r, inp, air) {
   if (sp < 40) return false;
   const cap = (air ? RAIL_CAP_AIR : RAIL_CAP) + 0.02 * sp, m = cap * 2 + 8;
   for (const q of r.rails) {
-    if (q === r.lastRail && r.railCool > 0) continue;
+    if ((q === r.lastRail && r.railCool > 0) || (q.noBot && r.bot)) continue; // noBot: a player's line (Hull Graveyard's hold)
     if (r.x < q.x0 - m || r.x > q.x1 + m || r.y < q.y0 - m || r.y > q.y1 + m) continue;
     const P = railProject(q, r.x, r.y), u = P.u, v = P.v;
     if (u < (air ? 0 : -2) || u > q.L - 8 || railGapAt(q, u)) continue;

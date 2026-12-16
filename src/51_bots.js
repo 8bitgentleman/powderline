@@ -185,7 +185,7 @@ function botRailPlan(C, r, mem) {
   if (q && r.s > q.s + 30) q = mem.rail = null; // ridden or missed: on to the next
   if (q && behindIsl(q)) q = mem.rail = null; // picked before an island came between (Hoodoo's glade twist): drop it
   if (!q) for (const c of C.F.rail) {
-    if (c.s < r.s + 40 || c.s > r.s + 1100) continue;
+    if (c.s < r.s + 40 || c.s > r.s + 1100 || c.noBot) continue; // noBot: a player's line (Hull Graveyard's hold coaming)
     if (Math.abs(c.lat0) > C.hw[clamp(Math.round(c.s / STEP), 0, C.n - 1)]) continue;
     if (Math.abs(c.lat0 - r.lat) > (c.s - r.s) * 0.35) continue;
     if (C.caves && !caveRailOk(C, r, c)) continue; // in an ice cave's colonnade, only rails in our own line (63_cave.js)
