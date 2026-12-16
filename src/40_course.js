@@ -783,11 +783,14 @@ function bakeMounds(C) {
 // A room may taper a pipe's ends (q.ta, q.tb: over that far from its top and bottom end its span narrows to nothing,
 // toward its middle, or toward the lip for a quarter): a hull's bow and stern (48_town_hulls.js)
 const PIPE_FACE = 16, PIPE_LOOKS = {};
+// A room may also skew one (q.sk, lat per unit of s about its middle): the span drifts across the run, a hull lying at an
+// angle to the fall line
 function pipeSpan(q, s) {
   const f = Math.min(1, q.ta ? (s - q.s) / q.ta : 1, q.tb ? (q.s1 - s) / q.tb : 1), k = f >= 1 ? 1 : Math.sqrt(Math.max(0, f));
-  if (q.side > 0) { _ps[0] = q.l1 - (q.l1 - q.l0) * k; _ps[1] = q.l1; }
-  else if (q.side < 0) { _ps[0] = q.l0; _ps[1] = q.l0 + (q.l1 - q.l0) * k; }
-  else { const hw = (q.l1 - q.l0) / 2 * k; _ps[0] = q.lat - hw; _ps[1] = q.lat + hw; }
+  const o = q.sk ? q.sk * (s - (q.s + q.s1) / 2) : 0;
+  if (q.side > 0) { _ps[0] = q.l1 - (q.l1 - q.l0) * k + o; _ps[1] = q.l1 + o; }
+  else if (q.side < 0) { _ps[0] = q.l0 + o; _ps[1] = q.l0 + (q.l1 - q.l0) * k + o; }
+  else { const hw = (q.l1 - q.l0) / 2 * k; _ps[0] = q.lat - hw + o; _ps[1] = q.lat + hw + o; }
   return _ps;
 }
 const _ps = [0, 0];
@@ -803,7 +806,7 @@ function pipeZ(q, s, lat) {
     if (t <= 0) return 0;
     u = o > 0 ? 1 + o / PIPE_FACE : t;
   } else {
-    const hw = (l1 - l0) / 2, d = Math.abs(lat - q.lat), o = d - hw;
+    const hw = (l1 - l0) / 2, d = Math.abs(lat - (l0 + l1) / 2), o = d - hw;
     u = o > 0 ? 1 + o / PIPE_FACE : Math.max(0, (d - hw * 0.3) / (hw * 0.7));
   }
   if (u >= 2) return 0;
