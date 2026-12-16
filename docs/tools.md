@@ -252,6 +252,34 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.
 
+## Course thumbnails (`tools/thumbs.js`)
+
+The Pick a run cards show one small invented scene per course: a side-on (horizontal camera) voxel diorama built from
+that course's own models, with Kiko doing the course's move. `node tools/thumbs.js [id ...]` renders them (~1 s each,
+pure node, no browser) into `src/73_thumbs_data.js` (generated and committed, like the voice data) and
+`build/thumbs/<id>.png` (as shipped) and `<id>@4x.png` (to look at). The build does not run it: rerun it after you
+change a scene or a model a scene uses, and commit the data file. A course with no scene file gets no picture.
+
+- `tools/thumbs/load.js` runs the game's `src/` up to `6x_` in a node vm (as `course-map.js` does) for `MODEL_DEFS`,
+  `vRider`, `vRail`, `COURSES`.
+- `tools/thumbs/render.js`: one voxel `World` grid; `put(model or Vox, x, y, z, { rot, flipX, roll, night, halo })`
+  places a model (`roll` tilts it about the depth axis, for airs). `render()` is an orthographic camera (yaw, pitch,
+  scale, look) that fills every exposed voxel face with a depth buffer, marches sun shadows, inks an outline round
+  props, rings the rider in a white halo, then adds stepped night glow. Skies are hard colour bands; far mountains are
+  jagged `ridge()` silhouettes. Effects drawn after: `fxArc` (dashed air trail from the lip), `fxDots` (rail sparks,
+  carve spray), `fxShadow`.
+- `tools/thumbs/lib.js`: the scaffold most scenes use. `scene({ H, col })` builds the ground from a height function
+  (y < ~50 is the run in front, falling left to right; behind it the course's mid and back bands), `hero()` places
+  Kiko with an act (`air` with a kicker and trail, `grind` with sparks, `carve` with spray), `rail()`, `lights()` for
+  night ambient plus stepped light pools, `shoot()` renders at 256x144.
+- `tools/thumbs/scenes/<course id>.js`: one per course. Copy one with the same time of day to start a new course's.
+
+Readability rules (Matt, 2026-12-16): the rider must read at card size, so keep Kiko against sky or lit snow, keep the
+halo, tilt airs and show the action (trail, sparks, spray). Stay voxel and pixel art: hard bands, no smooth gradients.
+Gotchas: the mountain (`mt_*`) and Lantern (`lr_*`) models are much bigger than the rest, so zoom out to ~1.2-1.4 for
+them. Text on a sign reads mirrored side-on, so put it with `flipX`. Emissive voxels bloom under `glow`, so light big
+surfaces with `lights()` pools instead.
+
 ## Course maps (`tools/course-map.js`, `PL_MAPS=1 ./build.sh`)
 
 `PL_MAPS=1 ./build.sh` (or `node tools/course-map.js` alone) writes a full map of each course to `build/maps/<id>.png`: a poster with the course's true shape on the

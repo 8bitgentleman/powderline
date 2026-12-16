@@ -54,6 +54,7 @@ node test/rime.js          # Rime Temple: hangar corner cut made with a plain po
 node test/hoodoo.js        # Hoodoo: braid lanes, the slot's corner cut, bots finish every room and the course
 node test/lampline.js      # Lampline: the falls landing, the pond corner cut, bots finish every room and the course
 node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / tokens / gaps on rails, bots hop them
+node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
