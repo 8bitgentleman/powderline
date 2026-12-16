@@ -184,6 +184,7 @@ hoodooRoom({
       [1500, 'Pchev@' + (HD_CK_DIV + 6) + ':-1'],
       [1700, 'r20:1000'],
       [2049, 'R560@-30,-28,-30,-34^3,9,9,4'],                      // porch rail along the cabins
+      [2250, 'Pgeyser@90'], [2350, 'Pgeyser@25:23'],                // geysers in the street (48_movers.js): ride one as it blows
       [2400, 'D10@-260,' + (HD_CK_DIV - 18)],                     // more frozen falls down the creek
       [2700, 'K2@60'],
       [2900, 'R420@150,160,140^3,9,4'],
@@ -191,10 +192,12 @@ hoodooRoom({
       [3300, 'K1@-10'],
       [3500, 'l24:900'],
       [3877, 'o6'],
+      [3910, 'Pgeyser@70'], [4010, 'Pgeyser@140:23'],
       [4100, 'R600@-28,-30,-26,-32^3,10,10,4'],
       [4300, 'D10@-260,' + (HD_CK_DIV - 18)],
       [4400, 'K1@100'],
       [4800, 'D12@-260,' + (HD_CK_DIV - 18)],                     // frozen fall 3
+      [4900, 'Pgeyser@40'], [5020, 'Pgeyser@110:15'], [5140, 'Pgeyser@50:30'],
       [5300, 'r18:1000'],
       [5614, 'R360@120,90,60^b'],
       [6100, 'K2@30 D10@-260,' + (HD_CK_DIV - 18)],

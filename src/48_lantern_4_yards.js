@@ -104,6 +104,8 @@ function lryBuild() {
   for (const m of L.moons) for (const sd of [-1, 1]) put('lr_moon', m, sd * L.div, 0, { fl: NC | OB_OVER });
   // the gatehouses between the courtyards: an arch over every lane
   for (const g of L.gates) for (const l of LRY_LAT) put('lr_gate', g, l, 0, { fl: NC | OB_OVER });
+  // a portcullis under every arch, each lane on its own third of the beat (48_movers.js): up, half (tuck), shut
+  L.gates.forEach((g, i) => LRY_LAT.forEach((l, j) => ev.push([g + 16, `Pportc@${l}:${(j * 18 + i * 9) % 54}`])));
   // the long halls down both sides
   for (let d = 40; d < L.len; d += 48) for (const sd of [-1, 1]) {
     put('lr_hwall', d, sd * (L.hw + 6), sd < 0 ? Math.PI : 0, { fl: NC });
