@@ -37,7 +37,7 @@ const ICE_COAST = townCourse(['fence', 'arena', 'hot', 'rail', 'dock', 'harbour'
   // sway: open pieces wander as well (meander, eased in at the door and out at the end); the dock's big airs, the
   // fence's switchbacks, the arena's and quay's own bends and the refinery stay true
   { lead: 's240 R220@-40,-20,10,30^3,4,4,3:wood s360 br45:700 s200 R220@40,20,-10,-30^3,4,4,3:wood s400 R200@0,-20,-30,-10^3,4,4,3:gold s460', link: 300, first: true,
-    sway: { hot: 'M10:1200', rail: 'M8:1500', harbour: 'M9:1300', hulls: 'M9:1300' }, links: [
+    sway: { hot: 'M10:1200', rail: 'M8:1500', harbour: 'M9:1300' }, links: [ // (the hull graveyard runs straight: its hulls lie in chains down the fall line)
     's240 R220@-60,-40,-10,10^3,4,4,3:wood s300 bl85:700 s160 R220@50,30,0,-20^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',     // fence -> arena
     's240 R220@40,20,-10,-30^3,4,4,3:gold s300 b26r120:650 s160 R220@-50,-30,0,20^3,4,4,3:gold s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',  // arena -> hot: back round
     's240 R220@-50,-30,0,20^3,4,4,3:wood s300 br50:800 s160 R220@60,40,10,-10^3,4,4,3:wood s200 R200@0,-20,-30,-10^3,4,4,3:gold s420',      // hot -> rail

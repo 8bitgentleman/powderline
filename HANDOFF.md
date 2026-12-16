@@ -49,7 +49,8 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
 - [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
-- [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the hull graveyard (Matt to pick an idea), the crane loads' timing, the mall K3 behind the gate; medal times
+- [ ] Ice Coast's new Hull Graveyard (v0.59.0): hull chain, hold drop, cut-open hull pipe, capsized quarter, icebreaker lead, wreck derrick. Fair? Readable? Board: project files city/hulls/hulls_before_after.png
+- [ ] Ice Coast and Winter Capital (eighth and ninth courses, v0.55.0): ride both; the crane loads' timing, the mall K3 behind the gate; medal times
 - [ ] Lantern Rampart (seventh course, v0.54.0): ride it; medal times; the hall weave and the plaza garden fair? Corner cut not placed yet
 - [ ] Lampline (sixth course, v0.53.0): ride it; does the snaking slot gorge, the falls leap and the pond corner cut feel fair? Medal times
 - [ ] Hoodoo (fifth course, v0.51.0): ride it; do the slot's corner cut, the fin-top rails and the hoodoo gates feel fair? Medal times
@@ -81,6 +82,13 @@ Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md)
 Matt picked families A and B from the movers survey ([docs/movers_survey.md](docs/movers_survey.md)). `src/48_movers.js`:
 sluice (Glasswing), drawbridge (Pocket gorge), geysers (Hoodoo creek), portcullises (Lantern yards), carts on rails
 (`~run`, Couloir mine, Capital viaduct, Ice Coast rail yard); Ice Coast dock bascule and refinery vents; Capital fort portcullis and mall shutters. `node test/movers.js`. Clips: project files `movers/clips/`.
+
+**Course select scenes (v0.58.0, 2026-12-16, unpublished):** Matt asked for little pictures on the Pick a run cards. Each
+card now shows a small invented side-on voxel scene of its course, built from the course's own models, with Kiko doing
+the course's move (`tools/thumbs.js`, scenes in `tools/thumbs/scenes/`, data in `src/73_thumbs_data.js`; see
+docs/tools.md). Matt saw all ten mocked ("these are funny, let's merge"); after his first look the rider got a white
+halo, tilted airs, air trails and sparks, because in Neon Couloir she didn't stand out and her move wasn't always clear.
+Not checked on a phone by hand yet.
 
 **Rime Temple, the tenth course (v0.56.0, 2026-12-16, unpublished, PR from `claude/project-thread-gd9u1h`):** Matt
 promoted it from the lab (id `rime`, `#lab=rime` still finds it). Medal times from build/pars.json (pro 110.5 s, clean

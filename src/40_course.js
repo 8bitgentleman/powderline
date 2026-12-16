@@ -28,6 +28,10 @@
 //   i<len>+<ds>@...  an island that starts ds further on (so it can sit part way round the bend it is written with)
 //   H<len>[:<deg>]    half-pipe over the next len units (walls default 35 deg; lips launch you)
 //   Q<len><l|r>[:<deg>] quarter-pipe wall on one side over the next len units
+//   H<len>@<lat0>,<lat1>^<h>[:<look>]  a half-pipe in a span of the width only (a trough, lips at lat0 and lat1, walls h
+//                     high, a short outer face falling back to the snow): the other lines beside it ride on. Q<len><l|r>@..
+//                     the same with one wall, rising over the span to its lip on the l or r side. Mound system (pipeZ);
+//                     its lips launch you up and back in like a full pipe's (50_sim terrainAir); :look paints it (PIPE_LOOKS)
 //   V<len>[:<deg>]    V-shaped chute over the next len units (sides default 12 deg)
 //   D<h>[:<len>][@<lat0>,<lat1>]  drop: the run falls away by h here, a cliff, or a convex roll-over len
 //                     long. The ground before it is lifted gently so the run keeps its overall line.
@@ -173,6 +177,8 @@ function buildCourse(def) {
       }
       walk(len, dir / r);
     }
+    else if ((m = tok.match(/^([HQ])(\d+)([lr])?@(-?\d+),(-?\d+)\^(\d+)(?::([a-z]+))?$/))) // a pipe or quarter in a span of the width (pipeZ)
+      F.mound.push({ pipe: true, s, s1: s + +m[2], l0: Math.min(+m[4], +m[5]), l1: Math.max(+m[4], +m[5]), h: +m[6], side: m[1] === 'H' ? 0 : m[3] === 'l' ? -1 : 1, look: m[7] || null, lat: (+m[4] + +m[5]) / 2, r: 0 });
     else if ((m = tok.match(/^H(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_PIPE, side: 1, deg: +(m[2] || 35), wf: 0.7 });
     else if ((m = tok.match(/^Q(\d+)([lr])(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_WALL, side: m[2] === 'l' ? -1 : 1, deg: +(m[3] || 40), wf: 0.5 });
     else if ((m = tok.match(/^V(\d+)(?::(\d+))?$/))) F.sec.push({ s0: s, s1: s + +m[1], k: XK_V, side: 1, deg: +(m[2] || 12) });
@@ -768,17 +774,66 @@ function terrainSL(C, s, lat) {
 // reads as tipped rock, not a dome; the profile is a smooth cap, steeper on its uphill face.
 const MB = 256;
 function bakeMounds(C) {
-  C.mb = null; C.mbWall = false;
+  C.mb = null; C.mbWall = false; C.mbPipe = false;
   if (!C.F.mound.length) return;
   C.mb = [];
   for (const q of C.F.mound) {
     if (q.wall) { wallBake(q); C.mbWall = true; }
+    else if (q.pipe) C.mbPipe = true;
     else q.R = q.r / 2 + 6;
-    const a = q.wall ? q.s - 8 : q.s - q.R, b1 = q.wall ? q.s1 + 8 : q.s + q.R;
+    const a = q.wall || q.pipe ? q.s - 8 : q.s - q.R, b1 = q.wall || q.pipe ? q.s1 + 8 : q.s + q.R;
     for (let b = Math.floor(a / MB); b <= Math.floor(b1 / MB); b++) (C.mb[b] || (C.mb[b] = [])).push(q);
   }
   C.mk = new Uint8Array(C.n);
-  for (const q of C.F.mound) for (let i = Math.max(0, Math.floor((q.wall ? q.s - 8 : q.s - q.R) / STEP)); i <= Math.min(C.n - 1, Math.ceil((q.wall ? q.s1 + 8 : q.s + q.R) / STEP)); i++) C.mk[i] = 1;
+  for (const q of C.F.mound) for (let i = Math.max(0, Math.floor((q.wall || q.pipe ? q.s - 8 : q.s - q.R) / STEP)); i <= Math.min(C.n - 1, Math.ceil((q.wall || q.pipe ? q.s1 + 8 : q.s + q.R) / STEP)); i++) C.mk[i] = 1;
+}
+// a pipe in a span (H/Q with @lat0,lat1): height at s, lat. pipeZ.u is 0 on the floor rising to 1 at a lip, 1..2 down the
+// outer face (PIPE_FACE wide). A half-pipe's middle 30% is flat floor; a quarter's wall takes its whole span. Both ease
+// in and out over the first and last stretch (E) so you ride in and out of their ends
+// A room may taper a pipe's ends (q.ta, q.tb: over that far from its top and bottom end its span narrows to nothing,
+// toward its middle, or toward the lip for a quarter): a hull's bow and stern (48_town_hulls.js)
+const PIPE_FACE = 16, PIPE_LOOKS = {};
+// A room may also skew one (q.sk, lat per unit of s about its middle): the span drifts across the run, a hull lying at an
+// angle to the fall line
+function pipeSpan(q, s) {
+  const f = Math.min(1, q.ta ? (s - q.s) / q.ta : 1, q.tb ? (q.s1 - s) / q.tb : 1), k = f >= 1 ? 1 : Math.sqrt(Math.max(0, f));
+  const o = q.sk ? q.sk * (s - (q.s + q.s1) / 2) : 0;
+  if (q.side > 0) { _ps[0] = q.l1 - (q.l1 - q.l0) * k + o; _ps[1] = q.l1 + o; }
+  else if (q.side < 0) { _ps[0] = q.l0 + o; _ps[1] = q.l0 + (q.l1 - q.l0) * k + o; }
+  else { const hw = (q.l1 - q.l0) / 2 * k; _ps[0] = q.lat - hw + o; _ps[1] = q.lat + hw + o; }
+  return _ps;
+}
+const _ps = [0, 0];
+function pipeZ(q, s, lat) {
+  pipeZ.u = 0;
+  if (s < q.s || s > q.s1) return 0;
+  const E = Math.min(90, (q.s1 - q.s) / 4), e = smooth(clamp(Math.min(s - q.s, q.s1 - s) / E, 0, 1));
+  const [l0, l1] = pipeSpan(q, s);
+  if (l1 - l0 < 2) return 0;
+  let u;
+  if (q.side) {
+    const t = q.side > 0 ? (lat - l0) / (l1 - l0) : (l1 - lat) / (l1 - l0), o = q.side > 0 ? lat - l1 : l0 - lat;
+    if (t <= 0) return 0;
+    u = o > 0 ? 1 + o / PIPE_FACE : t;
+  } else {
+    const hw = (l1 - l0) / 2, d = Math.abs(lat - (l0 + l1) / 2), o = d - hw;
+    u = o > 0 ? 1 + o / PIPE_FACE : Math.max(0, (d - hw * 0.3) / (hw * 0.7));
+  }
+  if (u >= 2) return 0;
+  pipeZ.u = u;
+  return e * (q.h * (u <= 1 ? u * u : 2 - u) + 0.3); // (+0.3: the floor is part of it, so it is painted as the pipe's)
+}
+// the lip side (-1 left, +1 right) of a span pipe crossed going from lat0 to lat1 at s, or 0 (50_sim terrainAir)
+function pipeLip(C, s, lat0, lat1) {
+  const L = C.mb[Math.floor(s / MB)];
+  if (!L) return 0;
+  for (let k = 0; k < L.length; k++) {
+    const q = L[k];
+    if (!q.pipe || s < q.s + 40 || s > q.s1 - 40) continue;
+    const [l0, l1] = pipeSpan(q, s);
+    for (const sd of q.side ? [q.side] : [-1, 1]) { const l = sd > 0 ? l1 : l0; if ((lat0 - l) * sd < 0 && (lat1 - l) * sd >= 0) return sd; }
+  }
+  return 0;
 }
 const moundR = (q, a) => q.r / 2 * (0.86 + 0.1 * Math.sin(a * 3 + q.s * 0.01) + 0.06 * Math.sin(a * 7 + q.lat * 0.1));
 // height of the mounds at s, lat (0 off them); moundZ.q is the tallest one there, moundZ.u how far out (0 top, 1 foot)
@@ -792,6 +847,7 @@ function moundZ(C, s, lat) {
   for (let k = 0; k < L.length; k++) {
     const q = L[k];
     if (q.wall) { const h = wallZ(q, s, lat); if (h > z) { z = h; moundZ.q = q; moundZ.u = wallZ.u; } continue; }
+    if (q.pipe) { const h = pipeZ(q, s, lat); if (h > z) { z = h; moundZ.q = q; moundZ.u = pipeZ.u; } continue; }
     const ds = s - q.s, dl = lat - q.lat;
     if (ds > q.R || ds < -q.R || dl > q.R || dl < -q.R) continue;
     if (q.giant) { // the colossus: a long low body, rising from the feet to the chest, then the head falling away fast
