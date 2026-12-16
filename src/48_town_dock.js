@@ -267,6 +267,7 @@ townPiece({
       [470, 'R260@96,90,64,40,44^b:gold'],               // a curved lemon hose rail on the right
       [480, 'w200'],
             [800, 'K2w@-35'],
+      [780, 'Pdraw@64'],                                   // a bascule span on the slipway (48_movers.js): the safe line waits for it or rides it as a ramp
       [TN_DOCK_LIP, 'D40@-112,' + (TN_DOCK_SPLIT - 16)],
       [TN_DOCK_LIP + 4, `X120@-150,${TN_DOCK_SPLIT - 14}:w`], // open water under the dock end: roll off short and you are in
       [TN_DOCK_LIP + 20, 't:ice'],
