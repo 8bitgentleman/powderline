@@ -286,8 +286,9 @@ const MENU = {
       const b = SAVE.best[c.id], R = SAVE.runs[c.id] || {}, par = GAME.par(i), t = b ? b.t : null, md = medalFor(t, par);
       if (md >= 3) gold++; if (md >= 2) silver++; wins += R.wins || 0;
       const chips = (b && b.place ? `<span class="chip on pix">🏁 BEST ${ordinal(b.place).toUpperCase()}</span>` : '') + (b && b.score ? `<span class="chip pix">TRICKS ${b.score.toLocaleString()}</span>` : '');
+      const pic = COURSE_THUMBS[c.id]; // a side-on scene of the course (73_thumbs_data.js, tools/thumbs.js)
       return `<div class="card" tabindex="0" data-go="race" data-arg="${i}">
-        <h3 class="disp">${c.name}</h3><div class="d pix">${c.diff.toUpperCase()} · ${c.tod.toUpperCase()}</div>
+        ${pic ? `<img class="thumb" src="${pic}" alt="">` : ''}<h3 class="disp">${c.name}</h3><div class="d pix">${c.diff.toUpperCase()} · ${c.tod.toUpperCase()}</div>
         ${t != null ? `<div class="big">${medalBadge(md)}<span class="t disp m${md}">${fmtTime(t)}</span></div>` : `<div class="s">${c.blurb}</div>`}
         ${medalTiles(par, t)}
         ${t != null ? `<div class="gap disp">${nextMedalLine(par, t)}</div>` : ''}

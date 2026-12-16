@@ -77,6 +77,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
+**Course select scenes (v0.58.0, 2026-12-16, unpublished):** Matt asked for little pictures on the Pick a run cards. Each
+card now shows a small invented side-on voxel scene of its course, built from the course's own models, with Kiko doing
+the course's move (`tools/thumbs.js`, scenes in `tools/thumbs/scenes/`, data in `src/73_thumbs_data.js`; see
+docs/tools.md). Matt saw all ten mocked ("these are funny, let's merge"); after his first look the rider got a white
+halo, tilted airs, air trails and sparks, because in Neon Couloir she didn't stand out and her move wasn't always clear.
+Not checked on a phone by hand yet.
+
 **Rime Temple, the tenth course (v0.56.0, 2026-12-16, unpublished, PR from `claude/project-thread-gd9u1h`):** Matt
 promoted it from the lab (id `rime`, `#lab=rime` still finds it). Medal times from build/pars.json (pro 110.5 s, clean
 140.5 s). For the CPU rivals the steps and the lab's greenhouse beds now list their solids (`rtBotSolids` in
