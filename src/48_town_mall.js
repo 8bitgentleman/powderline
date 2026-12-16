@@ -442,7 +442,7 @@ function tnMallBuild() {
   // ---- the Lantern Gate: the middle arch over the kicker lane, a side arch each side, solid pier feet
   O('tn_mall_gate', T.GATE, 0, X, { fl: OB_NOCOL | OB_OVER });
   // roll-down shutters in the three arches (48_movers.js), on their own beats: the pool line meets the middle one head on
-  ev.push([T.GATE + 16, 'Pshut@0'], [T.GATE + 16, 'Pshutm@-103:18'], [T.GATE + 16, 'Pshutm@103:36']);
+  ev.push([T.GATE - 12, 'Pshut@0'], [T.GATE - 12, 'Pshutm@-103:18'], [T.GATE - 12, 'Pshutm@103:36']); // on the uphill face: the gate's roof hides what stands under it
   O('tn_mall_wing', T.GATE, 115, X, { fl: OB_NOCOL | OB_OVER }); O('tn_mall_wing', T.GATE, -115, -X, { fl: OB_NOCOL | OB_OVER });
   for (const l of [-146, -60, 60, 146]) for (const dd of [-9, 9]) O('tn_mall_pier', T.GATE + dd, l, 0, { fl: 0 });
   // ---- the grand steps: K3 at the top on the middle lane, the steps a roll-over drop across the run
