@@ -302,8 +302,8 @@ const LANT = [PR_PINK, PR_LEMON, PR_CYAN, 0xb070ff];
 LANT.forEach((c, k) => def('prop_lantern' + k, { N: 8, outline: 'soft', shadow: false }, () => { const v = new Vox(5, 5, 6); v.ell(2.5, 2.5, 3, 2.5, 2.5, 2.6, (x, y, z) => z === 3 ? 0xffffff : c, 2); v.box(2, 2, 5, 3, 3, 6, PR_INK); return v; }));
 // sculptures: original chunky shapes carved from ice on a snow plinth. ~30 x 26 x 28
 function iceShade(x, y, z, seed) { return hashf(x, y, z + seed) < 0.18 ? PI_IN.ice3 : z % 9 === 0 ? PI_IN.ice2 : PI_IN.ice; }
-function vSculpt(kind) {
-  const v0 = vSculptBase(kind), K = 1.45, v = new Vox(Math.round(30 * K), Math.round(26 * K), Math.round(29 * K));
+function vSculpt(kind, base) {
+  const v0 = base || vSculptBase(kind), K = 1.45, v = new Vox(Math.round(30 * K), Math.round(26 * K), Math.round(29 * K));
   for (let z = 0; z < v.sz; z++) for (let y = 0; y < v.sy; y++) for (let x = 0; x < v.sx; x++) {
     const X = Math.floor(x / K), Y = Math.floor(y / K), Z = Math.floor(z / K);
     if (v0.get(X, Y, Z)) v.set(x, y, z, Z < 4 ? v0.col(X, Y, Z) : iceShade(x, y, z, 95 + kind * 7));

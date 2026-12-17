@@ -11,7 +11,8 @@
 //   V.side2 (optional) sz x sx      the +y side, when the two sides differ (same orientation as side)
 //   V.front sz rows of sy           looking from -x (the x = 0 end); column = y
 //   V.back  sz rows of sy           looking from +x; column = y (not mirrored: same columns as front)
-// o.round: clip each layer to the ellipse its side and front spans describe (towers, pots, round bodies).
+// o.round: clip each layer to the ellipse its side and front spans describe (towers, pots, round bodies); true for
+// every layer, or a number: round only the layers from that z up (a round body on a square plinth).
 //
 // A voxel is kept only where every view covers it: top AND side AND (front OR back). So the views set the
 // silhouette, and nothing hidden from all four (a hollow, a truck bed, a chimney beside a taller cab) can be
@@ -30,7 +31,7 @@ function carveVox(V, o) {
     for (let x = 0; x < sx; x++) along[x] = !!px(V.side, x, r) || !!(V.side2 && px(V.side2, x, r));
     for (let y = 0; y < sy; y++) across[y] = !!px(V.front, y, r) || !!px(V.back, y, r);
     let ell = null;
-    if (o.round) {
+    if (o.round === true || (typeof o.round === 'number' && z >= o.round)) {
       const xs = along.flatMap((b, i) => b ? [i] : []), ys = across.flatMap((b, i) => b ? [i] : []);
       // a gap in the row means separate posts or legs: keep those square
       if (xs.length && ys.length && xs.length === xs[xs.length - 1] - xs[0] + 1 && ys.length === ys[ys.length - 1] - ys[0] + 1)
