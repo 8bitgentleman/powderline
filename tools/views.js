@@ -1,4 +1,5 @@
-// Four-view import: a PNG drawn in any pixel editor -> the character grids carveVox (src/31_carve.js) reads.
+// Four-view import: a 1:1 PNG of four views -> the character grids carveVox (src/31_carve.js) reads. Props are
+// normally written as grids in code (docs/carve.md); this is for when the views already exist as an image.
 //   node tools/views.js sheet.png [NAME]      prints `const NAME = { pal, top, side, front, back };` to paste in src/34_views.js
 //   node tools/views.js sheet.png NAME --write --model prop_x [--round Z] [--glow ab] [--col R|HX,HY] [--n 48]
 //       writes it into src/34_views.js (replacing an earlier NAME) with a def() for the model if it has none; then

@@ -55,7 +55,7 @@ node test/hoodoo.js        # Hoodoo: braid lanes, the slot's corner cut, bots fi
 node test/lampline.js      # Lampline: the falls landing, the pond corner cut, bots finish every room and the course
 node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / tokens / gaps on rails, bots hop them
 node test/movers.js        # movers: sluice, drawbridge, geyser, portcullis act as their state says; carts on rails; bots finish
-node tools/views.js v.png NAME --write --model prop_x   # four drawn views (PNG) -> a carved prop (docs/carve.md)
+node tools/pl.js turn prop_x --views NAME   # a prop carved from four char-grid views (src/34_views.js, docs/carve.md) at 8 angles
 node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
