@@ -1,11 +1,16 @@
 // Four-view import: a PNG drawn in any pixel editor -> the character grids carveVox (src/31_carve.js) reads.
 //   node tools/views.js sheet.png [NAME]      prints `const NAME = { pal, top, side, front, back };` to paste in src/34_views.js
+//   node tools/views.js sheet.png NAME --write --model prop_x [--round Z] [--glow ab] [--col R|HX,HY] [--n 48]
+//       writes it into src/34_views.js (replacing an earlier NAME) with a def() for the model if it has none; then
+//       `node tools/pl.js turn prop_x --views NAME` shows the drawn views and the carved model at 8 angles.
 // The sheet: one row, TOP, SIDE, FRONT, BACK, left to right, at one pixel per voxel, on a transparent background,
 // with at least one empty column between views. TOP is sx wide and sy tall (front of the model at the left, x = 0),
 // SIDE sx wide and sz tall, FRONT and BACK sy wide and sz tall, bottoms level. Every colour gets a palette character;
 // add `glow: '..'` by hand for the ones that should light up at night. Plain node, 8-bit RGB/RGBA PNGs, no interlace.
 const fs = require('fs'), zlib = require('zlib');
-const [, , file, NAME = 'NEW_VIEWS'] = process.argv;
+const argv = process.argv.slice(2), opt = {}, pos = [];
+for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith('--')) { const k = argv[i].slice(2), v = argv[i + 1]; if (v == null || v.startsWith('--')) opt[k] = true; else { opt[k] = v; i++; } } else pos.push(argv[i]); }
+const [file, NAME = 'NEW_VIEWS'] = pos;
 if (!file) { console.error('usage: node tools/views.js sheet.png [NAME]'); process.exit(1); }
 
 function readPng(buf) {
@@ -54,5 +59,18 @@ const [top, side, front, back] = grids;
 if (top[0].length !== side[0].length || front[0].length !== top.length || side.length !== front.length || back.length !== front.length)
   console.error('warning: sizes disagree: top ' + top[0].length + 'x' + top.length + ', side ' + side[0].length + 'x' + side.length + ', front ' + front[0].length + 'x' + front.length + ', back ' + back[0].length + 'x' + back.length);
 const g = (n, rows) => '  ' + n + ': [\n' + rows.map(r => "    '" + r + "',").join('\n') + '\n  ],';
-console.log('const ' + NAME + ' = {\n  pal: { ' + [...pal].map(([c, k]) => k + ': 0x' + c.toString(16).padStart(6, '0')).join(', ') + ' },\n' +
-  [g('top', top), g('side', side), g('front', front), g('back', back)].join('\n') + '\n};');
+const block = 'const ' + NAME + ' = {\n  pal: { ' + [...pal].map(([c, k]) => k + ': 0x' + c.toString(16).padStart(6, '0')).join(', ') + ' },\n' +
+  (opt.glow ? "  glow: '" + opt.glow + "',\n" : '') + [g('top', top), g('side', side), g('front', front), g('back', back)].join('\n') + '\n};';
+if (!opt.write) { console.log(block); process.exit(0); }
+// --write: into src/34_views.js, replacing an earlier block of the same name, plus a def() for the model
+const path = require('path'), dst = path.join(__dirname, '..', 'src', '34_views.js');
+let src = fs.readFileSync(dst, 'utf8');
+const at = src.indexOf('const ' + NAME + ' = {');
+if (at >= 0) src = src.slice(0, at) + block + src.slice(src.indexOf('\n};', at) + 3);
+else src = src.replace(/\n*$/, '\n\n// ' + NAME + ': imported from ' + path.basename(file) + ' by tools/views.js\n' + block + '\n');
+if (opt.model && !src.includes("def('" + opt.model + "'")) {
+  const col = opt.col ? (String(opt.col).includes(',') ? '[' + opt.col + ']' : opt.col) : '[' + Math.ceil(top[0].length / 2) + ', ' + Math.ceil(top.length / 2) + ']';
+  src += "def('" + opt.model + "', { N: " + (opt.n || 48) + ', col: ' + col + ", outline: 'soft' }, () => carveVox(" + NAME + (opt.round ? ', { round: ' + (opt.round === true ? 'true' : +opt.round) + ' }' : '') + '));\n';
+}
+fs.writeFileSync(dst, src);
+console.log('wrote ' + NAME + (opt.model ? ' and ' + opt.model : '') + ' to src/34_views.js (' + top[0].length + ' x ' + top.length + ' x ' + side.length + ', ' + pal.size + ' colours)');

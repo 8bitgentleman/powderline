@@ -19,6 +19,8 @@
 //   mockcmp <course> <target> --mock <layer.js | image.png> [--mock-crop x,y,w,h]   mock and game side by side
 //   compare <a.png> <b.png> [...] --labels a,b               side-by-side any images
 //   sheet props              every prop on a flat strip, labelled, one contact sheet
+//   turn <model,model,...>   models side by side, turned to 8 angles in the game's own baked sprites (A/B a model,
+//                            check a carved one); --views NAME adds the four drawn views of a carved prop (34_views.js)
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
@@ -377,6 +379,59 @@ async function cmdSheet(a) {
   });
 }
 
+// pl turn: one row per model, turned through --angles (default 8) with the game's bakeModel/drawBaked and shadow,
+// upscaled --scale (default 4). --tod night builds the models' night variants on a dark ground. --views NAME (repeatable
+// as a,b) draws those view grids (src/34_views.js) above the rows: what was drawn, then what the game made of it.
+// A model may be a prefix ending in * (prop_groomer*) for every frame of an animated model.
+async function cmdTurn(a) {
+  const names = list(a._[1]);
+  if (!names.length) throw new Error('pl turn <model[,model...]> [--angles 8] [--scale 4] [--tod night] [--views NAME[,NAME]] [--out f.png]');
+  const file = a.out || path.join(defaultDir(), 'turn_' + names.join('_').replace(/[^\w-]+/g, '') + (a.tod ? '_' + a.tod : '') + '.png');
+  await withGame(a, async (page) => {
+    const url = await page.evaluate(({ names, N, S, night, views }) => {
+      const all = Object.keys(MODEL_DEFS), models = [];
+      for (const n of names) { if (n.endsWith('*')) models.push(...all.filter(k => k.startsWith(n.slice(0, -1))).sort()); else models.push(n); }
+      for (const n of models) if (!MODEL_DEFS[n]) throw new Error('no model ' + n);
+      const ms = models.map(n => { const m = getModel(n, night); bakeModel(m, m.Nang || 48); return m; });
+      const cell = Math.max(48, ...ms.map(m => m.bake.cw + 8)), rowH = Math.max(48, ...ms.map(m => m.bake.ch + 6)), lab = 12;
+      // the drawn views, one voxel = 2 px before the upscale
+      const VS = views.map(v => { let V; try { V = eval(v); } catch (e) { throw new Error('no views ' + v); } return [v, V]; });
+      const vgrids = VS.map(([, V]) => [['top', V.top], ['side', V.side], ['front', V.front], ['back', V.back]]);
+      const vH = vgrids.map(gs => Math.max(...gs.map(([, g]) => g.length)) * 2 + lab + 6);
+      const W = Math.max(cell * N, ...vgrids.map(gs => gs.reduce((w, [, g]) => w + g[0].length * 2 + 8, 4)));
+      const H = vH.reduce((x, y) => x + y, 0) + (rowH + lab) * ms.length;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.fillStyle = night ? '#3a3d66' : '#e9eef5'; x.fillRect(0, 0, W, H);
+      const ink = night ? '#c8cce8' : '#223';
+      x.font = '8px monospace';
+      let y = 0;
+      VS.forEach(([name, V], k) => {
+        x.fillStyle = ink; x.fillText(name + ' (drawn views)', 3, y + 9);
+        let ox = 4;
+        for (const [t, g] of vgrids[k]) {
+          g.forEach((row, r) => [...row].forEach((ch, i) => { if (ch === '.' || ch === ' ') return; x.fillStyle = '#' + V.pal[ch].toString(16).padStart(6, '0'); x.fillRect(ox + i * 2, y + lab + r * 2, 2, 2); }));
+          ox += g[0].length * 2 + 8;
+        }
+        y += vH[k];
+      });
+      ms.forEach((m, r) => {
+        x.fillStyle = ink; x.fillText(models[r], 3, y + 9);
+        for (let i = 0; i < N; i++) {
+          const a = i / N * Math.PI * 2, cx = i * cell + cell / 2, cy = y + lab + m.bake.ay + 3;
+          x.globalAlpha = 0.3; drawBakedShadow(x, m, cx, cy, a); x.globalAlpha = 1; drawBaked(x, m, cx, cy, a);
+        }
+        y += rowH + lab;
+      });
+      const o = document.createElement('canvas'); o.width = W * S; o.height = H * S;
+      const ox = o.getContext('2d'); ox.imageSmoothingEnabled = false; ox.drawImage(c, 0, 0, o.width, o.height);
+      return o.toDataURL('image/png');
+    }, { names, N: num(a.angles) || 8, S: num(a.scale) || 4, night: a.tod === 'night', views: list(a.views) });
+    writePng(file, url);
+    console.log(file);
+  });
+}
+
 const HELP = fs.readFileSync(__filename, 'utf8').split("\n").slice(1, fs.readFileSync(__filename, 'utf8').split("\n").findIndex(l => l.startsWith("'use strict'"))).map(l => l.replace(/^\/\/ ?/, '')).join('\n') + `
 Targets (pick one): --s N | --pct P | --room name [--at 0..1] | --prop tok[#n] | --feat kick#3 | --model lamppost[#n]
 Shot options:
@@ -586,7 +641,7 @@ async function cmdClip(a) {
 
 (async () => {
   const a = parseArgs(process.argv.slice(2)), cmd = a._[0];
-  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, clip: cmdClip, film: cmdClip, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet, zscan: cmdZscan };
+  const C = { list: cmdList, audit: cmdAudit, line: cmdLine, pack: cmdPack, shoot: cmdShoot, shots: cmdShots, live: cmdLive, clip: cmdClip, film: cmdClip, mockcmp: cmdMockcmp, compare: cmdCompare, sheet: cmdSheet, turn: cmdTurn, zscan: cmdZscan };
   if (!cmd || cmd === 'help' || a.help || !C[cmd]) { console.log(HELP); if (cmd && cmd !== 'help' && !C[cmd]) process.exit(1); return; }
   const cwd = process.cwd(); process.chdir(ROOT);
   // keep user-relative paths working after the chdir
