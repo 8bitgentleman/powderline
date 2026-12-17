@@ -60,7 +60,8 @@ Pick one. `pl list <course>` shows the ids.
 | `--feat kick#3` | any `list` id: `kick#n`, `rail#n`, `crack#n`, `drop#n`, `gate#n`, `island#n`, `secret#n` | target |
 | `--model lamppost#2` | the n-th placed object whose model name starts with that | target |
 
-Courses: id (`first`, `glass`, `couloir`), name prefix, index, or `strip:<script>` for a throwaway course,
+Courses: id (`first`, `glass`, `couloir`), name prefix, index, `lab:<key>` for a lab course, `gen:<theme>:<seed>` for a
+generated course ([gen/README.md](gen/README.md)), or `strip:<script>` for a throwaway course,
 for example `strip:w240 g0.25 s500 Pstilts s700`.
 
 ## Shot options
