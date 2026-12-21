@@ -51,6 +51,7 @@ for new files; pick the slot by what the file needs at load time.
 | 73 | `src/73_thumbs_data.js` | **generated** by `tools/thumbs.js`: `COURSE_THUMBS`, one 256x144 PNG data URL per course, the side-on scene on its Pick a run card. See [tools.md](tools.md#course-thumbnails-toolsthumbsjs) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals. HUD v2 (v0.35.0): run strip `#h-strip` is a mostly vertical line with a few bends (`stripShape`) carrying rival dots, segmented hype bar, loud stamps (`#h-stomp` STOMPED under the callout, `#h-airL/R` AIR! pops, `#h-send` SEND IT, `#h-boost` BOOST stack), `#h-edge` tag for the nearest off-screen rival, place number only |
 | 82 | `src/82_teach.js` | trick teaching: input mode (key/pad/touch), the How to ride card, first-run kicker lessons, the trick book. See [controls.md](controls.md#teaching-tricks-src82_teachjs-v0360) |
+| 84 | `src/84_keys.js` | keyboard steering: `keySteer()` eases the board straight when no arrow is held; pure. See [controls.md](controls.md#keyboard) |
 | 85 | `src/85_touch.js` | two-thumb touch controls; `touchGesture()` is pure. See [controls.md](controls.md) |
 | 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
 | 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |

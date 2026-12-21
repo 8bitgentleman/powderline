@@ -51,6 +51,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
+- [ ] Keyboard steering (v0.63.0): the board straightens when you let go of the arrow. Does it feel like help or like it fights you, above all on long diagonals, forks and lining up rails? Strength is `KEYEASE.EASE` in `src/84_keys.js`.
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?

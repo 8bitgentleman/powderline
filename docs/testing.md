@@ -24,6 +24,7 @@ instead of copying the file list; most of the sim tests and `tools/beat-ours`, `
 | `node test/playtest3.js` | board down after recovery, no jump lands past the run edge (air fence), every crevasse olliable at every lane, a groomer on every course. Exits 1 on failure |
 | `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
+| `node test/keys.js` | keyboard steering: taps, holds, and where the easing is off (asserts) |
 | `node test/pad.js` | the controller mapping, pad detection and glyphs (asserts) |
 | `node test/rivals.js [seeds] [course]` | the five CPU rivals raced over seeded races: time, place, bails per run, grinds, tricks, distinct lines, DNFs, bail hotspots by 200 u. `LEVEL=chill\|pro\|legend`, `WORLD=0`, `HOT=n` |
 | `node tools/beat-ours.js --ref <beat_strip.md>` | not a test: rides the pro bot (`--skill clean`, `--world` optional) and writes [beat_ours.md](beat_ours.md), our courses in the reference beat-strip digest format with a comparison table against On Tour and Tricky, plus `docs/maps/<id>.svg`. `--ref` points at the reference `beat_strip.md` (on Matt's Mac: `tricky_mods/authoring/tools/beat/`; `--refjson` defaults to the `.json` beside it). Regenerate after course changes; outputs are committed |

@@ -12,6 +12,8 @@ const TOUCH = { left: false, right: false, jump: false, grab: false, boost: fals
 function readInput() {
   const k = (n) => Object.keys(KMAP).some((c) => KMAP[c] === n && KEYS[c]);
   const inp = { steer: (k('right') ? 1 : 0) - (k('left') ? 1 : 0), up: k('up'), down: k('down'), jump: k('jump'), grab: k('grab'), boost: k('boost'), gk: k('g1') ? 1 : k('g2') ? 2 : k('g3') ? 3 : k('g4') ? 4 : 0 };
+  // keys: ease straight when no arrow is held (84_keys.js); a pad or thumbs below set their own steer
+  if (INPUT.mode === 'key' && GAME.G) inp.steer = keySteer(inp.steer, GAME.G.run.rider, GAME.G.C, inp.down);
   // gamepad: polled once a frame by padPoll (87_pad.js); pause and rewind are handled there
   const g = PAD.inp;
   if (g) {
