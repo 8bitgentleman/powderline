@@ -24,6 +24,7 @@ const PH = {
   settle: 7, settleLate: 16, // how hard a let-go spin eases to the nearest half turn; settleLate in the last 0.3 s before touchdown
   boost: 300, boostDrain: 0.3, boostCap: 500,
   maxSpeed: 560,
+  ease: 1.5,        // a course's cruise speed: how fast extra speed above it wears off without boost (per second)
   railK: 1.25,      // on a rail you go this much faster than you came in
   slopeG: 420,      // gravity along banks, pipe walls and off-camber (per unit of sin(slope))
 };
@@ -126,6 +127,8 @@ function stepRider(C, W, r, inp, run) {
   sp = Math.hypot(vf, vl);
   const cd = r.brake ? PH.dragBrake : r.tuck ? PH.dragTuck : PH.drag;
   let dec = cd * sp * sp + S.drag;
+  // a beginner course (def.cruise) settles to a gentler speed on its own; boost is as fast as ever, and yours to ask for
+  if (C.def.cruise && !inp.boost && sp > C.def.cruise) dec += PH.ease * (sp - C.def.cruise);
   // boost
   r.boosting = inp.boost && r.hype > 0.01 && run.live;
   if (r.boosting) { vf += PH.boost * DT * Math.sign(vf || 1); r.hype = Math.max(0, r.hype - PH.boostDrain * DT); }
