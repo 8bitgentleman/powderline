@@ -404,6 +404,22 @@ function raceOrder(G) {
   all.sort((a, b) => (a.done && b.done ? a.t - b.t : a.done ? -1 : b.done ? 1 : b.k - a.k));
   return all;
 }
+// Race + style points (Matt 2026-12-21): the place is not finish order alone. Each rider gets points for its race place
+// (finish order, or how far down the course while racing) and the same points for its style place (run score: tricks,
+// gaps, secret lanes). Most points wins; a tie goes to the better race place. RACE_PTS[k] is for place k + 1.
+const RACE_PTS = [10, 8, 6, 4, 2, 1];
+// E: entries in race order (raceOrder, or sorted by finish time). Adds racePl, stylePl (1-based), racePts, stylePts, pts
+// and returns a new array in final order. score: e.score, or e.run.rider.score
+function raceStandings(E) {
+  const sc = (e) => e.score != null ? e.score : e.run ? e.run.rider.score : 0;
+  E.forEach((e, k) => { e.racePl = k + 1; e.racePts = RACE_PTS[k] || 0; });
+  // style place: most points first; a tie keeps race order (stable sort)
+  E.slice().sort((a, b) => sc(b) - sc(a)).forEach((e, k) => { e.stylePl = k + 1; e.stylePts = RACE_PTS[k] || 0; });
+  // nobody has scored yet (the start line): the style column says nothing, so it gives no points
+  if (E.every(e => !sc(e))) E.forEach(e => { e.stylePl = 0; e.stylePts = 0; });
+  E.forEach(e => { e.pts = e.racePts + e.stylePts; });
+  return E.slice().sort((a, b) => b.pts - a.pts || a.racePl - b.racePl);
+}
 // a rider still out on the course when the player finishes: a time from its pace so far (shown with ~)
 function raceEta(e, C) {
   if (e.done) return e.t;
