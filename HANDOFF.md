@@ -19,6 +19,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.62.0 | not published | | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed |
   | v0.61.0 | (Pages only) | merge of PR 43 | race place by race + style points (finish place and trick-score place each score 10/8/6/4/2/1), HUD RACE n · STYLE n, results table, Bram retuned |
   | v0.60.0 | (Pages only) | `04826df`, merge of PR 41 | movers (beat gates, rail riders) on seven courses; everything on main since v0.47.1 |
   | v0.47.1 | (Pages only) | `c65b6fe`, merge of PR 30 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
@@ -51,6 +52,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
+- [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake? Next after it (Matt agreed to all three): more warning time on a phone held sideways, a gentler first 30 seconds, less all-or-nothing steering on keys
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?

@@ -53,6 +53,7 @@ Re-run: `LEVEL=good|average PLAY=bot|noboost|notrick|both RUNS=10 LVSET=boost=-0
 2. **Rivals show their tricks.** `raceStep` collects their trick events into `G.rvShow`; `rivalShow` (90_main)
    pops the trick name over the rider's tag (`HUD.rvTrick`) and starts a stomp ring at 72% size, tipped in the
    rival's jacket colour, following that rival (`shockStart(G, pts, k)`, 62_fx). Only for rivals on screen.
+   (v0.62.0: the names went with the tags; the ring stays.)
    Each rival has a signature grab (`grab` in `RIVALS`): Pip Nose, Bram Indy, Moz Melon, Dot Tail.
 3. **Pro tuning.** Pro tucks -0.3 and boosts -0.35 off each rival's taste; per course `RIVAL_COURSE`:
    Glasswing +0.15 both, Couloir -0.2 both.

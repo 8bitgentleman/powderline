@@ -50,13 +50,12 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
   Rates per chance (Pro): Pip 0.02-0.05 (misses the odd rail), Bram greed 0.16, Sela wide 0.14, Moz late 0.16,
   Dot 0.10-0.20 everywhere. `RIVAL_LEVELS.*.oops` scales them: Chill 1.7, Pro 1, Legend 0.35. Ahead of the player
   (catch-up mood) a rival gets greedier, behind it overcooks more bends. On Pro that is 2-6 mistakes per rival per run.
-  Their bails (BAIL, WIPEOUT, KNOCKED OFF) and MISSED THE RAIL show struck through over the name tag (`G.rvShow`).
+  Their bails and MISSED THE RAIL go into `G.rvShow` for the play log; nothing shows on screen since v0.62.0 (no name tags).
 - **Catch-up** (`RIVAL.catchup`, Settings "Rivals keep the race close"): `rivalMood` from the gap to the player
   in seconds, only past 3 s. Behind: faster choices, tuck and boost more, a higher Chill cap. Ahead: showier.
 
-- **Style.** Each has a signature grab (`grab`: Pip Nose Grab, Bram Indy, Moz Melon, Dot Tail Grab). Their tricks
-  show on screen: `raceStep` collects trick events into `G.rvShow`, `rivalShow` (90_main) pops the name over the
-  tag and starts a smaller stomp ring in the rival's colour (62_fx). Display only.
+- **Style.** Each has a signature grab (`grab`: Pip Nose Grab, Bram Indy, Moz Melon, Dot Tail Grab). Their stomps
+  show on screen: `raceStep` collects trick events into `G.rvShow`, `rivalShow` (90_main) starts a smaller stomp ring in the rival's colour (62_fx). Display only.
 - **Pace** (v0.38.0): Pro tucks and boosts less (`RIVAL_LEVELS.pro`), tuned per course (`RIVAL_COURSE`) with
   `test/race_human.js`. Extra lag was tried and rejected (more crashes, no stomps). See docs/race_balance.md.
 
@@ -70,7 +69,7 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
   speed, nobody bails; rails and crashes pass through; the player gets a `bump` event).
 - Drawn like the player (`renderFrame` items `-4000 - k`, shadows, in-between interpolation `G.af`).
 - HUD (`HUD.race`): place chip and ladder under the clock (gap in seconds by distance / your speed), rival
-  dots on the run strip, DOM name tags over rivals on screen. Results: standings, `~` for riders still out
+  dots on the run strip (full screen only); no names follow the rivals since v0.62.0. Results: standings, `~` for riders still out
   (`raceEta`, from their pace so far). Best place is saved as `SAVE.best[id].place`.
 
 ## Place: race + style points (2026-12-21)

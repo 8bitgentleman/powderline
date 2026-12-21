@@ -5,7 +5,7 @@ kickers and spline rails, chain tricks into a combo multiplier, and race five CP
 
 ### [▶ Play Powderline](https://8bitgentleman.github.io/powderline/)
 
-Works on desktop (keyboard or controller) and on phones (two-thumb touch). No install, no account.
+Works on desktop (keyboard or controller) and on phones (a steering slider and buttons). No install, no account.
 
 ![Big air over the neon crevasse, a stomped Backflip Tail Grab 900, a backflip under the lift line](docs/img/hero.jpg)
 
@@ -26,7 +26,7 @@ Works on desktop (keyboard or controller) and on phones (two-thumb touch). No in
   multiplier. Let go early and land square to **stomp** it: a voxel shockwave, extra speed and more hype. Hype buys
   boost.
 - **Controls for everything:** keyboard, any Gamepad API controller (Xbox, PlayStation, Switch Pro) with rumble,
-  or two-thumb touch with haptics on phones.
+  or a steering slider and buttons with haptics on phones.
 - A procedural soundtrack and an announcer who calls your tricks.
 
 ## Controls
