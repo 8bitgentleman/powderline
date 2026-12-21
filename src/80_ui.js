@@ -250,8 +250,10 @@ HUD.race = function (G, dt) {
   } else if (eg.style.display !== 'none') { eg.style.display = 'none'; eg.dataset.id = ''; }
   if ((this.placeT -= dt) > 0) return;
   this.placeT = 0.5;
-  const O = raceOrder(G), k = O.findIndex(e => e.you);
-  this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>`;
+  // the place by race + style points (raceStandings), and under it where you stand in each
+  const O = raceStandings(raceOrder(G)), k = O.findIndex(e => e.you), mine = O[k];
+  this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>` +
+    `<div class="rs pix">RACE <b>${mine.racePl}</b> · STYLE <b>${mine.stylePl || '–'}</b></div>`;
 };
 // a rival's trick over its name tag: the name in its colour, rising and fading; a stomp adds STOMPED under it
 HUD.rvTrick = function (k, name, stomp, sketchy) {
@@ -380,7 +382,9 @@ const MENU = {
     const lost = res.lost ? ` You lost the most in <b>${res.lost.name}</b> (+${res.lost.d.toFixed(1)} s on your best there).` : '';
     const nextMedal = md < 4 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: <b style="color:var(--sun)">${(res.time - par[md + 1]).toFixed(1)} s</b> to find.${lost}</div>` : `<div class="tag">Faster than the pro line. The mountain is yours.${lost}</div>`;
     const O = res.order, me = O ? O.findIndex(e => e.you) : -1;
-    const table = O ? `<div class="stand">${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span><span class="pix">${e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta)}</span></div>`).join('')}</div>` : '';
+    // race + style points (raceStandings): time and race place, trick score and style place, total
+    const cell = (pl, pts, txt) => `<span class="pix c">${txt}<em>${ordinal(pl)} · ${pts}</em></span>`;
+    const table = O ? `<div class="stand pts"><div class="hd pix"><b></b><i></i><span style="white-space:nowrap">POINTS ${RACE_PTS.join('·')}</span><span class="c">RACE</span><span class="c">STYLE</span><span class="c t">PTS</span></div>${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span>${cell(e.racePl, e.racePts, e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta))}${cell(e.stylePl, e.stylePts, (e.done ? '' : '~') + e.score.toLocaleString())}<span class="pix c t">${e.pts}</span></div>`).join('')}</div>` : '';
     this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>${O ? `<div class="disp" style="font-size:44px;color:${me === 0 ? 'var(--sun)' : 'var(--paper)'}">${me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>` : ''}
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>

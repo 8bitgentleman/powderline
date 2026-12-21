@@ -31,7 +31,8 @@ for (const def of COURSES) {
       }
     }
     if (W) { for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE; W.knocked.length = 0; }
-    const fin = field.filter(v => v.run.done).sort((a, b) => a.run.time - b.run.time);
+    // place among the rivals by race + style points (raceStandings, as the game)
+    const fin = raceStandings(field.filter(v => v.run.done).sort((a, b) => a.run.time - b.run.time).map(v => ({ v, score: v.run.rider.score }))).map(e => e.v);
     field.forEach(v => { const s = st[v.P.id]; if (!v.run.done) { s.dnf++; return; } s.t.push(v.run.time); s.place.push(fin.indexOf(v) + 1); lines[v.P.id].add(v.mem.R.lineKey()); });
     field.forEach(v => { const o = st[v.P.id].oops; for (const k in v.mem.R.oopsN) o[k] = (o[k] || 0) + v.mem.R.oopsN[k]; });
   }

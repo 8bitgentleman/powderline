@@ -125,9 +125,10 @@ const GAME = {
     if (pbScore) b.score = r.score;
     SAVE.best[id] = b; saveNow();
     this.state = 'results'; HUD.show(false); TOUCH_EL.classList.add('hide');
-    const order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C) })) : null;
+    let order = G.rivals ? raceOrder(G).map(e => Object.assign(e, { eta: raceEta(e, C), score: raceScoreEta(e, C) })) : null;
     let place = 0;
-    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); place = order.findIndex(e => e.you) + 1; if (!b.place || place < b.place) b.place = place; }
+    // race place by finish time (riders still out by their pace so far), then the place by race + style points
+    if (order) { order.sort((a, b) => (a.done ? a.t : a.eta) - (b.done ? b.t : b.eta)); order = raceStandings(order); place = order.findIndex(e => e.you) + 1; if (!b.place || place < b.place) b.place = place; }
     PLOG.end(G, 'finish', { place, bails: this.stats.bails, score: r.score });
     const st = this.stats;
     const rec = recordRun(C, { time, splits: G.run.splits, mode: order ? 'race' : 'trial', place, bails: st.bails, score: r.score,

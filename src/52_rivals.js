@@ -22,11 +22,13 @@ const RIVALS = [
   // kick/rail/roof/explore: taste for each kind of fork (0..1); air: spin size; flip: chance of a flip on a
   // long air; lane: favourite lane on open snow (share of half-width, + = right); nerve: risk it takes;
   // grab: its signature grab (direct grab key 1-4: Nose Grab, Tail Grab, Melon, Indy; 0 = whatever the bot holds)
+  // Bram tucks and boosts less than the rest (2026-12-21): with style points deciding places too, his big airs out-scored
+  // everyone and he won 28 of 80 simulated races; now he wins on style and loses on the straights (test/race_human.js)
   // oops: its mistakes, the chance of each at every chance to make it (see rivalOops below): greed (one half turn too
   // many on a big air), miss (lines up a rail it chose and rides past it), fall (loses the balance on a rail), wide (too
   // fast into a bend: turns in late and runs wide), late (calls a tree island's side late and swerves at its nose)
   { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', grab: 1, kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8, oops: { greed: 0.04, miss: 0.05, fall: 0.02, wide: 0.04, late: 0.05 } },
-  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9, oops: { greed: 0.16, miss: 0.08, fall: 0.08, wide: 0.06, late: 0.05 } },
+  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.6,  boost: 0.7, oops: { greed: 0.16, miss: 0.08, fall: 0.08, wide: 0.06, late: 0.05 } },
   { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    grab: 0, kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0, oops: { greed: 0.03, miss: 0.05, fall: 0.05, wide: 0.14, late: 0.03 } },
   { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', grab: 3, kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7, oops: { greed: 0.07, miss: 0.06, fall: 0.05, wide: 0.05, late: 0.16 } },
   { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   grab: 2, kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5, oops: { greed: 0.10, miss: 0.12, fall: 0.12, wide: 0.12, late: 0.20 } },
@@ -403,6 +405,28 @@ function raceOrder(G) {
   for (const e of all) { e.done = e.run.done; e.t = e.run.done ? e.run.time : null; e.s = e.run.rider.s; e.k = e.run.live || e.done ? e.s : 0; }
   all.sort((a, b) => (a.done && b.done ? a.t - b.t : a.done ? -1 : b.done ? 1 : b.k - a.k));
   return all;
+}
+// Race + style points (Matt 2026-12-21): the place is not finish order alone. Each rider gets points for its race place
+// (finish order, or how far down the course while racing) and the same points for its style place (run score: tricks,
+// gaps, secret lanes). Most points wins; a tie goes to the better race place. RACE_PTS[k] is for place k + 1.
+const RACE_PTS = [10, 8, 6, 4, 2, 1];
+// E: entries in race order (raceOrder, or sorted by finish time). Adds racePl, stylePl (1-based), racePts, stylePts, pts
+// and returns a new array in final order. score: e.score, or e.run.rider.score
+function raceStandings(E) {
+  const sc = (e) => e.score != null ? e.score : e.run ? e.run.rider.score : 0;
+  E.forEach((e, k) => { e.racePl = k + 1; e.racePts = RACE_PTS[k] || 0; });
+  // style place: most points first; a tie keeps race order (stable sort)
+  E.slice().sort((a, b) => sc(b) - sc(a)).forEach((e, k) => { e.stylePl = k + 1; e.stylePts = RACE_PTS[k] || 0; });
+  // nobody has scored yet (the start line): the style column says nothing, so it gives no points
+  if (E.every(e => !sc(e))) E.forEach(e => { e.stylePl = 0; e.stylePts = 0; });
+  E.forEach(e => { e.pts = e.racePts + e.stylePts; });
+  return E.slice().sort((a, b) => b.pts - a.pts || a.racePl - b.racePl);
+}
+// and its run score, from its scoring so far over the share of the course it has ridden (shown with ~)
+function raceScoreEta(e, C) {
+  const sc = e.run.rider.score; if (e.done) return sc;
+  const f = clamp((e.run.rider.s - C.startS) / (C.finishS - C.startS), 0.25, 1);
+  return Math.round(sc / f / 5) * 5;
 }
 // a rider still out on the course when the player finishes: a time from its pace so far (shown with ~)
 function raceEta(e, C) {

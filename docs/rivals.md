@@ -73,6 +73,22 @@ grip or teleports. Design doc (Claude Doc): https://claude.ai/artifact/G3J1hi8Gs
   dots on the run strip, DOM name tags over rivals on screen. Results: standings, `~` for riders still out
   (`raceEta`, from their pace so far). Best place is saved as `SAVE.best[id].place`.
 
+## Place: race + style points (2026-12-21)
+
+The place is not finish order alone (Matt: tricks are half the game, so they should help decide the winner). Each rider
+gets points for its race place and the same points for its style place (run score: tricks, gaps, secret lanes):
+`RACE_PTS` 10 / 8 / 6 / 4 / 2 / 1. Most points wins; a tie goes to the better race place (`raceStandings` in 52_rivals).
+- HUD: the place chip is the points place, with `RACE n · STYLE n` under it (live: race place by distance, style by score so far).
+- Results: time and race place, run score and style place, points. A rider still out shows `~` for both: its time from
+  its pace (`raceEta`) and its score from its scoring so far over the share of the course ridden (`raceScoreEta`).
+- `test/race_human.js` and `test/rivals.js` rank the same way (race_human shows the finish-order place in brackets).
+- Why C: of four rules simulated (time only, style seconds, race + style points, a separate style crown) it widened the
+  gap between a good player who tricks and one who doesn't the most, and the fastest rider can still win. Write-up and
+  mocks in project files `scoring/`.
+- Tuning: style points made Bram (biggest scorer, ~115k a run against 60-90k) win 28 of 80 simulated races. He now tucks
+  0.6 and boosts 0.7 (was 0.8 / 0.9): wins on style, loses on the straights. 80 races, good player who tricks: place 3.4
+  (finish order alone 3.3), 20 wins; Pip 25, Sela 24, Moz 7, Bram 4. Good player who never tricks: 4.8. Average: 5.3.
+
 ## Checking it
 
 ```sh

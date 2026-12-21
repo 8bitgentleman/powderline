@@ -1,4 +1,5 @@
 // Headless: a human-modelled player (test/human.js's model) races the five CPU rivals, with the game's own
+// place rule (race + style points, raceStandings; the finish-order place in brackets) and
 // catch-up moods and shoulder bumps (raceStep). Reports per rider: time, place, tricks, trick points, boost
 // seconds, tuck share, mean speed. Player variants: PLAY=bot (boosts and tricks like the pro bot), noboost
 // (never presses boost: hype just fills), notrick (no spins, flips or grabs), both (neither).
@@ -50,7 +51,7 @@ for (const def of COURSES) {
   SIM_W = W;
   const pro = simulateBot(C, 'pro', 400, W).time; fresh(W);
   const names = ['You'].concat(RIVALS.map(P => P.name)), st = {};
-  for (const n of names) st[n] = { t: [], place: [], tricks: 0, pts: 0, stomp: 0, boostT: 0, tuckT: 0, T: 0, sp: 0, bails: 0, hypeTrick: 0, wins: 0 };
+  for (const n of names) st[n] = { t: [], place: [], racePl: [], score: 0, tricks: 0, pts: 0, stomp: 0, boostT: 0, tuckT: 0, T: 0, sp: 0, bails: 0, hypeTrick: 0, wins: 0 };
   for (let k = 0; k < N; k++) {
     const seed = 101 + k * 37;
     fresh(W);
@@ -91,14 +92,15 @@ for (const def of COURSES) {
         r.events.length = 0;
       }
     }
-    const fin = riders.filter(x => x[1].done).sort((a, b) => a[1].time - b[1].time);
-    for (const [n, R] of riders) { const s = st[n]; if (!R.done) continue; s.t.push(R.time); const p = fin.findIndex(x => x[0] === n) + 1; s.place.push(p); if (p === 1) s.wins++; }
+    // place by race + style points (raceStandings, as the game), and the finish-order place beside it
+    const fin = raceStandings(riders.filter(x => x[1].done).sort((a, b) => a[1].time - b[1].time).map(x => ({ n: x[0], score: x[1].rider.score })));
+    for (const [n, R] of riders) { const s = st[n]; if (!R.done) continue; s.t.push(R.time); const e = fin.find(x => x.n === n), p = fin.indexOf(e) + 1; s.place.push(p); s.racePl.push(e.racePl); s.score += R.rider.score; if (p === 1) s.wins++; }
   }
-  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.BAND ? ' BAND ' + process.env.BAND : ''));
-  console.log('  rider  time   (best-worst)    place  wins  tricks  pts/run  stomps  hype-from-tricks  boost s  tuck%  avg speed  bails');
+  console.log(def.name + '  pro bot ' + (pro || 0).toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.BAND ? ' BAND ' + process.env.BAND : ''));
+  console.log('  rider  time   (best-worst)    place (race)  wins  score/run  tricks  pts/run  stomps  hype-from-tricks  boost s  tuck%  avg speed  bails');
   for (const n of names) {
     const s = st[n], m = s.t.length || 1, avg = s.t.reduce((a, b) => a + b, 0) / m;
-    console.log('  ' + n.padEnd(5) + ' ' + avg.toFixed(1).padStart(6) + ' (' + Math.min(...s.t).toFixed(1) + '-' + Math.max(...s.t).toFixed(1) + ')  ' + (s.place.reduce((a, b) => a + b, 0) / m).toFixed(1).padStart(4) + '  ' + String(s.wins).padStart(4) + '  ' + (s.tricks / N).toFixed(0).padStart(6) + '  ' + (s.pts / N).toFixed(0).padStart(7) + '  ' + (s.stomp / N).toFixed(1).padStart(6) + '  ' + (s.hypeTrick / N).toFixed(2).padStart(16) + '  ' + (s.boostT / N).toFixed(1).padStart(7) + '  ' + (100 * s.tuckT / Math.max(1, s.T)).toFixed(0).padStart(5) + '  ' + (s.sp / Math.max(1, s.T)).toFixed(0).padStart(9) + '  ' + (s.bails / N).toFixed(1).padStart(5));
+    console.log('  ' + n.padEnd(5) + ' ' + avg.toFixed(1).padStart(6) + ' (' + Math.min(...s.t).toFixed(1) + '-' + Math.max(...s.t).toFixed(1) + ')  ' + (s.place.reduce((a, b) => a + b, 0) / m).toFixed(1).padStart(4) + ' (' + (s.racePl.reduce((a, b) => a + b, 0) / m).toFixed(1) + ')  ' + String(s.wins).padStart(4) + '  ' + (s.score / m).toFixed(0).padStart(9) + '  ' + (s.tricks / N).toFixed(0).padStart(6) + '  ' + (s.pts / N).toFixed(0).padStart(7) + '  ' + (s.stomp / N).toFixed(1).padStart(6) + '  ' + (s.hypeTrick / N).toFixed(2).padStart(16) + '  ' + (s.boostT / N).toFixed(1).padStart(7) + '  ' + (100 * s.tuckT / Math.max(1, s.T)).toFixed(0).padStart(5) + '  ' + (s.sp / Math.max(1, s.T)).toFixed(0).padStart(9) + '  ' + (s.bails / N).toFixed(1).padStart(5));
   }
 }
 `;
