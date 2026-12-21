@@ -21,6 +21,7 @@ instead of copying the file list; most of the sim tests and `tools/beat-ours`, `
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
+| `node test/sight.js` | how many seconds of warning a player gets, per course and screen, and what a first-timer who only knows what is on screen runs into. See [Warning time](#warning-time) |
 | `node test/playtest3.js` | board down after recovery, no jump lands past the run edge (air fence), every crevasse olliable at every lane, a groomer on every course. Exits 1 on failure |
 | `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
 | `node test/touch.js` | the touch gesture grammar (asserts) |
@@ -41,6 +42,25 @@ the human bot's `average` level knows the bots' line, so it was too kind a stand
 **What "passing" looks like:** 0 bails for both bots with and without `WORLD=1`; pro times near the
 targets in HANDOFF.md; beat median 2–3 s, p90 5–9 s, about 3 beats per 10 s, and two or three rests of 7–12 s per course
 (no `!REST>12`). For the comparison against the reference, run `tools/beat-ours.js`. Rule set: [beat_findings.md](beat_findings.md#rules-for-powderline).
+
+## Warning time
+
+`node test/sight.js` (about a minute; `VIEW=side|up|desk`, `COURSE=`, `LANES=`, `REACT=`, `BOOST=1`) uses the game's own camera to
+time each solid thing from its first sign on screen (its foot, or the stripes in front of it) to reaching it.
+Reacting takes about 0.5 s and moving 60 units aside about 0.75 s with a thumb, at any speed, so under
+~1.25 s of warning is not enough. Medians over all ten courses, `LANES=9`:
+
+| | before (v0.61.0) | with the lower camera, gores, First Tracks' cruise speed |
+|---|---|---|
+| Phone sideways: all things / surprises | 1.21 s / 1.22 s | 1.49 s / 2.12 s |
+| Phone sideways, boosting | 0.91 s / 0.98 s | 1.10 s / 1.64 s |
+| Phone upright | 1.80 s / 1.82 s | 1.83 s / 2.43 s |
+| Phone upright, boosting | 1.35 s / 1.42 s | 1.33 s / 1.89 s |
+| Desktop | 1.47 s / 1.50 s | 1.82 s / 2.47 s |
+| Desktop, boosting | 1.13 s / 1.19 s | 1.39 s / 1.98 s |
+
+A "surprise" is a thing with 260 clear units before it. The rider in this test steers by sight alone: use it for what
+can be seen in time, `test/human.js` for what hands can do.
 
 ## Bots
 

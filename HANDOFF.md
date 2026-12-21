@@ -51,6 +51,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
+- [ ] More warning (v0.63.0): is the rider comfortable that low on screen, do the sprayed stripes read as "go round" at speed, and is First Tracks still exciting at its gentler cruise?
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
@@ -83,6 +84,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**More time to react (v0.63.0, 2026-12-21, PR from `claude/project-thread-a7ulwu`):** Matt finds things arrive too fast on a phone and
+doesn't want a zoom-out. The rider sits lower at speed and the camera no longer trails (`src/56_cam.js`); solid things standing in
+the run after a clear stretch get a wedge of sprayed stripes (`solidGores`, 58_cues.js); First Tracks has `cruise: 270` (coasting
+settles sooner, boost as fast as before: medal times move by about a second). `node test/sight.js` measures it, numbers in
+[docs/testing.md](docs/testing.md#warning-time). Images: project files `reaction/`. Old best times and ghosts on First Tracks
+come from the slightly faster course.
 
 **Movers: beat gates and rail riders (v0.60.0, 2026-12-16, unpublished, PR from `claude/project-thread-dkhcg5`):**
 Matt picked families A and B from the movers survey ([docs/movers_survey.md](docs/movers_survey.md)). `src/48_movers.js`:

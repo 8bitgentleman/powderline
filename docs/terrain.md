@@ -110,6 +110,7 @@ purpose. The bots stay on the main line.
 | Big-air run-in arrows | signal red | three arrows on the snow before every K3/K4 |
 | Berm streaks | blue (`CUE_BLUE`) | dashed lines along the bank that follow the curve |
 | Pipe marks | blue / deep blue | floor seam, rungs up the walls, up-chevrons |
+| Gores | slanted tangerine stripes in a wedge | on the snow for up to 200 units in front of a solid thing standing in the run after a clear stretch: go round (`solidGores`, worked out in `buildWorld`; never chevrons, which mean "this way") |
 | Lip boards | white tiles, cyan chevrons, lemon edge | painted along steep lips you can launch off (berms ≥ ~27°, Q pipes) |
 | Surface blends | snow tints | ragged pack/powder/ice patches |
 | Off-piste rock | grey | wind-scoured outcrops and drop faces |

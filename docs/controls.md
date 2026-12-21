@@ -116,8 +116,8 @@ the snow (`62_fx.js`, three tiers by points: under 1,000, 1,000+, 2,500+).
 - **On-screen UI:** rings under each thumb, the gesture name shown top-centre (`TOUCHUI.tag`), a
   pause button top-right (rewind = "Back to last spot" and Full screen live in the pause menu; rewind = `bail(r, 'REWIND', true)`). Four first-time hints, remembered in `SAVE.set.hints`. The touch
   layer hides when not racing (pause menu, results).
-- **Camera:** touch play sets `V.leadK = 1.15` so you see further ahead. In portrait, the countdown
-  shows a "turn sideways" hint.
+- **Camera:** touch play sets `V.leadK = 1.15` so you see further ahead. Either way of holding the phone is fine: upright
+  shows about a quarter more hill ahead than sideways ([testing.md](testing.md#warning-time)).
 
 ### Settings (`SAVE.set`)
 
