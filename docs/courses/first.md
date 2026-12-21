@@ -49,9 +49,28 @@ The look of each room explains its rule. Strip the art and the room should still
 
 | # | Name | Time | Landmark + feature | Framing |
 |---|---|---|---|---|
-| 1 | First Chair Box Line | 3 s | 7 s braided box line under the lift cable, chairs passing above | park arch banner and the first tower frame the gate |
+| 1 | First Chair Box Line | 3 s | 7 s box line along the left edge, under the lift cable, chairs passing above | park arch banner and the first tower frame the gate |
 | 2 | The Cannon Line | 38 s | K3 launched through the mist of two snow guns blowing across the run | the plume drifts across the neck ahead; the guns roar before the lip |
 | 3 | Rooftop Gap | 89 s | out of the chute between chalets, the K3 sails level with the roofs into the plaza | chalet walls make the chute; the bullwheel shows past the lip |
+
+## The opener (v0.62.0)
+
+The first 30 seconds are a beginner's whole impression of the game, so each skill gets its own moment. The old opener
+put three rails down the middle from 2.5 s, then a kicker, the stairs and the working groomer by 10.6 s.
+
+| Time (beginner) | s | What is there | What it teaches |
+|---|---|---|---|
+| 0 to 6 s | 120 to 1700 | open snow, gentle bends, nothing on the line | steering |
+| 7 s | 1856 | K1 with a clear run-up and landing | jumping |
+| 8 to 13 s | 1900 to 3300 | clear snow | boosting |
+| 13 s | 3356 | second K1 | a trick in the air |
+| 18 s | 4900 | third K1, then the berms | putting it together |
+| 21 s | 5900 | the groomer, on the left half | first thing to steer round |
+
+The First Chair box line is still there under the lift, at lat -96 to -104, for anyone who steers to it; so are the
+stairs at its end. Checked with 24 simulated beginners on the phone controls: 4.3 things happen to them in the first
+10 s (was 10), and 8 crashes in 30 s between them (was 15). Moving the rails to lat -70 to -90 was worse than the old
+opener, because the rail magnet caught beginners and dropped them near the edge: keep them past -95.
 
 ## The village (Matt, 2026-12-11)
 

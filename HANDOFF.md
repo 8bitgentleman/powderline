@@ -19,7 +19,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.62.0 | not published | | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed |
+  | v0.62.0 | not published | | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
   | v0.61.0 | (Pages only) | merge of PR 43 | race place by race + style points (finish place and trick-score place each score 10/8/6/4/2/1), HUD RACE n · STYLE n, results table, Bram retuned |
   | v0.60.0 | (Pages only) | `04826df`, merge of PR 41 | movers (beat gates, rail riders) on seven courses; everything on main since v0.47.1 |
   | v0.47.1 | (Pages only) | `c65b6fe`, merge of PR 30 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
