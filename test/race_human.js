@@ -96,7 +96,7 @@ for (const def of COURSES) {
     const fin = raceStandings(riders.filter(x => x[1].done).sort((a, b) => a[1].time - b[1].time).map(x => ({ n: x[0], score: x[1].rider.score })));
     for (const [n, R] of riders) { const s = st[n]; if (!R.done) continue; s.t.push(R.time); const e = fin.find(x => x.n === n), p = fin.indexOf(e) + 1; s.place.push(p); s.racePl.push(e.racePl); s.score += R.rider.score; if (p === 1) s.wins++; }
   }
-  console.log(def.name + '  pro bot ' + pro.toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.BAND ? ' BAND ' + process.env.BAND : ''));
+  console.log(def.name + '  pro bot ' + (pro || 0).toFixed(1) + ' s  | player ' + (process.env.LEVEL || 'good') + '/' + PLAY + ', ' + N + ' races' + (process.env.RIVSET ? ' RIVSET ' + process.env.RIVSET : '') + (process.env.PHSET ? ' PHSET ' + process.env.PHSET : '') + (process.env.LVSET ? ' LVSET ' + process.env.LVSET : '') + (process.env.BAND ? ' BAND ' + process.env.BAND : ''));
   console.log('  rider  time   (best-worst)    place (race)  wins  score/run  tricks  pts/run  stomps  hype-from-tricks  boost s  tuck%  avg speed  bails');
   for (const n of names) {
     const s = st[n], m = s.t.length || 1, avg = s.t.reduce((a, b) => a + b, 0) / m;

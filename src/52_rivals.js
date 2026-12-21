@@ -22,11 +22,13 @@ const RIVALS = [
   // kick/rail/roof/explore: taste for each kind of fork (0..1); air: spin size; flip: chance of a flip on a
   // long air; lane: favourite lane on open snow (share of half-width, + = right); nerve: risk it takes;
   // grab: its signature grab (direct grab key 1-4: Nose Grab, Tail Grab, Melon, Indy; 0 = whatever the bot holds)
+  // Bram tucks and boosts less than the rest (2026-12-21): with style points deciding places too, his big airs out-scored
+  // everyone and he won 28 of 80 simulated races; now he wins on style and loses on the straights (test/race_human.js)
   // oops: its mistakes, the chance of each at every chance to make it (see rivalOops below): greed (one half turn too
   // many on a big air), miss (lines up a rail it chose and rides past it), fall (loses the balance on a rail), wide (too
   // fast into a bend: turns in late and runs wide), late (calls a tree island's side late and swerves at its nose)
   { id: 'pip',  name: 'Pip',  col: '#ffe14d', tag: 'rail rat', grab: 1, kick: 0.3,  rail: 0.95, roof: 1.0, explore: 0.45, air: 0.6,  flip: 0.0, lane: 0.25,  nerve: 0.6,  lag: 0.02, wob: 0,    tuck: 0.85, boost: 0.8, oops: { greed: 0.04, miss: 0.05, fall: 0.02, wide: 0.04, late: 0.05 } },
-  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.8,  boost: 0.9, oops: { greed: 0.16, miss: 0.08, fall: 0.08, wide: 0.06, late: 0.05 } },
+  { id: 'bram', name: 'Bram', col: '#ff3d55', tag: 'big air',  grab: 4, kick: 1.0,  rail: 0.15, roof: 0.2, explore: 0.25, air: 1.25, flip: 0.75, lane: 0,     nerve: 0.95, lag: 0.03, wob: 0,    tuck: 0.6,  boost: 0.7, oops: { greed: 0.16, miss: 0.08, fall: 0.08, wide: 0.06, late: 0.05 } },
   { id: 'sela', name: 'Sela', col: '#3df2ff', tag: 'racer',    grab: 0, kick: 0.45, rail: 0.4,  roof: 0.3, explore: 0.1,  air: 0.45, flip: 0.0, lane: -0.1,  nerve: 0.5,  lag: 0.0,  wob: 0,    tuck: 1.0,  boost: 1.0, oops: { greed: 0.03, miss: 0.05, fall: 0.05, wide: 0.14, late: 0.03 } },
   { id: 'moz',  name: 'Moz',  col: '#5fe36a', tag: 'explorer', grab: 3, kick: 0.6,  rail: 0.6,  roof: 0.6, explore: 1.0,  air: 0.9,  flip: 0.3, lane: -0.45, nerve: 0.75, lag: 0.03, wob: 0,    tuck: 0.75, boost: 0.7, oops: { greed: 0.07, miss: 0.06, fall: 0.05, wide: 0.05, late: 0.16 } },
   { id: 'dot',  name: 'Dot',  col: '#ff8ad8', tag: 'rookie',   grab: 2, kick: 0.7,  rail: 0.45, roof: 0.4, explore: 0.4,  air: 0.6,  flip: 0.0, lane: 0.45,  nerve: 0.35, lag: 0.12, wob: 0.35, tuck: 0.55, boost: 0.5, oops: { greed: 0.10, miss: 0.12, fall: 0.12, wide: 0.12, late: 0.20 } },
