@@ -1,4 +1,6 @@
 // ==== 85_touch.js ====
+// The touch layer's shared parts (mode switch, reset, haptics) and the two-thumb gesture controls: Settings > Phone
+// controls > Thumb gestures. The default since v0.62.0 is the slider and buttons in 86_easytouch.js.
 // Two-thumb touch controls for a snowboard. Each half of the screen is one thumb, read as a drag from
 // where it landed (a floating stick), so the slope in the middle stays clear. The grammar:
 //   hold still / slide sideways  = lean onto that edge (carve on snow, spin in the air, balance on a rail)
@@ -11,7 +13,7 @@
 const THUMB = { R: 58, DEAD: 10, LEAN: 0.55, RAIL: 0.3, VERT: 0.5 };
 const TP = { L: null, R: null };
 // Settings: higher sensitivity means a shorter drag reaches full lean (100 = 58 px stick).
-function touchApply() { const k = clamp(SAVE.set.touchSens || 1, 0.5, 1.5); THUMB.R = 58 / k; THUMB.DEAD = 10 / k; }
+function touchApply() { ezApply(); const k = clamp(SAVE.set.touchSens || 1, 0.5, 1.5); THUMB.R = 58 / k; THUMB.DEAD = 10 / k; }
 
 // A thumb's drag as -1..1 on each axis (y up is +). The origin follows the thumb past the rim,
 // so pulling back always answers at once.
@@ -73,7 +75,7 @@ const TOUCH_HINTS = {
   rail: 'RAIL: PUSH AWAY FROM THE NEEDLE · FLICK A THUMB TO SWITCH UP · BOTH, LIFT ONE QUICKLY TO HOP',
   hype: 'HYPE: PUSH A THUMB UP TO BOOST',
 };
-function touchClassic() { return SAVE.set.touchButtons; }
+function touchClassic() { return SAVE.set.touchMode === 'classic'; }
 function touchHint(k) {
   const seen = SAVE.set.hints || (SAVE.set.hints = {});
   if (seen[k] || TOUCHUI.hintT > 0) return;
@@ -82,6 +84,7 @@ function touchHint(k) {
 }
 
 function touchInit() {
+  ezInit();
   const z = $('tz');
   const find = (e) => TP.L && TP.L.id === e.pointerId ? 'L' : TP.R && TP.R.id === e.pointerId ? 'R' : null;
   z.addEventListener('pointerdown', (e) => {
@@ -116,7 +119,7 @@ function touchInit() {
 }
 // A new race: the side pads, divider and gesture names are onboarding, shown on the first runs only.
 function touchRun() { SAVE.set.touchRuns = (SAVE.set.touchRuns || 0) + 1; saveNow(); TOUCHUI.touched = false; }
-function touchReset() { TP.L = TP.R = null; TP.both = false; TP.flick = 0; TOUCHUI.tag = ''; }
+function touchReset() { ezReset(); TP.L = TP.R = null; TP.both = false; TP.flick = 0; TOUCHUI.tag = ''; }
 
 // One sim step's touch input for rider r.
 function touchRead(r) {
@@ -138,7 +141,9 @@ function touchRead(r) {
 
 // Once a frame: classic buttons or the thumb layer, the rings under each thumb, the gesture tag and hints.
 function touchDraw(dt) {
-  const classic = touchClassic();
+  const classic = touchClassic(), easy = ezOn();
+  $('ez').classList.toggle('hide', !easy);
+  if (easy) { $('t-btns').classList.add('hide'); $('tz').classList.add('hide'); $('t-hint').classList.add('hide'); ezDraw(dt); return; }
   V.leadK = 1.15; // thumbs sit over the lower screen: look a little further down the hill
   $('t-btns').classList.toggle('hide', !classic); $('tz').classList.toggle('hide', !!classic);
   if (classic) return;
@@ -156,9 +161,8 @@ function touchDraw(dt) {
   // pads and divider are hints: gone after the first touch, 6 s in, or after the first three runs
   $('tz').classList.toggle('quiet', runs > 3 || TOUCHUI.touched || !!(GAME.G && GAME.G.run.t > 6));
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
-  const h = $('t-hint'), turn = V.portrait && GAME.G && !GAME.G.run.live && !GAME.G.run.done;
-  h.textContent = turn ? 'TURN YOUR PHONE SIDEWAYS: ROOM FOR BOTH THUMBS AND MORE HILL' : TOUCHUI.hint;
-  h.classList.toggle('hide', !(turn || TOUCHUI.hintT > 0));
+  const h = $('t-hint');
+  h.textContent = TOUCHUI.hint; h.classList.toggle('hide', !(TOUCHUI.hintT > 0));
 }
 
 // ---- haptics: Android buzzes through navigator.vibrate. iPhone Safari has no vibrate, but since iOS 18

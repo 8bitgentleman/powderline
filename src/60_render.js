@@ -53,7 +53,7 @@ function updateCam(G, dt, snap) {
   if (snap) { cam.x = tx; cam.y = ty; }
   else { const f = Math.min(1, dt * 9); cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f; }
   cam.shake = Math.max(0, cam.shake - dt * 3);
-  const sh = (cam.shake * cam.shake * 8 + (r.boosting ? 0.8 : 0)) * FXLEVEL.v;
+  const sh = (cam.shake * cam.shake * 8 + (r.boosting && !hudQuiet() ? 0.8 : 0)) * FXLEVEL.v;
   cam.sx = (Math.random() - 0.5) * sh; cam.sy = (Math.random() - 0.5) * sh;
   // landing punch: a quick drop and spring back (whole pixels, no blur), and the rider's squash
   cam.punch = (cam.punch || 0) * Math.exp(-16 * dt); cam.squash = (cam.squash || 0) * Math.exp(-14 * dt);
@@ -931,7 +931,8 @@ function renderFrame(G, dt) {
   if (typeof drawSmoke === 'function') drawSmoke(G, ctx, tod); // chimney smoke off lit houses, over the light (61_depth.js)
   // --- screen fx ---
   const sp = r.speed || 0;
-  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.85 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v, r.boosting, dt); // rails always stream lines
+  const qt = hudQuiet(); // the quiet screen: plain white lines at half strength, no pink wash
+  if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.85 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v * (qt ? 0.5 : 1), r.boosting && !qt, dt); // rails always stream lines
   if (G.C.F.gap.length) drawGapLines(ctx, G);
   drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
@@ -942,7 +943,7 @@ function renderFrame(G, dt) {
     g.addColorStop(0, 'rgba(12,16,34,0)'); g.addColorStop(0.35, 'rgba(12,16,34,' + (0.25 * d).toFixed(3) + ')'); g.addColorStop(1, 'rgba(12,16,34,' + (0.8 * d).toFixed(3) + ')');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  if (r.boosting && FXLEVEL.v > 0) { ctx.fillStyle = 'rgba(255,61,127,' + (0.06 * FXLEVEL.v).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (r.boosting && FXLEVEL.v > 0 && !qt) { ctx.fillStyle = 'rgba(255,61,127,' + (0.06 * FXLEVEL.v).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
 }
 
 // ----- overpasses (see findCrossings in 40_course.js) -----

@@ -29,6 +29,12 @@ function readInput() {
       inp.jump = inp.jump || TOUCH.jump; inp.grab = inp.grab || TOUCH.grab; inp.boost = inp.boost || TOUCH.boost;
       // phones tuck on their own when you are not steering
       if (r && !r.air && !inp.steer) inp.up = true;
+    } else if (ezOn()) {
+      // slider and buttons (86_easytouch.js). Its rail balance and auto-tuck step back while a pad or keys are in hand
+      if (INPUT.mode === 'touch') {
+        const g = ezTouchRead(r);
+        inp.steer = g.steer; inp.up = g.up; inp.down = g.down; inp.jump = g.jump; inp.boost = g.boost; inp.gk = g.gk;
+      }
     } else {
       // two-thumb gestures (85_touch.js); keys and pad still work alongside
       const g = touchRead(r);
@@ -176,12 +182,11 @@ function trickLine(e) {
   return null;
 }
 
-// rival tricks (raceStep collects them): the name over the rider's tag for those on screen, a stomp ring in their
-// colour from under them. Off screen they still land them; you see them when you catch up.
+// rival tricks (raceStep collects them): a stomp ring in their colour from under those on screen. The names that
+// followed them, and the trick names over those, went in v0.62.0 (Matt: "Don't really add").
 function rivalShow(G) {
   for (const q of G.rvShow) {
     if (G.attract || !q.v.onScr) continue;
-    HUD.rvTrick(q.k, q.name, q.stomp, q.sketchy);
     if (q.stomp) shockStart(G, q.pts, q.k);
   }
   G.rvShow.length = 0;
@@ -204,18 +209,18 @@ function handleEvents(G) {
         // and a stomp or a big landing gets a short shake (Matt: no freeze-frame)
         if (FXLEVEL.v > 0) { cam.punch = Math.max(cam.punch || 0, Math.min(7, 1.5 + r.airT * 3.5) * FXLEVEL.v); cam.squash = 1; }
         if (e.stomp || e.hard) cam.shake = Math.max(cam.shake, e.stomp ? 0.42 : 0.5); // a short, subtle shake instead of a freeze
-        if (e.sketchy) HUD.msg('SKETCHY', 0.9);
+        if (e.sketchy && !hudQuiet()) HUD.msg('SKETCHY', 0.9);
         if (r.airT > GAME.stats.air) GAME.stats.air = r.airT;
         break;
       case 'trick': {
         if (!e.sketchy) haptic('trick'); SFX.trick(e.mult);
         if (e.stomp) { const tier = e.pts >= 2500 ? 3 : e.pts >= 1000 ? 2 : 1; shockStart(G, e.pts); SFX.stomp(tier); haptic(tier > 1 ? 'hard' : 'land'); HUD.stomp(); }
-        HUD.trick(e.name, '+' + e.pts.toLocaleString(), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
+        HUD.trick(e.name, '+' + e.pts.toLocaleString() + (e.stomp && hudQuiet() ? ' STOMPED' : ''), e.mult > 1 ? 'COMBO x' + e.mult : '', false);
         if (e.pts > GAME.stats.biggestPts) { GAME.stats.biggestPts = e.pts; GAME.stats.biggest = e.name; }
         say(trickLine(e));
         break;
       }
-      case 'bank': if (e.mult > GAME.stats.combo) GAME.stats.combo = e.mult; SFX.bank(); HUD.msg('+' + e.pts.toLocaleString() + (e.mult > 1 ? '  (x' + e.mult + ')' : ''), 1.2); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
+      case 'bank': if (e.mult > GAME.stats.combo) GAME.stats.combo = e.mult; SFX.bank(); HUD.bank(e.pts, e.mult); if (e.pts >= 5000) say('combo'); else if (e.pts >= 2000) say('banked'); break;
       // a bail that loses a combo emits lost then bail in the same step: one callout and one line for both
       case 'lost': G.lostPts = e.pts; break;
       case 'bail': {
@@ -295,6 +300,12 @@ function stuckStep(G) {
   if (k.t > STUCK_AUTO) { clear(); GAME.rewind(); }
 }
 
+// how to boost, in the words of the control in hand
+function boostHow() {
+  if (TOUCH.used && !PAD.active) return ezOn() ? 'HOLD BOOST' : touchClassic() ? 'TAP BOOST' : 'PUSH A THUMB UP TO BOOST';
+  return 'BOOST ' + $('h-hk').textContent;
+}
+
 let TOUCH_EL = null;
 // Frame cap, adaptive: draw every refresh while a frame's work (sim steps + renderFrame) stays well inside a 120 Hz
 // refresh (8.3 ms), and fall back to at most ~60 a second (skip a refresh closer than 11 ms to the last drawn one) once
@@ -339,7 +350,7 @@ function frame(now) {
         const r = G.run.rider;
         G.hypeIdle = r.hype > 0.98 && !r.boosting && !r.air && !r.rail ? (G.hypeIdle || 0) + DT : 0;
         G.nudgeT = Math.max(0, (G.nudgeT || 0) - DT);
-        if (G.hypeIdle > 2 && !G.nudgeT && HUD.callT <= 0) { G.nudgeT = 10; HUD.call('FULL HYPE', 'BOOST ' + (TOUCH.used && !PAD.active ? '\u25B6 BUTTON' : $('h-hk').textContent), 0, false, 1.8); }
+        if (G.hypeIdle > 2 && !G.nudgeT && HUD.callT <= 0) { G.nudgeT = 10; HUD.call('FULL HYPE', boostHow(), 0, false, 1.8); }
       }
       if (PLOG.run) PLOG.step(G, inp);
       handleEvents(G);

@@ -10,10 +10,17 @@ const SAVE = (() => {
   // moved that slider, so it takes the new default; a level the player set themselves is kept.
   const AUD = { sfx: 0.65, music: 0.6, voice: 0.65 };
   if (d.set && !d.set.audio2) for (const k in AUD) if (d.set[k] === 1) d.set[k] = AUD[k];
-  d.set = Object.assign({ mute: false, sfx: AUD.sfx, music: AUD.music, voice: AUD.voice, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true }, d.set, { audio2: true });
+  d.set = Object.assign({ mute: false, sfx: AUD.sfx, music: AUD.music, voice: AUD.voice, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true, hud: 'quiet' }, d.set, { audio2: true });
+  // phone controls (v0.62.0): the slider and buttons for everyone, except a save that had asked for the classic buttons
+  if (!d.set.touchMode) d.set.touchMode = d.set.touchButtons ? 'classic' : 'easy';
   return d;
 })();
 function applySettings() { auSet(SAVE.set); FXLEVEL.v = SAVE.set.fx; touchApply(); RIVAL.level = SAVE.set.rivals; RIVAL.catchup = SAVE.set.catchup ? 'light' : 'off'; ZB.on = ZB.force != null ? ZB.force : SAVE.set.depth !== false; }
+// The quiet screen (v0.62.0, Matt picked it over the busy one; Settings > Screen brings the full one back): your place
+// (the clock in a time trial), one short message at a time, and boost without the shake and tint. The loud stamps, run
+// strip, speed, score and edge tags are the full screen's: shell.html hides them under #hud.quiet.
+function hudQuiet() { return SAVE.set.hud !== 'full'; }
+const QUIET = { TRICK: 700, BANK: 2500, GAP: 2.5 }; // points a trick or a banked combo needs to get a message, s between them
 function saveNow() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
 function loadGhost(id) { try { const g = localStorage.getItem('powderline.ghost.' + id); return g ? JSON.parse(g) : null; } catch (e) { return null; } }
 function saveGhost(id, data) { try { localStorage.setItem('powderline.ghost.' + id, JSON.stringify(data)); } catch (e) { /* too big or blocked */ } }
@@ -99,7 +106,7 @@ const HUD = {
     this.segs = [...this.el['h-hype'].querySelectorAll('.segs i')];
     this.segs.forEach((e, i) => e.style.setProperty('--c', `color-mix(in srgb, var(--hot) ${Math.round(i / 9 * 100)}%, var(--ice))`));
     this.bal = this.el['h-bal'].querySelector('i');
-    this.el.place = $('h-place'); this.el.tags = $('h-tags');
+    this.el.place = $('h-place');
   },
   show(on) { this.el.hud.classList.toggle('hide', !on); },
   setCourse(G) {
@@ -113,10 +120,9 @@ const HUD = {
       `<b class="fin" style="left:${pt(1)[0].toFixed(1)}px"></b><i class="gh"></i>` + (G.rivals || []).map(v => `<i class="rv" style="background:${v.P.col}"></i>`).join('') + '<i class="me"></i>';
     const q = (c) => this.el['h-strip'].querySelector(c);
     Object.assign(S, { done: q('.done'), gh: q('.gh'), me: q('.me'), rv: [...this.el['h-strip'].querySelectorAll('.rv')], pts });
-    // a race: the place chip and ladder under the clock, a name tag over each rival
+    // a race: the place chip under the clock
     this.el.place.classList.toggle('hide', !G.rivals);
-    this.el.tags.innerHTML = (G.rivals || []).map(v => `<div class="tag pix" style="--c:${v.P.col}"><i style="background:${v.P.col}"></i>${v.P.name}<b class="tk"></b></div>`).join('');
-    this.tagEls = [...this.el.tags.children]; this.placeT = 0;
+    this.placeT = 0; this.quietT = 0;
     this.el['h-split'].textContent = ''; this.el['h-split'].className = '';
     this.trick('', '', ''); this.msg('');
   },
@@ -133,6 +139,12 @@ const HUD = {
   },
   trick(n, p, m, bad) {
     if (this.msgT > 0 && n) return;
+    if (n && !bad && hudQuiet()) {
+      // quiet: only a trick worth reading, and never on top of the last one before it could be read
+      const pts = +String(p).replace(/\D/g, '');
+      if (pts < QUIET.TRICK || this.quietT > 0) return;
+      this.quietT = QUIET.GAP;
+    }
     const mult = /x(\d+)/i.exec(m || ''); this.call(n, p, mult && +mult[1] > 1 ? mult[1] : 0, bad);
   },
   // before the start: the three medal times in the callout slot, through the countdown
@@ -141,6 +153,11 @@ const HUD = {
     this.callP.innerHTML = [3, 2, 1].map((m) => `<span class="m${m}">${MEDAL_ICON[m]} ${fmtTime(par[m])}</span>`).join(' &nbsp;');
   },
   msg(t, dur) { this.msgT = t ? (dur || 1.2) : 0; this.call(t, '', 0, false, dur); },
+  // a banked combo: every one on the full screen, on the quiet one only a big one that isn't talking over a trick
+  bank(pts, mult) {
+    if (hudQuiet() && (pts < QUIET.BANK || this.quietT > 0)) return;
+    this.quietT = QUIET.GAP; this.msg('+' + pts.toLocaleString() + (mult > 1 ? '  (x' + mult + ')' : ''), 1.2);
+  },
   split(delta) {
     const e = this.el['h-split'];
     if (delta == null) { e.textContent = ''; e.className = 'disp'; return; }
@@ -154,6 +171,10 @@ const HUD = {
     this.el['h-sv'].textContent = r.score ? r.score.toLocaleString() : '';
     const prog = clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1);
     this.el.hud.classList.toggle('paused', GAME.state === 'paused');
+    // the quiet screen, a race (its clock goes there), and the easy phone buttons (their BOOST carries the hype)
+    const q = hudQuiet(), cl = (q ? 'q' : '') + (G.rivals ? 'r' : '') + (TOUCH.used && !PAD.active && ezOn() ? 'e' : '');
+    if (cl !== this.cl) { this.cl = cl; this.el.hud.classList.toggle('quiet', q); this.el.hud.classList.toggle('race', !!G.rivals); this.el.hud.classList.toggle('ez', cl.includes('e')); }
+    if (this.quietT > 0) this.quietT -= dt;
     // key hint: desktop only, until the first boost
     if (r.boosting) this.hkGone = true;
     this.el['h-hk'].classList.toggle('hide', this.hkGone || (TOUCH.used && !PAD.active));
@@ -172,7 +193,7 @@ const HUD = {
     this.el['h-sp'].textContent = Math.round((r.speed || 0) * 0.22);
     this.el['h-tk'].classList.toggle('on', run.live && r.tuck && !r.air && !r.rail); // you're tucked: the speed you're gaining
     const bal = this.el['h-bal'];
-    bal.classList.toggle('hide', !r.rail);
+    bal.classList.toggle('hide', !r.rail || cl.includes('e')); // the easy phone controls balance for you
     if (r.rail) {
       this.bal.style.left = (50 + clamp(r.bal, -1, 1) * 48) + '%';
       // under the rider, never above it
@@ -221,32 +242,33 @@ function stripShape(C) {
   return { at(f) { const u = clamp(f, 0, 1) * n, k = Math.min(n - 1, Math.floor(u)), t = u - k; return [22 + off[k] + (off[k + 1] - off[k]) * t, clamp(f, 0, 1) * 100]; } };
 }
 
-// a race on the HUD: rival dots on the run strip, name tags over the rivals on screen, and (twice a second)
-// the place chip and the ladder: the rider just ahead and just behind, with the gap in seconds
+// a race on the HUD: rival dots on the run strip, who is on screen, the full screen's edge tag, and (twice a second)
+// the place chip. No names follow the rivals (Matt, 2026-12-21: "Don't really add"): the jacket colour tells them apart
 HUD.race = function (G, dt) {
   const C = G.C, L = G.rivals, me = G.run.rider, a = G.af == null ? 1 : G.af;
   L.forEach((v, k) => {
     const r = v.run.rider, dot = this.strip.rv[k];
     if (dot) this.dot(dot, clamp((r.s - C.startS) / (C.finishS - C.startS), 0, 1));
-    const el = this.tagEls[k]; if (!el) return;
     const x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), sx = scrX(x, y), sy = scrY(x, y) - zLift(lerp(r.pz, r.z, a));
     const on = !v.run.done && sx > 8 && sx < V.W - 8 && sy > 20 && sy < V.H - 4;
-    el.style.display = on ? '' : 'none';
     v.onScr = on; v.scrX = sx;
-    if (on) el.style.transform = `translate(${Math.round(sx * V.scale)}px,${Math.round((sy - 22) * V.scale)}px) translate(-50%,-100%)`;
   });
   // the nearest rival you can't see, within 3 s: a tag on the screen edge it's beyond (HUD v2; the ladder of
   // pills under the place went, Matt: clutter)
   const spd = Math.max(150, speedOf(me)), eg = this.el['h-edge'];
   let near = null, nd = 3;
   for (const v of L) { if (v.run.done || v.onScr) continue; const g = (v.run.rider.s - me.s) / spd; if (Math.abs(g) < nd) { nd = Math.abs(g); near = { v, g }; } }
-  if (near && G.run.live) {
-    const up = near.g > 0, x = clamp(near.v.scrX, 40, V.W - 40) * V.scale;
+  if (near && G.run.live && !hudQuiet()) {
+    // the one behind sits on the bottom edge, and beside you when it would land on you (it covered the rider for up to
+    // a third of a run on a phone held sideways, where the bottom of the screen is only just below the board)
+    const up = near.g > 0, mx = scrX(G.rx, G.ry);
+    let ex = clamp(near.v.scrX, 40, V.W - 40); if (!up && Math.abs(ex - mx) < 60) ex = mx + (ex < mx ? -60 : 60);
+    const x = ex * V.scale;
     if (eg.dataset.id !== near.v.P.id + up) { eg.dataset.id = near.v.P.id + up; eg.className = 'pix ' + (up ? 'up' : 'dn'); eg.style.setProperty('--c', near.v.P.col);
       eg.innerHTML = up ? `<span class="ar"></span><span style="color:${near.v.P.col}">${near.v.P.name.toUpperCase()}</span><em></em>` : `<span style="color:${near.v.P.col}">${near.v.P.name.toUpperCase()}</span><em></em><span class="ar"></span>`; }
     eg.querySelector('em').textContent = (up ? '+' : '\u2212') + Math.abs(near.g).toFixed(1) + 's';
     eg.style.display = 'block';
-    eg.style.transform = `translate(${Math.round(x)}px, ${up ? 'calc(var(--st) + 150px)' : 'calc(' + Math.round(V.H * V.scale) + 'px - var(--sb) - 120px)'}) translate(-50%, 0)`;
+    eg.style.transform = `translate(${Math.round(x)}px, ${up ? 'calc(var(--st) + 150px)' : 'calc(' + Math.round(V.H * V.scale) + 'px - var(--sb) - 44px)'}) translate(-50%, 0)`;
   } else if (eg.style.display !== 'none') { eg.style.display = 'none'; eg.dataset.id = ''; }
   if ((this.placeT -= dt) > 0) return;
   this.placeT = 0.5;
@@ -254,13 +276,6 @@ HUD.race = function (G, dt) {
   const O = raceStandings(raceOrder(G)), k = O.findIndex(e => e.you), mine = O[k];
   this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>` +
     `<div class="rs pix">RACE <b>${mine.racePl}</b> · STYLE <b>${mine.stylePl || '–'}</b></div>`;
-};
-// a rival's trick over its name tag: the name in its colour, rising and fading; a stomp adds STOMPED under it
-HUD.rvTrick = function (k, name, stomp, sketchy) {
-  const el = this.tagEls && this.tagEls[k]; if (!el) return;
-  const tk = el.querySelector('.tk');
-  tk.innerHTML = (sketchy ? '<s>' : '') + name + (sketchy ? '</s>' : '') + (stomp ? '<u>STOMPED</u>' : '');
-  tk.classList.remove('on'); void tk.offsetWidth; tk.classList.add('on');
 };
 function ordinal(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
 
@@ -352,16 +367,19 @@ const MENU = {
       <label class="chk"><input type="checkbox" id="o-gh" ${s.ghost ? 'checked' : ''}> Race my best-run ghost</label>
       <label class="sld"><span>Rivals</span><select id="o-rv">${[['chill', 'Chill'], ['pro', 'Pro'], ['legend', 'Legend']].map(([k, n]) => `<option value="${k}"${s.rivals === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="o-cu" ${s.catchup ? 'checked' : ''}> Rivals keep the race close <span class="pix" style="opacity:.6">(light catch-up)</span></label>
+      <label class="sld"><span>Screen</span><select id="o-hud">${[['quiet', 'Quiet'], ['full', 'Full']].map(([k, n]) => `<option value="${k}"${s.hud === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="sld"><span>Phone controls</span><select id="o-tm">${[['easy', 'Slider and buttons'], ['gestures', 'Thumb gestures'], ['classic', 'Classic buttons']].map(([k, n]) => `<option value="${k}"${s.touchMode === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="sld"><span>Thumb sensitivity</span><input type="range" min="50" max="150" step="10" data-k="touchSens" value="${Math.round(s.touchSens * 100)}"><b>${Math.round(s.touchSens * 100)}</b></label>
       <label class="chk"><input type="checkbox" id="o-hap" ${s.haptics ? 'checked' : ''}> Vibration and controller rumble <span class="pix" style="opacity:.6">(landings, bails, rails)</span></label>
       <label class="chk"><input type="checkbox" id="o-zb" ${s.depth !== false ? 'checked' : ''}> Pixel-exact depth <span class="pix" style="opacity:.6">(rails over roofs, riders under bridges; off on a slow phone)</span></label>
-      <label class="chk"><input type="checkbox" id="o-tb" ${s.touchButtons ? 'checked' : ''}> Classic touch buttons <span class="pix" style="opacity:.6">(instead of thumb gestures)</span></label>
       <label class="chk"><input type="checkbox" id="o-ls" ${s.lessons !== false ? 'checked' : ''}> Trick lessons on kickers <span class="pix" style="opacity:.6">(${LESSONS.filter((l) => SAVE.learn && SAVE.learn[l.id]).length} of ${LESSONS.length} done)</span></label>
       <button class="btn sec disp" data-go="relearn">Replay lessons</button>
       <button class="btn disp" data-go="back">Done</button>`, 'settings');
     const bind = (id, k) => $(id).addEventListener('change', (e) => { s[k] = e.target.checked; saveNow(); applySettings(); });
     bind('o-mute', 'mute'); bind('o-gh', 'ghost'); bind('o-zb', 'depth'); bind('o-cu', 'catchup'); bind('o-ls', 'lessons');
-    $('o-rv').addEventListener('change', (e) => { s.rivals = e.target.value; saveNow(); applySettings(); }); bind('o-tb', 'touchButtons'); bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
+    $('o-rv').addEventListener('change', (e) => { s.rivals = e.target.value; saveNow(); applySettings(); });
+    for (const [id, k] of [['o-hud', 'hud'], ['o-tm', 'touchMode']]) $(id).addEventListener('change', (e) => { s[k] = e.target.value; saveNow(); touchReset(); padHints(); });
+    bind('o-hap', 'haptics'); $('o-hap').addEventListener('change', () => haptic('trick'));
     this.el.querySelectorAll('.sld input').forEach((inp) => inp.addEventListener('input', () => {
       s[inp.dataset.k] = inp.value / 100; inp.nextElementSibling.textContent = inp.value; applySettings();
       if (inp.dataset.k === 'sfx') SFX.ui(); if (inp.dataset.k === 'voice') say('clean', true);

@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
-const PAGE_ONLY = /^(60|70|72|80|85|90)_/;
+const PAGE_ONLY = /^(60|70|72|80|85|86|90)_/;
 
 // repo-relative paths, in the same order build.sh concatenates them
 function simFiles() {
