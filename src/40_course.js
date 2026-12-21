@@ -953,9 +953,11 @@ const COURSES = [
         rows: [{ m: ['cottage_snow', 'cottage_blue'], step: 48, lats: ['L', 'R'], d: 22, rot: Math.PI / 2, ds0: 1600, ds1: 4200 }, { m: ['parkflag'], step: 96, lats: ['L', 'R'], d: 4, ds0: 1620, ds1: 4200 }],
         edge: [{ m: ['cottage_blue', 'lodge', 'cottage_blue', 'woodpile'], d0: 44, rows: 1, gap: 70, skip: 0.15, jit: 24 }, { m: ['snowdrift', 'snowman'], d0: 6, rows: 1, gap: 50, skip: 0.5, jit: 16 }] },
     },
+    // the first 30 seconds teach one thing at a time (docs/courses/first.md "The opener"): open snow to steer on, a jump,
+    // a jump to trick off, clear snow to boost on, then the groomer. The box line is a side line under the lift
     script: `Zsummit w250 g0.18 Pstand@-215:-1 Pstand@215 s250 x s150 h s100 Ptop@-235:-1 M12:1300 Plift@-140:5 s100
-      g0.24 R700@-30,0,30^b s800 R700@30,-10,-30 s800 R700@-20,20^b s400 Pcarpet@70:3 s750 K1 s400 Pstairs@0 s450 Zalley h Pcat@165:20 Pgroomer@-30:300 s450 o7 s250 K1@20 s520
-      bl40:650 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
+      g0.24 R700@-104,-96,-104^b s800 R700@-104,-96,-104 s450 K1@15 s350 R700@-96,-104^b s400 Pcarpet@85:3 s750 K1 s400 Pstairs@-96 s450 Zalley h Pcat@165:20 s450 o7 s250 K1@20 s520
+      bl40:650 Pgroomer@-88:300 s450 br30:750 s250 B s150 b-12l25:600 s350 Ppipe@0:2 s450 K1 s550
       c Zwoods Ptank@-190 l18:900 w300 s100 Pchev@-30:-1 Pchev@30:1 s150 i2700@0:50 s150 Pfence@-100:3 K1@100 s450 Plog@-100 s300 B@100 s350 Pfence@-100:3 s400 K1@100 s450 B@95 s400 o8 s150 J1@-115 s150 w200 Ppipe@-86:2 Ppipe@86:2 s250 K3 s500 Pyuki@0 s500 o6 s200 Pgroomer@40:400 s300 Zmeadow l15:900 w400 s300 i900@40:28 R650@112^b s900 Pwall@0 s650 o6 s120 R560@0,0,-45,-85,-85,-85,-85^3,4,6,7,7,6,5:gold R560@0,0,45,85,85,85,85^3,4,7,9,9,7,5:gold s180 w320 s100 Y140:120@-60,60 s60 T48@-135^22 T56@140^18 s80 J1@-135 J2@140 s520 T36@-40^20 T36@70^26 s70 J1@-40 s430 w250 s300 Phoops@0
       s400 Zlogger t:pow w220 t1870:pack@-75,-45 t1870:pack@45,75 r30:800 Psign@-140 S1900@-280:38 Pfence@-60:4 s450 R260@-280^b s320 K1@-20 s500 K1@-280 Plog@20 s300 t:pack w260 K2@-20 s350 Pwrap@0:-1 s450
       c Zrace bl35:600 s100 Ppipe@0:2 s250 br35:600 s250 B s150 bl30:600 s200 Pfence@0:3 s300 K1 s550

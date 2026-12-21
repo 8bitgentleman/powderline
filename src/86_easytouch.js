@@ -117,7 +117,7 @@ function ezTouchRead(r) {
 }
 
 // First-run tips: one at a time, beside the control they are about and off the slope, until you have done the thing
-// once. In order: steer, boost, jump, trick. Replay lessons (Settings) brings them back.
+// once. Steer first, then whichever moment comes up: a kicker ahead, the air off it, hype to burn. Replay lessons (Settings) brings them back.
 const EZ_TIPS = [
   { id: 'steer', at: 'pill', say: 'SLIDE TO STEER', when: () => true, on: (r) => !r.rail && !r.air },
   { id: 'boost', at: 'boost', say: 'HOLD TO GO FASTER', when: (r) => !r.air && !r.rail && r.hype > 0.25, on: (r) => !r.air },
@@ -133,7 +133,7 @@ function ezDid(r, o) {
 }
 function ezTips(G, dt) {
   const done = SAVE.set.ezTips || (SAVE.set.ezTips = {}), r = G.run.rider, U = EZUI;
-  const t = EZ_TIPS.find((q) => !done[q.id]);
+  const t = EZ_TIPS.find((q) => q.id === U.tip && !done[q.id]) || EZ_TIPS.find((q) => !done[q.id] && (q.id === 'steer' || (done.steer && q.when(r))));
   if (t && (U.did[t.id] || 0) > 0.35) { done[t.id] = 1; saveNow(); U.tip = ''; U.gap = 1.5; }
   U.gap = Math.max(0, U.gap - dt);
   const live = G.run.live || (t && t.id === 'steer' && !G.run.done);
