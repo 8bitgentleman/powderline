@@ -20,6 +20,7 @@ const LEVELS = {
 };
 const WS = [];
 const PARGAME = { pars: {}, course: (i) => ({ C: CS[i] }), world: (i) => WS[i] || (WS[i] = buildWorld(CS[i])), ${parSrc} };
+var GAME = PARGAME; // parTimes (53_pars.js) asks for it
 const CS = COURSES.map(d => buildCourse(d));
 function human(C, W, L, seed, skill) {
   const rng = mulberry32(seed);
