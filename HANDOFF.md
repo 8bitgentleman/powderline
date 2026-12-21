@@ -16,6 +16,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.61.0 | (not published) | PR from claude/project-thread-82pezs | race place by race + style points (finish place and trick-score place each score 10/8/6/4/2/1), HUD RACE n · STYLE n, results table, Bram retuned |
   | v0.47.1 | (not published) | PR from claude/zbuf-perf-1797305460 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
   | v0.46.2 | (Pages only) | merge of PR 28 | 60 fps cap on 120 Hz displays (the chop on Matt's Mac); v0.46.1 quieter default audio |
   | v0.46.0 | (Pages only) | merge of PR 24 | feel pass: look further ahead (rider lower, edge tells), rails 1.25x entry speed with side sparks, speed marks across the snow, landing punch/squash/shake |
@@ -47,6 +48,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
+- [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
 - [ ] Rime Temple (tenth course, v0.56.0): ride it; the colossi and cave-in floors, the causeway rail items, the hangar corner cut (deck at A840); medal times
 - [ ] Ice Coast's new Hull Graveyard (v0.59.0): hull chain, hold drop, cut-open hull pipe, capsized quarter, icebreaker lead, wreck derrick. Fair? Readable? Board: project files city/hulls/hulls_before_after.png

@@ -422,6 +422,12 @@ function raceStandings(E) {
   E.forEach(e => { e.pts = e.racePts + e.stylePts; });
   return E.slice().sort((a, b) => b.pts - a.pts || a.racePl - b.racePl);
 }
+// and its run score, from its scoring so far over the share of the course it has ridden (shown with ~)
+function raceScoreEta(e, C) {
+  const sc = e.run.rider.score; if (e.done) return sc;
+  const f = clamp((e.run.rider.s - C.startS) / (C.finishS - C.startS), 0.25, 1);
+  return Math.round(sc / f / 5) * 5;
+}
 // a rider still out on the course when the player finishes: a time from its pace so far (shown with ~)
 function raceEta(e, C) {
   if (e.done) return e.t;
