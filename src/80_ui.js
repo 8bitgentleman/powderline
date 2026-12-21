@@ -251,9 +251,9 @@ HUD.race = function (G, dt) {
   if ((this.placeT -= dt) > 0) return;
   this.placeT = 0.5;
   // the place by race + style points (raceStandings), and under it where you stand in each
-  const O = raceStandings(raceOrder(G)), k = O.findIndex(e => e.you), me = O[k];
+  const O = raceStandings(raceOrder(G)), k = O.findIndex(e => e.you), mine = O[k];
   this.el.place.innerHTML = `<div class="pl disp"><b>${ordinal(k + 1)}</b><small>/ ${O.length}</small></div>` +
-    `<div class="rs pix">RACE <b>${me.racePl}</b> · STYLE <b>${me.stylePl || '–'}</b></div>`;
+    `<div class="rs pix">RACE <b>${mine.racePl}</b> · STYLE <b>${mine.stylePl || '–'}</b></div>`;
 };
 // a rival's trick over its name tag: the name in its colour, rising and fading; a stomp adds STOMPED under it
 HUD.rvTrick = function (k, name, stomp, sketchy) {
