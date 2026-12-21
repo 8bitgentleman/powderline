@@ -156,9 +156,8 @@ function touchDraw(dt) {
   // pads and divider are hints: gone after the first touch, 6 s in, or after the first three runs
   $('tz').classList.toggle('quiet', runs > 3 || TOUCHUI.touched || !!(GAME.G && GAME.G.run.t > 6));
   if (TOUCHUI.hintT > 0) TOUCHUI.hintT -= dt;
-  const h = $('t-hint'), turn = V.portrait && GAME.G && !GAME.G.run.live && !GAME.G.run.done;
-  h.textContent = turn ? 'TURN YOUR PHONE SIDEWAYS: ROOM FOR BOTH THUMBS AND MORE HILL' : TOUCHUI.hint;
-  h.classList.toggle('hide', !(turn || TOUCHUI.hintT > 0));
+  const h = $('t-hint');
+  h.textContent = TOUCHUI.hint; h.classList.toggle('hide', !(TOUCHUI.hintT > 0));
 }
 
 // ---- haptics: Android buzzes through navigator.vibrate. iPhone Safari has no vibrate, but since iOS 18
