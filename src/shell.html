@@ -80,7 +80,7 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-airL{left:calc(var(--sl) + 8vw);top:30%;--r:7deg}#h-airR{right:calc(var(--sr) + 14vw);top:38%;--r:-7deg}
 .loud.air.on{animation:airpop .9s ease-out forwards}
 @keyframes airpop{0%{opacity:0;transform:rotate(var(--r)) skewX(-9deg) scale(.4)}15%{opacity:1;transform:rotate(var(--r)) skewX(-9deg) scale(1.12)}30%{transform:rotate(var(--r)) skewX(-9deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) skewX(-9deg) scale(1) translateY(-10px)}}
-#h-send{left:50%;bottom:var(--sb);font-size:var(--fc);--g2:var(--sun);--glow:rgba(255,210,63,.55);transform:translateX(-50%) skewX(-9deg)}
+#h-send{left:50%;bottom:30%;/* above the rider, who sits low at speed (56_cam.js) */font-size:var(--fc);--g2:var(--sun);--glow:rgba(255,210,63,.55);transform:translateX(-50%) skewX(-9deg)}
 #h-send.on{animation:stamp 1.2s ease-out forwards}
 #h-boost{position:absolute;left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + 34px);display:flex;flex-direction:column;opacity:0;transition:opacity .25s;pointer-events:none}
 #h-boost.show{opacity:1}
