@@ -10,7 +10,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
   Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.61.0** (2026-12-21, Matt: "merge into main please so github builds the new version"): the merge of
+- **GitHub Pages:** **v0.64.0** (2026-12-22, Matt: "yes let's publish when it's merged and pushed"): PRs 44, 45 and 46 merged
+  together: phone slider and buttons, quiet screen, First Tracks opener, keyboard straightening, more time to react. Tag not on
+  GitHub (cloud sessions can't push tags). Before it, **v0.61.0** (2026-12-21, Matt: "merge into main please so github builds the new version"): the merge of
   PR 43 (race + style points), by a workflow run on main. Before it, **v0.60.0** (2026-12-16): the merge of PR 41 (movers), built
   from `04826df` by a workflow run on main. Carries everything on main since v0.47.1: Hoodoo, Lampline, Lantern Rampart,
   Ice Coast, Winter Capital and Rime Temple as courses, rail moves, rival mistakes, course-select scenes, the hull
@@ -19,9 +21,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.64.0 | not published | merge of PR 46 | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
-  | v0.63.0 | not published | merge of PR 45 | keyboard: the board straightens when you let go of the arrow |
-  | v0.62.0 | not published | merge of PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
+  | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
+  | v0.63.0 | (released in v0.64.0) | PR 45 | keyboard: the board straightens when you let go of the arrow |
+  | v0.62.0 | (released in v0.64.0) | PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
   | v0.61.0 | (Pages only) | merge of PR 43 | race place by race + style points (finish place and trick-score place each score 10/8/6/4/2/1), HUD RACE n · STYLE n, results table, Bram retuned |
   | v0.60.0 | (Pages only) | `04826df`, merge of PR 41 | movers (beat gates, rail riders) on seven courses; everything on main since v0.47.1 |
   | v0.47.1 | (Pages only) | `c65b6fe`, merge of PR 30 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
