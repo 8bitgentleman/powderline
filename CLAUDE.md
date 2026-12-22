@@ -17,7 +17,8 @@ committed but unpublished, what nobody has checked by eye, and what is next.
 - **A version bump merged to main goes live on GitHub Pages by itself** (Matt, 2026-12-22), so run the tests before you merge one.
 - **Never publish the artifact without asking Matt first.** Publishing it is on hold until he says so.
   See [docs/publishing.md](docs/publishing.md). Every publish gets an annotated `vX.Y.Z` tag on the published
-  commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`). Tags don't deploy anything.
+  commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`). A tag on v0.65.0 or older
+  still deploys that old version ([docs/publishing.md](docs/publishing.md#github-pages-the-public-page)); newer tags don't.
   The HANDOFF version-table record of a publish rides on the release PR (or the next PR to main), never a PR of its own.
 - **Ideas only, never assets.** Grand Mountain 2 and SSX (On Tour, Tricky, 3) are references for
   genre, pacing and control ideas. Never copy their names, characters, tracks, layouts, art, music,

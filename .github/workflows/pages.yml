@@ -1,7 +1,8 @@
 # Build the game (./build.sh -> one index.html) and deploy it to GitHub Pages.
 # Runs when a push to main changes VERSION (Matt, 2026-12-22: every version bump merged to main goes live),
 # or by hand (Actions > Deploy to GitHub Pages > Run workflow). Merges that leave VERSION alone don't publish.
-# Tags don't publish: tags are often pushed late, and an old one would put an old version back on the page.
+# Tags don't publish. But a tag push runs the workflow file of the tagged commit, and commits up to 37936bf
+# (v0.65.0) still publish on a v* tag: see "Tags" in docs/publishing.md before tagging one of those.
 # One-time setup in the repo: Settings > Pages > Build and deployment > Source: GitHub Actions.
 # Course maps stay off (PL_MAPS unset); the page is just the game.
 name: Deploy to GitHub Pages

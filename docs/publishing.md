@@ -57,7 +57,7 @@ main is in the commit that adopted the rule, and the `VERSION` on main is where 
 6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
    `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
    published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is
-   tagged by the Pages work (see HANDOFF.md). Tags only mark the commit; they don't deploy anything.
+   tagged by the Pages work (see HANDOFF.md). Tags only mark the commit, except on v0.65.0 or older (see "Tags" below).
 
 ## GitHub Pages (the public page)
 
@@ -68,8 +68,10 @@ doesn't publish. Merging a bump is the release, so run the tests before you merg
 - **Deploy a version:** merge the `VERSION` bump to main. Check the run under Actions, then the version label on the page.
 - **Deploy by hand** (a failed run, or main without a bump): Actions > Deploy to GitHub Pages > Run workflow, on main.
 - **Take a bad version down:** revert it on main with a patch bump; that publishes the reverted game.
-- **Tags don't deploy** (they did until 2026-12-22). Tags are often pushed late, and an old one would have put an old
-  version back on the page.
+- **Tags:** a tag on a commit after v0.65.0 doesn't deploy. A tag on v0.65.0 (`37936bf`) or older does, because GitHub
+  runs the workflow file of the tagged commit, and those still have the `v*` trigger. Pushing one puts that old version
+  back on the page. To stop it for good, delete the `v*` tag rule in Settings > Environments > github-pages. If it
+  happens anyway, deploy main by hand.
 - **One-time setup (done):** Settings > Pages > Source: GitHub Actions. The `github-pages` environment lets `main` deploy.
 - **Visibility:** Pages on a private repo needs GitHub Pro. On a personal account the site is always public,
   even when the repo is private.
