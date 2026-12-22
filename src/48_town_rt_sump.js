@@ -64,7 +64,7 @@ function rtpBuild() {
     }
     if (lat < MID[1]) { const n = vnoise(ds * 0.05, lat * 0.05, 93); cs[0] *= 0.92 + n * 0.05; cs[1] *= 0.93 + n * 0.05; }
   };
-  return { ev, room: { col: '#dfe8f6', tint: 0.3, pat: 'cord', offTint: 0.3, amb: '#c8d2f0', clear: true, objs, paint, holeTrees: false } };
+  return { ev, room: { col: '#dfe8f6', tint: 0.3, pat: 'cord', offTint: 0.3, amb: '#c8d2f0', clear: true, objs, paint, botSolids: rtBotSolids(objs, hw, q => q.m === 'tn_rt_sump_pump', true), holeTrees: false } };
 }
 townPiece({
   id: 'rt_sump', name: 'Sump Pool', rule: 'surface', len: RTP_LEN, w: RTP_W, tod: 'day',

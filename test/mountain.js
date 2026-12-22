@@ -23,7 +23,8 @@ const LANES = {
   'trestle, over the break': { way: [['gorge', 100, 0], ['gorge', 1500, 0], ['gorge', 1600, 75], ['gorge', 1800, 75]], air: 0.9 },
   // the trestle's rope rail (bridgeRails, lat -39) spits you off its end just short of the big kicker: you still clear the break
   'trestle rope rail, over the break': { way: [['gorge', 100, -39], ['gorge', 900, -39], ['gorge', 1000, 0], ['gorge', 1500, 0], ['gorge', 1600, 75], ['gorge', 1800, 75]], air: 0.9 },
-  'right shelf, no jump': { way: [['gorge', 100, 130], ['gorge', 1600, 130]] },
+  // the shelf's break has a drawbridge on a beat (48_movers.js): shut it is a wall, so arrive at any of nine moments of its cycle
+  'right shelf, no jump': { way: [['gorge', 100, 130], ['gorge', 1600, 130]], beat: 5.4 },
   'plaza left bridge': { way: [['plaza', 2250, -52], ['plaza', 2800, -52]] },
   'plaza right bridge': { way: [['plaza', 2250, 80], ['plaza', 2800, 80]] },
   'trestle rail over the pit': { way: [['canyon', 900, 40], ['canyon', 1800, 40]], rail: 560 },
@@ -33,9 +34,10 @@ const LANES = {
   'along the ledge': { way: [['canyon', 2460, -60], ['canyon', 3080, -60]] },
 };
 const latAt = (way, s) => { const p = way.map(w => [at(w), w[2]]); if (s <= p[0][0]) return p[0][1]; for (let k = 1; k < p.length; k++) if (s < p[k][0]) return lerp(p[k - 1][1], p[k][1], (s - p[k - 1][0]) / (p[k][0] - p[k - 1][0])); return p[p.length - 1][1]; };
-function ride(way, end, rail) {
+function ride(way, end, rail, wait) {
   const run = makeRun(C, W), r = run.rider, mem = {}, out = { bails: [], air: 0, rail: 0 }, s0 = at(way[0]);
   while (run.t < 4 && r.s < 130) stepRun(run, botInput(C, r, 'clean', mem)); // off the line first
+  run.t += wait || 0;
   const i = Math.round(s0 / STEP), P = trackPoint(C, s0, way[0][2]);
   Object.assign(r, { x: P.x, y: P.y, a: C.a[i], i, s: s0, lat: way[0][2], vx: Math.cos(C.a[i]) * 230, vy: Math.sin(C.a[i]) * 230, vz: 0, air: false, rail: null, bail: 0 });
   r.z = r.tz = terrainSL(C, s0, way[0][2]); r.events.length = 0;
@@ -56,10 +58,15 @@ function ride(way, end, rail) {
 let bad = 0;
 for (const [name, L] of Object.entries(LANES)) {
   if (process.argv[2] && name !== process.argv[2]) continue;
-  const o = ride(L.way, at(L.way[L.way.length - 1]), L.rail);
-  const ok = o.done && !o.bails.length && (!L.air || o.air >= L.air) && (!L.rail || o.rail >= L.rail * 0.9);
+  let o, ok, made = 0; const tries = L.beat ? 9 : 1;
+  for (let k = 0; k < tries; k++) {
+    const p = ride(L.way, at(L.way[L.way.length - 1]), L.rail, k * (L.beat || 0) / tries);
+    const good = p.done && !p.bails.length && (!L.air || p.air >= L.air) && (!L.rail || p.rail >= L.rail * 0.9);
+    if (good) made++; if (!o || good) { o = p; ok = good; }
+  }
+  if (L.beat) ok = made >= tries / 3; // open or half up for most of the beat: a third is the least that is fair
   if (!ok) bad++;
-  console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(28), 'air', o.air.toFixed(2), 'rail', o.rail | 0, o.done ? '' : 'never got there', o.bails.join(' '));
+  console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(28), 'air', o.air.toFixed(2), 'rail', o.rail | 0, o.done ? '' : 'never got there', o.bails.join(' '), L.beat ? made + ' of ' + tries + ' moments' : '');
 }
 { const q = C.F.ledge[0], o = ride([[null, q.s0 + 40, -60], [null, q.s0 + 300, -400]], q.s1);
   const ok = o.bails.length > 0; if (!ok) bad++;

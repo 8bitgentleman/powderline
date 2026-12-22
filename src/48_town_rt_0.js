@@ -52,12 +52,12 @@ for (const k of ['stone', 'stoneB', 'stoneD', 'carve', 'bronze', 'bronzeD', 'ver
 const rtLook = (base) => Object.assign({}, base, RT_PAL.room);
 // the solid objs of a room inside the run, as room.botSolids ({ ds, lat, r }, 51_bots.js) so bots and CPU rivals steer
 // round them (room objs are otherwise invisible to bots). test(q) narrows it to some of them
-function rtBotSolids(objs, hw, test) {
+function rtBotSolids(objs, hw, test, back) { // back: only a bot put back mid-room after a crash minds them (51_bots.js)
   const out = [];
   for (const q of objs) {
     const d = MODEL_DEFS[q.m]; if (!d || !d.col || q.low || (q.fl & OB_NOCOL) || (test && !test(q))) continue;
     const r = typeof d.col === 'number' ? d.col : Math.max(d.col[0], d.col[1]) * 0.7;
-    if (Math.abs(q.lat) - r < hw + 6) out.push({ ds: q.ds, lat: q.lat, r });
+    if (Math.abs(q.lat) - r < hw + 6) out.push({ ds: q.ds, lat: q.lat, r, back });
   }
   return out;
 }

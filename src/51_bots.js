@@ -17,7 +17,18 @@ function botInput(C, r, skill, mem) {
   // pro in a halfpipe, past the last kicker's landing and with the next one still well ahead:
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
-  if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
+  if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) {
+    let sd = (Math.floor(r.s / 550) & 1) ? 1 : -1;
+    // a rock standing in the pipe ahead (Glasswing's wrap rail): pick a wall once and hold it till the rock is behind.
+    // Swapping walls beside it cut straight across the rock
+    const rock = C.F.prop.find(p => solidProp(p) && !p.gate && p.s > r.s - 70 && p.s < r.s + 420);
+    if (!rock) mem.rock = null;
+    else {
+      if (!mem.rock || r.bail > 0 || mem.rock.at > r.s + 100) mem.rock = { at: r.s, sd: rock.s - r.s > 300 ? sd : Math.sign(r.lat - rock.lat) || sd }; // too close to cross (or put back there): its own side
+      mem.rock.at = Math.max(mem.rock.at, r.s); sd = mem.rock.sd;
+    }
+    lat = C.hw[ih] * 0.8 * sd;
+  }
   // (beside an island now: one that only starts after it ends is not this one's business yet, so a run of short stands
   // set off from each other, Hoodoo's glade twist, is taken stand by stand)
   const nowEnd = C.F.island.reduce((m, o) => r.s > o.s0 - 20 && r.s < o.s1 ? Math.min(m, o.s1) : m, Infinity);
@@ -42,7 +53,7 @@ function botInput(C, r, skill, mem) {
   if (mem.R) { const sl2 = mem.R.secret(C, r, look, mem); if (sl2 != null) lat = sl2; } // a rival: secret lanes, side streets
   // pro: follow the line into the next rail it can still reach
   const rq = skill === 'pro' && !r.rail && !mem.pathHold ? botRailPlan(C, r, mem) : null; // a room's doorway line wins (47_rooms.js botPath)
-  let sl = r.s + look, gain = 2.6;
+  let sl = r.s + look, gain = 2.6, brake = false;
   if (rq && rq.s - r.s < 450 + sp * 0.3) { sl = r.s + Math.min(look, 60 + sp * 0.25); lat = botRailLat(rq, sl); gain = 4; }
   // a solid prop on the line close ahead: pass it on whichever side we are already
   for (const p of C.F.prop) {
@@ -55,10 +66,11 @@ function botInput(C, r, skill, mem) {
   if (!C.F.botSolid) { C.F.botSolid = []; for (const p of C.F.prop) { const P = PROPS[p.kind]; if (P.botSolids) for (const q of P.botSolids(p.o)) C.F.botSolid.push({ s: p.s + q.ds, lat: p.lat + q.dl, r: q.r }); }
     // a grandstand island's spine (i...:s): its middle and its two craggy ends, as 45_world.js makes them solid
     // solid set pieces a room lists (room.botSolids [{ ds, lat, r }]: Hoodoo's hoodoos, fins and boulders, 48_hoodoo_0_kit.js)
-    for (const R of roomsOf(C) || []) for (const q of R.botSolids || []) C.F.botSolid.push({ s: R.s0 + q.ds, lat: q.lat, r: q.r, ride: q.ride, near: q.near });
+    for (const R of roomsOf(C) || []) for (const q of R.botSolids || []) C.F.botSolid.push({ s: R.s0 + q.ds, lat: q.lat, r: q.r, ride: q.ride, near: q.near, back: q.back });
     for (const isl of C.F.island) if (isl.stand) { const m = (isl.s0 + isl.s1) / 2; C.F.botSolid.push({ s: m, lat: isl.lat, r: isl.hw * 1.2 }, { s: m - 50, lat: isl.lat, r: isl.hw }, { s: m + 50, lat: isl.lat, r: isl.hw }); } }
   for (const t of C.F.botSolid) {
     if (t.s < r.s - 10 || t.s > r.s + 160 + sp * 0.7) continue;
+    if (t.back && !(r.backS != null && r.s < r.backS + 2500)) continue; // only for a bot put back mid-room, off the room's own line
     if (t.ride && rq) continue; // a rock a rail runs along the top of (Hoodoo's fins): no obstacle to a bot heading for a rail
     if (t.near && t.s > r.s + 60 + sp * 0.5) continue; // rows of slalom pillars: thread the next row, not every row in sight at once
     // drifting toward the line, the way to it can cross the piece: keep to the side the rider is on
@@ -88,7 +100,7 @@ function botInput(C, r, skill, mem) {
       const side = p.lat > 12 ? -1 : p.lat < -12 ? 1 : r.lat >= p.lat ? 1 : -1;
       if (mem[key] == null || eta > 2.6) mem[key] = down ? 0 : side;
       if (mem[key] === 0 && !down && eta > 0.5) mem[key] = side; // it will be up after all: still time to go round
-      if (mem[key]) lat = p.lat + mem[key] * 50;
+      if (mem[key]) { lat = p.lat + mem[key] * 50; brake = !down && eta < 1.2 && Math.abs(r.lat - p.lat) < 26; } // still in its way (came down off a rail late): slow, there is time to get round
     }
     break;
   }
@@ -96,6 +108,7 @@ function botInput(C, r, skill, mem) {
   if (C.caves) lat = caveBotLat(C, r, lat, sp); // keep off icicles about to drop (63_cave.js)
   if (C.mbWall) lat = wallBotLat(C, r, lat, sl, skill); // ramparts: ride the top, or keep off the faces (48_lantern_0_wall.js)
   if (mem.R) { const A = mem.R.aim(C, r, lat, sl); lat = A[0]; sl = A[1]; } // a rival's last word on the line (52_rivals.js)
+  if (r.backS != null && r.s < r.backS + 2500) lat = holeBotLat(C, r, lat);
   const P = trackPoint(C, sl, lat);
   const want = Math.atan2(P.y - r.y, P.x - r.x);
   const inp = { steer: 0, up: !r.rail, down: false, jump: false, grab: false, boost: false }; // no presses on rails: bots set the par
@@ -170,10 +183,25 @@ function botInput(C, r, skill, mem) {
   // a fallen log across our line: ollie it (47_logyard.js)
   if (C.F.logs && C.F.logs.length) logBotJump(C, r, sp, inp);
   // a level crossing with the train coming: stand on the brakes (38_props_over)
-  if (botTrainBrake(r, sp) || (SIM_W && SIM_W.lifts.some(L => L.botBrake && L.botBrake(L, r, sp)))) { inp.up = false; inp.down = true; inp.boost = false; inp.jump = false; }
+  if (brake || botTrainBrake(r, sp) || (SIM_W && SIM_W.lifts.some(L => L.botBrake && L.botBrake(L, r, sp)))) { inp.up = false; inp.down = true; inp.boost = false; inp.jump = false; }
   // keep low under a banner: no ollies or pops into it
   for (const b of C.F.hang) if (b.s > r.s - 20 && b.s < r.s + sp * 1.1) { inp.jump = false; break; }
   return inp;
+}
+
+// beside a long hole (Rime Temple's causeway and floor): stay on your own side of it, whatever the line wanted;
+// coming up to one straight ahead, which no ollie clears: go round its nearer end. Only after a reset: from the top the
+// rooms' lines already lead the bots past these holes, but put back mid-room they have no plan
+function holeBotLat(C, r, lat) {
+  let lo = -Infinity, hi = Infinity;
+  for (const k of C.F.crack) if (k.w >= LONG_HOLE && r.s > k.s - 40 && r.s < k.s + k.w - 20) {
+    if (r.lat <= k.l0) hi = Math.min(hi, k.l0 - 24); else if (r.lat >= k.l1) lo = Math.max(lo, k.l1 + 24);
+  }
+  for (const k of C.F.crack) if (k.w >= LONG_HOLE && r.s <= k.s - 40 && r.s > k.s - 420 && lat > k.l0 - 20 && lat < k.l1 + 20) {
+    const hw = C.hw[clamp(Math.round(k.s / STEP), 0, C.n - 1)] - 30, L = k.l0 - 28 > -hw, R = k.l1 + 28 < hw;
+    if (L || R) lat = L && (!R || r.lat < (k.l0 + k.l1) / 2) ? Math.max(-hw, k.l0 - 60) : Math.min(hw, k.l1 + 60);
+  }
+  return lo > hi ? (lo + hi) / 2 : clamp(lat, lo, hi);
 }
 
 // a prop the bots must steer round: an obstacle that is not itself ridden (logs and fins are), or the mill shed

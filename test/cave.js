@@ -35,7 +35,8 @@ for (const def of defs) {
       K.dripAt.forEach((q, j) => { q.ph = base[j]; });
       console.log('   pro with icicles shifted 7 ways:', bad.length ? bad.join(' ') : '0 cave bails'); if (bad.length) fail++; }
     // an icicle hits a rider parked under it
-    { const q = K.dripAt[0], run = makeRun(C, W), r = run.rider, P = trackPoint(C, q.s, q.lat); r.i = Math.round(q.s / STEP);
+    // (a low-roofed hall, Lantern Rampart's, has none)
+    if (K.dripAt.length) { const q = K.dripAt[0], run = makeRun(C, W), r = run.rider, P = trackPoint(C, q.s, q.lat); r.i = Math.round(q.s / STEP);
       let hit = false;
       for (let k = 0; k < 120 * 3 && !hit; k++) { r.x = P.x; r.y = P.y; r.vx = Math.cos(C.a[r.i]) * 1; r.vy = Math.sin(C.a[r.i]) * 1; r.air = false; r.hitT = 0; r.bail = 0; run.live = true;
         stepRun(run, { steer: 0, up: false, down: true, jump: false, grab: false, boost: false });
