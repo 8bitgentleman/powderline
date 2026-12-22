@@ -17,7 +17,18 @@ function botInput(C, r, skill, mem) {
   // pro in a halfpipe, past the last kicker's landing and with the next one still well ahead:
   // carve from wall to wall
   const ih = clamp(Math.round(r.s / STEP), 0, C.n - 1);
-  if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) lat = C.hw[ih] * 0.8 * ((Math.floor(r.s / 550) & 1) ? 1 : -1);
+  if (skill === 'pro' && kickS - r.s > 250 + sp * 0.5 && C.xk[ih] === XK_PIPE && C.xa[ih] && Math.abs(r.lat) < C.hw[ih]) {
+    let sd = (Math.floor(r.s / 550) & 1) ? 1 : -1;
+    // a rock standing in the pipe ahead (Glasswing's wrap rail): pick a wall once and hold it till the rock is behind.
+    // Swapping walls beside it cut straight across the rock
+    const rock = C.F.prop.find(p => solidProp(p) && !p.gate && p.s > r.s - 70 && p.s < r.s + 420);
+    if (!rock) mem.rock = null;
+    else {
+      if (!mem.rock || r.bail > 0 || mem.rock.at > r.s + 100) mem.rock = { at: r.s, sd: rock.s - r.s > 300 ? sd : Math.sign(r.lat - rock.lat) || sd }; // too close to cross (or put back there): its own side
+      mem.rock.at = Math.max(mem.rock.at, r.s); sd = mem.rock.sd;
+    }
+    lat = C.hw[ih] * 0.8 * sd;
+  }
   // (beside an island now: one that only starts after it ends is not this one's business yet, so a run of short stands
   // set off from each other, Hoodoo's glade twist, is taken stand by stand)
   const nowEnd = C.F.island.reduce((m, o) => r.s > o.s0 - 20 && r.s < o.s1 ? Math.min(m, o.s1) : m, Infinity);
