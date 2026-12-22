@@ -108,6 +108,14 @@ kink-up finale. Keep the room's piste wide (First Tracks uses `w560`) and free o
 - **A spiral with an overpass:** see Gotchas; the turn and the straight after it pass under the entry.
 - **Big air finale:** `K4 s260 X110 s1000`: a mega kicker straight over a crevasse.
 
+## Rail exits
+
+A lemon line never ends in a crash. A rider who does nothing after leaving a rail must have 1.25 s (time to see and dodge)
+before anything solid or any hole. `node test/exits.js` checks every rail. If one fails, bend the rail's last lats toward
+open snow or move the thing. For dressing a room scatters by itself: `def.nudge: [[s, lat, by]]` slides the nearest solid
+sideways, and a log yard's `logs.skip: [[ds, lat]]` leaves a log out. On a rail, put a bar about 70 past a gap's start (one
+hop clears both) or well past the landing, not in between.
+
 ## Gotchas
 
 - `H<len>` doesn't move `s` forward. Follow it with `s<len>` or the next tokens land inside the pipe.

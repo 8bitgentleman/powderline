@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.65.1 | (Pages, on merge) | PR from `claude/project-thread-iqh9ua` | every rail lets you off cleanly: 73 exits cleared; no grey patches round the side arrows on bright snow |
   | v0.65.0 | (Pages only) | merge of PR 48 (37936bf) | side arrows replace the orange stripes; hop arrows on rails |
   | v0.64.1 | (released in v0.65.0) | PR 47 | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
   | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
@@ -99,7 +100,8 @@ Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md)
 **One visual language, first step (v0.65.0, 2026-12-22, live on Pages, PR 48):** Matt read the
 orange stripes as "go here" and found nothing warned him on rails. He picked side arrows for "blocked, go round". Side arrows
 replace the stripes on all ten courses; rails show red arrows where a tap of jump clears a bar, gap or cart, then hazard
-bands. Plan for the rest (rail exits that end in something solid, course order and labels by measured difficulty, one new idea per course, materials per course):
+bands. Rail exits are done too (v0.65.1): 73 rails crashed a hands-off rider within
+1.25 s of the end, now none (`test/exits.js`). Plan for the rest (course order and labels by measured difficulty, one new idea per course, materials per course):
 the proposal doc and images, project files `language/`.
 
 **More time to react (v0.64.0, 2026-12-21, PR from `claude/project-thread-a7ulwu`):** Matt finds things arrive too fast on a phone and
