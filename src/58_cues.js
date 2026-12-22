@@ -6,9 +6,13 @@
 //   blue streaks          banked berms: dashed lines along the bank, so they follow the curve
 //   blue vert lines       half- and quarter-pipes: rungs up the wall, a seam at the floor, up-chevrons
 //   lip boards            painted cyan chevron boards along the lip of a steep bank you can launch off
+//   tangerine gores       a wedge of slanted stripes sprayed on the snow in front of a solid thing standing in the run (a tree, a
+//                         house, a rock), widening from a point to its width: go round. It starts GORE_L before the
+//                         thing, so the warning comes on screen before the thing does
 //   surface blends        pack, powder and ice fade into each other in ragged patches; off-piste,
 //                         wind-scoured snow thins out over rock outcrops and drop faces
 const CUE_RED = [255, 74, 61], CUE_BLUE = [44, 150, 240], CUE_DEEP = [30, 104, 214];
+const CUE_SOLID = [255, 122, 26], CUE_INK = [42, 34, 48];
 const CUE = { on: true };
 
 // smoothed surface weights along the run, so the paint can blend where the surface changes
@@ -111,6 +115,7 @@ const _blend = (rgb, c, a) => { rgb[0] += (c[0] - rgb[0]) * a; rgb[1] += (c[1] -
 // paint the cues on the piste over rgb (in place). s and lat are the snow's own course position.
 function cueOverlay(C, s, lat, i, rgb, n1) {
   if (!CUE.on) return;
+  if (C.gores) cueGore(C, s, lat, rgb);
   const k = C.xk[i], A = C.xa[i];
   if (A && (k === XK_WALL || k === XK_PIPE)) {
     const hw = C.hw[i], ww = hw * C.xw[i], side = k === XK_PIPE ? (lat < 0 ? -1 : 1) : Math.sign(A);
@@ -236,5 +241,64 @@ function cueKicker(v, k, size, wood) {
     for (let y = 2; y < k.W - 2; y++) {
       for (const f of at) if (cueChev(x - f * k.L, y - cy, half, 0.7, th) >= 0) { v.set(x, y, h - 1, col, 2); break; }
     }
+  }
+}
+
+// ----- gores: which solid things get one -----
+// Only what you would meet with nothing to warn you: the first solid thing after a clear stretch (nothing within GORE_CLEAR
+// up the run, GORE_SIDE either side), standing in the run rather than along its edge. So a village gets them where its
+// blocks start, not at every woodpile inside. Things side by side share one. A gore stops short of a
+// kicker's ramp, a crevasse or a rail, which have paint and rules of their own. Worked out where the world is built
+// (45_world.js) and kept on the course as C.gores [{ s0, s1, lat, hw }]; the paint worker is sent the list (64_paint_worker.js).
+const GORE_L = 200, GORE_MIN = 70, GORE_CLEAR = 260, GORE_EDGE = 26, GORE_SIDE = 60;
+function solidGores(C, W) {
+  const S = [], out = [];
+  for (let o = 0; o < W.ox.length; o++) {
+    if (!W.ocol[o] || W.ofl[o] & (OB_NOCOL | OB_HANG | OB_BOUNCE | OB_KNOCK)) continue;
+    const q = locateAny(C, W.ox[o], W.oy[o]);
+    if (q.i >= 0 && Math.abs(q.lat) < C.hw[q.i] && q.s > C.startS + 300 && q.s < C.finishS - 60) S.push({ s: q.s - W.ocol[o], lat: q.lat, r: W.ocol[o] + 3 });
+  }
+  for (const t of C.F.tor) S.push({ s: t.s - t.r, lat: t.lat, r: t.r + 3 });
+  S.sort((a, b) => a.s - b.s);
+  const inRun = S.filter(q => C.hw[clamp(Math.round(q.s / STEP), 0, C.n - 1)] - Math.abs(q.lat) >= GORE_EDGE);
+  const front = inRun.filter((q, k) => {
+    for (let j = k - 1; j >= 0 && inRun[j].s > q.s - GORE_CLEAR; j--) if (q.s - inRun[j].s > 30 && Math.abs(inRun[j].lat - q.lat) < GORE_SIDE) return false;
+    return true;
+  });
+  for (const q of front) {
+    const g = out.find(g => Math.abs(g.s1 - q.s) < 60 && q.lat - q.r < g.l1 + 28 && q.lat + q.r > g.l0 - 28);
+    if (g) { g.s1 = Math.min(g.s1, q.s); g.l0 = Math.min(g.l0, q.lat - q.r); g.l1 = Math.max(g.l1, q.lat + q.r); } else out.push({ s1: q.s, l0: q.lat - q.r, l1: q.lat + q.r });
+  }
+  return out.map(g => {
+    const lat = (g.l0 + g.l1) / 2, hw = (g.l1 - g.l0) / 2 + 3;
+    let s0 = g.s1 - GORE_L;
+    const cut = (e, l, w) => { if (e < g.s1 && e > s0 && Math.abs(l - lat) < w + hw) s0 = e; };
+    for (const k of C.F.kick) cut(k.s + k.k.L + 8, k.lat, k.k.W / 2);
+    for (const c of C.F.crack) if (lat > c.l0 && lat < c.l1) cut(crackEdge(c, lat) + (c.w || 0) + 12, lat, 0);
+    for (const r of C.F.rail) if (Math.abs(r.lat1 - lat) < hw + 10) cut(r.s + r.len + 10, lat, 0);
+    return { s0, s1: g.s1 - 3, lat, hw };
+  }).filter(g => g.s1 - g.s0 >= GORE_MIN);
+}
+// look-up by course position for the painter: gores per GORE_B units
+const GORE_B = 128;
+function goresAt(C, s) {
+  if (C.goreIdx === undefined || C.goreIdx.of !== C.gores) {
+    const m = C.goreIdx = { of: C.gores, b: new Map() };
+    for (const g of C.gores || []) for (let k = Math.floor(g.s0 / GORE_B); k <= Math.floor(g.s1 / GORE_B); k++) { if (!m.b.has(k)) m.b.set(k, []); m.b.get(k).push(g); }
+  }
+  return C.goreIdx.b.get(Math.floor(s / GORE_B));
+}
+function cueGore(C, s, lat, rgb) {
+  const L = goresAt(C, s);
+  if (L) for (const g of L) {
+    if (s < g.s0 || s > g.s1) continue;
+    const t = (s - g.s0) / (g.s1 - g.s0), w = 3 + (g.hw - 3) * t, v = Math.abs(lat - g.lat);
+    if (v > w) continue;
+    // the hazard band's slanted stripes, sprayed on like piste dye: tangerine with a thin ink edge, snow showing between.
+    // Never chevrons: those mean "this way" everywhere else
+    const ph = (((s + (lat - g.lat) * 0.8) % 17) + 17) % 17, worn = 0.75 + 0.35 * vnoise(s * 0.2, lat * 0.2, 77);
+    if (ph < 8) _blend(rgb, CUE_SOLID, Math.min(1, (0.6 + 0.3 * t) * worn));
+    else if (ph < 9.5) _blend(rgb, CUE_INK, (0.3 + 0.35 * t) * worn);
+    return;
   }
 }

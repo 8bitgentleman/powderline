@@ -3,7 +3,7 @@
 // 70_audio.js (course building and the painter; no page, no sound), builds the course on screen from its def and
 // paints with the same chunkJob, so a patch comes out identical whichever thread painted it.
 //
-//   to the worker    { build: n, id, script }   build this course (script: the dev lab's tweak mode can change it)
+//   to the worker    { build: n, id, script, gores }   build this course (script: the dev lab's tweak mode can change it)
 //                    { build: n, cx, cy }       paint this patch of course n
 //   from the worker  { ready: n } or { none: n } (it doesn't know the course), { n, cx, cy, px } (the pixels)
 //
@@ -50,7 +50,7 @@ function paintAway(G, show, ahead) {
   const def = G.C.def;
   if (PW.C !== G.C) {
     PW.C = G.C; PW.n++; PW.ready = false; PW.out.clear(); PW.wait = 0;
-    PW.w.postMessage({ build: PW.n, id: def.id, script: def.script });
+    PW.w.postMessage({ build: PW.n, id: def.id, script: def.script, gores: G.C.gores });
   }
   if (!PW.ready) return false;
   if (PW.out.size && ++PW.wait > PW_WAIT) { pwStop('no answer'); return false; }
@@ -82,6 +82,7 @@ function pwServe() {
       const def = [...COURSES, ...Object.values(LAB)].find(c => c.id === m.id);
       if (!def) { G = null; self.postMessage({ none: n }); return; }
       G = { C: buildCourse(Object.assign({}, def, { script: m.script })) };
+      G.C.gores = m.gores; // it builds no world, so the gores (58_cues.js) come from the page
       depthInit(G.C);
       self.postMessage({ ready: n });
     } else if (G && m.build === n) {

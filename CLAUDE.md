@@ -45,7 +45,10 @@ node test/props_bake.js    # every prop builds and bakes (exits 1 on failure)
 node test/props_ride.js    # every second-batch prop ridden by both bots
 node test/mountain.js      # small mountain (lab): every lane still works
 node test/plaza.js         # its plaza, five scale versions (lab): every lane still works
-node test/touch.js         # touch gesture grammar
+node test/touch.js         # thumb-gesture grammar (Settings > Phone controls)
+node test/easytouch.js     # default phone controls: every kicker and rail with each button held
+                           # (course numbers as arguments ride only those: 0 1 2)
+node test/keys.js          # keyboard steering: taps, holds, where the easing is off
 node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
 node test/edges.js         # Edges Lab: braid lane surfaces, corner cut missed/made by run-in, bots finish
@@ -54,6 +57,7 @@ node test/rime.js          # Rime Temple: hangar corner cut made with a plain po
 node test/hoodoo.js        # Hoodoo: braid lanes, the slot's corner cut, bots finish every room and the course
 node test/lampline.js      # Lampline: the falls landing, the pond corner cut, bots finish every room and the course
 node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / tokens / gaps on rails, bots hop them
+node test/sight.js        # seconds of warning before solid things, per screen; what a first-timer riding by sight hits
 node test/movers.js        # movers: sluice, drawbridge, geyser, portcullis act as their state says; carts on rails; bots finish
 node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
@@ -88,7 +92,7 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Course script DSL: every token, the four courses, gotchas | [docs/course-dsl.md](docs/course-dsl.md) |
 | Terrain shapes, surfaces, crevasses, out of bounds, painted cues, FX | [docs/terrain.md](docs/terrain.md) |
 | Props: the `PROPS` contract, catalog, movers, **visual language** | [docs/props.md](docs/props.md) |
-| Controls: keyboard, controllers (Gamepad API), two-thumb touch, haptics and rumble | [docs/controls.md](docs/controls.md) |
+| Controls: keyboard, controllers (Gamepad API), phone slider and buttons, thumb gestures, quiet screen, haptics and rumble | [docs/controls.md](docs/controls.md) |
 | CPU rivals and Race mode: route map, brain, skill, catch-up, HUD | [docs/rivals.md](docs/rivals.md) |
 | Night light: soft cap + world-locked Bayer bands (`59_light.js`), cost, video-encoding tip | [docs/glow.md](docs/glow.md) |
 | Announcer voice pipeline (Gemini TTS, Fenrir) | [docs/voice.md](docs/voice.md) |
@@ -109,6 +113,7 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Colour | Means | Where |
 |---|---|---|
 | Tangerine + ink hazard band | Solid, you can't ride through it | base of every built solid prop (`prHazard`), crevasse lip line and poles |
+| Slanted tangerine stripes on the snow | Something solid ahead, go round | a wedge in front of lone trees, rocks, houses (`solidGores`, `58_cues.js`) |
 | Lemon or cyan tops | Rideable: rails, boxes, decks, ramps, troughs | props, lip boards |
 | Signal red chevrons and arrows | Air: a kicker or a big-air run-in | `58_cues.js` paint, kicker ramps |
 | Blue streaks, seams, rungs | Banks and pipes: berms, half- and quarter-pipes | `58_cues.js` paint |

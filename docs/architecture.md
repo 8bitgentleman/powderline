@@ -39,9 +39,10 @@ for new files; pick the slot by what the file needs at load time.
 | 51 | `src/51_run.js` | a run: `makeRun`, `gridPoint`, `stepRun` (countdown, gates, splits, finish), `corralFence`, `finishInput` |
 | 52 | `src/52_rivals.js` | CPU rivals: route map, brain hooks into `botInput`, skill, catch-up, the race (`raceStart`/`raceStep`/`raceBump`/`raceOrder`). See [rivals.md](rivals.md) |
 | 53 | `src/53_pars.js` | medal-time bot runs: `PARS_BUILT`, ridden at build time by `tools/pars.js` (build.sh); else one worker per course at boot, kept in localStorage by script hash (`parsStart`, `parTimes`, `parsWhen`); `GAME.par` turns them into medal times |
+| 56 | `src/56_cam.js` | the camera: units on screen (`viewSize`), where the rider sits (`updateCam`, `CAM_LOW`), world to screen (`camMatrix`, `scrX`/`scrY`). No DOM, so `test/sight.js` can use it |
 | 58 | `src/58_cues.js` | readability paint on the snow (see [terrain.md](terrain.md#painted-cues)) |
 | 59 | `src/59_light.js` | soft night light: light drawn in headroom, hue-kept soft cap, world-locked 4×4 Bayer bands (`LIGHTFX`, `LGAIN`; [glow.md](glow.md)) |
-| 60 | `src/60_render.js` | camera, chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
+| 60 | `src/60_render.js` | chunked ground painting (a course def with `wide: true` paints past 300 from the line, for desktop windows), crevasse looks, particles, rider and ghost drawing, night lighting, weather (`makeMinimap` is unused; the HUD run strip `#h-strip` is in `80_ui`) |
 | 62 | `src/62_fx.js` | interaction details: grooves, rooster tail, sparks, landing bursts (render only) |
 | 65 | `src/65_clock.js` | live clocks on props: a model def with a `clock` spec (mt_fin_sign, mt_timing) shows the run time, the HUD's number, as per-digit baked models drawn after the host (render only) |
 | 66 | `src/66_zbuf.js` | per-pixel depth buffer for the sprite pass (on by default, Settings > Pixel-exact depth): compact atlas copies from `bakeModel` (`zbKeep`), slice heights per cell (`zbCellK`), the compositor, depth bias for props built to overlap (`ZB_BIAS`). See [depth_buffer.md](depth_buffer.md) |
@@ -51,7 +52,9 @@ for new files; pick the slot by what the file needs at load time.
 | 73 | `src/73_thumbs_data.js` | **generated** by `tools/thumbs.js`: `COURSE_THUMBS`, one 256x144 PNG data URL per course, the side-on scene on its Pick a run card. See [tools.md](tools.md#course-thumbnails-toolsthumbsjs) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals. HUD v2 (v0.35.0): run strip `#h-strip` is a mostly vertical line with a few bends (`stripShape`) carrying rival dots, segmented hype bar, loud stamps (`#h-stomp` STOMPED under the callout, `#h-airL/R` AIR! pops, `#h-send` SEND IT, `#h-boost` BOOST stack), `#h-edge` tag for the nearest off-screen rival, place number only |
 | 82 | `src/82_teach.js` | trick teaching: input mode (key/pad/touch), the How to ride card, first-run kicker lessons, the trick book. See [controls.md](controls.md#teaching-tricks-src82_teachjs-v0360) |
-| 85 | `src/85_touch.js` | two-thumb touch controls; `touchGesture()` is pure. See [controls.md](controls.md) |
+| 85 | `src/85_touch.js` | touch mode switch, haptics and the two-thumb gestures; `touchGesture()` is pure. See [controls.md](controls.md) |
+| 86 | `src/86_easytouch.js` | the default phone controls: steering slider, BOOST, JUMP / TRICK; `ezRead()` is pure |
+| 84 | `src/84_keys.js` | keyboard steering: `keySteer()` eases the board straight when no arrow is held; pure. See [controls.md](controls.md#keyboard) |
 | 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
 | 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |
 | | `src/shell.html` | HTML, CSS and HUD/menu markup |

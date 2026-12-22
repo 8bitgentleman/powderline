@@ -252,6 +252,7 @@ function buildWorld(C) {
   for (let i = 0; i < n; i++) W.gitems[fill[cellOf(i)]++] = i;
   W.ofl = Uint16Array.from(W.ofl); W.oz = Float32Array.from(W.oz); W.oz0 = Float32Array.from(W.oz0);
   W.knocked = [];
+  C.gores = solidGores(C, W); // the stripes painted in front of solid things (58_cues.js)
   return W;
 }
 

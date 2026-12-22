@@ -24,6 +24,15 @@ function inputMode(m) {
 
 const kc = (...a) => a.map((x) => `<b class="kc">${x}</b>`).join('');
 const tpg = (a) => (typeof padGlyph === 'function' ? padGlyph(a) : '');
+// the easy phone controls' wording (86_easytouch.js), by move; '' = does itself or isn't there, so the card leaves it out.
+// The M table's own t: wording is for the thumb gestures.
+const EZ_SAY = {
+  carve: 'Slide your left thumb', pop: 'Hold JUMP, let go', tuck: 'Automatic: steer less', boost: 'Hold BOOST', brake: '',
+  spin: 'Hold TRICK + slide sideways', flip: 'Hold TRICK + slide up / down', cork: '', grab: 'Hold TRICK', grabd: '',
+  land: 'Automatic, or let go of TRICK', bal: 'Automatic', press: '', swup: '', rhop: 'Tap JUMP', rspin: 'Tap JUMP, slide sideways',
+  xfer: 'Slide sideways + tap JUMP', hop: 'Hold JUMP, let go',
+};
+const ezSay = (id, t) => (ezOn() ? EZ_SAY[id] : t);
 // one control in all three wordings; CSS shows the one for the current input
 const ctl3 = (k, p, t) => `<span class="in-k">${k}</span><span class="in-p">${p}</span><span class="in-t">${t}</span>`;
 
@@ -48,7 +57,7 @@ const TEACH = {
     xfer: { n: 'Transfer to the next rail', k: () => 'hold ' + kc('←') + '/' + kc('→') + ' + tap ' + kc('Space'), p: () => 'stick ◀ ▶ + tap ' + tpg('jump'), t: () => 'Both thumbs to a side, lift one' },
     hop: { n: 'Ollie off', k: () => kc('Space') + ' hold, let go', p: () => tpg('jump') + ' hold, let go', t: () => 'Both thumbs, hold, lift one' },
   },
-  ctl(id) { const m = this.M[id]; return ctl3(m.k(), m.p(), m.t()); },
+  ctl(id) { const m = this.M[id]; return ctl3(m.k(), m.p(), ezSay(id, m.t()) || 'Not on these controls'); },
   view(panel, m) {
     for (const k of ['key', 'pad', 'touch']) panel.classList.toggle('v-' + k, k === m);
     panel.querySelectorAll('.vchip').forEach((b) => b.classList.toggle('on', b.dataset.v === m));
@@ -56,7 +65,7 @@ const TEACH = {
   card() {
     const sec = (cls, title, rows) => `<div class="tsec ${cls}"><h4 class="disp">${title}</h4>${rows.map((id) => {
       const m = this.M[id], key = id === 'grabd';
-      return `<div class="trow${key ? ' konly' : ''}"><span class="tn">${m.n}</span><span class="tc">${this.ctl(id)}</span></div>`;
+      return `<div class="trow${key ? ' konly' : ezOn() && !EZ_SAY[id] ? ' noez' : ''}"><span class="tn">${m.n}</span><span class="tc">${this.ctl(id)}</span></div>`;
     }).join('')}</div>`;
     const chips = [['key', 'KEYS'], ['pad', 'PAD'], ['touch', 'PHONE']].map(([v, n]) => `<button class="vchip pix" data-v="${v}">${n}</button>`).join('');
     return `<div class="logo disp" style="font-size:54px">How to <b>ride</b></div>
@@ -70,7 +79,7 @@ const TEACH = {
       <div class="tfoot pix">
         <span class="in-k">GRAB PICKED BY THE ARROW YOU HOLD: NONE METHOD · ↑ NOSE · ↓ TAIL · ← MELON · → INDY. DIRECT: Z NOSE · X TAIL · C MELON · V INDY, ARROWS STAY FREE TO SPIN.<br>Q / ⌫ BACK TO LAST SPOT · R RESTART · ESC / P PAUSE · M MUTE · PLUG IN A CONTROLLER OR PRESS ANY BUTTON ON IT</span>
         <span class="in-p">GRAB PICKED BY THE STICK: NONE METHOD · ▲ NOSE · ▼ TAIL · ◀ MELON · ▶ INDY. RIGHT STICK IS A TRICK STICK.<br><span data-pa="pause"></span> PAUSE · <span data-pa="rewind"></span> BACK TO LAST SPOT</span>
-        <span class="in-t">EACH HALF OF THE SCREEN IS A THUMB STICK. GRAB: BOTH THUMBS UP NOSE, BOTH DOWN TAIL. STUCK? TAP THE PINK ↺. CLASSIC BUTTONS ARE IN SETTINGS.</span>
+        <span class="in-t">${ezOn() ? 'JUMP TURNS INTO TRICK WHILE YOU ARE IN THE AIR.' : 'EACH HALF OF THE SCREEN IS A THUMB STICK. GRAB: BOTH THUMBS UP NOSE, BOTH DOWN TAIL.'} STUCK? TAP THE PINK ↺. OTHER PHONE CONTROLS ARE IN SETTINGS.</span>
       </div>
       <div class="tag" style="font-size:14px;margin:10px 0">Every landed trick adds to the combo; stay on your feet for a moment and it banks. Tricks fill HYPE; burn it for speed. Land straight and let go early for a STOMP.</div>
       <div class="tag" style="font-size:12px;opacity:.6;margin:6px 0 12px">Announcer voice is AI-generated (Gemini text-to-speech).</div>`;
@@ -101,7 +110,7 @@ const LESSON = {
   },
   on() { return SAVE.set.lessons !== false && LESSONS.some((l) => !SAVE.learn[l.id]); },
   cur() { return LESSONS.findIndex((l) => !SAVE.learn[l.id]); },
-  reset() { SAVE.learn = {}; SAVE.set.lessons = true; saveNow(); },
+  reset() { SAVE.learn = {}; SAVE.set.ezTips = {}; if (typeof EZUI !== 'undefined') EZUI.did = {}; SAVE.set.lessons = true; saveNow(); },
   done(id) {
     // lessons go in order: only the current one counts, so a plain kicker air can't tick off STOMP untaught
     if (SAVE.learn[id] || SAVE.set.lessons === false) return;
@@ -132,7 +141,9 @@ const LESSON = {
     if (!this.el) return;
     const r = G.run.rider, run = G.run, el = this.el;
     this.doneT = Math.max(0, this.doneT - dt); this.finT = Math.max(0, this.finT - dt);
-    const railTip = r.rail && SAVE.set.lessons !== false && !(SAVE.learn.rsw && SAVE.learn.rhop);
+    // the easy phone controls teach themselves, beside each button (EZ_TIPS, 86_easytouch.js)
+    if (INPUT.mode === 'touch' && ezOn()) { el.classList.remove('on'); this.hideTags(); return; }
+    const railTip = !hudQuiet() && r.rail && SAVE.set.lessons !== false && !(SAVE.learn.rsw && SAVE.learn.rhop);
     if (G.attract || !run.live || r.bail > 0 || (!this.on() && !this.finT && !railTip)) { el.classList.remove('on'); this.hideTags(); return; }
     const m = INPUT.mode, k = this.cur();
     // banner: a kicker coming up, in the air off a big pop, or just after a lesson is done

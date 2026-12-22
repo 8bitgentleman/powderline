@@ -8,7 +8,7 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 
 | Key | On snow | In the air | On a rail |
 |---|---|---|---|
-| ← / → (A / D) | steer, carve | spin | balance |
+| ← / → (A / D) | steer, carve; let go to straighten | spin | balance |
 | ↑ (W) | tuck | front flip | |
 | ↓ (S) | carve / brake | back flip | |
 | Space | jump (hold to load) | | tap: hop (stay on; hold ← / → as you tap: transfer); hold and let go: ollie off |
@@ -20,6 +20,13 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 | M | mute | | |
 
 Direct grabs (v0.36.0) reach the sim as `inp.gk` (1-4); bots never set it. X used to grab and C to boost.
+
+**Letting go straightens you (`src/84_keys.js`, v0.63.0).** With no arrow held on the snow, the board eases back to point
+down the run (`KEYEASE.EASE`, at most 0.18 of full steering). So a tap is a small sidestep, not a new heading: 1 s after a
+0.08 s tap at 350 u/s you are 0.6° off the run and 16 u across (before: 8.6°, 37 u and still going). A held arrow is full
+steering from the first step, so late dodges are unchanged. Keyboard only (`INPUT.mode === 'key'`), and off in the air, on
+rails, on kicker ramps, while braking, and when turned more than about 70° away. Building the steering up over the first
+0.1 to 0.16 s of a press was tried too and dropped: dodges came 25 to 40 ms later and simulated riders gained no speed from it.
 
 ## Teaching tricks (`src/82_teach.js`, v0.36.0)
 
@@ -78,7 +85,37 @@ button is ✕ on PlayStation and B on Switch.
   override `navigator.getGamepads` in an init script with fake pads and dispatch `gamepadconnected` /
   `gamepaddisconnected` events (see docs/testing.md).
 
-## Touch: two thumbs (`src/85_touch.js`)
+## Touch: slider and buttons (`src/86_easytouch.js`, the default since v0.62.0)
+
+One job per control (Matt, 2026-12-21, after finding the gestures too tricky on his Android phone). `SAVE.set.touchMode`
+picks the layer: `easy` (this), `gestures` (below) or `classic` (the old buttons).
+
+| | Snow | Air | Rail |
+|---|---|---|---|
+| Left thumb, anywhere on the left half | slide sideways to steer; resting steers nothing | only aims a trick | nothing (balance is automatic) |
+| BOOST | hold to burn hype, dead straight | nothing | hold to burn hype |
+| JUMP, reads TRICK in the air | hold to load, let go to pop | hold: grab. With a slide: sideways spins, up / down flips | tap hops, a hold let go ollies off; with a full slide it transfers |
+
+- **A held button keeps the job it had when you pressed it.** BOOST or JUMP held off a kicker can't start a trick, which is
+  what crashed 87% of kickers with the gestures (thumb up = boost on the snow, front flip in the air).
+- **Tricks let go by themselves** `EZ.LAND` 0.42 s before touchdown, and none starts with under `EZ.START` 0.55 s left. Grabs
+  come in turn: indy, nose, tail, melon. No brake, corks, presses or switch-ups here; those are in the gestures.
+- The helps are inputs only (`ezRead`, pure): the sim, bots, pars and ghosts don't know about them.
+- The slider is analogue: gentle near the middle (`EZ.CURVE`), full lock at `EZ.R` 46 px. Under 60% lock you tuck.
+- The ring round BOOST is the hype; the ring round JUMP fills as it loads. A touch on the right half goes to the nearer
+  button within 70 px, and rolling the thumb from one to the other presses it.
+- **Tips** (`EZ_TIPS`): steer, boost, jump, trick, one at a time beside the control, gone once you have done it. They replace
+  the lesson banner on phones; Settings > Replay lessons brings them back.
+- `node test/easytouch.js` rides every kicker and rail of every course with each control held.
+
+## Quiet screen (`hudQuiet()`, `SAVE.set.hud`)
+
+`quiet` (default on every device): the place (the clock in a time trial), one message at a time, the hype bar (or the BOOST
+ring). A trick shows from 700 points and a banked combo from 2,500, at least 2.5 s apart (`QUIET`); bails, STUCK? and the finish
+always show. Boost has no shake or pink wash and plain white speed lines. `full` is the v0.61.0 screen (stamps, run strip,
+speed, score, edge tags). Neither has names following the rivals: Matt, "Don't really add".
+
+## Touch: thumb gestures (`src/85_touch.js`, Settings > Phone controls)
 
 Each half of the screen is one floating thumb stick, read as a drag from where the thumb landed, so
 the slope in the middle stays clear. The grammar was designed for a snowboard, with ideas (not
@@ -116,15 +153,16 @@ the snow (`62_fx.js`, three tiers by points: under 1,000, 1,000+, 2,500+).
 - **On-screen UI:** rings under each thumb, the gesture name shown top-centre (`TOUCHUI.tag`), a
   pause button top-right (rewind = "Back to last spot" and Full screen live in the pause menu; rewind = `bail(r, 'REWIND', true)`). Four first-time hints, remembered in `SAVE.set.hints`. The touch
   layer hides when not racing (pause menu, results).
-- **Camera:** touch play sets `V.leadK = 1.15` so you see further ahead. In portrait, the countdown
-  shows a "turn sideways" hint.
+- **Camera:** touch play sets `V.leadK = 1.15` so you see further ahead. Either way of holding the phone is fine: upright
+  shows about a quarter more hill ahead than sideways ([testing.md](testing.md#warning-time)).
 
 ### Settings (`SAVE.set`)
 
 | Setting | Key | Effect |
 |---|---|---|
-| Classic touch buttons | `touchButtons` | the old on-screen buttons instead of thumbs; phones auto-tuck when not steering |
-| Thumb sensitivity 50–150% | `touchSens` (0.5–1.5) | scales `THUMB.R` and `THUMB.DEAD` (`touchApply`) |
+| Phone controls | `touchMode` | `easy` slider and buttons (default), `gestures`, `classic` (a save with the old `touchButtons` on starts here) |
+| Screen | `hud` | `quiet` (default) or `full`, see above |
+| Thumb sensitivity 50–150% | `touchSens` (0.5–1.5) | scales `THUMB` (`touchApply`) and the slider's `EZ.R` / `EZ.DEAD` (`ezApply`) |
 | Vibration on phones | `haptics` | haptic cues |
 
 ### Haptics

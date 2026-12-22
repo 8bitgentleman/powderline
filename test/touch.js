@@ -1,4 +1,4 @@
-// Headless check of the touch gesture grammar in src/85_touch.js.
+// Headless check of the thumb-gesture grammar in src/85_touch.js (the slider and buttons: test/easytouch.js).
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const sb = { Math, console }; vm.createContext(sb);
 vm.runInContext(fs.readFileSync('vendor/00_util_vox.js', 'utf8') + '\n' + fs.readFileSync('src/85_touch.js', 'utf8') + '\nthis.touchGesture = touchGesture; this.THUMB = THUMB;', sb);
