@@ -14,9 +14,10 @@ committed but unpublished, what nobody has checked by eye, and what is next.
   "Docs: ..."). Don't save up a big change.
 - **Versioning (Matt, 2026-12-13):** every feature merged to main bumps the minor version (`VERSION`, own commit),
   every fix bumps the patch. Publishing tags the published commit. Details in [docs/publishing.md](docs/publishing.md#versions).
-- **Never publish the artifact, or deploy GitHub Pages, without asking Matt first.** Publishing is on hold until he says so.
+- **A version bump merged to main goes live on GitHub Pages by itself** (Matt, 2026-12-22), so run the tests before you merge one.
+- **Never publish the artifact without asking Matt first.** Publishing it is on hold until he says so.
   See [docs/publishing.md](docs/publishing.md). Every publish gets an annotated `vX.Y.Z` tag on the published
-  commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`). A pushed `v*` tag also deploys GitHub Pages.
+  commit, and the tag is pushed (`git tag -a`, `git push origin vX.Y.Z`). Tags don't deploy anything.
   The HANDOFF version-table record of a publish rides on the release PR (or the next PR to main), never a PR of its own.
 - **Ideas only, never assets.** Grand Mountain 2 and SSX (On Tour, Tricky, 3) are references for
   genre, pacing and control ideas. Never copy their names, characters, tracks, layouts, art, music,
@@ -33,7 +34,7 @@ committed but unpublished, what nobody has checked by eye, and what is next.
   the Dustline engine this came from. Pacing follows [docs/beat_findings.md](docs/beat_findings.md).
 - **Push your commits** to `origin` (private GitHub repo `8bitgentleman/powderline`) without asking (Matt, 2026-12-13).
   `git fetch` first; if `origin/main` has moved, merge it, rerun the tests, then push. Never force-push. Pushing is not
-  publishing: the artifact still needs Matt's yes.
+  publishing the artifact, which still needs Matt's yes, but a push to main that changes `VERSION` updates the public page.
 
 ## Quick start
 

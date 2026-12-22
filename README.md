@@ -66,8 +66,8 @@ testing).
 ## Deploying
 
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds `index.html` and deploys it to GitHub Pages.
-It runs when a version tag (`v0.13.0` and so on) is pushed, or by hand from the Actions tab, so the public page
-only changes when you choose to release.
+It runs when the version number in `VERSION` changes on main, or by hand from the Actions tab. Merges that leave
+the version alone don't change the public page.
 
 ## Credits
 
