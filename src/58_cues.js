@@ -6,9 +6,12 @@
 //   blue streaks          banked berms: dashed lines along the bank, so they follow the curve
 //   blue vert lines       half- and quarter-pipes: rungs up the wall, a seam at the floor, up-chevrons
 //   lip boards            painted cyan chevron boards along the lip of a steep bank you can launch off
-//   tangerine gores       a wedge of slanted stripes sprayed on the snow in front of a solid thing standing in the run (a tree, a
-//                         house, a rock), widening from a point to its width: go round. It starts GORE_L before the
+//   side arrows           "blocked, go round": tangerine arrows with an ink edge, sprayed on the snow in front of a solid thing
+//                         standing in the run (a tree, a house, a rock), pointing to the side or sides that are open, over a hazard
+//                         bar at its foot. Never pointing down the run: that is the air arrow. They start GORE_L before the
 //                         thing, so the warning comes on screen before the thing does
+//   hop marks             on a rail, before a bar, a gap or a cart: air arrows on the stretch where a tap of jump clears it at
+//                         your speed, then hazard bands where it is too late (drawHopMarks)
 //   surface blends        pack, powder and ice fade into each other in ragged patches; off-piste,
 //                         wind-scoured snow thins out over rock outcrops and drop faces
 const CUE_RED = [255, 74, 61], CUE_BLUE = [44, 150, 240], CUE_DEEP = [30, 104, 214];
@@ -115,7 +118,6 @@ const _blend = (rgb, c, a) => { rgb[0] += (c[0] - rgb[0]) * a; rgb[1] += (c[1] -
 // paint the cues on the piste over rgb (in place). s and lat are the snow's own course position.
 function cueOverlay(C, s, lat, i, rgb, n1) {
   if (!CUE.on) return;
-  if (C.gores) cueGore(C, s, lat, rgb);
   const k = C.xk[i], A = C.xa[i];
   if (A && (k === XK_WALL || k === XK_PIPE)) {
     const hw = C.hw[i], ww = hw * C.xw[i], side = k === XK_PIPE ? (lat < 0 ? -1 : 1) : Math.sign(A);
@@ -244,24 +246,27 @@ function cueKicker(v, k, size, wood) {
   }
 }
 
-// ----- gores: which solid things get one -----
+// ----- gores: the side arrows in front of solid things -----
 // Only what you would meet with nothing to warn you: the first solid thing after a clear stretch (nothing within GORE_CLEAR
 // up the run, GORE_SIDE either side), standing in the run rather than along its edge. So a village gets them where its
 // blocks start, not at every woodpile inside. Things side by side share one. A gore stops short of a
-// kicker's ramp, a crevasse or a rail, which have paint and rules of their own. Worked out where the world is built
-// (45_world.js) and kept on the course as C.gores [{ s0, s1, lat, hw }]; the paint worker is sent the list (64_paint_worker.js).
+// kicker's ramp, a crevasse or a rail, which have paint and rules of their own. A chevron board gets none: it is a side arrow
+// already. Worked out where the world is built (45_world.js) and kept on the course as C.gores [{ s0, s1, lat, hw, side }]
+// (side: -1 left is open, 1 right is, 0 both); the paint worker is sent the list (64_paint_worker.js).
 const GORE_L = 200, GORE_MIN = 70, GORE_CLEAR = 260, GORE_EDGE = 26, GORE_SIDE = 60;
+const GORE_LANE = 13, GORE_FAR = 50; // half the lane you need beside the thing; a second way round this much longer isn't shown
 function solidGores(C, W) {
-  const S = [], out = [];
+  const S = [], out = [], hwAt = (s) => C.hw[clamp(Math.round(s / STEP), 0, C.n - 1)];
   for (let o = 0; o < W.ox.length; o++) {
     if (!W.ocol[o] || W.ofl[o] & (OB_NOCOL | OB_HANG | OB_BOUNCE | OB_KNOCK)) continue;
     const q = locateAny(C, W.ox[o], W.oy[o]);
-    if (q.i >= 0 && Math.abs(q.lat) < C.hw[q.i] && q.s > C.startS + 300 && q.s < C.finishS - 60) S.push({ s: q.s - W.ocol[o], lat: q.lat, r: W.ocol[o] + 3 });
+    if (q.i >= 0 && Math.abs(q.lat) < C.hw[q.i] && q.s > C.startS + 300 && q.s < C.finishS - 60) S.push({ s: q.s - W.ocol[o], e: q.s + W.ocol[o], lat: q.lat, r: W.ocol[o] + 3, sign: /^prop_chev_/.test(W.models[W.om[o]].name || '') });
   }
-  for (const t of C.F.tor) S.push({ s: t.s - t.r, lat: t.lat, r: t.r + 3 });
+  for (const t of C.F.tor) S.push({ s: t.s - t.r, e: t.s + t.r, lat: t.lat, r: t.r + 3 });
   S.sort((a, b) => a.s - b.s);
-  const inRun = S.filter(q => C.hw[clamp(Math.round(q.s / STEP), 0, C.n - 1)] - Math.abs(q.lat) >= GORE_EDGE);
+  const inRun = S.filter(q => hwAt(q.s) - Math.abs(q.lat) >= GORE_EDGE);
   const front = inRun.filter((q, k) => {
+    if (q.sign) return false;
     for (let j = k - 1; j >= 0 && inRun[j].s > q.s - GORE_CLEAR; j--) if (q.s - inRun[j].s > 30 && Math.abs(inRun[j].lat - q.lat) < GORE_SIDE) return false;
     return true;
   });
@@ -269,14 +274,25 @@ function solidGores(C, W) {
     const g = out.find(g => Math.abs(g.s1 - q.s) < 60 && q.lat - q.r < g.l1 + 28 && q.lat + q.r > g.l0 - 28);
     if (g) { g.s1 = Math.min(g.s1, q.s); g.l0 = Math.min(g.l0, q.lat - q.r); g.l1 = Math.max(g.l1, q.lat + q.r); } else out.push({ s1: q.s, l0: q.lat - q.r, l1: q.lat + q.r });
   }
+  // how far past the thing's edge the nearest clear lane is on that side, or Infinity
+  const way = (g, sd) => {
+    const near = S.filter(q => q.e > g.s1 - 20 && q.s < g.s1 + 80), hw = Math.min(hwAt(g.s1), hwAt(g.s1 + 60)), e = sd < 0 ? g.l0 : g.l1;
+    for (let d = GORE_LANE; ; d += 4) {
+      const l = e + sd * d;
+      if (Math.abs(l) + GORE_LANE > hw) return Infinity;
+      if (near.some(q => Math.abs(q.lat - l) < q.r + GORE_LANE - 3)) continue;
+      if (C.F.crack.some(c => l > c.l0 && l < c.l1 && crackEdge(c, l) > g.s1 - 60 && crackEdge(c, l) < g.s1 + 80)) continue;
+      return d;
+    }
+  };
   return out.map(g => {
-    const lat = (g.l0 + g.l1) / 2, hw = (g.l1 - g.l0) / 2 + 3;
+    const lat = (g.l0 + g.l1) / 2, hw = (g.l1 - g.l0) / 2 + 3, L = way(g, -1), R = way(g, 1);
     let s0 = g.s1 - GORE_L;
     const cut = (e, l, w) => { if (e < g.s1 && e > s0 && Math.abs(l - lat) < w + hw) s0 = e; };
     for (const k of C.F.kick) cut(k.s + k.k.L + 8, k.lat, k.k.W / 2);
     for (const c of C.F.crack) if (lat > c.l0 && lat < c.l1) cut(crackEdge(c, lat) + (c.w || 0) + 12, lat, 0);
     for (const r of C.F.rail) if (Math.abs(r.lat1 - lat) < hw + 10) cut(r.s + r.len + 10, lat, 0);
-    return { s0, s1: g.s1 - 3, lat, hw };
+    return { s0, s1: g.s1 - 3, lat, hw, side: L === R || Math.abs(L - R) < GORE_FAR ? 0 : L < R ? -1 : 1 };
   }).filter(g => g.s1 - g.s0 >= GORE_MIN);
 }
 // look-up by course position for the painter: gores per GORE_B units
@@ -288,17 +304,98 @@ function goresAt(C, s) {
   }
   return C.goreIdx.b.get(Math.floor(s / GORE_B));
 }
+// how far outside a solid triangle pointing to +x this is (<= 0 inside): base at x = 0, tip at x = L, H half its height
+const cueTri = (x, y, L, H) => Math.max(-x, (Math.abs(y) - H * (1 - x / L)) * L / Math.hypot(L, H));
+const CUE_SNOW = [246, 250, 255], GORE_ROW = 72;
+// painted last of the ground's colours (chunkJob, 60_render.js), over the room's own floor: a dark hall or a tiled court must
+// not swallow it. A pale rim outside the ink edge keeps it readable there and at night
 function cueGore(C, s, lat, rgb) {
+  if (!CUE.on || !C.gores) return;
   const L = goresAt(C, s);
   if (L) for (const g of L) {
     if (s < g.s0 || s > g.s1) continue;
-    const t = (s - g.s0) / (g.s1 - g.s0), w = 3 + (g.hw - 3) * t, v = Math.abs(lat - g.lat);
-    if (v > w) continue;
-    // the hazard band's slanted stripes, sprayed on like piste dye: tangerine with a thin ink edge, snow showing between.
-    // Never chevrons: those mean "this way" everywhere else
-    const ph = (((s + (lat - g.lat) * 0.8) % 17) + 17) % 17, worn = 0.75 + 0.35 * vnoise(s * 0.2, lat * 0.2, 77);
-    if (ph < 8) _blend(rgb, CUE_SOLID, Math.min(1, (0.6 + 0.3 * t) * worn));
-    else if (ph < 9.5) _blend(rgb, CUE_INK, (0.3 + 0.35 * t) * worn);
+    const u = g.s1 - s, v = lat - g.lat, av = Math.abs(v), len = g.s1 - g.s0;
+    if (av > g.hw + 24) continue;
+    // the bar at its foot
+    if (u < 9 && av < g.hw) { _blend(rgb, (Math.floor((v + 400) / 9) & 1) ? CUE_SOLID : CUE_INK, 0.95); return; }
+    // the arrows, a row every GORE_ROW back from the start of the warning
+    let d = 99;
+    for (let p = len - 18; p > 24; p -= GORE_ROW) {
+      const y = u - p;
+      if (Math.abs(y) > 20) continue;
+      if (g.side) d = Math.min(d, cueTri(v * g.side + 11, y, 24, 15));
+      else { const b = Math.max(5, g.hw - 12); d = Math.min(d, cueTri(av - b, y, 17, 13)); }
+    }
+    if (d > 3) continue;
+    if (d <= 0) _blend(rgb, CUE_SOLID, 0.95); else if (d <= 1.8) _blend(rgb, CUE_INK, 0.95); else _blend(rgb, CUE_SNOW, 0.8);
     return;
+  }
+}
+
+// ----- hop marks: when to tap jump on a rail -----
+// A tapped hop (HOP_V, HOP_G in 50_sim.js) clears a bar if it starts HOP_IN to HOP_OUT seconds before it. So the marks are placed
+// from the speed you have on the rail (or would have, riding at it), and tapping on a red arrow always works.
+const HOP_IN = 0.34, HOP_OUT = 0.14, HOP_AIR = 0.5; // HOP_AIR: how long a hop lasts
+// the marks on rail q for a rider doing sp along it: [{ a, b, to }] in units along the rail: arrows from a to b, bands from b to `to`
+function hopMarks(q, sp, t, out) {
+  out.length = 0;
+  if (q.items) for (const it of q.items) {
+    if (it.kind === 'bar') out.push({ a: it.u - HOP_IN * sp, b: it.u - HOP_OUT * sp, to: it.u - 3 });
+    else if (it.kind === 'gap') { const a = it.u - (HOP_AIR - 0.06) * sp + it.len; if (it.u - a > 0.06 * sp) out.push({ a, b: it.u - 6, to: 0 }); }
+  }
+  if (q.run) {
+    // a cart rolls: the arrows travel with it, as far back as you close on it while you are up
+    const z = RUN_LEN * 0.6, v = sp - q.run.v, over = 2 * z / v;
+    if (v > 0 && over < 0.24) for (const u of runCarts(q, t, _hopC)) if (u > 0 && u < q.L) out.push({ a: u - z - (0.39 - over) * v, b: u - z - 0.11 * v, to: u - z });
+  }
+  return out;
+}
+const _hopC = [], _hopM = [], _hopR = {}, HOP_N = 96, HOP_BAND = 12;
+// a mark as a little sprite, one per heading (1/HOP_N of a turn): 0 an arrow, 1 a hazard band HOP_BAND long
+const _hopSp = [[], []];
+function hopSprite(kind, k) {
+  if (_hopSp[kind][k]) return _hopSp[kind][k];
+  const cv = makeCanvas(32, 32), x = cv.getContext('2d'), th = k / HOP_N * TAU, c = Math.cos(th), s = Math.sin(th);
+  const dot = (u, v, w, col) => { x.fillStyle = col; x.fillRect(Math.round(16 + u * c - v * s) - (w >> 1), Math.round(16 + (u * s + v * c) * SQ) - (w >> 1), w, w); };
+  if (kind) for (let u = 0; u < HOP_BAND; u += 0.5) for (let v = -3; v <= 3; v += 0.5) dot(u - HOP_BAND / 2, v, 1, u < HOP_BAND / 2 ? '#2a2230' : '#ff7a1a');
+  else for (const [w, col] of [[5, '#2a2230'], [3, '#ff4a3d']]) for (let v = -7; v <= 7; v += 0.5) for (const b of [0, 1, 2]) dot(5 - Math.abs(v) * 0.8 - b, v, w, col);
+  return (_hopSp[kind][k] = cv);
+}
+// drawn over the night light, so they are as bright as the HUD, but left out where a sprite stands nearer the camera
+// (66_zbuf.js), so riders and props stay in front of them
+function drawHopMarks(ctx, G, r) {
+  if (!CUE.on) return;
+  const dep = ZB.on && ZB.dep && ZB.W === V.W && ZB.H === V.H ? ZB.dep : null;
+  const put = (q, u, kind) => {
+    const R = railAt(q, u, _hopR), foot = scrY(R.x, R.y), X = Math.round(scrX(R.x, R.y)), Y = Math.round(foot - zLift(R.z + 1));
+    if (X < -16 || Y < -16 || X > V.W + 16 || Y > V.H + 16) return;
+    if (dep && X >= 0 && Y >= 0 && X < V.W && Y < V.H && dep[Y * V.W + X] > foot + 6) return;
+    const k = Math.round((Math.atan2(R.ty, R.tx) + cam.phi) / TAU * HOP_N);
+    ctx.drawImage(hopSprite(kind, ((k % HOP_N) + HOP_N) % HOP_N), X - 16, Y - 16);
+  };
+  for (const q of G.C.F.rail) {
+    if (!q.items && !q.run) continue;
+    if (q.s > r.s + 1100 || q.s + q.len < r.s - 250) continue;
+    const on = r.rail === q, sp = on ? (q.guard ? r.railSpeed : r.railTarget) : Math.min(PH.maxSpeed, Math.max(200, r.speed || 0) * PH.railK);
+    const from = on ? r.railU + 10 : 1; // what is under you or behind you is done with
+    for (const m of hopMarks(q, sp, G.run.t, _hopM)) {
+      for (let u = m.to - HOP_BAND / 2; u > Math.max(from, m.b) + HOP_BAND / 2; u -= HOP_BAND) put(q, u, 1);
+      const n = Math.max(1, Math.round((m.b - m.a) / 17)), st = (m.b - m.a) / n;
+      for (let j = 0; j < n; j++) { const u = m.a + st * (j + 0.5); if (u > from + 5 && u < q.L) put(q, u, 0); }
+    }
+  }
+}
+
+// a pale work light over each set of side arrows on the night courses, so they read orange and not brown
+function goreLights(lx, G, r) {
+  if (!CUE.on || !G.C.gores) return;
+  const gs = glowSprite();
+  for (const g of G.C.gores) {
+    if (g.s1 < r.s - 200 || g.s0 > r.s + 900) continue;
+    for (let s = g.s1 - 40; s > g.s0; s -= 80) {
+      const P = trackPoint(G.C, s, g.lat), x = scrX(P.x, P.y), y = scrY(P.x, P.y) - zLift(terrainSL(G.C, s, g.lat));
+      if (x < -60 || y < -60 || x > V.W + 60 || y > V.H + 60) continue;
+      lx.globalAlpha = 0.85 * LGAIN; lx.drawImage(gs, x - 60, y - 60, 120, 120);
+    }
   }
 }
