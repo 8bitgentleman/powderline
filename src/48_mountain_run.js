@@ -185,7 +185,7 @@ const MT_GORGE = mtSection({
     [280, 'Y600:300@-90,-42 Y600:300@42,90'], [660, 'D50@-600,-90'], [980, 'K3'],
     // the break, deep so the waterfalls down its far walls stand tall. Right of it a longer slot that the right shelf crosses on
     // a 200-long plank bridge (90..175), and the bridge rolls down a level as it goes (the D on its span)
-    [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600 Pdraw@132'], [1110, 'Y90:300@-90,60'],
+    [1070, 'Y200:300@60,90 Y200:300@175,600 D50:200@90,600 Pdraw@132'], [1172, 'Y90:300@-90,60'],
     // below the break the run swings left, then back right into the plaza; past the landing a rock spine with a grandstand on
     // it splits the run into two lines (i...:s, 48_mountain_models5_setpieces.js mt_spinestand)
     [1260, 'g0.32 w260 i156+356@0:40:s R220@-95,-95,-95^b:gold b22l45:520 G700r^90~50'], [1680, 'R230@-70,-62,-35,0,20,20^b:gold'], [1930, 'w210 b20r45:420'],
@@ -378,7 +378,7 @@ const MOUNTAIN = (() => {
       slalom: room(MT_SLALOM, { col: '#f0d4dc', tint: 0.6, pat: 'race', wallPat: 'ice', amb: '#fbe0d6' }),
       glades: room(MT_GLADES, { col: '#f1d6c8', tint: 0.6, pat: 'cord', amb: '#ffe2c4',
         // deadfall across the lower glades (47_logyard.js: ollie them, or grind the ones lying down the run) and drifts in the powder
-        logs: { per: 8, w: 0.8, ds0: 4600, ds1: 7900, jib: 0.5, long: { per: 3, ang: 0.3 } }, scatter: [{ m: ['snowdrift'], per: 14, w: 0.85, ds0: 3800 }] }),
+        logs: { per: 8, w: 0.8, ds0: 4600, ds1: 7900, jib: 0.5, skip: [[7224, 57]], long: { per: 3, ang: 0.3 } }, scatter: [{ m: ['snowdrift'], per: 14, w: 0.85, ds0: 3800 }] }),
       finish: room(MT_FINISH, { col: '#e8c8d8', tint: 0.6, pat: 'cord', amb: '#f6d2d0' }),
     },
     script: [script(MT_SUMMIT), script(MT_RIDGE), script(MT_GORGE), 'c ' + scriptSeq([...P.ev, [PLAZA_LEN, '']]), script(MT_CANYON), script(MT_VILLAGE), script(MT_GULLY), script(MT_SLALOM), script(MT_GLADES), script(MT_FINISH)].join('\n'),

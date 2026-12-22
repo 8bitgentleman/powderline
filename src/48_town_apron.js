@@ -461,11 +461,11 @@ function tnApronBuild() {
     ev.push([d0, `R${len}@${lats.join(',')}^3,10,10,10,10,10`]);
   }
   // zone D/E: cart train C weaving the right lane past jet 3, and the last train across the middle with a K2 to clear it
-  tnApronTrain(objs, bots, [[1600, 200], [1625, 160], [1650, 130], [1680, 110]], 5, true);
+  tnApronTrain(objs, bots, [[1730, 200], [1752, 160], [1776, 130], [1804, 112]], 5, true);
   // a stair truck parked loose in the middle lane: ride up its treads and launch off the top step at 22
   objs.push({ m: 'tn_apron_stairs', ds: 2116, lat: 30, fl: OB_NOCOL });
   ev.push([2080, 'R72@30^3,12,22'], [2330, 'K2@40']);
-  tnApronTrain(objs, bots, [[2440, -20], [2452, 20], [2456, 60], [2448, 110]], 5, true);
+  tnApronTrain(objs, bots, [[2440, 34], [2452, 62], [2454, 92], [2444, 128]], 5, true);
   // edges: blue taxi lights just inside the edge, floods out past it, plough banks
   for (let d = 20; d < TN_APRON_REAL; d += 44) for (const sd of [-1, 1]) objs.push({ m: 'tn_apron_taxilt', ds: d + (sd > 0 ? 22 : 0), lat: sd * (HW - 6), fl: OB_NOCOL });
   for (let d = 120; d < TN_APRON_REAL; d += 330) for (const sd of [-1, 1]) objs.push({ m: 'floodmast', ds: d + (sd > 0 ? 160 : 0), lat: sd * (HW + 26) });

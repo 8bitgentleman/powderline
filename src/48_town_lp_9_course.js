@@ -10,6 +10,7 @@ const LAMPLINE = (() => {
     parts.push((k ? 'c ' : '') + 'Z' + id + ' ' + scriptSeq([...b.ev, [p.len, '']]));
   });
   return { id: 'lampline', name: 'Lampline', diff: 'Intermediate', tod: 'night', seed: 41, cap: 8, rooms,
+    nudge: [[35648, 33, -26], [35713, 18, -26]], // two houses in the street under the roof line's last kick
     blurb: 'Blue hour down a lamp-lit groove: carve the trench, shoot the slot gorge, leap the frozen falls into a village lighting up for the night.',
     script: parts.join(' ') };
 })();

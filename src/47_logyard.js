@@ -80,6 +80,8 @@ function logYardPlan(C, R) {
       }
     }
   }
+  // logs.skip [[ds, lat], ...]: leave out a solid log lying across the way off a rail (test/exits.js)
+  for (const RM of R) for (const [ds, l] of (RM.logs && RM.logs.skip) || []) C.F.logs = C.F.logs.filter(L => L.jib || Math.hypot(L.s - RM.s0 - ds, L.lat - l) > 44);
   C.F.logs.sort((p, q) => p.s - q.s);
 }
 // somewhere a log may lie: flat ground on the run (in pad from the edge), clear of the yard's lines

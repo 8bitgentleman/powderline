@@ -115,7 +115,7 @@ function rtlBuild() {
     // the wall itself is solid: invisible colliders every 12 along it (the wall models are look only)
     for (let l = a + 7; l < b - 6; l += 12) if (Math.abs(l) < hw + 4) put('tn_rt_lab_stop', d, l);
   }
-  for (const [d, l, r] of [[HALL[0] + 200, -40, 0], [HALL[0] + 330, 60, 0.3], [HALL[0] + 700, 0, -0.2], [HALL[0] + 820, -20, 0], [HALL[0] + 1250, 80, 0.2], [HALL[0] + 1380, -60, 0]]) {
+  for (const [d, l, r] of [[HALL[0] + 200, -75, 0], [HALL[0] + 330, 60, 0.3], [HALL[0] + 700, 0, -0.2], [HALL[0] + 820, -20, 0], [HALL[0] + 1250, 80, 0.2], [HALL[0] + 1380, -60, 0]]) {
     put('tn_rt_lab_bench', d, l, r, { fl: NC, low: true }); const dl = Math.round(14 * Math.sin(r)); ev.push([d - 16, `R32@${l - dl},${l + dl}^5,5:gold`]);
   }
   for (const [d, l] of [[HALL[0] + 150, 100], [HALL[0] + 420, -110], [HALL[0] + 640, 90], [HALL[0] + 880, -110], [HALL[0] + 1180, -100], [HALL[0] + 1450, 30]]) put(rnd() < 0.5 ? 'tn_rt_lab_cab' : 'tn_rt_drop_crate', d, l, rnd() * TAU);

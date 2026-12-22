@@ -777,7 +777,7 @@ townPiece({
     // rail, from its stern drift or a transfer off either gunwale) bends down into the hold and leaves you on its floor,
     // between the walls of the hull; ride the hold and swing right out through the gash torn in its side, onto the ice
     // by the middle line. Miss the gash and the bow closes in ----
-    { const cp = [0, 1, 2, 3, 4, 5].map(j => holdH.P(8 + 124 * j / 5, 0)), c0 = cp[0][0], c1 = cp[5][0];
+    { const cp = [0, 1, 2, 3, 4, 5].map(j => holdH.P(8 + 124 * j / 5, [0, 0, 0, 1, 4, 10][j])), c0 = cp[0][0], c1 = cp[5][0];
       ev.push([c0, `R${Math.round(c1 - c0)}@${cp.map(p => Math.round(p[1])).join(',')}^4,9,11,10,6,2:coam~tok56`]); }
     const holdS = holdH.stern[0];
     // what the gash spilled onto the ice: plates and chain fanned out from it, the way out

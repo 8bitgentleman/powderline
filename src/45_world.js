@@ -235,6 +235,16 @@ function buildWorld(C) {
   // the finish corral, on its own stream
   finishCorral(C, W, add, mi, at, hwAt, rndKey(seed, 6));
 
+  // def.nudge [[s, lat, by], ...]: slide the solid standing nearest (s, lat) sideways by `by`. For dressing that a room
+  // scatters by itself and that lands where a rail lets you off (test/exits.js)
+  for (const [s, lat, by] of def.nudge || []) {
+    const P = at(s, lat); let k = -1, d0 = 24;
+    for (let i = 0; i < W.ox.length; i++) if (W.ocol[i] && !(W.ofl[i] & OB_NOCOL)) { const d = Math.hypot(W.ox[i] - P.x, W.oy[i] - P.y); if (d < d0) { d0 = d; k = i; } }
+    if (k < 0) continue;
+    const q = locateAny(C, W.ox[k], W.oy[k]), Q = at(q.s, q.lat + by);
+    W.oz[k] += terrainAt(C, Q.x, Q.y) - terrainAt(C, W.ox[k], W.oy[k]); W.ox[k] = Q.x; W.oy[k] = Q.y;
+  }
+
   // grid
   const n = W.ox.length;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

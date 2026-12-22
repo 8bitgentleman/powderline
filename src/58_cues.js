@@ -341,7 +341,12 @@ function hopMarks(q, sp, t, out) {
   out.length = 0;
   if (q.items) for (const it of q.items) {
     if (it.kind === 'bar') out.push({ a: it.u - HOP_IN * sp, b: it.u - HOP_OUT * sp, to: it.u - 3 });
-    else if (it.kind === 'gap') { const a = it.u - (HOP_AIR - 0.06) * sp + it.len; if (it.u - a > 0.06 * sp) out.push({ a, b: it.u - 6, to: 0 }); }
+    else if (it.kind === 'gap') {
+      // a bar just past the gap is cleared by the same hop: then the arrows are only where one tap clears both
+      let a = it.u - (HOP_AIR - 0.06) * sp + it.len; const nx = q.items.find(o => o.kind === 'bar' && o.u > it.u && o.u < it.u + 0.5 * sp);
+      if (nx) a = Math.max(a, nx.u - HOP_IN * sp);
+      if (it.u - a > 0.06 * sp) out.push({ a, b: it.u - 6, to: 0 });
+    }
   }
   if (q.run) {
     // a cart rolls: the arrows travel with it, as far back as you close on it while you are up

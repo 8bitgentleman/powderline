@@ -16,7 +16,7 @@ hoodooRoom({
     // the stand between the two lines: big ponderosas on the island
     for (let d = 760; d < 2300; d += 46) for (const l of [-14, 14]) o('hd_ponderosa' + ((d / 46 | 0) % 2), d + (l > 0 ? 23 : 0), l + Math.sin(d * 0.02) * 6);
     // the fallen log the left rail rides along: a log lying beside the rail, look only
-    o('hd_boulder1', 2480, -80); o('hd_boulder2', 2540, 96); o('hd_boulder0', 3300, 70); o('hd_boulder2', 3700, -60);
+    o('hd_boulder1', 2480, -122); o('hd_boulder2', 2540, 96); o('hd_boulder0', 3300, 70); o('hd_boulder2', 3700, -60);
     const ev = [
       [0, 'w280 g0.18 t:pack'],
       [120, 'Pstand@-205:-1 Pstand@205'],

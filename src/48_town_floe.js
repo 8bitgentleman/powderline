@@ -544,8 +544,8 @@ townPiece({
     // inner: gaps at the pier refuges, tokens and bars between; outer: bars at the lamp brackets, tokens
     const R0 = 300, R1 = 2740, R0o = 320, R1o = 2720;
     // (a hop lasts 0.5 s, ~250 at a course's pace, and the gaps are 420 apart: a bar 200 past a gap came down on the hop's
-    // landing. Each bar now stands 110 past its gap, so the hop over the gap carries you over the bar too: gap, bar, one hop)
-    const inItems = [...TN_FLOE_PIERS.map(p => `gap${p - R0 - 20}:40`), 'tok660', 'tok1480', 'tok2330', 'bar970', 'bar1810', 'bar2230'];
+    // landing. Each bar now stands 70 past its gap's start (110 asked for 340 or more), so the hop over the gap carries you over the bar too: gap, bar, one hop)
+    const inItems = [...TN_FLOE_PIERS.map(p => `gap${p - R0 - 20}:40`), 'tok660', 'tok1480', 'tok2330', 'bar930', 'bar1770', 'bar2190'];
     // (outer: a bar just past each token, so the hop that takes the token clears the bar; 210 past it, the hop's landing met it)
     const outItems = []; for (let u = 380; u < R1o - R0o - 100; u += 420) outItems.push('tok' + u, 'bar' + (u + 40));
     const ev = [

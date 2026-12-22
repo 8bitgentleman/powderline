@@ -435,7 +435,7 @@ const TN_QUAY_STREET = [
 const TN_QUAY_STALLS = [[2560, -128, 'mt_tent_r'], [2610, -132, 'mt_tent_b'], [2700, -134, 'mt_tent_o'], [2760, -130, 'mt_tent_r']];
 // the low lines: [ds, len, lats, hs, mat, bar, model laid along it or null]
 const TN_QUAY_LOW = [
-  [1300, 420, [-126, -134, -142, -142, -134], [4, 6, 6, 6, 6], 'gold', true, null],          // the hill-side kerb handrail through the off-camber bend
+  [1300, 420, [-126, -134, -142, -138, -122], [4, 6, 6, 6, 6], 'gold', true, null],          // the hill-side kerb handrail through the off-camber bend
   [2680, 160, [-40, -48, -60, -72], [4, 6, 6, 6], 'wood', false, 'tn_quay_box'],              // the market boardwalk
   [3370, 170, [30, 66, 104, 134], [4, 6, 6, 6], 'wood', false, 'tn_quay_box'],                // pier 1, out
   [3600, 170, [150, 126, 92, 56], [4, 6, 6, 6], 'wood', false, 'tn_quay_box'],                // pier 2, back in
@@ -445,7 +445,7 @@ const TN_QUAY_LOW = [
 function tnQuayHill(ds) {
   let f = -TN_QUAY_HW + 26 + 14 * Math.sin(ds * 0.0071 + 1) + 8 * Math.sin(ds * 0.019);
   const away = (a, b) => smooth(clamp(Math.min(ds - a, b - ds) / 60, 0, 1));
-  f = lerp(f, -TN_QUAY_HW + 4, Math.max(away(1250, 1760), away(2210, 2330), away(2520, 2800)));
+  f = lerp(f, -TN_QUAY_HW + 4, Math.max(away(1250, 2130), away(2210, 2330), away(2520, 2800)));
   return f;
 }
 // the plan, worked out once per built course: buildings sitting on the terrain, the roof rails level with their roofs
@@ -556,7 +556,9 @@ function tnQuayPlan(C, s0) {
   // people along the street's edges: fishermen, folk at the stalls
   for (let ds = 90; ds < TN_QUAY_REAL - 60; ds += 50 + rnd() * 60) {
     const lat = tnQuayHill(ds) + 8 + rnd() * 10;
-    O('fan' + ((rnd() * 6) | 0), ds, lat, rnd() * TAU); bots.push({ ds, dl: lat, r: 4 });
+    const m = 'fan' + ((rnd() * 6) | 0), rot = rnd() * TAU;
+    if (ds > 1715 && ds < 2130) continue; // where the kerb rail lets you off
+    O(m, ds, lat, rot); bots.push({ ds, dl: lat, r: 4 });
   }
   for (const [ds, lat] of TN_QUAY_STALLS) for (let q = 0; q < 2; q++) O('fan' + ((rnd() * 6) | 0), ds + (rnd() - 0.5) * 30, lat + 16 + rnd() * 6, -Math.PI / 2 + (rnd() - 0.5));
   // the hill: a row of houses at the street's edge, terraces with houses stepping up behind it
