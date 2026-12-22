@@ -9,10 +9,10 @@ const REF = arg('--ref', path.join(process.env.HOME || '', 'Downloads/claude_scr
 const REFJ = arg('--refjson', REF.replace(/\.md$/, '.json'));
 const SKILL = arg('--skill', 'pro'), WORLD = process.argv.includes('--world');
 const LOAD = require('../test/_load.js');
-const sb = LOAD.sandbox({ OUT: null, SKILL, WORLD });
-vm.runInContext(LOAD.simCode() + `
-// ride each course with a bot and log every beat with its place and time
-OUT = COURSES.map(def => {
+// ride a course with a bot and log every beat with its place and time (run inside the game's vm sandbox;
+// tools/gen-course.js uses it too)
+const RIDE_CODE = `
+function rideBeats(def, SKILL, WORLD) {
   const C = buildCourse(def), W = WORLD ? buildWorld(C) : null, run = makeRun(C, W), r = run.rider, mem = {};
   r.hype = SKILL === 'pro' ? r.hype : 0;
   const tAt = new Float32Array(C.n).fill(-1), ev = [];
@@ -54,10 +54,9 @@ OUT = COURSES.map(def => {
     rails: F.rail.map(q => ({ s: q.s, len: q.len, px: Array.from(q.px).filter((_, k) => k % 3 == 0).map(v => +v.toFixed(1)), py: Array.from(q.py).filter((_, k) => k % 3 == 0).map(v => +v.toFixed(1)) })),
     secretPath: F.secret.map(q => { const p = []; for (let s = q.s0; s <= q.s1; s += 40) { const P = trackPoint(C, s, secretLat(q, s)); p.push([+P.x.toFixed(1), +P.y.toFixed(1), q.hw]); } return p; }),
     crackPath: F.crack.map(q => { const p = []; const l0 = Math.max(q.l0, -240), l1 = Math.min(q.l1, 240); for (let l = l0; l <= l1; l += 8) { const P = trackPoint(C, crackEdge(q, l) + q.w / 2, l); p.push([+P.x.toFixed(1), +P.y.toFixed(1)]); } return p; }),
-    kickXY: F.kick.map(k => [+k.x.toFixed(1), +k.y.toFixed(1), k.size]) };
-});
-`, sb);
-const OURS = sb.OUT;
+    kickXY: F.kick.map(k => [+k.x.toFixed(1), +k.y.toFixed(1), k.size]), C };
+}
+`;
 
 // ---------- metrics, the same for ours and the reference ----------
 const q = (arr, f) => { if (!arr.length) return null; const b = arr.slice().sort((m, n) => m - n); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
@@ -120,6 +119,7 @@ function refMetrics(c, turnByLen) {
     airs: jumps.map(e => ({ t: e.s0 / V, v: Math.min(6, (e.s1 - e.s0) / V) + (e.gap || 0) / 100 })), railRuns: railRunsOf(rails.map(e => [e.s0 / V, e.s1 / V])),
     berms: berms.map(e => e.s / V), forks: ev.filter(e => e.k === 'shortcut').length, turn: turnByLen });
 }
+function loadRef(REF, REFJ) {
 let REFC = [];
 try {
   REFC = parseRef(fs.readFileSync(REF, 'utf8'));
@@ -132,6 +132,14 @@ try {
   }
   for (const c of REFC) { const a = prof[c.id] || prof[c.id.split('/').pop()]; c.m = refMetrics(c, a ? turnPer10(a, 5, c.len / 47, c.len) : null); }
 } catch (e) { console.error('reference not read (' + e.message + '); writing our strips only'); }
+return REFC;
+}
+module.exports = { RIDE_CODE, metrics, oursMetrics, parseRef, refMetrics, loadRef, railRunsOf, mergedStarts, turnPer10, q, REF_DEFAULT: REF };
+if (require.main !== module) return;
+const sb = LOAD.sandbox({ OUT: null, SKILL, WORLD });
+vm.runInContext(LOAD.simCode() + RIDE_CODE + 'OUT = COURSES.map(def => { const o = rideBeats(def, SKILL, WORLD); delete o.C; return o; });', sb);
+const OURS = sb.OUT;
+const REFC = loadRef(REF, REFJ);
 
 // ---------- write the strips ----------
 const L = [];
