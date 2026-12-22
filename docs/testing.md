@@ -16,14 +16,14 @@ instead of copying the file list; most of the sim tests and `tools/beat-ours`, `
 | `DBG=1 node test/bots.js` | also lists the rails each bot missed |
 | `BEATS=1 node test/bots.js` | also dumps every beat time |
 | `node test/terrain.js` | each crevasse: jumped (air), snow bridge, or hit (GROUND); each secret lane: found and scored, time in deep snow |
-| `node test/mountain.js [lane]` | the small mountain (lab): a steered rider takes each lane, bridge, cliff and crossing rail in turn, and one rides off the ledge. Exits 1 on failure |
+| `node test/mountain.js [lane]` | the small mountain (lab): a steered rider takes each lane, bridge, cliff and crossing rail in turn (the drawbridge shelf at nine moments of its beat, a third must get over), and one rides off the ledge. Exits 1 on failure |
 | `node test/plaza.js` | Pocket Peak's plaza on its own (`#lab=plaza5`): a steered rider takes both bridges, the middle kicker and the coaster rail. Exits 1 on failure |
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
 | `node test/sight.js` | how many seconds of warning a player gets, per course and screen, and what a first-timer who only knows what is on screen runs into. See [Warning time](#warning-time) |
-| `node test/playtest3.js` | board down after recovery, no jump lands past the run edge (air fence), every crevasse olliable at every lane, a groomer on every course. Exits 1 on failure |
-| `node test/respawn.js` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. Exits 1 on failure |
+| `node test/playtest3.js [course ...]` | board down after recovery, no jump lands past the run edge (air fence), every crevasse olliable at every lane that has a straight run-up to it, a groomer on each of the three original courses. ~4 min for all: run one process per course id side by side. Exits 1 on failure |
+| `node test/respawn.js [course ...]` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. ~10 min for all: run one process per course id side by side. Exits 1 on failure |
 | `node test/touch.js` | the thumb-gesture grammar (asserts) |
 | `node test/easytouch.js [courses]` | the default phone controls: what each button may do, then every kicker with each control held and every rail hands off |
 | `node test/keys.js` | keyboard steering: taps, holds, and where the easing is off (asserts) |
