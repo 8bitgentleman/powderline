@@ -392,15 +392,17 @@ function drawHopMarks(ctx, G, r) {
 }
 
 // a pale work light over each set of side arrows on the night courses, so they read orange and not brown
-function goreLights(lx, G, r) {
+function goreLights(lx, G, r, amb) {
   if (!CUE.on || !G.C.gores) return;
+  // only as much as it is dark: on bright snow the soft cap (59_light.js) turned the pools into grey patches
+  const k = amb ? clamp((190 - (amb[0] + amb[1] + amb[2]) / 3) / 80, 0, 1) : 0; if (k <= 0) return;
   const gs = glowSprite();
   for (const g of G.C.gores) {
     if (g.s1 < r.s - 200 || g.s0 > r.s + 900) continue;
     for (let s = g.s1 - 40; s > g.s0; s -= 80) {
       const P = trackPoint(G.C, s, g.lat), x = scrX(P.x, P.y), y = scrY(P.x, P.y) - zLift(terrainSL(G.C, s, g.lat));
       if (x < -60 || y < -60 || x > V.W + 60 || y > V.H + 60) continue;
-      lx.globalAlpha = 0.85 * LGAIN; lx.drawImage(gs, x - 60, y - 60, 120, 120);
+      lx.globalAlpha = 0.85 * k * LGAIN; lx.drawImage(gs, x - 60, y - 60, 120, 120);
     }
   }
 }
