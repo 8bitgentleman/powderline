@@ -290,10 +290,10 @@ function tnHotBuild() {
   for (const [d, h, rl] of TN_HOT_EDGES) ev.push([d, `D${h}${rl}@-400,100`]);
   // gold travertine rims: low (ride straight on), curling round a pool side toward the lip
   const rims = [[375, 150, '-64,-58,-60,-70,-84'], [290, 140, '-28,-34,-32,-22,-14'],
-    [780, 180, '-58,-64,-62,-50,-36'], [780, 180, '50,56,52,40,28'],
+    [780, 180, '-58,-64,-62,-50,-34'], [780, 180, '50,56,52,40,28'],
     [1160, 240, '-56,-48,-44,-48,-60,-74'], [1250, 150, '-8,-14,-12,-2,8'],
-    [1530, 140, '12,8,10,18,28'], [1655, 200, '-22,-16,-18,-28,-42'],
-    [2120, 220, '-28,-20,-18,-24,-36,-50']];
+    [1530, 140, '12,8,10,18,28'], [1655, 200, '-22,-16,-18,-24,-24'],
+    [2120, 220, '-28,-20,-18,-22,-22,-12']];
   for (const [d, len, lats] of rims) ev.push([d, `R${len}@${lats}^2,4,4,3,2:gold`]);
   // the boardwalk: a curving wooden handrail along its inner edge, a timber kicker before each step, a K2 over the last pool
   for (const d of [140, 620, 1060, 1500]) ev.push([d, 'R300@128,134,131,126^3,6,6,4:wood']);

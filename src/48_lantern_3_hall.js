@@ -19,7 +19,7 @@
 const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64,
   // the weave: bronze incense altars stand in the carpet, folding screens across the bench aisle, so no aisle runs clear
   // and the fast line steps between them through the gaps in the columns (the bots switch lines, 63_cave.js)
-  altars: [600, 1950], screens: [[1050, 92], [1330, -92], [2400, 92]] };
+  altars: [600, 1950], screens: [[1050, 92], [1330, -62], [2400, 92]] }; // (the left one stands inside the bench rails, whose last one lets you off past it)
 // a bronze incense altar (ding): a stone plinth, a round cauldron on three legs, handles, embers and incense smoke-sticks.
 // Solid (a hidden tor, T16)
 def('lr_altar', { N: 32, outline: 'soft', night: true }, () => {
@@ -154,7 +154,7 @@ function lrhBuild() {
   };
   const ev = [
     [0, `w${L.hw * 2} g0.24 t:pack G${L.end}l^${L.h} G${L.end}r^${L.h}`],
-    [200, 'R300@-92^b:wood' + lrRailItems(300)], [540, 'R300@-92^b:wood' + lrRailItems(300)], [960, 'R180@-92,-96,-92^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290)], [2150, 'R290@-92^b:wood' + lrRailItems(290)],
+    [200, 'R300@-92^b:wood' + lrRailItems(300)], [540, 'R300@-92^b:wood' + lrRailItems(300)], [960, 'R180@-92,-98,-108^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290)], [2150, 'R290@-92^b:wood' + lrRailItems(290)],
     [420, 'K1@92'], [820, 'K1@92'], [1200, 'K1@92'], [1900, 'K1@92'], [2300, 'K1@92'], [2650, 'K1@92'],
     [L.sky[0] + 60, 'K2@0'],
     ...L.altars.map(d => [d, 'T16@0^24']), ...L.screens.map(([d, l]) => [d, `T18@${l}^24`]),

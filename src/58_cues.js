@@ -341,7 +341,12 @@ function hopMarks(q, sp, t, out) {
   out.length = 0;
   if (q.items) for (const it of q.items) {
     if (it.kind === 'bar') out.push({ a: it.u - HOP_IN * sp, b: it.u - HOP_OUT * sp, to: it.u - 3 });
-    else if (it.kind === 'gap') { const a = it.u - (HOP_AIR - 0.06) * sp + it.len; if (it.u - a > 0.06 * sp) out.push({ a, b: it.u - 6, to: 0 }); }
+    else if (it.kind === 'gap') {
+      // a bar just past the gap is cleared by the same hop: then the arrows are only where one tap clears both
+      let a = it.u - (HOP_AIR - 0.06) * sp + it.len; const nx = q.items.find(o => o.kind === 'bar' && o.u > it.u && o.u < it.u + 0.5 * sp);
+      if (nx) a = Math.max(a, nx.u - HOP_IN * sp);
+      if (it.u - a > 0.06 * sp) out.push({ a, b: it.u - 6, to: 0 });
+    }
   }
   if (q.run) {
     // a cart rolls: the arrows travel with it, as far back as you close on it while you are up
@@ -387,15 +392,17 @@ function drawHopMarks(ctx, G, r) {
 }
 
 // a pale work light over each set of side arrows on the night courses, so they read orange and not brown
-function goreLights(lx, G, r) {
+function goreLights(lx, G, r, amb) {
   if (!CUE.on || !G.C.gores) return;
+  // only as much as it is dark: on bright snow the soft cap (59_light.js) turned the pools into grey patches
+  const k = amb ? clamp((190 - (amb[0] + amb[1] + amb[2]) / 3) / 80, 0, 1) : 0; if (k <= 0) return;
   const gs = glowSprite();
   for (const g of G.C.gores) {
     if (g.s1 < r.s - 200 || g.s0 > r.s + 900) continue;
     for (let s = g.s1 - 40; s > g.s0; s -= 80) {
       const P = trackPoint(G.C, s, g.lat), x = scrX(P.x, P.y), y = scrY(P.x, P.y) - zLift(terrainSL(G.C, s, g.lat));
       if (x < -60 || y < -60 || x > V.W + 60 || y > V.H + 60) continue;
-      lx.globalAlpha = 0.85 * LGAIN; lx.drawImage(gs, x - 60, y - 60, 120, 120);
+      lx.globalAlpha = 0.85 * k * LGAIN; lx.drawImage(gs, x - 60, y - 60, 120, 120);
     }
   }
 }

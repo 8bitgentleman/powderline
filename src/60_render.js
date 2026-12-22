@@ -864,7 +864,7 @@ function renderFrame(G, dt) {
           lx.globalAlpha = 0.7 * LGAIN; lx.drawImage(gs, px - 110, py - 70, 220, 140);
         }
       }
-      goreLights(lx, G, r);
+      goreLights(lx, G, r, tod.amb);
       if (G.C.caves) caveLights(lx, G, r);
       lx.globalAlpha = 1;
     }

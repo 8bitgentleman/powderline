@@ -498,7 +498,7 @@ function tneBuild() {
     [780, 'K2@70'],
     [1288, 'K1@112'],
     [TNE_B.s0, tneRail(TNE_B, -TNE_G, (d) => tneHB(d, true), 20, '', 'tok120,tok480,bar720') + ' ' + tneRail(TNE_B, TNE_G, (d) => tneHB(d, false), 40, '', 'tok200,gap430:44,tok650')],
-    [1600, 'R240@128,142,148,142,126^b:gold'],
+    [1600, 'R240@128,142,148,146,140^b:gold'],
     [2300, 'w270'], [2440, 'K2@-30'],
   ];
   // the solids in the street for the bots (room.botSolids, read by 51_bots.js or the kit's tnBotSolids)

@@ -504,7 +504,7 @@ function tnDomeBuild() {
   put('tn_dome_band', 700, 76); bots.push([700, 76, 24], [680, 76, 18], [720, 76, 18]);
   ev.push([890, 'K1@-100']);
   ev.push([960, tnDomeRail(objs, 960, 380, [-10, -50, -90, -110, -96, -60], [3, 7, 7, 7, 7, 7], 'tok110,gap200:50,tok310', 'gold', 'hedge')]);
-  ev.push([1300, tnDomeRail(objs, 1300, 260, [-150, -132, -104, -80], [3, 7, 7, 7], 'tok140', 'gold', 'hedge')]);
+  ev.push([1300, tnDomeRail(objs, 1300, 260, [-150, -112, -72, -42, -28], [3, 7, 7, 7, 7], 'tok140', 'gold', 'hedge')]);
   ev.push([1300, tnDomeRail(objs, 1300, 260, [150, 132, 104, 80], [3, 7, 7, 7], 'bar130', 'gold', 'hedge')]);
   ev.push([1400, 'K1@0']);
   // skaters at the pond's rim, folk round the bandstand

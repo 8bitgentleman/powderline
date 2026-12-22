@@ -316,7 +316,7 @@ townPiece({
       for (let k = 1; k < 4; k++) put('tn_fort_wall', RD - 30 - k * 4, sd * (150 + k * 20), X);
     }
     for (const sd of [-1, 1]) {
-      for (let d = 1250; d < 2150; d += 110) put('lanternpost', d, sd * 162, 0);
+      for (let d = 1250; d < 2150; d += 110) put('lanternpost', d, sd < 0 ? -182 : 162, 0);
       for (let d = 1300; d < 2100; d += 11) if (rnd() < 0.35) put('fan' + ((rnd() * 6) | 0), d, sd * (165 + rnd() * 20), rnd() * TAU);
       put('tn_fort_pier', 2140, sd * 136, 0); put('tn_fort_pier', 2156, sd * 136, 0);
       for (let d = 1260; d < 2160; d += 40) put(rnd() < 0.5 ? 'snowspruce' + ((rnd() * 3) | 0) : 'snowpine', d + rnd() * 20, sd * (210 + rnd() * 60), rnd() * 4);

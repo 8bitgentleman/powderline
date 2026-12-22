@@ -183,7 +183,7 @@ hoodooRoom({
       [1200, 'D10@-260,' + (HD_CK_DIV - 18)],                     // frozen fall 1 (creek only)
       [1500, 'Pchev@' + (HD_CK_DIV + 6) + ':-1'],
       [1700, 'r20:1000'],
-      [2049, 'R560@-30,-28,-30,-34^3,9,9,4'],                      // porch rail along the cabins
+      [2049, 'R560@-30,-28,-26,-14^3,9,9,4'],                      // porch rail along the cabins
       [2250, 'Pgeyser@90'], [2350, 'Pgeyser@25:23'],                // geysers in the street (48_movers.js): ride one as it blows
       [2400, 'D10@-260,' + (HD_CK_DIV - 18)],                     // more frozen falls down the creek
       [2700, 'K2@60'],

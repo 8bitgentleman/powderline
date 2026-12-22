@@ -103,14 +103,14 @@ function lrWallTok(W) {
   return `W${Math.round(W.len)}:${W.hw}@${W.lats.map(Math.round).join(',')}^${W.h}/${W.rin},${W.rout}${W.ice ? ':ice' : W.look ? ':' + W.look : ''}`;
 }
 // a grind rail along the parapet on one side, from ds0 to ds1, bar top bh above the wall top, with its items (lrRailItems)
-function lrParapetRail(W, side, ds0, ds1, bh) {
+function lrParapetRail(W, side, ds0, ds1, bh, late) {
   const n = Math.max(2, Math.round((ds1 - ds0) / 30)), lats = [], hs = [];
   for (let k = 0; k <= n; k++) {
     const d = ds0 + (ds1 - ds0) * k / n;
     lats.push(Math.round(lrWallMid(W, d) + side * (W.hw - 3)));
     hs.push(k === 0 || k === n ? Math.max(2, bh - 2) : bh);
   }
-  return [ds0, `R${Math.round(ds1 - ds0)}@${lats.join(',')}^${hs.join(',')}${lrRailItems(ds1 - ds0)}`];
+  return [ds0, `R${Math.round(ds1 - ds0)}@${lats.join(',')}^${hs.join(',')}${lrRailItems(ds1 - ds0, null, late)}`];
 }
 // the objs that make a wall read as one: faces on both sides (on the snow below, their tops at the wall's top),
 // merlons along both parapets, towers. put(m, ds, lat, rot, o)
@@ -157,12 +157,12 @@ function lrWallShadow(W, ds, lat, cs) {
 function lrRailPlan(W, stretches, seg = 450) {
   W.rails = []; W.noMerlon = W.noMerlon || [];
   for (const [a, b, s0] of stretches) {
-    let d = a, side = s0, k = 0;
+    let d = a, side = s0, k = 0, late = W.rails.length ? 1 : 0;
     while (d < b - 120) {
       const e = Math.min(d + seg, b);
-      W.rails.push([Math.round(d), Math.round(e), side]);
+      W.rails.push([Math.round(d), Math.round(e), side, late]); late = 0;
       if (e >= b) break;
-      if (k % 3 === 2 && e + 200 < b) { W.noMerlon.push([e + 8, e + 62, side]); d = e + 70; }
+      if (k % 3 === 2 && e + 200 < b) { W.noMerlon.push([e + 8, e + 62, side]); d = e + 70; late = 1; }
       else { side = -side; d = e - 140; }
       k++;
     }
@@ -172,7 +172,7 @@ function lrRailPlan(W, stretches, seg = 450) {
 // the tokens for a wall: itself and its parapet rails (between the towers)
 function lrWallEv(W) {
   const ev = [[W.ds, lrWallTok(W)]];
-  for (const [a, b, sd] of W.rails || []) ev.push(lrParapetRail(W, sd, a, b, 5));
+  for (const [a, b, sd, late] of W.rails || []) ev.push(lrParapetRail(W, sd, a, b, 5, late));
   return ev;
 }
 
@@ -415,12 +415,13 @@ if (typeof LIGHT_SRC !== 'undefined') Object.assign(LIGHT_SRC, { lr_railtok: { c
 // the items for a rail len long. A rail hop (50_sim: 0.5 s up and down, ~250 u at grind speed) leaves room for one
 // thing per ~450 u rail, so the rails take turns: a bar to hop past the middle, or a pair of lanterns to take in one
 // hop (kind 0 bar, 1 lanterns; short rails get one lantern). The bar stands early, ~100 in: riders transfer onto a
-// chain rail about 140 in and hop a gap onto it further still, and a bar just past where you land can't be hopped
+// chain rail about 140 in and hop a gap onto it further still, and a bar just past where you land can't be hopped.
+// late: the rail is entered by hopping a gap (lrRailPlan), so its bar stands far down it, past the landing
 let lrRailK = 0;
-function lrRailItems(len, kind) {
+function lrRailItems(len, kind, late) {
   const k = kind != null ? kind : (lrRailK++ & 1), u = (f) => Math.round(len * f);
   if (len < 260) return `~tok${u(0.5)}`;
-  return k === 0 ? `~bar${Math.min(110, u(0.3))}` : `~tok${u(0.62)},tok${u(0.62) + 36}`;
+  return k === 0 ? `~bar${late ? u(0.73) : Math.min(110, u(0.3))}` : `~tok${u(0.62)},tok${u(0.62) + 36}`;
 }
 
 // ---------- courses from rooms ----------

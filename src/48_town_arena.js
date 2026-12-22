@@ -313,7 +313,7 @@ const TN_ARENA_KICK = [[620, 'K1@-10'], [1100, 'K2@0'], [1840, 'K2@-6'], [2350, 
 // the paddock's curved gold rails: [ds, len, lats, heights]
 const TN_ARENA_RAILS = [
   [760, 220, [-186, -180, -164, -150, -146, -152], '3,8,8,8,8,4'],   // along a barrier line
-  [1500, 200, [-150, -156, -164, -172, -176], '3,8,8,8,3'],          // the flatbed trailer
+  [1500, 200, [-150, -160, -170, -176, -178], '3,8,8,8,3'],          // the flatbed trailer
   [2380, 260, [-182, -170, -150, -140, -138, -146], '4,9,13,13,9,4'], // the cable ramp: up and over
 ];
 // paint: the paddock's ploughed road with tyre ruts, the spine's trodden footprint, our snowflake in the bowl, chequer
@@ -418,7 +418,7 @@ function tnArenaBuild() {
   // in the road (solid, the weave): [ds, lat, model, rot]
   const road = [
     [560, -186, 'tn_arena_gas', 0.1], [660, -134, 'tn_arena_van_a', 0.08], [1040, -132, 'tn_arena_gas', 1.6],
-    [1160, -194, 'tn_arena_van_b', -0.1], [1330, -140, 'mt_popup_c', 0], [1780, -190, 'tn_arena_gas', 0.4],
+    [1160, -194, 'tn_arena_van_b', -0.1], [1330, -198, 'mt_popup_c', 0], [1780, -190, 'tn_arena_gas', 0.4],
     [1900, -136, 'tn_arena_van_b', 0.06], [2080, -196, 'tn_arena_van_a', -0.06], [2230, -134, 'tn_arena_gas', 2.2],
     [2720, -192, 'mt_popup_o', 0], [2830, -138, 'tn_arena_van_a', 0.1],
   ];
