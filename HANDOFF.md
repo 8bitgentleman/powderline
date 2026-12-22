@@ -19,7 +19,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.62.0 | not published | | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
+  | v0.64.0 | not published | merge of PR 46 | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
+  | v0.63.0 | not published | merge of PR 45 | keyboard: the board straightens when you let go of the arrow |
+  | v0.62.0 | not published | merge of PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
   | v0.61.0 | (Pages only) | merge of PR 43 | race place by race + style points (finish place and trick-score place each score 10/8/6/4/2/1), HUD RACE n · STYLE n, results table, Bram retuned |
   | v0.60.0 | (Pages only) | `04826df`, merge of PR 41 | movers (beat gates, rail riders) on seven courses; everything on main since v0.47.1 |
   | v0.47.1 | (Pages only) | `c65b6fe`, merge of PR 30 | depth pass ~2x faster (no GPU readbacks mid-frame), adaptive 60/120 fps cap |
@@ -52,8 +54,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 _Checked against the code for v0.13.0 (2026-12-13). Sections below are history and how-it-got-here._
 
 **Only Matt can do these (by hand):**
-- [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake? Next after it (Matt agreed to all three): more warning time on a phone held sideways, a gentler first 30 seconds, less all-or-nothing steering on keys
+- [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake?
 - [ ] Keyboard steering (v0.63.0): the board straightens when you let go of the arrow. Does it feel like help or like it fights you, above all on long diagonals, forks and lining up rails? Strength is `KEYEASE.EASE` in `src/84_keys.js`.
+- [ ] More warning (v0.64.0): is the rider comfortable that low on screen, do the sprayed stripes read as "go round" at speed, and is First Tracks still exciting at its gentler cruise?
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
@@ -86,6 +89,13 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**More time to react (v0.64.0, 2026-12-21, PR from `claude/project-thread-a7ulwu`):** Matt finds things arrive too fast on a phone and
+doesn't want a zoom-out. The rider sits lower at speed and the camera no longer trails (`src/56_cam.js`); solid things standing in
+the run after a clear stretch get a wedge of sprayed stripes (`solidGores`, 58_cues.js); First Tracks has `cruise: 270` (coasting
+settles sooner, boost as fast as before: medal times move by about a second). `node test/sight.js` measures it, numbers in
+[docs/testing.md](docs/testing.md#warning-time). Images: project files `reaction/`. Old best times and ghosts on First Tracks
+come from the slightly faster course.
 
 **Movers: beat gates and rail riders (v0.60.0, 2026-12-16, unpublished, PR from `claude/project-thread-dkhcg5`):**
 Matt picked families A and B from the movers survey ([docs/movers_survey.md](docs/movers_survey.md)). `src/48_movers.js`:

@@ -928,7 +928,7 @@ const GLASS_CAVE_SCRIPT = scriptSeq([
 ]);
 const COURSES = [
   {
-    id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8,
+    id: 'first', name: 'First Tracks', diff: 'Beginner', tod: 'day', seed: 11, cap: 8, cruise: 270,
     blurb: 'Wide, groomed and forgiving. Learn to load a jump and land it straight.',
     // opening morning at a family resort (docs/courses/first.md): the chairlift runs beside the box line, the sun
     // climbs from low gold at the summit to clear daylight at the village. Every room has its own ground and kit

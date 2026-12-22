@@ -85,14 +85,14 @@ const FS = {
     try {
       if (FS.on()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
       const el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
-      Promise.resolve(p).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => FS.help());
+      Promise.resolve(p).catch(() => FS.help()); // whichever way the phone is held: upright sees further ahead
     } catch (e) { FS.help(); }
   },
   // Blocked (the Claude app's viewer, iPhone Safari): say so and offer the way out
   help() {
     const back = GAME.state === 'paused' ? 'back' : 'title';
     MENU.set(`<div class="logo disp" style="font-size:44px">Full <b>screen</b></div>
-      <div class="tag">This viewer doesn't allow full screen. Open the game in your phone's browser (Chrome on Android) and tap Full screen there, or use the browser menu's <b>Add to Home screen</b> to launch it like an app. Turn the phone sideways for the most room.</div>
+      <div class="tag">This viewer doesn't allow full screen. Open the game in your phone's browser (Chrome on Android) and tap Full screen there, or use the browser menu's <b>Add to Home screen</b> to launch it like an app.</div>
       <a class="btn disp" style="text-decoration:none;display:inline-block" href="${FS_URL}" target="_blank" rel="noopener">Open in browser</a><button class="btn sec disp" data-go="${back}">Back</button>`, 'fshelp');
   },
 };
