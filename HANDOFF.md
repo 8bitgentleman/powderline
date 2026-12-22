@@ -21,8 +21,8 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.65.0 | (not published) | PR from `claude/project-thread-iqh9ua` | side arrows replace the orange stripes; hop arrows on rails |
-  | v0.64.1 | (not published) | PR for this fix | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
+  | v0.65.0 | (Pages only) | merge of PR 48 (37936bf) | side arrows replace the orange stripes; hop arrows on rails |
+  | v0.64.1 | (released in v0.65.0) | PR 47 | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
   | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
   | v0.63.0 | (released in v0.64.0) | PR 45 | keyboard: the board straightens when you let go of the arrow |
   | v0.62.0 | (released in v0.64.0) | PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
@@ -95,7 +95,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**One visual language, first step (v0.65.0, 2026-12-22, unpublished, PR from `claude/project-thread-iqh9ua`):** Matt read the
+**One visual language, first step (v0.65.0, 2026-12-22, live on Pages, PR 48):** Matt read the
 orange stripes as "go here" and found nothing warned him on rails. He picked side arrows for "blocked, go round". Side arrows
 replace the stripes on all ten courses; rails show red arrows where a tap of jump clears a bar, gap or cart, then hazard
 bands. Plan for the rest (rail exits that end in something solid, course order and labels by measured difficulty, one new idea per course, materials per course):
