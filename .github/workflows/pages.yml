@@ -1,14 +1,15 @@
 # Build the game (./build.sh -> one index.html) and deploy it to GitHub Pages.
-# Runs when a version tag is pushed (git tag v0.13.0 && git push origin v0.13.0) or by hand
-# (Actions > Deploy to GitHub Pages > Run workflow). Not on every push to main: the public page is a
-# release, like publishing the artifact, so it only changes when Matt says so.
+# Runs when a push to main changes VERSION (Matt, 2026-12-22: every version bump merged to main goes live),
+# or by hand (Actions > Deploy to GitHub Pages > Run workflow). Merges that leave VERSION alone don't publish.
+# Tags don't publish: tags are often pushed late, and an old one would put an old version back on the page.
 # One-time setup in the repo: Settings > Pages > Build and deployment > Source: GitHub Actions.
 # Course maps stay off (PL_MAPS unset); the page is just the game.
 name: Deploy to GitHub Pages
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [VERSION]
   workflow_dispatch:
 
 permissions:

@@ -9,8 +9,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Live artifact:** **v0.39.0**, artifact version `1797202032-6820` (2026-12-13, built from commit `3c0445f`, the merge of PR 11).
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
-  Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.64.0** (2026-12-22, Matt: "yes let's publish when it's merged and pushed"): PRs 44, 45 and 46 merged
+  Everything on main up to that commit is published. Ask Matt before each artifact publish.
+- **Pages publishes itself** (Matt, 2026-12-22): any push to main that changes `VERSION` goes live. See docs/publishing.md.
+- **GitHub Pages:** **v0.65.0** (2026-12-22, merge of PR 48). Before it, **v0.64.0** (2026-12-22, Matt: "yes let's publish when it's merged and pushed"): PRs 44, 45 and 46 merged
   together: phone slider and buttons, quiet screen, First Tracks opener, keyboard straightening, more time to react. Tag not on
   GitHub (cloud sessions can't push tags). Before it, **v0.61.0** (2026-12-21, Matt: "merge into main please so github builds the new version"): the merge of
   PR 43 (race + style points), by a workflow run on main. Before it, **v0.60.0** (2026-12-16): the merge of PR 41 (movers), built
@@ -21,8 +22,8 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
-  | v0.65.0 | (not published) | PR from `claude/project-thread-iqh9ua` | side arrows replace the orange stripes; hop arrows on rails |
-  | v0.64.1 | (not published) | PR for this fix | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
+  | v0.65.0 | (Pages only) | merge of PR 48 (37936bf) | side arrows replace the orange stripes; hop arrows on rails |
+  | v0.64.1 | (released in v0.65.0) | PR 47 | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
   | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
   | v0.63.0 | (released in v0.64.0) | PR 45 | keyboard: the board straightens when you let go of the arrow |
   | v0.62.0 | (released in v0.64.0) | PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
@@ -95,7 +96,7 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
 
-**One visual language, first step (v0.65.0, 2026-12-22, unpublished, PR from `claude/project-thread-iqh9ua`):** Matt read the
+**One visual language, first step (v0.65.0, 2026-12-22, live on Pages, PR 48):** Matt read the
 orange stripes as "go here" and found nothing warned him on rails. He picked side arrows for "blocked, go round". Side arrows
 replace the stripes on all ten courses; rails show red arrows where a tap of jump clears a bar, gap or cart, then hazard
 bands. Plan for the rest (rail exits that end in something solid, course order and labels by measured difficulty, one new idea per course, materials per course):

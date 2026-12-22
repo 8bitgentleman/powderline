@@ -1,7 +1,8 @@
 # Publishing
 
-**Ask Matt before every publish.** As of 2026-12-11 publishing is on hold until he says so, and
-several threads' work is committed but unpublished. Publishing is coordinated through one thread at
+**Ask Matt before every artifact publish.** GitHub Pages is different: it publishes itself when `VERSION`
+changes on main ([below](#github-pages-the-public-page)). As of 2026-12-11 publishing the
+artifact is on hold until he says so. It is coordinated through one thread at
 a time, so check with the coordinator before you do it.
 
 ## The artifact
@@ -33,8 +34,8 @@ in the table in HANDOFF.md.
 - Docs, HANDOFF, tests and dev-only tools don't bump.
 - Bump `VERSION` in its own commit when the feature or fix lands, with a message like `Version: 0.14.0, race mode`.
   One commit per bump, so the history shows each step.
-- Publishing doesn't bump anything. It publishes the commit whose `VERSION` the game shows and tags it
-  (step 6). A publish can cover several bumps; the tag is the `VERSION` at the published commit.
+- Merging a bump to main puts it live on GitHub Pages. Publishing the artifact doesn't bump anything.
+  It publishes the commit whose `VERSION` the game shows and tags it (step 6). A publish can cover several bumps; the tag is the `VERSION` at the published commit.
 
 Version history: v0.8.0 to v0.12.2 were set by hand before this rule. The walk from v0.12.2 (25472bd) to
 main is in the commit that adopted the rule, and the `VERSION` on main is where it ends.
@@ -56,19 +57,20 @@ main is in the commit that adopted the rule, and the `VERSION` on main is where 
 6. Tag the release commit: `git tag -a v<VERSION> -m "Version <VERSION> (artifact <version id>)"`, then
    `git push origin v<VERSION>`. Every publish gets an annotated tag, pushed, on the commit that was
    published (the one whose hash the game shows). Past releases v0.8.0 to v0.12.2 are tagged; v0.13.0 is
-   tagged by the Pages work (see HANDOFF.md). A pushed `v*` tag also deploys GitHub Pages (below), so the
-   tag is the release for both.
+   tagged by the Pages work (see HANDOFF.md). Tags only mark the commit; they don't deploy anything.
 
 ## GitHub Pages (the public page)
 
 `.github/workflows/pages.yml` builds `index.html` and deploys it to https://8bitgentleman.github.io/powderline/.
-It is a release like the artifact, so the same rule holds: **ask Matt first.** It never runs on a plain push to main.
+**It runs by itself when a push to main changes `VERSION`** (Matt, 2026-12-22). A push that leaves `VERSION` alone
+doesn't publish. Merging a bump is the release, so run the tests before you merge.
 
-- **Deploy a version:** after the `VERSION` bump commit is on main, `git tag v<VERSION> && git push origin v<VERSION>`.
-  Or Actions > Deploy to GitHub Pages > Run workflow (on main).
-- **One-time setup (Matt, in the repo settings):** Settings > Pages > Source: GitHub Actions. Then Settings >
-  Environments > github-pages > Deployment branches and tags: add a tag rule `v*` (by default only `main` may
-  deploy, so a tag run is refused without it).
+- **Deploy a version:** merge the `VERSION` bump to main. Check the run under Actions, then the version label on the page.
+- **Deploy by hand** (a failed run, or main without a bump): Actions > Deploy to GitHub Pages > Run workflow, on main.
+- **Take a bad version down:** revert it on main with a patch bump; that publishes the reverted game.
+- **Tags don't deploy** (they did until 2026-12-22). Tags are often pushed late, and an old one would have put an old
+  version back on the page.
+- **One-time setup (done):** Settings > Pages > Source: GitHub Actions. The `github-pages` environment lets `main` deploy.
 - **Visibility:** Pages on a private repo needs GitHub Pro. On a personal account the site is always public,
   even when the repo is private.
-- The build stamps the tag's commit hash into the version label, as `build.sh` does locally.
+- The build stamps the published commit's hash into the version label, as `build.sh` does locally.
