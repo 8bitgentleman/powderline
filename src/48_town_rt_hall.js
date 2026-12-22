@@ -135,8 +135,10 @@ function rthBuild() {
   };
   // the bots: the pro rides its rail plan; the others keep to the aisle they are in (the column rows only open every
   // third bay, and a slow rider cutting across them hits a column), which puts them over a colossus in a side aisle
-  const botPath = (ds, look, r, skill) => skill === 'pro' || ds < 200 ? null : Math.abs(r.lat) < RTH_IN ? clamp(r.lat, -RTH_IN + 22, RTH_IN - 22) : Math.sign(r.lat) * (RTH_IN + hw) / 2;
-  return { ev, room: rtLook({ col: '#fbf7f4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e6', clear: true, objs, paint, botPath }) };
+  // (before the first column, ds 160: head for an aisle only while there is still room to get round it)
+  const inNave = (ds, r) => Math.abs(r.lat) < RTH_IN && (ds >= 200 || (ds > 0 && RTH_IN + 14 - Math.abs(r.lat) > (160 - ds) * 0.35));
+  const botPath = (ds, look, r, skill) => skill === 'pro' ? null : inNave(ds, r) ? clamp(r.lat, -RTH_IN + 22, RTH_IN - 22) : ds < 200 ? null : Math.sign(r.lat) * (RTH_IN + hw) / 2;
+  return { ev, room: rtLook({ col: '#fbf7f4', tint: 0.2, pat: 'powder', offTint: 0.25, amb: '#fff0e6', clear: true, objs, paint, botPath, botSolids: rtBotSolids(objs, hw, q => q.m === 'tn_rt_hall_brazier' && Math.abs(q.lat) < RTH_IN) }) };
 }
 townPiece({
   id: 'rt_hall', name: 'Pillar Hall', rule: 'jib', len: RTH_LEN, w: RTH_W, tod: 'day',
