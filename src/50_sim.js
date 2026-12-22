@@ -791,7 +791,7 @@ function stepBail(C, W, r, run) {
     // stays where it stopped if that lane is clear ahead, else the nearest clear lane at or behind it
     let s0 = Math.min(q.s, r.bailS), lat0 = q.lat;
     if (r.respawn && r.gi != null) { s0 = Math.min(r.gi * STEP, r.bailS); lat0 = r.glat; }
-    const stay = !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat);
+    const stay = !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat) && respawnOpen(C, W, q.s, q.lat);
     const P = stay ? null : respawnSpot(C, W, s0, lat0, r.bailCrack);
     if (P) { r.x = P.x; r.y = P.y; r.i = locate(C, P.x, P.y, P.i).i; }
     r.px = r.x; r.py = r.y;
@@ -801,7 +801,7 @@ function stepBail(C, W, r, run) {
     r.a = a; r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp; r.pa = a;
     // board down again: a crash mid-flip or mid-spin must not leave the rider drawn upside down until the next jump
     r.flip = 0; r.flipRate = 0; r.spin = 0; r.spinRate = 0; r.grab = -1; r.grabbed = -1; r.load = 0; r.sketch = 0;
-    r.gi = r.i; r.glat = locate(C, r.x, r.y, r.i).lat;
+    r.gi = r.i; r.glat = locate(C, r.x, r.y, r.i).lat; r.backS = r.i * STEP; // backS: for the bots (51_bots.js holeBotLat)
     r.hitT = 0.8; // a moment of no collisions so you do not chain-bail into the same tree
     emit(r, { k: 'recover', respawn: r.respawn, why: r.bailWhy });
   }
@@ -810,21 +810,33 @@ function stepBail(C, W, r, run) {
 // ----- where a reset puts you -----
 // Clear: on the piste with room each side, and nothing in the next RESPAWN_RUN units of that lane
 // that stops you: a solid (tree, rock, built prop), an inflatable, a tree island, the groomer's
-// stretch, a crevasse.
+// stretch, a crevasse, a gate on a beat (portcullis, drawbridge, sluice), a rail about to snap you on just before its bar.
 const RESPAWN_RUN = 260;
+const LONG_HOLE = 300; // a hole this long runs beside the lane (Rime Temple's causeway) rather than across it
+// drift: how fast the lane slides toward the middle of the run (0: straight down it), see respawnOpen
 // slack: extra room round a mover's stretch (respawnSpot asks for some, so a lane never sits on the boundary)
-function respawnClear(C, W, s, lat, slack) {
+// snug: only the board's own width of the lane, for stretches so full that no wider one is near (Winter Capital's mall)
+function respawnClear(C, W, s, lat0, slack, drift, snug) {
+  slack = slack || 0;
+  // the lane widens ahead (you will steer a little as you get going), but not past what a floor beside a long hole has
+  const beside = C.F.crack.some(k => k.w >= LONG_HOLE && s > k.s - RESPAWN_RUN && s < k.s + k.w);
+  // a long hole straight ahead can't be jumped, only gone round: that takes more room than the run-up
+  if (!drift) for (const k of C.F.crack) if (k.w >= LONG_HOLE && k.s > s && k.s < s + 420 && lat0 > k.l0 - 16 && lat0 < k.l1 + 16) return false;
   for (let d = 0; d <= RESPAWN_RUN; d += 20) {
     const ss = s + d, i = clamp(Math.round(ss / STEP), 0, C.n - 1);
+    const lat = drift ? lat0 - Math.sign(lat0) * Math.min(Math.abs(lat0), Math.max(0, d - 40) * drift) : lat0;
+    const wide = drift || snug ? 0 : d * 0.15;
     if (Math.abs(lat) > C.hw[i] - 24) return false;
     for (const isl of C.F.island) if (ss > isl.s0 - 20 && ss < isl.s1 + 20 && Math.abs(lat - isl.lat) < isl.hw + 24) return false;
     if (C.F.crack.length && (crackAt(C, ss, lat) || crackAt(C, ss, lat - 16) || crackAt(C, ss, lat + 16))) return false;
-    if (C.F.tor.length && torAt(C, ss, lat, 30 + d * 0.3 + (slack || 0))) return false;
-    if (d <= 140 && C.F.logs && C.F.logs.length && logNear(C, ss, lat, 16 + (slack || 0))) return false; // a fallen log across the lane // tors stand in slaloms: the lane widens ahead, as for props
+    if (C.F.tor.length && torAt(C, ss, lat, (drift || snug ? 14 : 30 + d * 0.3) + slack)) return false; // tors stand in slaloms: the lane widens ahead, as for props
+    if (d <= 140 && C.F.logs && C.F.logs.length && logNear(C, ss, lat, 16 + slack)) return false; // a fallen log across the lane
+    if (railBarNear(C, ss, lat, 44 + slack)) return false;
     if (W) {
-      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + (slack || 0) + d * 0.15) return false;
-      // the lane widens ahead: you will steer a little as you get going
-      const P = trackPoint(C, ss, lat), band = 20 + d * 0.15 + (slack || 0); // slack: the spot is picked with a margin, so a re-check from where you end up passes
+      for (const mv of W.movers) if (ss > mv.s0 - 40 && ss < mv.s0 + mv.len + 40 && Math.abs(lat - mv.lat) < 50 + slack + wide) return false;
+      for (const L of W.lifts) if (L.prof && L.botBrake && ss > L.s - 40 && ss < L.s + 10 && Math.abs(lat - L.lat) < L.w + 10 + slack) return false; // it may be shut when you get there (48_movers.js)
+      for (const L of W.lifts) if (L.grade && ss > L.s - 40 && ss < L.s + 10) return false; // a level crossing: the train may be on it
+      const P = trackPoint(C, ss, lat), band = (drift ? 12 : snug ? 14 : beside ? Math.min(40, 20 + wide) : 20 + wide) + slack; // slack: the spot is picked with a margin, so a re-check from where you end up passes
       let hit = false;
       forNear(W, P.x, P.y, 48 + band, (o) => {
         const fl = W.ofl[o];
@@ -838,33 +850,70 @@ function respawnClear(C, W, s, lat, slack) {
   }
   return true;
 }
-// The nearest clear lane at s0 or behind it (never ahead). Before a crevasse that a kicker is there to
-// carry you over, start before that kicker.
+// Open: off to one side, most riders head back toward the middle, so nothing solid may stand in that way either
+function respawnOpen(C, W, s, lat) {
+  return Math.abs(lat) < 20 || ([0.2, 0.4, 0.65].every(k => respawnClear(C, W, s, lat, 0, k)));
+}
+// a bar or a break on a rail near (s, lat): a rail you roll onto there gives you no time to hop it
+function railBarNear(C, s, lat, m) {
+  for (const q of C.F.rail) {
+    if (!q.items || s < q.s - 20 || s > q.s + q.len + 20) continue;
+    for (const it of q.items) {
+      if (it.kind === 'tok' || Math.abs(q.s + it.u - s) > 30) continue;
+      const R = railAt(q, it.u), L = locate(C, R.x, R.y, clamp(Math.round((q.s + it.u) / STEP), 0, C.n - 1));
+      if (Math.abs(L.s - s) <= 14 && Math.abs(L.lat - lat) < m) return true;
+    }
+  }
+  return false;
+}
+// is a long hole between these two lanes at s?
+function holeBetween(C, s, a, b) {
+  for (const k of C.F.crack) if (k.w >= LONG_HOLE && s > k.s - 20 && s < k.s + k.w && Math.max(a, b) > k.l0 && Math.min(a, b) < k.l1) return true;
+  return false;
+}
+// The clear lane that costs least, at s0 or behind it (never ahead): how far back it is, plus RESPAWN_SHUT if the way
+// to the middle is not open, plus RESPAWN_SNUG if it is only just wide enough, plus RESPAWN_ACROSS if it is over a long
+// hole from where you were (a crash on the wide floor must not put you on the narrow causeway). Before a crevasse that a
+// kicker is there to carry you over, start before that kicker.
+const RESPAWN_SHUT = 300, RESPAWN_SNUG = 1200, RESPAWN_ACROSS = 900;
 function respawnSpot(C, W, s0, lat0, ck) {
-  if (ck && ck.w >= 60) {
-    const e = crackEdge(ck, clamp(lat0, ck.l0, ck.l1));
+  // (and if that kicker stands on a strip between two holes, before the first one's kicker: Ice Coast's quay)
+  for (let c = ck; c && c.w >= 60;) {
+    const e = crackEdge(c, clamp(lat0, c.l0, c.l1)), at = c;
     const k = C.F.kick.filter(k => k.s < e && k.s > e - 700).pop();
-    if (k) { s0 = Math.min(s0, k.s - 320); lat0 = k.lat; }
+    c = null; if (!k) break;
+    s0 = Math.min(s0, k.s - 320); lat0 = k.lat;
+    c = C.F.crack.find(q => q !== at && q.w >= 60 && q.w < LONG_HOLE && q.s < k.s && q.s + q.w > s0 && k.lat > q.l0 && k.lat < q.l1);
   }
   // props that span the run (a slanting wall): going down on or just before one puts you back above it
   for (const p of C.F.prop) {
     const P = typeof PROPS !== 'undefined' && PROPS[p.kind], rb = P && P.respawnBack && P.respawnBack(p.o || {});
     if (rb && s0 > p.s + rb[0] - RESPAWN_RUN && s0 < p.s + rb[1]) s0 = Math.min(s0, p.s + rb[0] - RESPAWN_RUN - 40);
   }
-  for (let back = 0; back <= 2000; back += 40) {
+  let best = null, cost = 1e9;
+  for (let back = 0; back <= 2000 && back < cost; back += 40) {
     const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1);
     let hw = C.hw[i]; // the narrowest the piste gets over the run-up, so a narrowing edge doesn't leave you on the lip
     for (let j = i; j <= Math.min(C.n - 1, i + Math.ceil(RESPAWN_RUN / STEP)); j++) hw = Math.min(hw, C.hw[j]);
     hw -= 30;
     // toward the middle: more room to steer. Beside holes (a shelf between slots) straight to the middle lane: a narrow
-    // shelf is a lane you choose, not one to be dropped on at a standstill
-    const holes = C.F.crack.some(k => k.s + k.w > s - 40 && k.s < s + RESPAWN_RUN + 160 && k.l1 - k.l0 < 1e4);
+    // shelf is a lane you choose, not one to be dropped on at a standstill. (Beside a long hole: your own side of it.)
+    const holes = C.F.crack.some(k => k.w < LONG_HOLE && k.s + k.w > s - 40 && k.s < s + RESPAWN_RUN + 160 && k.l1 - k.l0 < 1e4);
     const pref = holes ? 0 : clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref];
     for (let l = -hw; l <= hw; l += 20) lats.push(l);
     lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
-    for (const l of lats) if (respawnClear(C, W, s, l, 8)) { const P = trackPoint(C, s, l); P.i = i; return P; }
+    for (const l of lats) {
+      const c = back + (holeBetween(C, s, l, lat0) ? RESPAWN_ACROSS : 0);
+      if (c >= cost) continue;
+      let q = c;
+      if (!respawnClear(C, W, s, l, 8)) { q += RESPAWN_SNUG; if (q >= cost || !respawnClear(C, W, s, l, 2, 0, true)) continue; }
+      if (!respawnOpen(C, W, s, l)) { q += RESPAWN_SHUT; if (q >= cost) continue; }
+      cost = q; best = trackPoint(C, s, l); best.i = i;
+      if (cost === back) return best;
+    }
     if (s <= C.startS) break;
   }
+  if (best) return best;
   const s = Math.max(C.startS, s0 - 200), P = trackPoint(C, s, 0); P.i = clamp(Math.round(s / STEP), 0, C.n - 1);
   return P;
 }

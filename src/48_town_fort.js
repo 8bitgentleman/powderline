@@ -375,6 +375,7 @@ townPiece({
     // so the nearest solid has the last word
     const hwF = (d) => d < 1190 ? F.HW : d < 1560 ? 150 : d < 1880 ? 110 : 150;
     const botSolids = tnObjSolids(rows, 0, hwF, 6, q => q.m !== 'tn_fort_wall' && q.ds > 700).map(([ds, lat, r]) => ({ ds, lat, r }));
+    botSolids.push({ ds: 400, lat: 0, r: 30, back: true }); // the ring of cannons in the courtyard: for a bot put back above it after a crash
     botSolids.sort((a, b) => b.ds - a.ds);
     return {
       ev,

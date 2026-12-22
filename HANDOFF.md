@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
   | v0.65.0 | (not published) | PR from `claude/project-thread-iqh9ua` | side arrows replace the orange stripes; hop arrows on rails |
+  | v0.64.1 | (not published) | PR for this fix | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
   | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
   | v0.63.0 | (released in v0.64.0) | PR 45 | keyboard: the board straightens when you let go of the arrow |
   | v0.62.0 | (released in v0.64.0) | PR 44 | phone slider and BOOST / JUMP / TRICK buttons (gestures and classic in Settings), quiet screen on every device, rival name labels removed, First Tracks opener spread out so each skill gets a moment |
