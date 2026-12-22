@@ -58,6 +58,7 @@ node test/hoodoo.js        # Hoodoo: braid lanes, the slot's corner cut, bots fi
 node test/lampline.js      # Lampline: the falls landing, the pond corner cut, bots finish every room and the course
 node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / tokens / gaps on rails, bots hop them
 node test/sight.js        # seconds of warning before solid things, per screen; what a first-timer riding by sight hits
+node test/marks.js         # the marks are true: a tap on the red clears every rail bar, gap and cart; side arrows point at open sides
 node test/movers.js        # movers: sluice, drawbridge, geyser, portcullis act as their state says; carts on rails; bots finish
 node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
@@ -113,7 +114,8 @@ slow-mo, free camera, overlays, no-bail and a tweak mode whose export a thread c
 | Colour | Means | Where |
 |---|---|---|
 | Tangerine + ink hazard band | Solid, you can't ride through it | base of every built solid prop (`prHazard`), crevasse lip line and poles |
-| Slanted tangerine stripes on the snow | Something solid ahead, go round | a wedge in front of lone trees, rocks, houses (`solidGores`, `58_cues.js`) |
+| Tangerine side arrows on the snow | Blocked: go round, on the side they point to | in front of lone trees, rocks, houses (`solidGores`, `58_cues.js`) |
+| Red chevrons then hazard bands on a rail | Tap jump on the red to hop what's ahead | before rail bars, gaps and carts (`drawHopMarks`, `58_cues.js`) |
 | Lemon or cyan tops | Rideable: rails, boxes, decks, ramps, troughs | props, lip boards |
 | Signal red chevrons and arrows | Air: a kicker or a big-air run-in | `58_cues.js` paint, kicker ramps |
 | Blue streaks, seams, rungs | Banks and pipes: berms, half- and quarter-pipes | `58_cues.js` paint |

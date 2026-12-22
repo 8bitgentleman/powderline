@@ -110,7 +110,8 @@ purpose. The bots stay on the main line.
 | Big-air run-in arrows | signal red | three arrows on the snow before every K3/K4 |
 | Berm streaks | blue (`CUE_BLUE`) | dashed lines along the bank that follow the curve |
 | Pipe marks | blue / deep blue | floor seam, rungs up the walls, up-chevrons |
-| Gores | slanted tangerine stripes in a wedge | on the snow for up to 200 units in front of a solid thing standing in the run after a clear stretch: go round (`solidGores`, worked out in `buildWorld`; never chevrons, which mean "this way") |
+| Side arrows | tangerine triangles, ink edge, pale rim, over a hazard bar | "blocked, go round": on the snow for up to 200 units in front of a solid thing standing in the run after a clear stretch, pointing at the side or sides with a clear lane (`solidGores`, worked out in `buildWorld`; painted last, over the room's floor; a soft light over each at night, `goreLights`). Matt picked them on 2026-12-22 over stripes, which read as a runway to ride down |
+| Hop marks | air arrows, then hazard bands, on the rail | where a tap of jump clears the bar, gap or cart ahead at your speed, then where it is too late (`hopMarks`, `drawHopMarks`; `node test/marks.js` taps on them on every rail) |
 | Lip boards | white tiles, cyan chevrons, lemon edge | painted along steep lips you can launch off (berms ≥ ~27°, Q pipes) |
 | Surface blends | snow tints | ragged pack/powder/ice patches |
 | Off-piste rock | grey | wind-scoured outcrops and drop faces |
