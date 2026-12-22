@@ -145,7 +145,8 @@ These colour rules are shared by props, cue paint and terrain. Keep every new th
 |---|---|
 | **Tangerine + ink** hazard band | Solid. You can't ride through it. Every man-made solid prop carries the band round its base (`prHazard`, list at the end of `36_props_more.js`); crevasse lips get a tangerine line and poles |
 | **Lemon or cyan** tops | Rideable: rails, boxes, decks, ramps, troughs. These never carry the hazard band |
-| **Signal red** chevrons and arrows | Air: kicker ramps, big-air run-in arrows (`58_cues.js`) |
+| **Tangerine side arrows** on the snow | Blocked, go round on the side they point to (`solidGores`, `58_cues.js`). Never point one down the run |
+| **Signal red** chevrons and arrows | Air: kicker ramps, big-air run-in arrows, and on a rail the stretch where a tap of jump clears what is ahead (`58_cues.js`) |
 | **Blue** streaks, seams, rungs | Banks and pipes: berms, half- and quarter-pipes (`58_cues.js`) |
 | **Chevron boards** (violet and lemon) | The gap you're meant to take. The weir has its own |
 

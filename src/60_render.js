@@ -457,6 +457,7 @@ function chunkJob(G, cx, cy) {
       }
       // rooms: each stretch's own ground tint and pattern (47_rooms.js)
       if (R) { _cs[0] = r; _cs[1] = g; _cs[2] = b; roomPaint(C, R, s, lat, dEdge <= 0, C.hw[i], _cs, i); r = _cs[0]; g = _cs[1]; b = _cs[2]; }
+      if (dEdge <= 0 && C.gores) { _cs[0] = r; _cs[1] = g; _cs[2] = b; cueGore(C, s, lat, _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } // side arrows, over any floor (58_cues.js)
       }
       // spoil mounds (U): crushed rock and rust under a skin of snow, the crest worn bare, lit from up the run
       if (C.mb && lat < 1e3) { const mz = moundZ(C, s, lat); if (mz > 0.05) { _cs[0] = r; _cs[1] = g; _cs[2] = b; moundPaint(C, s, lat, mz, n1, _cs); r = _cs[0]; g = _cs[1]; b = _cs[2]; } }
@@ -863,6 +864,7 @@ function renderFrame(G, dt) {
           lx.globalAlpha = 0.7 * LGAIN; lx.drawImage(gs, px - 110, py - 70, 220, 140);
         }
       }
+      goreLights(lx, G, r);
       if (G.C.caves) caveLights(lx, G, r);
       lx.globalAlpha = 1;
     }
@@ -881,6 +883,7 @@ function renderFrame(G, dt) {
   const qt = hudQuiet(); // the quiet screen: plain white lines at half strength, no pink wash
   if (FXLEVEL.v > 0) drawSpeedLines(ctx, (r.boosting ? 1 : Math.max(r.rail ? 0.85 : 0, clamp((sp - 380) / 160, 0, 0.7))) * FXLEVEL.v * (qt ? 0.5 : 1), r.boosting && !qt, dt); // rails always stream lines
   if (G.C.F.gap.length) drawGapLines(ctx, G);
+  drawHopMarks(ctx, G, r); // where to tap jump on a rail (58_cues.js)
   drawTells(ctx, G, r);
   const vx = cam.a * r.vx + cam.c * r.vy, vy = cam.b * r.vx + cam.d * r.vy;
   drawWeather(ctx, tod.snow, dt, { x: -vx * dt * 0.6, y: -vy * dt * 0.6 });

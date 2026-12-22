@@ -21,6 +21,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.65.0 | (not published) | PR from `claude/project-thread-iqh9ua` | side arrows replace the orange stripes; hop arrows on rails |
   | v0.64.1 | (not published) | PR for this fix | crashes put you back with a clear run: never just before a shut gate, a level crossing or a rail's bar, and on your own side of a long drop (Rime Temple); the six failing test scripts pass; CPU rivals no longer pile up on Glasswing's wrap-rail boulder |
   | v0.64.0 | (Pages only) | merge of PR 44, with 45 and 46 in it | more time to react: rider lower on screen at speed, sprayed stripes before solid things, First Tracks cruises gentler |
   | v0.63.0 | (released in v0.64.0) | PR 45 | keyboard: the board straightens when you let go of the arrow |
@@ -59,7 +60,8 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 **Only Matt can do these (by hand):**
 - [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake?
 - [ ] Keyboard steering (v0.63.0): the board straightens when you let go of the arrow. Does it feel like help or like it fights you, above all on long diagonals, forks and lining up rails? Strength is `KEYEASE.EASE` in `src/84_keys.js`.
-- [ ] More warning (v0.64.0): is the rider comfortable that low on screen, do the sprayed stripes read as "go round" at speed, and is First Tracks still exciting at its gentler cruise?
+- [ ] Marks (v0.65.0): do the side arrows say "go round" at speed, and does tapping jump on the red arrows feel right on rails? Too many arrows anywhere?
+- [ ] More warning (v0.64.0): is the rider comfortable that low on screen, and is First Tracks still exciting at its gentler cruise?
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?
@@ -92,6 +94,12 @@ flames, inflatable arches, packed stands; one gondola snaking diagonally down th
 `sky` hook). Sheets: project files `pocket/`. Still to do: the purple trestle under the pit rail, waterfalls, village
 cottages, camera towers, fireworks and confetti, moving cabins; the boost collectable; medal times. (plaza1-4 deleted in v0.39.1.)
 Models table: [docs/courses/mountain/README.md](docs/courses/mountain/README.md).
+
+**One visual language, first step (v0.65.0, 2026-12-22, unpublished, PR from `claude/project-thread-iqh9ua`):** Matt read the
+orange stripes as "go here" and found nothing warned him on rails. He picked side arrows for "blocked, go round". Side arrows
+replace the stripes on all ten courses; rails show red arrows where a tap of jump clears a bar, gap or cart, then hazard
+bands. Plan for the rest (rail exits that end in something solid, course order and labels by measured difficulty, one new idea per course, materials per course):
+the proposal doc and images, project files `language/`.
 
 **More time to react (v0.64.0, 2026-12-21, PR from `claude/project-thread-a7ulwu`):** Matt finds things arrive too fast on a phone and
 doesn't want a zoom-out. The rider sits lower at speed and the camera no longer trails (`src/56_cam.js`); solid things standing in

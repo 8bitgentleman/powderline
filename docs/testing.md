@@ -21,6 +21,7 @@ instead of copying the file list; most of the sim tests and `tools/beat-ours`, `
 | `node test/props_bake.js` | builds and bakes every prop, checks sizes, voxels and rail splines; `bar: false` rails must sit on the model. Exits 1 on failure |
 | `node test/props_ride.js` | a straight strip with every second-batch prop placed, ridden by both bots with the world on: bails and which prop rails got grinded |
 | `node test/human.js` | a noisy human-like rider (reaction delay, keyboard steering, wandering aim, lapses, late spin release) on every course with the world on: bails per run by cause, times and medals against `GAME.par`. `LEVEL=novice\|average\|good`, `SKILL=clean\|pro`, `CARRY=1` (a carving thumb held off the lip), `RUNS=`, `COURSE=`, `DBG=1` (every bail with where), `PHSET=landSpin=0.8,...` (try `PH` values) |
+| `node test/marks.js` | the marks tell the truth: a hop tapped anywhere on the red arrows clears every rail bar, gap and cart at three speeds, and every side arrow points at a clear lane. Exits 1 on failure |
 | `node test/sight.js` | how many seconds of warning a player gets, per course and screen, and what a first-timer who only knows what is on screen runs into. See [Warning time](#warning-time) |
 | `node test/playtest3.js [course ...]` | board down after recovery, no jump lands past the run edge (air fence), every crevasse olliable at every lane that has a straight run-up to it, a groomer on each of the three original courses. ~4 min for all: run one process per course id side by side. Exits 1 on failure |
 | `node test/respawn.js [course ...]` | every reset (crash, off course, rewind) every 130 units at three lanes, and a fall into every crevasse: never put back ahead of where you went down, always in a lane that `respawnClear` passes, no crash in the run-up, and over each crevasse from its respawn. ~10 min for all: run one process per course id side by side. Exits 1 on failure |
@@ -48,7 +49,7 @@ targets in HANDOFF.md; beat median 2–3 s, p90 5–9 s, about 3 beats per 10 s,
 ## Warning time
 
 `node test/sight.js` (about a minute; `VIEW=side|up|desk`, `COURSE=`, `LANES=`, `REACT=`, `BOOST=1`) uses the game's own camera to
-time each solid thing from its first sign on screen (its foot, or the stripes in front of it) to reaching it.
+time each solid thing from its first sign on screen (its foot, or the side arrows in front of it) to reaching it.
 Reacting takes about 0.5 s and moving 60 units aside about 0.75 s with a thumb, at any speed, so under
 ~1.25 s of warning is not enough. Medians over all ten courses, `LANES=9`:
 
