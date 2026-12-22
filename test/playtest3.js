@@ -2,11 +2,14 @@
 //  1. recovering from a crash puts the board back down: no flip or spin left over
 //  2. no jump lands you beyond the run's edge (tree walls, barriers): launches thrown hard outward
 //     from every edge, on every course, with the world built
-//  3. every crevasse can be ollied from a loaded pop on its lip, at every lane it spans
-//  4. every course has a working groomer
+//  3. every crevasse can be ollied from a loaded pop on its lip, at every lane it spans. Lanes with no straight
+//     run-up to it are counted, not judged: another hole just before it (stepping floors, twin cracks) or a wall that
+//     takes the speed. Holes that run along the lane (LONG_HOLE) are for riding round. A fall into the next hole along is that hole's business, not this one's
+//  4. the three original courses each have a working groomer (the later ones have movers of their own, test/movers.js)
+//   node test/playtest3.js [course id ...]      no ids = every course; one process per id runs them side by side
 const fs = require('fs'), vm = require('vm');
 const LOAD = require('./_load.js');
-const sandbox = LOAD.sandbox();
+const sandbox = LOAD.sandbox({ ONLY: process.argv.slice(2) });
 let code = LOAD.simCode();
 code += `
 let fails = 0;
@@ -19,7 +22,9 @@ function placed(C, W, s, lat, sp) {
   const q = locate(C, r.x, r.y, clamp(Math.round(s / STEP), 0, C.n - 1)); r.i = q.i; r.s = q.s; r.lat = q.lat; r.gi = q.i; r.glat = q.lat;
   refreshNear(C, r); return run;
 }
+for (const id of ONLY) if (!COURSES.some(d => d.id === id)) throw new Error('no course ' + id);
 for (const def of COURSES) {
+  if (ONLY.length && !ONLY.includes(def.id)) continue;
   const C = buildCourse(def), W = buildWorld(C);
   // 1. crash mid-flip and mid-spin, recover: board down
   let rec = 0;
@@ -51,28 +56,33 @@ for (const def of COURSES) {
     }
   }
   // 3. each crevasse: a loaded ollie popped just before the lip clears it, across its span
-  let ollies = 0;
+  let ollies = 0, blocked = 0;
   for (const ck of C.F.crack) {
+    if (ck.w >= LONG_HOLE) continue; // it runs beside the lane, not across it
     for (let lat = Math.max(ck.l0 + 14, -C.hw[Math.round(ck.s / STEP)] + 30); lat < Math.min(ck.l1 - 14, C.hw[Math.round(ck.s / STEP)] - 30); lat += 30) {
       const e = crackEdge(ck, lat), run = placed(C, W, e - 200, lat, 280), r = run.rider;
-      W.movers.length; let n = 0, landed = null, bailed = null;
+      W.movers.length; let n = 0, bailed = null, scraped = false, past = false;
       while (n++ < 1200 && !run.done) {
         const q = locate(C, r.x, r.y, r.i), jump = q.s < e - 25;
         // hold the line: steer back to the lane
         stepRun(run, Object.assign({}, IN0, { jump, steer: clamp((lat - q.lat) * 0.05, -1, 1) }));
-        for (const ev of r.events) if (ev.k === 'bail' && !bailed) bailed = ev.why;
+        for (const ev of r.events) {
+          if (ev.k === 'bail' && !bailed) { bailed = ev.why; past = r.bailCrack !== ck; }
+          if ((ev.k === 'knock' || ev.k === 'scrape') && !r.air) scraped = true;
+        }
         r.events.length = 0;
         if (bailed) break;
         if (q.s > e + ck.w + 120 && !r.air) break;
       }
+      if (bailed && (scraped || (past && r.s < e))) { blocked++; continue; }
       ollies++;
-      if (bailed && /crevasse/.test(bailed)) fail(def.id + ' crevasse at ' + ck.s + ' lat ' + lat + ': ollie fell in (' + bailed + ')');
+      if (bailed && !past) fail(def.id + ' crevasse at ' + ck.s + ' lat ' + lat + ': ollie fell in (' + bailed + ')');
     }
   }
   // 4. groomers
   const gr = C.F.prop.filter(p => p.kind === 'groomer').length;
-  if (!gr && def.id !== 'pocket') fail(def.id + ': no groomer'); // the three original courses each have one; Pocket Peak has none (yet)
-  console.log(def.id.padEnd(8) + ' recoveries ' + rec + '  throws ' + throws + ' (worst ' + worst.toFixed(0) + ' past edge)  crevasse ollies ' + ollies + '  groomers ' + gr);
+  if (!gr && ['first', 'glass', 'couloir'].includes(def.id)) fail(def.id + ': no groomer');
+  console.log(def.id.padEnd(8) + ' recoveries ' + rec + '  throws ' + throws + ' (worst ' + worst.toFixed(0) + ' past edge)  crevasse ollies ' + ollies + ' (no run-up ' + blocked + ')' + '  groomers ' + gr);
 }
 if (fails) { console.log(fails + ' FAILED'); process.exit(1); } else console.log('all OK');
 `;
