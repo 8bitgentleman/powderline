@@ -377,7 +377,7 @@ function drawHopMarks(ctx, G, r) {
     if (!q.items && !q.run) continue;
     if (q.s > r.s + 1100 || q.s + q.len < r.s - 250) continue;
     const on = r.rail === q, sp = on ? (q.guard ? r.railSpeed : r.railTarget) : Math.min(PH.maxSpeed, Math.max(200, r.speed || 0) * PH.railK);
-    const from = on ? r.railU + 10 : 1; // what is under you or behind you is done with
+    const from = on ? r.railU + 22 : 1; // what is under you or behind you is done with
     for (const m of hopMarks(q, sp, G.run.t, _hopM)) {
       for (let u = m.to - HOP_BAND / 2; u > Math.max(from, m.b) + HOP_BAND / 2; u -= HOP_BAND) put(q, u, 1);
       const n = Math.max(1, Math.round((m.b - m.a) / 17)), st = (m.b - m.a) / n;
