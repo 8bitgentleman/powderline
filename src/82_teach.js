@@ -28,8 +28,8 @@ const tpg = (a) => (typeof padGlyph === 'function' ? padGlyph(a) : '');
 // The M table's own t: wording is for the thumb gestures.
 const EZ_SAY = {
   carve: 'Slide your left thumb', pop: 'Hold JUMP, let go', tuck: 'Automatic: steer less', boost: 'Hold BOOST', brake: '',
-  spin: 'Hold TRICK + slide sideways', flip: 'Hold TRICK + slide up / down', cork: '', grab: 'Hold TRICK', grabd: '',
-  land: 'Automatic, or let go of TRICK', bal: 'Automatic', press: '', swup: '', rhop: 'Tap JUMP', rspin: 'Tap JUMP, slide sideways',
+  spin: 'Slide sideways', flip: 'Slide up / down', cork: 'Slide diagonally', grab: 'Hold GRAB (the JUMP button)', grabd: '',
+  land: 'Automatic, or let go', bal: 'Automatic', press: '', swup: '', rhop: 'Tap JUMP', rspin: 'Tap JUMP, slide sideways',
   xfer: 'Slide sideways + tap JUMP', hop: 'Hold JUMP, let go',
 };
 const ezSay = (id, t) => (ezOn() ? EZ_SAY[id] : t);

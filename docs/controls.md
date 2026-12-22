@@ -92,19 +92,24 @@ picks the layer: `easy` (this), `gestures` (below) or `classic` (the old buttons
 
 | | Snow | Air | Rail |
 |---|---|---|---|
-| Left thumb, anywhere on the left half | slide sideways to steer; resting steers nothing | only aims a trick | nothing (balance is automatic) |
+| Left thumb, anywhere on the left half | slide sideways to steer; resting steers nothing | the arrow keys: sideways spins, up / down flips, a diagonal corks | nothing (balance is automatic) |
 | BOOST | hold to burn hype, dead straight | nothing | hold to burn hype |
-| JUMP, reads TRICK in the air | hold to load, let go to pop | hold: grab. With a slide: sideways spins, up / down flips | tap hops, a hold let go ollies off; with a full slide it transfers |
+| JUMP, reads GRAB in the air | hold to load, let go to pop | hold to grab, with or without a slide | tap hops, a hold let go ollies off; with a full slide it transfers |
 
-- **A held button keeps the job it had when you pressed it.** BOOST or JUMP held off a kicker can't start a trick, which is
-  what crashed 87% of kickers with the gestures (thumb up = boost on the snow, front flip in the air).
+- **Air works like the desktop arrows, and you never let go and press again** (Matt, 2026-12-22; until v0.66.0 a trick needed a
+  second press of the button with the slide). What you were already doing at take-off waits `EZ.CARRY` 0.3 s: steering off a lip, or
+  JUMP let go a little late, does nothing; still held after that, the slide spins and the button grabs. A new slide or press
+  counts at once. Up and down are measured from where the thumb was at take-off. BOOST never does a trick (with the
+  gestures, thumb up was both boost and front flip, which crashed 87% of kickers).
+- **A spin still held at touchdown** eases back into steering over `EZ.EASE` 0.4 s, so landing doesn't throw you sideways. A
+  JUMP that turned into a grab is used up: letting go on the snow is not another jump.
 - **Tricks let go by themselves** `EZ.LAND` 0.42 s before touchdown, and none starts with under `EZ.START` 0.55 s left. Grabs
-  come in turn: indy, nose, tail, melon. No brake, corks, presses or switch-ups here; those are in the gestures.
+  come in turn: indy, nose, tail, melon. No brake, presses or switch-ups here; those are in the gestures.
 - The helps are inputs only (`ezRead`, pure): the sim, bots, pars and ghosts don't know about them.
 - The slider is analogue: gentle near the middle (`EZ.CURVE`), full lock at `EZ.R` 46 px. Under 60% lock you tuck.
 - The ring round BOOST is the hype; the ring round JUMP fills as it loads. A touch on the right half goes to the nearer
   button within 70 px, and rolling the thumb from one to the other presses it.
-- **Tips** (`EZ_TIPS`): steer, boost, jump, trick, one at a time beside the control, gone once you have done it. They replace
+- **Tips** (`EZ_TIPS`): steer, boost, jump, air (slide), grab, one at a time beside the control, gone once you have done it. They replace
   the lesson banner on phones; Settings > Replay lessons brings them back.
 - `node test/easytouch.js` rides every kicker and rail of every course with each control held.
 
