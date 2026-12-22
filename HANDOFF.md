@@ -9,8 +9,9 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Live artifact:** **v0.39.0**, artifact version `1797202032-6820` (2026-12-13, built from commit `3c0445f`, the merge of PR 11).
   GitHub Pages (https://8bitgentleman.github.io/powderline/, live since v0.35.1, repo public) deployed from the same
   commit (workflow run on main; the cloud can't push the `v0.39.0` tag).
-  Everything on main up to that commit is published. Ask Matt before each publish.
-- **GitHub Pages:** **v0.64.0** (2026-12-22, Matt: "yes let's publish when it's merged and pushed"): PRs 44, 45 and 46 merged
+  Everything on main up to that commit is published. Ask Matt before each artifact publish.
+- **Pages publishes itself** (Matt, 2026-12-22): any push to main that changes `VERSION` goes live. See docs/publishing.md.
+- **GitHub Pages:** **v0.65.0** (2026-12-22, merge of PR 48). Before it, **v0.64.0** (2026-12-22, Matt: "yes let's publish when it's merged and pushed"): PRs 44, 45 and 46 merged
   together: phone slider and buttons, quiet screen, First Tracks opener, keyboard straightening, more time to react. Tag not on
   GitHub (cloud sessions can't push tags). Before it, **v0.61.0** (2026-12-21, Matt: "merge into main please so github builds the new version"): the merge of
   PR 43 (race + style points), by a workflow run on main. Before it, **v0.60.0** (2026-12-16): the merge of PR 41 (movers), built
