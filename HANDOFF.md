@@ -53,6 +53,7 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake? Next after it (Matt agreed to all three): more warning time on a phone held sideways, a gentler first 30 seconds, less all-or-nothing steering on keys
+- [ ] Keyboard steering (v0.63.0): the board straightens when you let go of the arrow. Does it feel like help or like it fights you, above all on long diagonals, forks and lining up rails? Strength is `KEYEASE.EASE` in `src/84_keys.js`.
 - [ ] A race: are the rivals fun, is Pro the right default level, is catch-up fair?
 - [ ] Race + style points (v0.61.0): does placing by points feel right? A big time win can still lose to a trick-heavy rider; the results table readable on a phone?
 - [ ] Movers (v0.60.0): ride the Glasswing sluice, Pocket drawbridge, Hoodoo geysers, Lantern portcullises, Couloir ore carts, Ice Coast flatcars / slipway bascule / refinery vents, Capital flatcars / fort portcullis / mall shutters; are the cycles readable and fair?

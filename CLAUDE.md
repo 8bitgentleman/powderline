@@ -48,6 +48,7 @@ node test/plaza.js         # its plaza, five scale versions (lab): every lane st
 node test/touch.js         # thumb-gesture grammar (Settings > Phone controls)
 node test/easytouch.js     # default phone controls: every kicker and rail with each button held
                            # (course numbers as arguments ride only those: 0 1 2)
+node test/keys.js          # keyboard steering: taps, holds, where the easing is off
 node test/pad.js           # controller mapping and glyphs
 node test/rivals.js 6      # CPU rivals: seeded races per course, bails, places, distinct lines
 node test/edges.js         # Edges Lab: braid lane surfaces, corner cut missed/made by run-in, bots finish

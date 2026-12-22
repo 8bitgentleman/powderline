@@ -8,7 +8,7 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 
 | Key | On snow | In the air | On a rail |
 |---|---|---|---|
-| ← / → (A / D) | steer, carve | spin | balance |
+| ← / → (A / D) | steer, carve; let go to straighten | spin | balance |
 | ↑ (W) | tuck | front flip | |
 | ↓ (S) | carve / brake | back flip | |
 | Space | jump (hold to load) | | tap: hop (stay on; hold ← / → as you tap: transfer); hold and let go: ollie off |
@@ -20,6 +20,13 @@ struct, so the sim and the bots (`botInput` returns the same shape) never know w
 | M | mute | | |
 
 Direct grabs (v0.36.0) reach the sim as `inp.gk` (1-4); bots never set it. X used to grab and C to boost.
+
+**Letting go straightens you (`src/84_keys.js`, v0.63.0).** With no arrow held on the snow, the board eases back to point
+down the run (`KEYEASE.EASE`, at most 0.18 of full steering). So a tap is a small sidestep, not a new heading: 1 s after a
+0.08 s tap at 350 u/s you are 0.6° off the run and 16 u across (before: 8.6°, 37 u and still going). A held arrow is full
+steering from the first step, so late dodges are unchanged. Keyboard only (`INPUT.mode === 'key'`), and off in the air, on
+rails, on kicker ramps, while braking, and when turned more than about 70° away. Building the steering up over the first
+0.1 to 0.16 s of a press was tried too and dropped: dodges came 25 to 40 ms later and simulated riders gained no speed from it.
 
 ## Teaching tricks (`src/82_teach.js`, v0.36.0)
 

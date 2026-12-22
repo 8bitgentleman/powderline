@@ -53,6 +53,7 @@ for new files; pick the slot by what the file needs at load time.
 | 82 | `src/82_teach.js` | trick teaching: input mode (key/pad/touch), the How to ride card, first-run kicker lessons, the trick book. See [controls.md](controls.md#teaching-tricks-src82_teachjs-v0360) |
 | 85 | `src/85_touch.js` | touch mode switch, haptics and the two-thumb gestures; `touchGesture()` is pure. See [controls.md](controls.md) |
 | 86 | `src/86_easytouch.js` | the default phone controls: steering slider, BOOST, JUMP / TRICK; `ezRead()` is pure |
+| 84 | `src/84_keys.js` | keyboard steering: `keySteer()` eases the board straight when no arrow is held; pure. See [controls.md](controls.md#keyboard) |
 | 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
 | 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |
 | | `src/shell.html` | HTML, CSS and HUD/menu markup |
