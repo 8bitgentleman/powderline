@@ -36,7 +36,7 @@ function medalFor(t, par) { return t == null ? 0 : t <= par[4] ? 4 : t <= par[3]
 // A section runs from one split gate to the next (the last one to the finish) and is named for the room it starts in.
 function sectionNames(C) {
   const gs = C.F.gate.filter(g => g.s > C.startS + 50).map(g => g.s), starts = [C.startS, ...gs];
-  const room = (s) => { let n = ''; for (const r of C.F.room) if (r.s <= s + 1) n = r.name; return n; };
+  const room = (s) => { let n = ''; for (const r of C.F.room) if (r.s <= s + 1) n = r.name; const d = C.def.rooms && C.def.rooms[n]; return (d && d.title) || n; };
   const names = starts.map((s, k) => { const n = room(s + 60); return n ? n.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase()) : 'Section ' + (k + 1); });
   return names.map((n, k) => names.filter(m => m === n).length > 1 ? n + ' ' + (names.slice(0, k).filter(m => m === n).length + 1) : n);
 }
@@ -55,7 +55,7 @@ function recordRun(C, run) {
   saveNow();
   // where this run lost the most against the best of each section before it
   let lost = null;
-  if (was) secs.forEach((v, k) => { const d = v - was[k]; if (d > 0.3 && (!lost || d > lost.d)) lost = { k, d }; });
+  if (was && secs.length > 1) secs.forEach((v, k) => { const d = v - was[k]; if (d > 0.3 && (!lost || d > lost.d)) lost = { k, d }; });
   return { secs, was, lost };
 }
 // the four medal times as tiles: earned ones lit with a tick, the rest greyed out
@@ -402,7 +402,7 @@ const MENU = {
     const O = res.order, me = O ? O.findIndex(e => e.you) : -1;
     // race + style points (raceStandings): time and race place, trick score and style place, total
     const cell = (pl, pts, txt) => `<span class="pix c">${txt}<em>${ordinal(pl)} · ${pts}</em></span>`;
-    const table = O ? `<div class="stand pts"><div class="hd pix"><b></b><i></i><span style="white-space:nowrap">POINTS ${RACE_PTS.join('·')}</span><span class="c">RACE</span><span class="c">STYLE</span><span class="c t">PTS</span></div>${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span>${cell(e.racePl, e.racePts, e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta))}${cell(e.stylePl, e.stylePts, (e.done ? '' : '~') + e.score.toLocaleString())}<span class="pix c t">${e.pts}</span></div>`).join('')}</div>` : '';
+    const table = O ? `<div class="stand pts"><div class="hd pix"><b></b><i></i><span class="how">POINTS ${RACE_PTS.join('·')}</span><span class="c">RACE</span><span class="c">STYLE</span><span class="c t">PTS</span></div>${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span>${cell(e.racePl, e.racePts, e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta))}${cell(e.stylePl, e.stylePts, (e.done ? '' : '~') + e.score.toLocaleString())}<span class="pix c t">${e.pts}</span></div>`).join('')}</div>` : '';
     this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>${O ? `<div class="disp" style="font-size:44px;color:${me === 0 ? 'var(--sun)' : 'var(--paper)'}">${me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>` : ''}
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>

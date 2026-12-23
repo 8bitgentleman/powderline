@@ -8,7 +8,7 @@ function rimeCourse() {
   const rooms = {}, parts = [];
   for (const id of RIME_ROOMS) {
     const p = TOWN[id], b = p.build();
-    rooms[id] = b.room;
+    rooms[id] = b.room; b.room.title = p.name;
     parts.push(`w${p.w || 260} s120 ${parts.length ? 'c ' : ''}Z${id} ` + scriptSeq([...b.ev, [p.len, '']]));
   }
   return { id: 'rime', name: 'Rime Temple', diff: 'Expert', tod: 'day', seed: 83, cap: 8, rooms,

@@ -48,7 +48,7 @@ function hoodooScript(ids, rooms) {
   const parts = [];
   for (const id of ids) {
     const p = HOODOO[id], b = p.build();
-    rooms[id] = hoodooBotSolids(b.room);
+    rooms[id] = hoodooBotSolids(b.room); rooms[id].title = p.name;
     parts.push(`Z${id} ` + hoodooSeq([...b.ev, [p.len, '']]));
   }
   return parts.join(' ');

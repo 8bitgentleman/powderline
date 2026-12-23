@@ -23,7 +23,7 @@ const TN = {
   violet: 0x7a5ad8, snow: 0xf7faff, snowB: 0xdde8f6, glow: 0xffd27a,
 };
 // the snow between pieces in a lab run
-const TOWN_LINK = { col: '#eef2fa', tint: 0.3, pat: 'cord', edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 14, rows: 3, gap: 22, skip: 0.25 }], clear: true };
+const TOWN_LINK = { title: 'Opening Stretch', col: '#eef2fa', tint: 0.3, pat: 'cord', edge: [{ m: ['snowspruce0', 'snowspruce1', 'snowpine', 'snowrock1'], d0: 14, rows: 3, gap: 22, skip: 0.25 }], clear: true };
 // solids a room places itself (objs) that bots must steer round: [s, lat, r] in course s. Seeds C.F.botSolid the way
 // 51_bots.js does when it is still empty, so props elsewhere on the course keep theirs (48_town_hulls.js has the long form)
 function tnBotSolids(C, list) {
@@ -57,7 +57,7 @@ function townCourse(ids, def, opt = {}) {
   const rooms = { link: TOWN_LINK }, parts = [`Zlink w${(TOWN[ids[0]] && TOWN[ids[0]].w) || 260} g0.3 ` + (typeof lead === 'string' ? lead : `s${lead}`)];
   ids.forEach((id, k) => {
     const p = TOWN[id], b = p.build(), w = p.w || 260;
-    rooms[id] = b.room;
+    rooms[id] = b.room; b.room.title = p.name;
     const sw = opt.sway && opt.sway[id];
     parts.push(`w${w} s${Math.min(300, link)} ${k || !opt.first ? 'c ' : ''}Z${id} ` + (sw ? sw + ' ' : '') + scriptSeq([...b.ev, [p.len, '']]) + (sw ? ' M0' : ''));
     if (k < ids.length - 1) parts.push(`Zlink w260 ` + (opt.links && opt.links[k] != null ? opt.links[k] : `s${Math.max(0, link - 300)}`));
