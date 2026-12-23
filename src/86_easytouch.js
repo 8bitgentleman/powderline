@@ -15,16 +15,17 @@
 // EZ.EASE s after touchdown, so landing doesn't throw you sideways; and on a rail your balance is kept for you.
 // ezStick, ezRead are pure (test/easytouch.js); everything below "wiring" is the page.
 const EZ = {
-  R: 46, DEAD: 5,      // px of slide to full lock, and the slide that still counts as resting (scaled by Thumb sensitivity)
-  CURVE: 1.35,         // above 1: gentle near the middle, full lock still at the rim
-  TUCK: 0.6,           // steering less than this tucks for you, like a pad (PADCFG.TUCK)
+  R: 54, DEAD: 3,      // px of slide to full lock, and the slide that still counts as resting (scaled by Thumb sensitivity)
+  CURVE: 1,            // 1: every px of slide adds the same turn. Above 1 is slower to start and quicker to finish
+  TUCK: 0.33,          // turning less than this share of full lock tucks for you
+  TUCKK: 0.55,         // what a tuck does to your turning in the sim (turnK, 50_sim.js), undone here: ezRead
   DIR: 0.35,           // slide share that picks a trick's direction
   DIAG: 0.7,           // the smaller share over the larger from which a slide is a diagonal (a cork)
   LAND: 0.42, START: 0.55, CARRY: 0.3, EASE: 0.4, // s, see above
   stick: null,         // the steering thumb: { id, x, y, ox, oy }
   btn: { boost: null, jump: null }, // a held button: { id, kind } ; kind 'jump' pressed on the snow, 'grab' in the air or once it has grabbed
 };
-function ezApply() { const k = clamp(SAVE.set.touchSens || 1, 0.5, 1.5); EZ.R = 46 / k; EZ.DEAD = 5 / k; }
+function ezApply() { const k = clamp(SAVE.set.touchSens || 1, 0.5, 1.5); EZ.R = 54 / k; EZ.DEAD = 3 / k; }
 
 // the slide as -1..1 across and up. The origin follows a thumb past the rim, so sliding back answers at once.
 function ezStick(t) {
@@ -76,8 +77,10 @@ function ezRead(r, st) {
     r.ezS = Math.sign(r.ezS) === r.ezC ? r.ezC * Math.max(0, Math.abs(r.ezS) - DT) : 0;
     v.x *= 1 - Math.abs(r.ezS) / EZ.EASE;
   }
-  o.steer = v.x;
+  // The slide sets how fast you turn. A tuck turns the board at TUCKK of the steer, so a tucked steer is sent larger to
+  // match; without that the turn nearly doubled at the px where the tuck ended (Matt, 2026-12-23: slow to start, then real fast)
   o.up = Math.abs(v.x) < EZ.TUCK;
+  o.steer = o.up ? v.x / EZ.TUCKK : v.x;
   return o;
 }
 
@@ -99,6 +102,9 @@ function ezInit() {
   Object.assign(EZUI, { el: z, pill: $('ez-pill'), knob: $('ez-knob'), boost: $('ez-boost'), jump: $('ez-jump'), word: $('ez-word'), tipEl: $('ez-tip') });
   const rider = () => GAME.G && GAME.G.run.rider;
   const press = (k, id) => { const r = rider(); EZ.btn[k] = { id, kind: k === 'boost' ? 'boost' : r && r.air ? 'grab' : 'jump' }; if (k === 'boost' && r && r.hype <= 0.01) EZUI.emptyT = 0.5; };
+  // Chrome on Android holds back a finger's first few px of movement (its tap allowance) unless the page claims the touch,
+  // which would make every slide start late and with a jump
+  z.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   z.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && !TOUCH.used) return;
     e.preventDefault();
