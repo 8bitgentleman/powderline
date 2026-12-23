@@ -9,6 +9,7 @@ sb.WANT = process.argv.slice(2).map(Number);
 vm.runInContext(L.simCode() + '\n' + fs.readFileSync(path.join(L.ROOT, 'src/86_easytouch.js'), 'utf8') + `
 let n = 0, bad = 0; const ok = (name, c) => { n++; if (!c) { bad++; console.log('FAIL ' + name); } };
 const th = (dx, dy) => ({ id: 1, ox: 100, oy: 100, x: 100 + dx, y: 100 + (dy || 0) });
+const turn = (o) => o.steer * (o.up ? 0.55 : 1); // how hard the sim turns for this input (turnK, 50_sim.js)
 const SNOW = () => ({ air: false, rail: null }), AIR = () => ({ air: true, rail: null, vz: 80, z: 40, grab: -1, airT: 0.3 });
 const rd = (r, st) => ezRead(r, Object.assign({ stick: null, boost: false, jump: false, grab: false, ground: 0 }, st));
 {
@@ -16,8 +17,11 @@ const rd = (r, st) => ezRead(r, Object.assign({ stick: null, boost: false, jump:
   o = rd(SNOW(), { stick: th(0, 0) }); ok('a resting thumb steers nothing', o.steer === 0);
   o = rd(SNOW(), { stick: th(0, -90) }); ok('a thumb slid up steers, boosts and flips nothing', o.steer === 0 && !o.boost && !o.down);
   o = rd(SNOW(), { stick: th(-60) }); ok('slide left: full lock, no tuck', o.steer === -1 && !o.up);
-  o = rd(SNOW(), { stick: th(15) }); ok('a small slide steers gently', o.steer > 0.05 && o.steer < 0.25);
-  const t = th(200); rd(SNOW(), { stick: t }); t.x -= 60; o = rd(SNOW(), { stick: t }); ok('sliding back past the rim answers at once', o.steer < 0);
+  o = rd(SNOW(), { stick: th(15) }); ok('a small slide turns gently', turn(o) > 0.15 && turn(o) < 0.35);
+  // the slide sets the turn evenly: every px adds about the same, with no jump where the tuck ends
+  let last = 0, lo = 9, hi = 0; for (let d = EZ.DEAD + 1; d <= EZ.R; d++) { const w = turn(rd(SNOW(), { stick: th(d) })); lo = Math.min(lo, w - last); hi = Math.max(hi, w - last); last = w; }
+  ok('the turn builds evenly to full lock', lo > 0.01 && hi < 0.03 && last === 1);
+  const t = th(200); rd(SNOW(), { stick: t }); t.x -= 75; o = rd(SNOW(), { stick: t }); ok('sliding back past the rim answers at once', o.steer < 0);
   o = rd(SNOW(), { boost: true }); ok('BOOST boosts straight', o.boost && o.steer === 0);
   o = rd(SNOW(), { jump: true, stick: th(60) }); ok('JUMP loads while steering', o.jump && o.steer === 1);
   // in the air: the slide is the arrow keys, the button grabs
