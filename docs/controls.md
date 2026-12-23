@@ -106,7 +106,11 @@ picks the layer: `easy` (this), `gestures` (below) or `classic` (the old buttons
 - **Tricks let go by themselves** `EZ.LAND` 0.42 s before touchdown, and none starts with under `EZ.START` 0.55 s left. Grabs
   come in turn: indy, nose, tail, melon. No brake, presses or switch-ups here; those are in the gestures.
 - The helps are inputs only (`ezRead`, pure): the sim, bots, pars and ghosts don't know about them.
-- The slider is analogue: gentle near the middle (`EZ.CURVE`), full lock at `EZ.R` 46 px. Under 60% lock you tuck.
+- **The slide sets how fast you turn, evenly** (v0.66.2): it starts at `EZ.DEAD` 3 px and each px adds the same up to full lock
+  at `EZ.R` 54 px, so the knob keeps up with your thumb. Under a third of full lock you tuck. The sim turns a tucked board at 55%
+  of the steer, so `ezRead` sends a larger steer while tucked (`EZ.TUCKK`). Before, 20 px gave 14% of full turn and the turn
+  jumped from 33% to 63% at 34 px, where the tuck ended (Matt: "takes more than I expect to start the turn and then it turns real fast").
+- `#ez` claims `touchstart`: Chrome on Android otherwise holds back the first few px of a slide. Headless Chrome doesn't show this.
 - The ring round BOOST is the hype; the ring round JUMP fills as it loads. A touch on the right half goes to the nearer
   button within 70 px, and rolling the thumb from one to the other presses it.
 - **Tips** (`EZ_TIPS`): steer, boost, jump, air (slide), grab, one at a time beside the control, gone once you have done it. They replace
