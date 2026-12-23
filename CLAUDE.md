@@ -61,6 +61,7 @@ node test/rails.js         # Rails Lab: switch-ups, hops, transfers, bars / toke
 node test/sight.js        # seconds of warning before solid things, per screen; what a first-timer riding by sight hits
 node test/marks.js         # the marks are true: a tap on the red clears every rail bar, gap and cart; side arrows point at open sides
 node test/exits.js         # every rail lets you off: ridden to its end, hands off for 1.25 s, no crash (course ids as arguments)
+node test/stuck.js         # nobody gets stuck: plain riders on phone controls, never more than 4 crashes running at one spot (course ids as arguments)
 node test/movers.js        # movers: sluice, drawbridge, geyser, portcullis act as their state says; carts on rails; bots finish
 node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
