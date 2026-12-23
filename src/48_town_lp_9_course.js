@@ -6,7 +6,7 @@ const LAMPLINE = (() => {
   const rooms = {}, parts = [];
   LP_ORDER.forEach((id, k) => {
     const p = TOWN[id], b = p.build();
-    rooms[id] = b.room;
+    rooms[id] = b.room; b.room.title = p.name;
     parts.push((k ? 'c ' : '') + 'Z' + id + ' ' + scriptSeq([...b.ev, [p.len, '']]));
   });
   return { id: 'lampline', name: 'Lampline', diff: 'Intermediate', tod: 'night', seed: 41, cap: 8, rooms,

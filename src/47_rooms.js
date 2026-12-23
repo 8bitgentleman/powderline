@@ -3,6 +3,7 @@
 // as places rather than one long strip (method and reasons: docs/course_method.md).
 //
 // The script marks where a room starts with `Z<name>`; def.rooms[name] says what the room is:
+//   title               the name the player reads (results, records: sectionNames, 80_ui.js); without one, the Z name
 //   wallPat             pattern for the room's walls (quarter-pipes, berm faces), e.g. glass, graffiti (concrete with pieces)
 //   wallPats            [[ds0, ds1, pat, pieces], ...]: a wall pattern for just those stretches of the room ('graffiti':
 //                       pieces lists which MT_GRAFF pieces, in order along the stretch)

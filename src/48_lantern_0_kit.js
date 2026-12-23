@@ -457,7 +457,7 @@ function lrCourse(ids, def) {
   const rooms = {}, parts = [];
   ids.forEach((id, k) => {
     const p = LR[id], b = p.build();
-    rooms[id] = b.room;
+    rooms[id] = b.room; b.room.title = p.name;
     parts.push((k ? 'c ' : '') + `Z${id} ` + lrSeq([...b.ev, [p.len, '']]));
   });
   const o = Object.assign({ diff: 'Expert', tod: 'night', seed: 88, cap: 8, rooms, railItems: { bar: 'lr_railbar', tok: 'lr_railtok', tokName: 'Lantern' }, script: (def.lead ? def.lead + ' ' : '') + parts.join(' ') + ' s700' }, def);
