@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.66.4 | (Pages, on merge) | PR from `claude/project-thread-hc4o1e` | nobody gets stuck: crash twice at one spot and you are put back in a lane that runs clear past it (every course); Lantern Rampart's Gatehouse Hall can be read and ridden: half the columns and beams, hazard feet, screens turned across the aisle, rail bars later on their rails; `test/stuck.js` |
   | v0.66.3 | (Pages, on merge) | PR from `claude/project-thread-5wbvnn` | results on phones: the standings are a dark card with even columns that fits the screen, points earned under each time and score, no sideways scroll; sections read by their real names (Pond Loop, not Lp_pond) |
   | v0.66.2 | (Pages, on merge) | PR from `claude/project-thread-8niivq` | phone slider: a turn starts sooner and builds evenly, no sudden doubling at 34 px |
   | v0.66.1 | (Pages, on merge) | PR from `claude/project-thread-iqh9ua` | every rail lets you off cleanly: 73 exits cleared; no grey patches round the side arrows on bright snow |

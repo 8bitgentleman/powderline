@@ -35,6 +35,13 @@ Whole course: ~43,200 u. Pro bot ~102 s, clean bot ~123 s (target 110-130 s; pro
 - `D ... )r` arc lip for partial drops.
 - Cave `look: false`: a sim roof with no cave drawing (the hall draws its own roof); bots don't spin under it.
 
+## Gatehouse Hall: keep it readable (v0.66.4)
+
+Matt could not get through it on his phone (2026-12-22). Columns and beams every 64 hid the column feet and the rider, and
+the columns joined into what looked like walls. Rails had a bar 90 units in, a fraction of a second after you got on. So:
+columns and beams every 128, the first past what the gate's roof hides; a hazard foot on each column, also painted on
+the floor; screens stand across their aisle, as wide as what they stop; screens and bars clear of the beams; bars at 73% of a rail.
+
 ## Open
 
 - Add to the course list? Lengthen toward 110+ s for the pro? A corner cut (PR 27) is not placed yet.
