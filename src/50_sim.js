@@ -764,6 +764,8 @@ function bail(r, msg, respawn, why) {
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
   r.bailSpeed = speedOf(r); r.respawn = !!respawn; r.bailWhy = msg;
   r.bailS = r.s; r.bailCrack = null; // where you went down: no reset puts you further along than this
+  // down again where you last went down: count it, so the reset can take you round what keeps catching you (respawnRound)
+  if (r.trapS != null && Math.abs(r.bailS - r.trapS) < TRAP_R) r.trapN++; else { r.trapS = r.bailS; r.trapN = 1; }
   // missed a corner cut (into the trees, or down off the run): back to the run-in before its kicker
   if (r.gap) { const g = r.gap; r.gap = null; r.respawn = true; r.gi = clamp(Math.round((g.s - GAP_BACK) / STEP), 0, 1e9); r.glat = g.k.lat; r.bailS = Math.min(r.bailS, g.s - GAP_BACK); }
   const c = r.combo;
@@ -791,8 +793,9 @@ function stepBail(C, W, r, run) {
     // stays where it stopped if that lane is clear ahead, else the nearest clear lane at or behind it
     let s0 = Math.min(q.s, r.bailS), lat0 = q.lat;
     if (r.respawn && r.gi != null) { s0 = Math.min(r.gi * STEP, r.bailS); lat0 = r.glat; }
-    const stay = !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat) && respawnOpen(C, W, q.s, q.lat);
-    const P = stay ? null : respawnSpot(C, W, s0, lat0, r.bailCrack);
+    const round = r.trapN >= TRAP_N && !r.bailCrack ? respawnRound(C, W, s0, lat0, r.trapS) : null; // the same spot again: a lane past it
+    const stay = !round && !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat) && respawnOpen(C, W, q.s, q.lat);
+    const P = round || (stay ? null : respawnSpot(C, W, s0, lat0, r.bailCrack));
     if (P) { r.x = P.x; r.y = P.y; r.i = locate(C, P.x, P.y, P.i).i; }
     r.px = r.x; r.py = r.y;
     const a = C.a[r.i];
@@ -816,13 +819,15 @@ const LONG_HOLE = 300; // a hole this long runs beside the lane (Rime Temple's c
 // drift: how fast the lane slides toward the middle of the run (0: straight down it), see respawnOpen
 // slack: extra room round a mover's stretch (respawnSpot asks for some, so a lane never sits on the boundary)
 // snug: only the board's own width of the lane, for stretches so full that no wider one is near (Winter Capital's mall)
-function respawnClear(C, W, s, lat0, slack, drift, snug) {
+// run: how far ahead to look (RESPAWN_RUN)
+function respawnClear(C, W, s, lat0, slack, drift, snug, run) {
+  run = run || RESPAWN_RUN;
   slack = slack || 0;
   // the lane widens ahead (you will steer a little as you get going), but not past what a floor beside a long hole has
   const beside = C.F.crack.some(k => k.w >= LONG_HOLE && s > k.s - RESPAWN_RUN && s < k.s + k.w);
   // a long hole straight ahead can't be jumped, only gone round: that takes more room than the run-up
   if (!drift) for (const k of C.F.crack) if (k.w >= LONG_HOLE && k.s > s && k.s < s + 420 && lat0 > k.l0 - 16 && lat0 < k.l1 + 16) return false;
-  for (let d = 0; d <= RESPAWN_RUN; d += 20) {
+  for (let d = 0; d <= run; d += 20) {
     const ss = s + d, i = clamp(Math.round(ss / STEP), 0, C.n - 1);
     const lat = drift ? lat0 - Math.sign(lat0) * Math.min(Math.abs(lat0), Math.max(0, d - 40) * drift) : lat0;
     const wide = drift || snug ? 0 : d * 0.15;
@@ -916,6 +921,32 @@ function respawnSpot(C, W, s0, lat0, ck) {
   if (best) return best;
   const s = Math.max(C.startS, s0 - 200), P = trackPoint(C, s, 0); P.i = clamp(Math.round(s / STEP), 0, C.n - 1);
   return P;
+}
+
+// Down TRAP_N times within TRAP_R of one spot: the way you are taking isn't working, and the usual reset would line you up
+// for it again. So this one looks for a lane that runs clear right past that spot (TRAP_PAST beyond), off any rail with a
+// bar or a gap in it, nearest first. null: there is none (something spans the run), and the usual reset stands.
+const TRAP_N = 2, TRAP_R = 160, TRAP_PAST = 160, TRAP_BACK = 600;
+function respawnRound(C, W, s0, lat0, trapS) {
+  for (let back = 0; back <= TRAP_BACK; back += 40) {
+    const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i] - 30, run = Math.max(RESPAWN_RUN, trapS + TRAP_PAST - s), lats = [];
+    for (let l = -hw; l <= hw; l += 10) lats.push(l);
+    lats.sort((a, b) => Math.abs(a - lat0) - Math.abs(b - lat0));
+    for (const l of lats) {
+      if (holeBetween(C, s, l, lat0) || railTrapNear(C, s, s + run, l) || !respawnClear(C, W, s, l, 2, 0, true, run)) continue;
+      const P = trackPoint(C, s, l); P.i = i; return P;
+    }
+    if (s <= C.startS) break;
+  }
+  return null;
+}
+// does a rail with a bar or a gap in it run beside this lane, near enough to pull you on (RAIL_MAGNET), between s and s1?
+function railTrapNear(C, s, s1, lat) {
+  for (const q of C.F.rail) {
+    if (q.s > s1 || q.s + q.len < s || !(q.run || q.items && q.items.some(it => it.kind !== 'tok'))) continue;
+    for (let u = 0; u <= q.L; u += 30) { const R = railAt(q, u), L = locate(C, R.x, R.y, clamp(Math.round((q.s + u) / STEP), 0, C.n - 1)); if (Math.abs(L.lat - lat) < 46) return true; }
+  }
+  return false;
 }
 
 // Rider height for overhead things: crouched in the air, tucked or loading low on the snow.
