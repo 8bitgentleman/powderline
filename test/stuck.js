@@ -1,6 +1,8 @@
 // Headless: nobody gets stuck. Three plain riders on the phone controls (86_easytouch.js), none of whom knows the course,
 // ride every course down five lanes; what they hit stays standing (test/sight.js clears it away, so it can't see a loop).
-// Counts crashes in a row at one spot. Exits 1 if anyone goes down more than MAX times running at the same place.
+// Counts crashes in a row at one spot. Exits 1 if anyone goes down more than MAX times running at the same place, or isn't
+// down the course in 300 s. Then falls into every crevasse, over and over, with a rider who does nothing and one who pops:
+// both have to be past it within FALLS crashes.
 //   straight  keeps to the lane they are in (after a reset, the lane they are put back in), pops over crevasses
 //   dodge     steers round solid things 0.8 s ahead, pops over crevasses, taps nothing on rails
 //   tap       the same, but taps JUMP just before whatever is in the way, rail bars too
@@ -8,9 +10,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), { spawn } = require('child_process'), LOAD = require('./_load.js');
 // loops already known and not fixed yet: printed, not failed. Take a line out when its room is fixed
-//   coast harbour  the slips' crevasses: a rider who pops with no run-up is put back to the same jump
-const KNOWN = { coast: ['harbour'] };
-const MAX = 4, sim = () => LOAD.simCode() + '\n' + fs.readFileSync(path.join(LOAD.ROOT, 'src/86_easytouch.js'), 'utf8');
+const KNOWN = {};
+const MAX = 4, FALLS = 8, sim = () => LOAD.simCode() + '\n' + fs.readFileSync(path.join(LOAD.ROOT, 'src/86_easytouch.js'), 'utf8');
 if (process.env.STUCK_CHILD == null) {
   const sb = LOAD.sandbox(); vm.runInContext(sim(), sb);
   const all = vm.runInContext('COURSES.map(d => d.id)', sb), want = process.argv.slice(2), ids = want.length ? want : all;
@@ -24,9 +25,9 @@ if (process.env.STUCK_CHILD == null) {
   };
   go();
 } else {
-  const sb = LOAD.sandbox({ ID: process.env.STUCK_CHILD, MAX, KNOWN });
+  const sb = LOAD.sandbox({ ID: process.env.STUCK_CHILD, MAX, FALLS, KNOWN });
   vm.runInContext(sim() + `;{
-  const C = buildCourse(COURSES.find(d => d.id === ID)), W = buildWorld(C), sol = [], bars = [], spots = {};
+  const C = buildCourse(COURSES.find(d => d.id === ID)), W = buildWorld(C), sol = [], spots = {}, wedged = {};
   for (let o = 0; o < W.ox.length; o++) {
     if (!W.ocol[o] || W.ofl[o] & (OB_NOCOL | OB_HANG | OB_BOUNCE | OB_KNOCK)) continue;
     const q = locateAny(C, W.ox[o], W.oy[o]); if (q.i >= 0 && Math.abs(q.lat) < C.hw[q.i]) sol.push({ s: q.s, lat: q.lat, r: W.ocol[o] + 4 });
@@ -38,7 +39,7 @@ if (process.env.STUCK_CHILD == null) {
   for (const who of ['straight', 'dodge', 'tap']) for (const frac of [-0.7, -0.35, 0, 0.35, 0.7]) {
     for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
     const run = makeRun(C, W), r = run.rider; SIM_W = W;
-    let line = null, i0 = 0, tapT = 0, at = -1e9, n = 0;
+    let idle = 0, line = null, i0 = 0, tapT = 0, at = -1e9, n = 0;
     while (!run.done && run.t < 300) {
       let stick = null, jump = false;
       if (run.live && r.bail <= 0) {
@@ -57,6 +58,9 @@ if (process.env.STUCK_CHILD == null) {
         if (tapT > 0) { jump = !r.air; tapT -= DT; }
         else if (!r.air && !r.rail) { const d = Math.min(1e9, ...C.F.crack.filter(c => r.lat > c.l0 - 10 && r.lat < c.l1 + 10).map(c => crackEdge(c, r.lat) - r.s).filter(d => d > 0)); jump = d < 130 && d > 26; }
       }
+      // wedged against something: the game rewinds for you after a few seconds (stuckStep, 90_main.js)
+      idle = run.live && r.bail <= 0 && r.speed < 15 ? idle + DT : 0;
+      if (idle > 4) { idle = 0; const k = Math.round(r.s / 100) * 100 + ' (' + (roomAt(C, r.s) || {}).name + ')'; wedged[k] = (wedged[k] || 0) + 1; bail(r, 'REWIND', true); }
       stepRun(run, ezRead(r, { stick, boost: false, jump, grab: false, ground: r.air ? terrainAt(C, r.x, r.y) : 0 }));
       for (const e of r.events) if (e.k === 'bail') {
         crashes++; n = Math.abs(r.bailS - at) < 200 ? n + 1 : 1; if (n === 1) at = r.bailS; worst = Math.max(worst, n);
@@ -68,9 +72,31 @@ if (process.env.STUCK_CHILD == null) {
     }
     if (!run.done) dnf++;
   }
+  // the crevasses (a hole of LONG_HOLE or more runs beside the lane: getting along it is what the rides above check)
+  for (const ck of C.F.crack) for (const lat of [-80, 0, 80]) for (const pops of [false, true]) {
+    if (ck.w >= LONG_HOLE || lat < ck.l0 || lat > ck.l1) continue;
+    const e = crackEdge(ck, lat), run = makeRun(C, W), r = run.rider, P = trackPoint(C, e + ck.w / 2, lat); SIM_W = W;
+    run.t = 0.01; run.live = true; r.x = r.px = P.x; r.y = r.py = P.y; r.a = P.a; r.vx = Math.cos(P.a) * 300; r.vy = Math.sin(P.a) * 300;
+    const q = locate(C, r.x, r.y, clamp(Math.round((e + ck.w / 2) / STEP), 0, C.n - 1)); r.i = q.i; r.s = q.s; r.lat = q.lat; r.gi = Math.max(0, q.i - 30); r.glat = q.lat;
+    if (!crackAt(C, q.s, q.lat)) continue;
+    refreshNear(C, r); crackBail(C, r, ck);
+    let n = 1, line = lat, idle = 0;
+    for (let t = 0; t < 90 && n <= FALLS && r.s < e + ck.w + 60; t += DT) {
+      let jump = false, stick = null;
+      if (r.bail <= 0 && !r.air && !r.rail) {
+        if (pops) { const d = Math.min(1e9, ...C.F.crack.filter(c => r.lat > c.l0 - 10 && r.lat < c.l1 + 10).map(c => crackEdge(c, r.lat) - r.s).filter(d => d > 0)); jump = d < 130 && d > 26; }
+        const a = angDiff(C.a[Math.min(C.n - 1, r.i + 6)] + clamp((line - r.lat) * 0.016, -0.6, 0.6), r.sw ? r.a + Math.PI : r.a); if (Math.abs(a) > 0.1) stick = thumb(Math.sign(a) * 30);
+      }
+      idle = r.bail <= 0 && r.speed < 15 ? idle + DT : 0; if (idle > 4) { idle = 0; bail(r, 'REWIND', true); }
+      stepRun(run, ezRead(r, { stick, boost: false, jump, grab: false, ground: r.air ? terrainAt(C, r.x, r.y) : 0 }));
+      for (const v of r.events) { if (v.k === 'bail') n++; if (v.k === 'recover') line = locate(C, r.x, r.y, r.i).lat; }
+      r.events.length = 0;
+    }
+    if (r.s < e + ck.w + 60) { const k = Math.round(e) + ' crevasse (' + (roomAt(C, e) || {}).name + ')'; (spots[k] = spots[k] || new Set()).add((pops ? 'popping' : 'hands off') + ' from ' + lat); }
+  }
   const old = (k) => (KNOWN[ID] || []).some(n => k.endsWith('(' + n + ')')), bad = Object.keys(spots).filter(k => !old(k)).length;
-  console.log((bad ? 'FAIL ' : 'ok   ') + ID.padEnd(9) + ' crashes a ride ' + (crashes / 15).toFixed(1).padStart(5) + '  most in a row at one spot ' + worst + '  not finished ' + dnf + '/15');
+  console.log((bad || dnf ? 'FAIL ' : 'ok   ') + ID.padEnd(9) + ' crashes a ride ' + (crashes / 15).toFixed(1).padStart(5) + '  most in a row at one spot ' + worst + '  not finished ' + dnf + '/15' + (Object.keys(wedged).length ? '  rewound out at ' + Object.keys(wedged).map(k => k + ' x' + wedged[k]).join(', ') : ''));
   for (const k in spots) console.log((old(k) ? '       known: stuck at ' : '       stuck at ') + k + ': ' + [...spots[k]].join(', '));
-  process.exitCode = bad ? 1 : 0;
+  process.exitCode = bad || dnf ? 1 : 0;
 }`, sb);
 }

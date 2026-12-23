@@ -764,8 +764,9 @@ function bail(r, msg, respawn, why) {
   r.bail = 1.25; r.air = false; r.rail = null; r.vz = 0; r.tzN = 0;
   r.bailSpeed = speedOf(r); r.respawn = !!respawn; r.bailWhy = msg;
   r.bailS = r.s; r.bailCrack = null; // where you went down: no reset puts you further along than this
-  // down again where you last went down: count it, so the reset can take you round what keeps catching you (respawnRound)
-  if (r.trapS != null && Math.abs(r.bailS - r.trapS) < TRAP_R) r.trapN++; else { r.trapS = r.bailS; r.trapN = 1; }
+  // how many times you have gone down without getting past the furthest spot (trapS): the reset takes you round what keeps
+  // catching you (respawnRound), and in the end past it (respawnPast)
+  if (r.trapS != null && r.bailS < r.trapS + TRAP_R) r.trapN++; else { r.trapS = r.bailS; r.trapN = 1; }
   // missed a corner cut (into the trees, or down off the run): back to the run-in before its kicker
   if (r.gap) { const g = r.gap; r.gap = null; r.respawn = true; r.gi = clamp(Math.round((g.s - GAP_BACK) / STEP), 0, 1e9); r.glat = g.k.lat; r.bailS = Math.min(r.bailS, g.s - GAP_BACK); }
   const c = r.combo;
@@ -793,7 +794,8 @@ function stepBail(C, W, r, run) {
     // stays where it stopped if that lane is clear ahead, else the nearest clear lane at or behind it
     let s0 = Math.min(q.s, r.bailS), lat0 = q.lat;
     if (r.respawn && r.gi != null) { s0 = Math.min(r.gi * STEP, r.bailS); lat0 = r.glat; }
-    const round = r.trapN >= TRAP_N && !r.bailCrack ? respawnRound(C, W, s0, lat0, r.trapS) : null; // the same spot again: a lane past it
+    // the same spot again: a lane clear past it (from just before a crevasse's lip); again and again: on the far side of it
+    const ck = r.bailCrack, round = (r.trapN >= TRAP_OVER && respawnPast(C, W, r.trapS, lat0, ck)) || (r.trapN >= TRAP_N ? respawnRound(C, W, ck && ck.w < LONG_HOLE ? Math.min(r.bailS, crackEdge(ck, lat0) - 40) : s0, lat0, r.trapS) : null);
     const stay = !round && !r.respawn && Math.abs(q.lat) <= C.hw[q.i] * 0.6 && respawnClear(C, W, q.s, q.lat) && respawnOpen(C, W, q.s, q.lat);
     const P = round || (stay ? null : respawnSpot(C, W, s0, lat0, r.bailCrack));
     if (P) { r.x = P.x; r.y = P.y; r.i = locate(C, P.x, P.y, P.i).i; }
@@ -879,15 +881,17 @@ function holeBetween(C, s, a, b) {
 // The clear lane that costs least, at s0 or behind it (never ahead): how far back it is, plus RESPAWN_SHUT if the way
 // to the middle is not open, plus RESPAWN_SNUG if it is only just wide enough, plus RESPAWN_ACROSS if it is over a long
 // hole from where you were (a crash on the wide floor must not put you on the narrow causeway). Before a crevasse that a
-// kicker is there to carry you over, start before that kicker.
-const RESPAWN_SHUT = 300, RESPAWN_SNUG = 1200, RESPAWN_ACROSS = 900;
+// kicker is there to carry you over, start before that kicker and in line with it (RESPAWN_OFF for a lane that isn't:
+// riding straight on has to take you up it).
+const RESPAWN_SHUT = 300, RESPAWN_SNUG = 1200, RESPAWN_ACROSS = 900, RESPAWN_OFF = 500;
 function respawnSpot(C, W, s0, lat0, ck) {
+  let aim = null; // the kicker's lane, after a fall it would have carried you over
   // (and if that kicker stands on a strip between two holes, before the first one's kicker: Ice Coast's quay)
   for (let c = ck; c && c.w >= 60;) {
     const e = crackEdge(c, clamp(lat0, c.l0, c.l1)), at = c;
     const k = C.F.kick.filter(k => k.s < e && k.s > e - 700).pop();
     c = null; if (!k) break;
-    s0 = Math.min(s0, k.s - 320); lat0 = k.lat;
+    s0 = Math.min(s0, k.s - 320); lat0 = aim = k.lat;
     c = C.F.crack.find(q => q !== at && q.w >= 60 && q.w < LONG_HOLE && q.s < k.s && q.s + q.w > s0 && k.lat > q.l0 && k.lat < q.l1);
   }
   // props that span the run (a slanting wall): going down on or just before one puts you back above it
@@ -904,11 +908,11 @@ function respawnSpot(C, W, s0, lat0, ck) {
     // toward the middle: more room to steer. Beside holes (a shelf between slots) straight to the middle lane: a narrow
     // shelf is a lane you choose, not one to be dropped on at a standstill. (Beside a long hole: your own side of it.)
     const holes = C.F.crack.some(k => k.w < LONG_HOLE && k.s + k.w > s - 40 && k.s < s + RESPAWN_RUN + 160 && k.l1 - k.l0 < 1e4);
-    const pref = holes ? 0 : clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref];
+    const pref = aim != null ? clamp(aim, -hw, hw) : holes ? 0 : clamp(lat0, -C.hw[i] * 0.5, C.hw[i] * 0.5), lats = [pref];
     for (let l = -hw; l <= hw; l += 20) lats.push(l);
     lats.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
     for (const l of lats) {
-      const c = back + (holeBetween(C, s, l, lat0) ? RESPAWN_ACROSS : 0);
+      const c = back + (holeBetween(C, s, l, lat0) ? RESPAWN_ACROSS : 0) + (aim != null && Math.abs(l - aim) > 12 ? RESPAWN_OFF : 0);
       if (c >= cost) continue;
       let q = c;
       if (!respawnClear(C, W, s, l, 8)) { q += RESPAWN_SNUG; if (q >= cost || !respawnClear(C, W, s, l, 2, 0, true)) continue; }
@@ -923,10 +927,10 @@ function respawnSpot(C, W, s0, lat0, ck) {
   return P;
 }
 
-// Down TRAP_N times within TRAP_R of one spot: the way you are taking isn't working, and the usual reset would line you up
+// Down TRAP_N times without getting TRAP_R past one spot: the way you are taking isn't working, and the usual reset would line you up
 // for it again. So this one looks for a lane that runs clear right past that spot (TRAP_PAST beyond), off any rail with a
 // bar or a gap in it, nearest first. null: there is none (something spans the run), and the usual reset stands.
-const TRAP_N = 2, TRAP_R = 160, TRAP_PAST = 160, TRAP_BACK = 600;
+const TRAP_N = 2, TRAP_OVER = 4, TRAP_R = 160, TRAP_PAST = 160, TRAP_BACK = 600;
 function respawnRound(C, W, s0, lat0, trapS) {
   for (let back = 0; back <= TRAP_BACK; back += 40) {
     const s = Math.max(C.startS, s0 - back), i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i] - 30, run = Math.max(RESPAWN_RUN, trapS + TRAP_PAST - s), lats = [];
@@ -937,6 +941,18 @@ function respawnRound(C, W, s0, lat0, trapS) {
       const P = trackPoint(C, s, l); P.i = i; return P;
     }
     if (s <= C.startS) break;
+  }
+  return null;
+}
+// Down TRAP_OVER times: nobody should be held at one spot for good, so you are put down just past it (past the hole, if it
+// was one), in the clear lane nearest yours. The only reset that puts you further along; the crashes cost far more time.
+function respawnPast(C, W, trapS, lat0, ck) {
+  const from = ck && ck.w < LONG_HOLE ? Math.max(trapS, crackEdge(ck, clamp(lat0, ck.l0, ck.l1)) + ck.w) : trapS;
+  for (let s = from + 40; s < Math.min(from + 1000, C.finishS - 100); s += 40) {
+    const i = clamp(Math.round(s / STEP), 0, C.n - 1), hw = C.hw[i] - 30, lats = [];
+    for (let l = -hw; l <= hw; l += 10) lats.push(l);
+    lats.sort((a, b) => Math.abs(a - lat0) - Math.abs(b - lat0));
+    for (const l of lats) if (!railTrapNear(C, s, s + RESPAWN_RUN, l) && respawnClear(C, W, s, l, 2, 0, true)) { const P = trackPoint(C, s, l); P.i = i; return P; }
   }
   return null;
 }
