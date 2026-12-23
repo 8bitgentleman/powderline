@@ -3,7 +3,7 @@
 // roofed hall. Ours: the wall comes down its ramp into the gatehouse, a long timber hall on red columns.
 //   * Its roof caps your air (the ice cave's sim roof, 63_cave.js, with look: false: our beams are the roof). Pop too
 //     big under the beams and you clip them, drop and lose speed. The roof is open rafters, so you see yourself
-//     ride: cross beams every 48 hung with lanterns, the tiled eaves only over the side walls.
+//     ride: cross beams every 128 hung with lanterns, the tiled eaves only over the side walls.
 //   * Two rows of columns split it into three aisles, each its own way through (the bots keep to the one they came in
 //     on, the cave's `lines`):
 //       left   the bench line: long timber benches end to end as box rails (grind the hall)
@@ -16,10 +16,10 @@
 // from it; hung, not solid), lr_heave (tiled eave over a side wall), lr_hdoor (the gate's doorway: frame and open
 // leaves; hung over the run, its posts at the walls), lr_drum (a festival drum on its stand, solid).
 
-const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 64,
+const LRH = { len: 3300, hw: 135, h: 46, cols: [-48, 48], sky: [1380, 1720], end: 2920, step: 128, col0: 228, // columns: wide enough apart to steer between, the first one past what the gate's roof hides
   // the weave: bronze incense altars stand in the carpet, folding screens across the bench aisle, so no aisle runs clear
   // and the fast line steps between them through the gaps in the columns (the bots switch lines, 63_cave.js)
-  altars: [600, 1950], screens: [[1050, 92], [1330, -62], [2400, 92]] }; // (the left one stands inside the bench rails, whose last one lets you off past it)
+  altars: [600, 1950], screens: [[1084, 92], [1330, -62], [2400, 92]] }; // (the left one stands inside the bench rails, whose last one lets you off past it)
 // a bronze incense altar (ding): a stone plinth, a round cauldron on three legs, handles, embers and incense smoke-sticks.
 // Solid (a hidden tor, T16)
 def('lr_altar', { N: 32, outline: 'soft', night: true }, () => {
@@ -47,11 +47,13 @@ def('lr_screen', { N: 32, outline: 'soft' }, () => {
   return v;
 });
 def('lr_hcol', { N: 24, col: 4.5, outline: 'soft' }, () => {
-  const v = new Vox(10, 10, LRH.h);
-  v.box(0, 0, 0, 10, 10, 4, (x, y, z) => z < 2 ? ((((x + y + z) >> 1) & 1) ? LRP.tang : LRP.ink) : LRP.stone[(x + y) % 3]);
-  v.cyl(5, 5, 4, LRH.h - 6, 3.4, (x, y, z) => z % 9 === 0 ? LRP.gold : lrPick(LRP.red, x + (z >> 2)));
+  const v = new Vox(14, 14, LRH.h), H = LRH.h;
+  // the foot: a wide hazard block under a pale stone cap, the one bright thing down at snow level
+  v.box(0, 0, 0, 14, 14, 5, (x, y, z) => ((((x + y + z) >> 2) & 1) ? LRP.tang : LRP.ink));
+  v.box(1, 1, 5, 13, 13, 8, (x, y, z) => z === 7 ? 0xf4f0ff : 0xc8c4d4);
+  v.cyl(7, 7, 8, H - 6, 3.4, (x, y, z) => z % 9 === 0 ? LRP.gold : lrPick(LRP.red, x + (z >> 2)));
   // the bracket on top: stepped timber arms along the run
-  for (let k = 0; k < 3; k++) v.box(Math.round(4 - k * 1.5), 3, LRH.h - 6 + k * 2, Math.round(6 + k * 1.5), 7, LRH.h - 4 + k * 2, k === 2 ? LRP.gold : LRP.beam[k & 1]); // a dougong bracket set, painted
+  for (let k = 0; k < 3; k++) v.box(Math.round(6 - k * 1.5), 5, H - 6 + k * 2, Math.round(8 + k * 1.5), 9, H - 4 + k * 2, k === 2 ? LRP.gold : LRP.beam[k & 1]); // a dougong bracket set, painted
   return v;
 });
 // a cross beam: the hall's width, 4 deep, with lanterns hung under it every 30 (hung at the column tops)
@@ -123,11 +125,12 @@ function lrhBuild() {
     put('lr_hwall', d, sd * (L.hw + 4), sd < 0 ? Math.PI : 0, { fl: NC });
     if (!(d > L.sky[0] && d < L.sky[1])) put('lr_heave', d, sd * (L.hw + 14), sd < 0 ? Math.PI : 0, { fl: NC | OB_OVER, oz0: 30 });
   }
-  for (let d = 100; d < L.end - 40; d += L.step) for (const c of L.cols) {
+  const feet = []; // where a column stands: its footing is painted on the floor too
+  for (let d = L.col0; d < L.end - 40; d += L.step) for (const c of L.cols) {
     if (d > L.sky[0] + 20 && d < L.sky[1] - 20) continue;
-    put('lr_hcol', d, c);
+    put('lr_hcol', d, c); feet.push(d);
   }
-  for (let d = 100; d < L.end - 40; d += L.step) if (!(d > L.sky[0] && d < L.sky[1])) put('lr_hbeam', d, 0, 0, { fl: NC | OB_OVER, oz0: L.h - 14 });
+  for (let d = L.col0; d < L.end - 40; d += L.step) if (!(d > L.sky[0] && d < L.sky[1])) put('lr_hbeam', d, 0, 0, { fl: NC | OB_OVER, oz0: L.h - 14 });
   // the drum stands in the right aisle, the drums at the light well
   for (const d of [420, 820, 1200, 1900, 2300, 2650]) { put('lr_drum', d - 30, 118); put('lr_drum', d - 30, 64); }
   for (const sd of [-1, 1]) for (const d of [L.sky[0] + 40, L.sky[1] - 40]) put('lr_drum', d, sd * 30);
@@ -138,6 +141,12 @@ function lrhBuild() {
   const paint = (ds, lat, cs) => {
     if (ds < 20 || ds > L.end + 30) return;
     const a = Math.abs(lat);
+    // a column's footing: a square hazard border on the floor round its base, so what is solid reads from above
+    const fl = Math.abs(a - L.cols[1]), k = Math.round((ds - L.col0) / L.step), fd = Math.abs(ds - L.col0 - k * L.step);
+    if (fl < 11 && fd < 11 && feet.includes(L.col0 + k * L.step)) {
+      const c = Math.max(fl, fd) < 7 ? [58, 48, 66] : (Math.floor((ds + lat + 4000) / 4) & 1) ? [255, 122, 26] : [42, 34, 48];
+      for (let j = 0; j < 3; j++) cs[j] = c[j]; return;
+    }
     if (a < 26) { const c = a > 23 ? [236, 180, 70] : (Math.floor(ds / 14) % 6 === 0 && a < 8) ? [200, 150, 60] : [138, 34, 40]; const sn = hashf(Math.floor(ds / 3), Math.floor(lat / 3), 3) < 0.15 ? 0.5 : 0.1; for (let j = 0; j < 3; j++) cs[j] = c[j] + (cs[j] - c[j]) * sn; return; }
     const row = Math.floor(ds / 12), col = Math.floor((lat + 400 + (row & 1) * 6) / 12);
     const st = LRP.stone[Math.floor(hashf(row, col, 5) * 3)], f = ((ds % 12) < 1 || ((lat + 400 + (row & 1) * 6) % 12) < 1) ? 0.7 : 1;
@@ -148,13 +157,13 @@ function lrhBuild() {
     const out = objs.slice();
     for (const t of C.F.tor) if (t.s > room.s0 && t.s < room.s0 + L.end) {
       t.hide = true;
-      out.push(t.r === 16 ? { m: 'lr_altar', ds: t.s - room.s0, lat: t.lat, span: true } : { m: 'lr_screen', ds: t.s - room.s0, lat: t.lat, rot: Math.PI / 2, span: true });
+      out.push(t.r === 16 ? { m: 'lr_altar', ds: t.s - room.s0, lat: t.lat, span: true } : { m: 'lr_screen', ds: t.s - room.s0, lat: t.lat, span: true });
     }
     return out;
   };
   const ev = [
     [0, `w${L.hw * 2} g0.24 t:pack G${L.end}l^${L.h} G${L.end}r^${L.h}`],
-    [200, 'R300@-92^b:wood' + lrRailItems(300)], [540, 'R300@-92^b:wood' + lrRailItems(300)], [960, 'R180@-92,-98,-108^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290)], [2150, 'R290@-92^b:wood' + lrRailItems(290)],
+    [200, 'R300@-92^b:wood' + lrRailItems(300, null, true)], [540, 'R300@-92^b:wood' + lrRailItems(300, null, true)], [960, 'R180@-92,-98,-108^b:wood'], [1820, 'R290@-92^b:wood' + lrRailItems(290, null, true)], [2150, 'R290@-92^b:wood' + lrRailItems(290, null, true)],
     [420, 'K1@92'], [820, 'K1@92'], [1200, 'K1@92'], [1900, 'K1@92'], [2300, 'K1@92'], [2650, 'K1@92'],
     [L.sky[0] + 60, 'K2@0'],
     ...L.altars.map(d => [d, 'T16@0^24']), ...L.screens.map(([d, l]) => [d, `T18@${l}^24`]),
