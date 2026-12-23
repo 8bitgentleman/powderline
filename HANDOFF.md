@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.66.2 | (Pages, on merge) | PR from `claude/project-thread-5wbvnn` | results on phones: the standings line up in columns and fit the screen, no sideways scroll; sections read by their real names (Pond Loop, not Lp_pond) |
   | v0.66.1 | (Pages, on merge) | PR from `claude/project-thread-iqh9ua` | every rail lets you off cleanly: 73 exits cleared; no grey patches round the side arrows on bright snow |
   | v0.66.0 | (Pages only) | PR for `claude/project-thread-8niivq` | phone: in the air the left thumb alone spins, flips and corks like the desktop arrows, JUMP becomes GRAB, nothing needs letting go and pressing again |
   | v0.65.0 | (Pages only) | merge of PR 48 (37936bf) | side arrows replace the orange stripes; hop arrows on rails |
