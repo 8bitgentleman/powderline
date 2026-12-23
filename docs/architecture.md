@@ -97,7 +97,9 @@ COURSES[i] (script string)
   drag); more than `OOB_T` = 2.5 s past hw+60 bails "OFF COURSE"; past hw+420 on the ground bails
   at once. Respawn is at the last spot you were cleanly on the run (`r.gi`, `r.glat`). Crevasses
   bail "CREVASSE" and respawn past the crack. The touch rewind button calls `bail(r, 'REWIND', true)`.
-  Down twice within 160 units of one spot (`TRAP_N`, `TRAP_R`), the reset looks for a lane that runs clear past it instead (`respawnRound`), off rails with bars.
+  A fall into a crevasse with a kicker puts you back in line with that kicker. Down twice without getting 160 units past one
+  spot (`TRAP_N`, `TRAP_R`), the reset looks for a lane that runs clear past it instead (`respawnRound`), off rails with bars;
+  down four times (`TRAP_OVER`), it puts you just past the spot (`respawnPast`), the only reset that moves you forward.
 - **Collisions.** `collide` checks `W` objects near the rider (`forNear`); knockable props fly off
   (`W.knocked`); `OB_HANG` only hits a rider whose head reaches it; `OB_BOUNCE` launches;
   `collideMovers` handles the groomer.
