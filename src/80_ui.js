@@ -400,15 +400,15 @@ const MENU = {
     const lost = res.lost ? ` You lost the most in <b>${res.lost.name}</b> (+${res.lost.d.toFixed(1)} s on your best there).` : '';
     const nextMedal = md < 4 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: <b style="color:var(--sun)">${(res.time - par[md + 1]).toFixed(1)} s</b> to find.${lost}</div>` : `<div class="tag">Faster than the pro line. The mountain is yours.${lost}</div>`;
     const O = res.order, me = O ? O.findIndex(e => e.you) : -1;
-    // race + style points (raceStandings): time and race place, trick score and style place, total
-    const cell = (pl, pts, txt) => `<span class="pix c">${txt}<em>${ordinal(pl)} · ${pts}</em></span>`;
-    const table = O ? `<div class="stand pts"><div class="hd pix"><b></b><i></i><span class="how">POINTS ${RACE_PTS.join('·')}</span><span class="c">RACE</span><span class="c">STYLE</span><span class="c t">PTS</span></div>${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><i style="background:${e.col}"></i><span class="disp">${e.name}</span>${cell(e.racePl, e.racePts, e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta))}${cell(e.stylePl, e.stylePts, (e.done ? '' : '~') + e.score.toLocaleString())}<span class="pix c t">${e.pts}</span></div>`).join('')}</div>` : '';
+    // race + style points (raceStandings): the time and the score, the points each earned under it, and the total. ~: still out, by pace
+    const cell = (pts, txt) => `<span class="c${pts === RACE_PTS[0] ? ' top' : ''}">${txt}<em>+${pts}</em></span>`;
+    const table = O ? `<div class="stand pts"><div class="hd pix"><span></span><span>RIDER</span><span class="c">RACE</span><span class="c">STYLE</span><span class="t">PTS</span></div>${O.map((e, j) => `<div class="${e.you ? 'you' : ''}"><b class="disp">${ordinal(j + 1)}</b><span class="disp who"><i style="background:${e.col}"></i>${e.name}</span>${cell(e.racePts, e.done ? fmtTime(e.t) : '~' + fmtTime(e.eta))}${cell(e.stylePts, (e.done ? '' : '~') + e.score.toLocaleString())}<span class="disp t">${e.pts}</span></div>`).join('')}</div>` : '';
     this.set(`<div class="pix" style="opacity:.7">${c.name.toUpperCase()}</div>${O ? `<div class="disp" style="font-size:44px;color:${me === 0 ? 'var(--sun)' : 'var(--paper)'}">${me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>` : ''}
       <div class="res disp m${md}">${fmtTime(res.time)}</div>
       <div class="disp" style="font-size:30px">${md ? '<span class="m' + md + '">' + MEDAL_ICON[md] + ' ' + MEDALS[md] + '</span>' : 'No medal'}${res.pb ? ' · <span style="color:var(--ice)">New best</span>' : ''}</div>
       <div style="max-width:640px">${medalTiles(par, res.time, true)}</div>
       ${nextMedal}
-      <div class="row"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BIGGEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">LONGEST GRIND</span>${res.grind ? res.grind.toFixed(1) + ' s' : '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
+      <div class="row rstat"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">GRIND</span>${res.grind ? res.grind.toFixed(1) + ' s' : '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
       ${table}
       <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
   },

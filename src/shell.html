@@ -42,13 +42,16 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--paper);font
 #h-place{position:absolute;left:var(--sl);top:calc(var(--st) + var(--fxl) * 2.4)}
 #h-place .pl{font-size:var(--fxl);line-height:.95;color:var(--sun)}#h-place .pl small{font-size:var(--fm);color:var(--paper);margin-left:4px}
 #h-place .rs{font-size:var(--fs);margin-top:3px;opacity:.85;letter-spacing:.04em}#h-place .rs b{color:var(--sun);font-weight:normal}
-/* race + style standings: every row is the same grid of fixed tracks, so the columns line up whatever is in them. On a
-   phone the place and points go under the time and score (each c cell), or the row is wider than the screen */
-.stand.pts{max-width:560px}.stand.pts>div{display:grid;grid-template-columns:38px 8px minmax(0,1fr) 152px 152px 40px;gap:8px;padding:1px 8px}
-.stand.pts .c{text-align:right;font-size:14px;white-space:nowrap}.stand.pts .c em{font-style:normal;font-size:10px;opacity:.65;margin-left:6px;display:inline-block;width:58px;text-align:left}.stand.pts .c.t{font-size:20px;color:var(--sun)}
-.stand.pts .hd{opacity:.6;font-size:10px}.stand.pts .hd .c{font-size:10px}.stand.pts .hd i{visibility:hidden}.stand.pts .hd .how{white-space:nowrap}.stand.pts .hd .c:not(.t){padding-right:64px}
-@media(max-width:620px){.stand.pts>div{grid-template-columns:32px 8px minmax(0,1fr) 74px 74px 28px;gap:6px;padding:3px 6px}.stand.pts b,.stand.pts span.disp{font-size:18px}.stand.pts .c{font-size:12px;line-height:1.15}.stand.pts .c em{display:block;width:auto;margin:2px 0 0;text-align:right}.stand.pts .hd .how{visibility:hidden}.stand.pts .hd .c:not(.t){padding-right:0}}
-@media(max-width:350px){.stand.pts>div{grid-template-columns:28px 8px minmax(0,1fr) 64px 64px 26px;gap:4px;padding:3px 4px}.stand.pts b,.stand.pts span.disp{font-size:16px}.stand.pts .c{font-size:11px}}
+/* race + style standings: a dark card as wide as the medal tiles. Every row is the same grid of tracks, so the columns
+   line up whatever is in them and share the width evenly. Under each time and score, the points it earned; the best of each lit */
+.stand.pts{max-width:640px;margin:10px 0 16px;background:rgba(10,15,28,.8);border-radius:8px;overflow:hidden}
+.stand.pts>div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;padding:7px 14px;border-radius:0;border-top:1px solid rgba(255,255,255,.09)}
+.stand.pts .hd{border-top:0;padding-top:10px;font-size:11px}.stand.pts .hd>*{opacity:.75}
+.stand.pts b{width:auto;font-size:19px;opacity:.7}.stand.pts .who{font-size:21px;white-space:nowrap}.stand.pts .who i{margin-right:7px;vertical-align:3px}
+.stand.pts .c{text-align:right;font-size:17px;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}.stand.pts .c em{display:block;font-style:normal;font-size:12px;opacity:.65}.stand.pts .c.top em{color:var(--sun);opacity:1}
+.stand.pts .t{text-align:right;font-size:26px;line-height:1;color:var(--sun)}.stand.pts .hd .c,.stand.pts .hd .t{font-size:11px}.stand.pts .you b{opacity:1}
+@media(max-width:420px){.stand.pts>div{grid-template-columns:30px minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr) 32px;gap:6px;padding:4px 10px}.stand.pts b{font-size:17px}.stand.pts .who{font-size:18px}.stand.pts .c{font-size:15px;line-height:1.08}.stand.pts .t{font-size:23px}.stand.pts{margin:8px 0 12px}}
+@media(max-width:350px){.stand.pts>div{gap:4px;padding:6px}.stand.pts .who{font-size:16px}.stand.pts .who i{margin-right:4px}.stand.pts .c{font-size:14px}}
 #h-place .ld{display:flex;align-items:center;gap:5px;font-size:var(--fs);margin-top:3px;padding:2px 7px 2px 5px;border-radius:5px;background:rgba(12,18,32,.55);min-width:96px}
 #h-place .ld.you{background:rgba(255,61,127,.75)}
 #h-place .ld i,.stand i{display:inline-block;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(15,20,32,.7)}
@@ -239,6 +242,7 @@ body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-tou
 .res{font-size:72px;line-height:1;margin:8px 0}
 .row{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 18px;font-size:16px}
 .row div span{display:block;font-size:11px;opacity:.7}
+@media(max-width:420px){.row.rstat{gap:10px 16px;margin:4px 0 12px}}
 .chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px;cursor:pointer}
 .sld{display:grid;grid-template-columns:1fr 160px 36px;align-items:center;gap:12px;margin:10px 0;font-size:16px;max-width:460px}
 .sld input{accent-color:var(--hot);width:100%}.sld b{text-align:right;font-variant-numeric:tabular-nums}

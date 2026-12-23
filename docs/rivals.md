@@ -78,7 +78,7 @@ The place is not finish order alone (Matt: tricks are half the game, so they sho
 gets points for its race place and the same points for its style place (run score: tricks, gaps, secret lanes):
 `RACE_PTS` 10 / 8 / 6 / 4 / 2 / 1. Most points wins; a tie goes to the better race place (`raceStandings` in 52_rivals).
 - HUD: the place chip is the points place, with `RACE n · STYLE n` under it (live: race place by distance, style by score so far).
-- Results: time and race place, run score and style place, points. A rider still out shows `~` for both: its time from
+- Results: the standings card (`.stand.pts`): time and run score with the points each earned under it (the best of each in yellow), and the total. A rider still out shows `~` for both: its time from
   its pace (`raceEta`) and its score from its scoring so far over the share of the course ridden (`raceScoreEta`).
 - `test/race_human.js` and `test/rivals.js` rank the same way (race_human shows the finish-order place in brackets).
 - Why C: of four rules simulated (time only, style seconds, race + style points, a separate style crown) it widened the
