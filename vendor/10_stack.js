@@ -7,8 +7,18 @@ const SQ = 0.72;
 const OUTLINE = [22, 20, 34];
 const SH_DX = 0.55, SH_DY = 0.3;
 
+// BAKE_LATER: a list while GAME.building (90_main.js) places a course's scenery; bakes asked for then are noted in it, not
+// done, and worked off a slice at a time afterwards.
+let BAKE_LATER = null;
 function bakeModel(m, N) {
   if (m.bake && m.bake.N === N) return m.bake;
+  if (BAKE_LATER) { BAKE_LATER.push([m, N]); return null; }
+  for (const u of bakeSteps(m, N)) ; // eslint-disable-line no-unused-vars
+  return m.bake;
+}
+// the same work in pieces: yields how far along it is (0..1) every few ms' worth
+function* bakeSteps(m, N) {
+  if (m.bake && m.bake.N === N) return;
   const { sw, sh, n, strip } = m;
   const R = Math.ceil(Math.hypot(sw, sh) / 2) + 1;
   const cw = 2 * R + 2, ch = Math.ceil(2 * R * SQ) + n + 3;
@@ -19,6 +29,7 @@ function bakeModel(m, N) {
   const ctx = atlas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   for (let i = 0; i < N; i++) {
+    if (i % 4 === 3) yield i / N * 0.4;
     const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
     const ox = (i % cols) * cw + ax, oy = Math.floor(i / cols) * ch + ay;
     for (let k = 0; k < n; k++) {
@@ -27,20 +38,23 @@ function bakeModel(m, N) {
     }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  yield 0.4;
   // harden alpha and outline the finished stack once
   const W = atlas.width, H = atlas.height;
   const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  yield 0.43;
   const solid = new Uint8Array(W * H);
   for (let i = 0, p = 3; i < W * H; i++, p += 4) { if (d[p] > 110) { solid[i] = 1; d[p] = 255; } else d[p] = 0; }
   if (m.outline !== false) {
     const oa = m.outline === 'soft' ? 120 : 215;
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    for (let y = 1; y < H - 1; y++) { if (y % 96 === 0) yield 0.45 + 0.1 * y / H; for (let x = 1; x < W - 1; x++) {
       const i = y * W + x;
       if (!solid[i] && (solid[i - 1] || solid[i + 1] || solid[i - W] || solid[i + W])) {
         const p = i * 4; d[p] = OUTLINE[0]; d[p + 1] = OUTLINE[1]; d[p + 2] = OUTLINE[2]; d[p + 3] = oa;
       }
-    }
+    } }
   }
+  yield 0.55;
   ctx.putImageData(img, 0, 0);
   // shadow atlas: the silhouettes pushed sideways as they rise
   let shadow = null;
@@ -55,6 +69,7 @@ function bakeModel(m, N) {
     c2.imageSmoothingEnabled = false;
     const step = n > 14 ? 2 : 1;
     for (let i = 0; i < N; i++) {
+      if (i % 4 === 3) yield 0.6 + i / N * 0.3;
       const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
       const ox = (i % scols) * scw + sax, oy = Math.floor(i / scols) * sch + say;
       for (let k = 0; k < n; k += step) {
@@ -64,9 +79,9 @@ function bakeModel(m, N) {
     }
     shadow = { atlas: sat, cw: scw, ch: sch, ax: sax, ay: say, cols: scols };
   }
+  yield 0.92;
   m.bake = { atlas, cw, ch, ax, ay, cols, N, shadow };
   if (typeof zbKeep === 'function') zbKeep(m, d, W, H); // a compact CPU copy for the depth-buffered sprite pass (66_zbuf.js)
-  return m.bake;
 }
 
 function drawBaked(ctx, m, sx, sy, ang) {

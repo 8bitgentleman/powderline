@@ -135,6 +135,7 @@ function padLost(index) {
 // Menu focus: the nearest item in the pressed direction (grid of course cards, rows of buttons, sliders)
 function padFocusables() { return Array.from(MENU.el.querySelectorAll('[data-go],input,a.btn')).filter((e) => e.offsetParent !== null); }
 function padMove(dir) {
+  if (MTN.key(dir)) return;
   const els = padFocusables(); if (!els.length) return;
   const cur = els.includes(document.activeElement) ? document.activeElement : null;
   if (!cur) { els[0].focus(); return; }

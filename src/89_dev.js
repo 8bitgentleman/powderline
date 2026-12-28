@@ -435,8 +435,7 @@ wind <input id="dv-wind" type="range" min="0" max="2" step="0.1" value="${WIND.o
     const want = H.course === 'mountain' || H.lab === 'mountain' ? 'pocket' : H.course; // Pocket Peak's old lab name
     const i = COURSES.findIndex(c => c.id === want || c.id === 'lab_' + want);
     if (i < 0) return D.toast('no course ' + H.course);
+    GAME.onBegin = () => { if (H.zoom) D.setZoom(+H.zoom); if (H.s) setTimeout(() => D.jump(+H.s, +(H.lat || 0)), 50); };
     GAME.go('race', i);
-    if (H.zoom) D.setZoom(+H.zoom);
-    if (H.s) setTimeout(() => D.jump(+H.s, +(H.lat || 0)), 50);
   }, 0);
 })();

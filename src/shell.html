@@ -232,6 +232,36 @@ body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-tou
 #menu.home .panel>.btn.sec{position:absolute;right:var(--sr);top:var(--st)}
 @media(orientation:portrait){#menu.home .play,#menu.home .more{left:var(--sl);right:var(--sr);width:auto}#menu.home .ver{display:none}#menu.home .play{min-height:66px;font-size:44px;bottom:calc(var(--sb) + 62px)}}
 body.pad #menu.home .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none;bottom:calc(var(--sb) + 22px)}
+/* the mountain (77_mtn.js draws #mtn, 78_mtn_host.js is the page's half): the level select and the ride in. The name sign is
+   a flag tied to the start gate: at the top on a tall window, down the left with the buttons under it on a wide one */
+#mtn{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;transition:opacity .4s}#mtn.gone{opacity:0;pointer-events:none}
+#menu.mtn{display:block;background:none;touch-action:none;cursor:grab;--u:min(100vh,56vw)}#menu.mtn:active{cursor:grabbing}
+#menu.dim{background:rgba(11,16,32,.88)}
+#menu.mtn .panel{position:absolute;inset:0;width:auto;max-height:none;padding:0;overflow:hidden;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#m-sign{position:absolute;left:max(3vw,var(--sl));top:26%;min-width:calc(var(--u) * .59);overflow:hidden;box-shadow:0 0 0 max(3px,calc(var(--u) * .0055)) #161422;white-space:nowrap}
+#m-sign .now,#m-sign .old{padding:.5em .85em .6em;font-weight:700;font-size:calc(var(--u) * .031);line-height:1.2}#m-sign .old{position:absolute;left:0;top:0}
+#m-sign .disp{font-size:2.75em;line-height:1;letter-spacing:0}
+#m-sign .meta,#m-sign .best{display:flex;align-items:center;gap:.5em;margin-top:.35em}#m-sign .best .t{font-size:1.2em;font-variant-numeric:tabular-nums}
+#m-sign .lv{display:flex;align-items:center;gap:.4em;padding:.25em .5em;background:#161422;color:#fff}
+#m-sign b{display:flex;gap:.18em}#m-sign b i{width:.42em;height:.65em;background:#4a5068}#m-sign b .on{background:var(--sun)}
+#m-sign .mdl{flex:none}
+#m-bar{position:absolute;left:max(3vw,var(--sl));top:61%;width:calc(var(--u) * .59);pointer-events:none}
+#m-dots{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+#m-dots i{width:8px;height:8px;background:#fff;box-shadow:0 0 0 2px #161422}#m-dots .on{width:22px}
+#m-dots .d1:not(.on){background:#c98a4a}#m-dots .d2:not(.on){background:#9fb0c4}#m-dots .d3:not(.on),#m-dots .d4:not(.on){background:var(--sun)}
+#m-bar .go,#m-bar .low,#m-bar .sw{display:flex;gap:8px}#m-bar .low{margin-top:10px}#m-bar .sw{gap:0;flex:2 1 auto}
+#m-bar button{pointer-events:auto;flex:1 1 auto;min-height:44px;padding:0 .6em;border:0;border-radius:6px;background:#161422;color:#fff;font:700 max(15px,calc(var(--u) * .024))/1 'Barlow Semi Condensed',system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+#m-bar .sw button:first-child{border-radius:6px 0 0 6px}#m-bar .sw button:last-child{border-radius:0 6px 6px 0}#m-bar .sw [aria-pressed=true]{background:var(--paper);color:#161422}
+#m-bar .nx{flex:0 0 max(48px,calc(var(--u) * .09));font-size:20px;padding:0}
+#m-bar #m-ride{min-height:max(48px,calc(var(--u) * .11));background:var(--hot);text-shadow:0 3px 0 #161422,2px 0 0 #161422,-2px 0 0 #161422,0 -2px 0 #161422;font:900 max(30px,calc(var(--u) * .07))/1 'Saira Extra Condensed',sans-serif;text-transform:uppercase}
+#m-bar button:hover{filter:brightness(1.18)}#m-bar button:focus-visible,body.pad #m-bar button:focus{outline:3px solid var(--sun);outline-offset:2px}#m-bar button:focus{outline-color:var(--sun)}
+#menu.riding #m-bar{visibility:hidden}#menu.riding{cursor:default}
+#menu.tall #m-sign{left:50%;top:calc(var(--st) + 2px);min-width:0;translate:-50% 0}#menu.tall #m-sign .now,#menu.tall #m-sign .old{font-size:clamp(13px,4.1vw,26px);padding:.42em .65em .55em}
+#menu.tall #m-bar{left:var(--sl);right:var(--sr);top:auto;bottom:var(--sb);width:auto;max-width:640px;margin:auto}
+#menu.tall #m-bar .nx{flex-basis:56px}#menu.tall #m-ride{min-height:62px;font-size:40px}
+@media(max-height:430px){#m-dots{margin-bottom:7px}#m-bar .low{margin-top:6px}#menu.mtn:not(.tall){--u:min(100vh,56vw,430px)}#menu.mtn:not(.tall) #m-sign{top:14%}#menu.mtn:not(.tall) #m-bar{top:52%;width:max(280px,59vh)}#m-bar .low button{min-height:40px}}
+body.pad #menu.mtn .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none}
 /* menus */
 #menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(79,216,255,.18),rgba(11,16,32,.82) 60%)}
 #menu .ver{position:absolute;right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 2px);font-size:12px;letter-spacing:.06em;color:#fff;opacity:.55;text-shadow:var(--ol);font-variant-numeric:tabular-nums;pointer-events:none}
@@ -250,8 +280,6 @@ body.pad #menu.home .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none
 .card .d{font-size:12px;color:var(--ice);margin:4px 0 8px}
 .card .s{font-size:13px;opacity:.85;line-height:1.5}
 .card .md{position:absolute;right:10px;top:10px;font-size:22px}
-/* a course's scene (73_thumbs_data.js) flush across the top of its card, 16:9, its pixels kept square */
-.card .thumb{display:block;margin:-12px -12px 10px;width:calc(100% + 24px);aspect-ratio:16/9;image-rendering:pixelated;border-radius:6px 6px 0 0;border-bottom:2px solid rgba(255,255,255,.12)}
 .m1{color:#c98a4a}.m2{color:#cfd6e0}.m3{color:var(--sun)}
 .keys{font-size:13px;line-height:1.7;opacity:.9;columns:2;column-gap:24px}
 .keys b{display:inline-block;min-width:74px;color:var(--sun)}

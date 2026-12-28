@@ -3,12 +3,12 @@
 //   const sandbox = LOAD.sandbox({ EXTRA: 1 });     a vm context with a stub canvas, plus any globals you pass
 //   let code = LOAD.simCode();                      vendor/*.js + src/*.js in build order, minus the page-only files
 //   code += `...test helpers...`; vm.runInContext(code, sandbox);
-// "Page-only" = renderer, audio, voice data, UI, touch and main loop (60, 70, 72, 80, 85, 90): they touch the DOM
+// "Page-only" = renderer, audio, voice data, UI, touch and main loop (60, 70, 72, 74-78, 80, 85, 90): they touch the DOM
 // as they load. Keep a file the sim, bots or world builder need out of those numbers, or the tests can't see it.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
-const PAGE_ONLY = /^(60|70|72|80|85|86|90)_/;
+const PAGE_ONLY = /^(60|70|72|74|75|76|77|78|80|85|86|90)_/;
 
 // repo-relative paths, in the same order build.sh concatenates them
 function simFiles() {
