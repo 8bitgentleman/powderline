@@ -11,6 +11,7 @@
 //   TITLE.tick(dt)    draws it; called every frame by frame() in 90_main.js while a menu is up. Costs nothing while idle
 //
 // The scene has its own canvas (#title) under #menu; while the clouds cross it sits above #menu and lets clicks through.
+// Behind another menu (Settings, Controls) only the sky and clouds are drawn, so the words stay easy to read.
 // Everything is laid out in art pixels: 180 x 360 portrait or 480 x 270 landscape, grown to fit the window. The logo hangs
 // from the top, the ledge and all the rest stand on the bottom, so a taller window only gets more sky.
 const TITLE = (() => {
@@ -66,7 +67,7 @@ const TITLE = (() => {
 
   // ---- the scene. u: 0 waiting, 0..1 through the jump ----
   const DAWN = [[0, 0x2b2f7c], [0.12, 0x4a3a92], [0.24, 0x7d459f], [0.35, 0xb9529a], [0.44, 0xec6d86], [0.52, 0xff9a72], [0.6, 0xffc474]];
-  function scene(u) {
+  function scene(u, plain) {
     const S = land ? 'w' : 'p', B = land ? 270 : 360, oy = h - B, mid = w / 2; // oy: how much taller this window is than the drawing
     const dive = ease(k01((u - 0.18) / 0.82)), up = dive * h * 0.95; // the far world slides up slower than the near
     DAWN.forEach(([f, c], k) => { const y = k ? Math.round(f * B + oy * Math.min(1, f * 2) - dive * h * 0.15) : 0; g.fillStyle = hexc(c); g.fillRect(0, y, w, h - y); if (k) for (let x = 0; x < w; x += 2) g.fillRect(x, y - 1, 1, 1); });
@@ -77,15 +78,17 @@ const TITLE = (() => {
     const haze = { mul: 0xd8a0c8, haze: 0xb0589c, hz: 0.42 };
     for (const [k, f, y] of land ? [['glass', 0.054, 0], ['hoodoo', 0.254, 10], ['coast', 0.625, 6], ['lantern', 0.942, 2]] : [['hoodoo', 0.078, 6], ['lantern', 0.905, 0]]) put('m_' + k, w * f, hz + 34 + y - up * 0.4, haze);
     clouds(hz + 44 - up * 0.5, 4, 2, { mul: 0xffd6cc, haze: 0xf08aa0, hz: 0.16 }, 96);
-    const top = Math.max(0, oy) * 0.3 + (land ? Math.min(0, oy) * 0.5 : 0);
-    logo(S, land ? row('w', 0, 10, mid - 174, 112 + top, 8) : [...row('p', 0, 6, mid - 79, 72 + top, 0), ...row('p', 6, 10, mid - 76, 126 + top, 0)], up * 0.62);
+    const top = Math.max(0, oy) * 0.3 + (land ? Math.min(0, oy) * 0.9 : 0);
+    if (!plain) logo(S, land ? row('w', 0, 10, mid - 174, 112 + top, 8) : [...row('p', 0, 6, mid - 79, 72 + top, 0), ...row('p', 6, 10, mid - 76, 126 + top, 0)], up * 0.62);
     clouds(oy + (land ? 212 : 240) - up * 0.6, 6, 6, { mul: 0xffddd4 }, 112);
     { const y = Math.round(oy + (land ? 262 : 300) - up * 0.85); g.fillStyle = '#d9c3cd'; g.fillRect(0, y - 14, w, h * 2); clouds(y, 11, 7, { mul: 0xfff0ea }, 104); }
-    const kx = land ? mid + 132 + Math.max(0, w - 480) * 0.3 : mid + 8, ky = oy + (land ? 230 : 262), going = u > 0, hop = u > 0.16, j = k01((u - 0.16) / 0.84);
+    const kx = land ? mid + 132 + (w - 480) * 0.3 + Math.max(0, 480 - w) * 0.45 : mid + 8, ky = oy + (land ? 230 : 262), going = u > 0, hop = u > 0.16, j = k01((u - 0.16) / 0.84);
+    if (!plain) {
     put(S + 'ledge', kx, ky + 6 + dive * h, { mul: 0xfff0f0 });
     if (hop && j < 0.35) for (let q = 0; q < 26; q++) { const a = rnd(q, 1, 2) * TAU, r = 60 * j / 0.35 * (0.4 + 0.6 * rnd(q, 2, 2)); g.fillStyle = q % 3 ? '#fff' : '#ffd9d0'; g.fillRect(Math.round(kx + Math.cos(a) * r), Math.round(ky - 4 - Math.abs(Math.sin(a)) * r * 0.6), 4, 4); }
     const pose = !going ? (t % 5 > 4.55 ? 'crouch' : 'ride') : !hop ? 'crouch' : j < 0.3 ? 'air' : 'grab1';
     put(S + 'K' + pose, kx + (hop ? j * (land ? -70 : -14) : 0), ky - (hop ? 170 * j * (1 - j * 1.02) : 0), { s: hop ? lerp(1, 0.5, ease(j)) : 1, mul: 0xfff4ee });
+    }
     for (let i = 0; i < 30; i++) { const v = 14 + rnd(i, 1, 6) * 26, z = i % 5 ? 1 : 2; g.globalAlpha = 0.45 + 0.5 * rnd(i, 4, 6); g.fillStyle = '#fff'; g.fillRect((rnd(i, 2, 6) * w + Math.sin(t * 0.8 + i) * 6 + t * 7) % w | 0, (rnd(i, 3, 6) * h + t * v) % h | 0, z, z); } g.globalAlpha = 1;
   }
   // the clouds that hide the change of screen: up from below, solid at half way, off the top
@@ -134,7 +137,7 @@ const TITLE = (() => {
         if (was < CUT && wipe >= CUT) { wipe = CUT; out = -1; on = false; const f = cb; cb = null; document.body.classList.remove('leaving'); f(); if (wipe < 0) return; }
         if (wipe >= 1) { stop(); shown(); if (!on) return; }
       }
-      if (on) scene(Math.max(0, out)); else g.clearRect(0, 0, w, h);
+      if (on) scene(Math.max(0, out), MENU.screen !== 'title' && !cb); else g.clearRect(0, 0, w, h);
       if (wipe >= 0) bank(wipe);
     },
   };

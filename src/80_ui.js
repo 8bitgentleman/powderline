@@ -287,7 +287,7 @@ const MENU = {
   init() { this.el = $('menu'); },
   hide() { this.el.classList.add('hide'); this.screen = ''; },
   set(html, screen) {
-    this.el.classList.remove('hide'); this.el.classList.toggle('home', screen === 'title'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
+    this.el.classList.remove('hide'); this.el.classList.toggle('home', screen === 'title'); this.el.classList.toggle('sky', screen !== 'title' && TITLE.up); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
     const first = this.el.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true });
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
     padHints();

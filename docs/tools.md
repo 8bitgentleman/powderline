@@ -252,6 +252,13 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.
 
+## Start screen art (`tools/title.js`)
+
+`node tools/title.js` renders the start screen's sprites from the game's own models (with `tools/thumbs/render.js`) into
+`src/74_title_art.js`. Rerun it after changing Kiko, the pagoda, the lighthouse, the glass wing or the hoodoo tower.
+Names starting `w` / `p` are the landscape / portrait sizes. The letter shapes are in `tools/title/glyphs.json` (the logo
+font sampled 30 cells tall). This renderer mirrors lettering painted on a model, so flip a model that carries words.
+
 ## Course thumbnails (`tools/thumbs.js`)
 
 The Pick a run cards show one small invented scene per course: a side-on (horizontal camera) voxel diorama built from

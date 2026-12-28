@@ -68,7 +68,7 @@ const GAME = {
   },
   world(i) { const c = this.course(i); if (!c.W) c.W = buildWorld(c.C); return c.W; },
   start(i, attract) {
-    this.ci = i;
+    this.ci = i; TITLE.hide();
     const C = this.course(i).C, W = this.world(i);
     // knocked-over props stand back up for a new run
     for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
@@ -93,6 +93,7 @@ const GAME = {
   },
   go(where, arg) {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
+    if (where === 'play') { TITLE.drop(() => this.go('courses', 'drop')); return; } // Kiko jumps; the clouds hide the change
     if (where === 'race') { // a new course's world is built (and what the start shows baked) behind a word on screen
       const fresh = !this._courses[+arg] || !this._courses[+arg].W;
       const go = (first) => { this.start(+arg, false); if (first) renderFrame(this.G, 0); this.state = 'race'; MENU.hide(); auMusic(true); };

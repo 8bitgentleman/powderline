@@ -219,13 +219,13 @@ body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-tou
 /* the start screen (75_title.js): its canvas sits under the menu, and over it while the clouds cross */
 #title{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}#title.over{z-index:6;pointer-events:none}
 #menu{transition:opacity .25s}body.leaving #menu{opacity:0;pointer-events:none}
-#menu.home{background:none}
+#menu.home{background:none}#menu.home .ver{opacity:.95}#menu.sky{background:rgba(11,16,32,.74)}
 #menu.home .panel{position:absolute;inset:0;width:auto;max-height:none;padding:0;overflow:visible;pointer-events:none}
 #menu.home .logo{position:absolute;left:8%;right:8%;top:8%;height:28%;color:transparent;text-shadow:none;font-size:20px;pointer-events:auto;overflow:hidden}
-#menu.home .btn{pointer-events:auto;margin:0;border-radius:5px;padding:0 14px;min-height:44px;font-size:clamp(17px,2.4vmin,24px);white-space:nowrap}
-#menu.home .play,#menu.home .more{position:absolute;left:calc(var(--sl) + 6px);width:min(46vw,420px)}
-#menu.home .play{bottom:calc(var(--sb) + 60px);min-height:clamp(54px,9.5vmin,84px);font-size:clamp(36px,6.4vmin,58px);background:var(--sun);box-shadow:0 5px 0 var(--hot),0 9px 0 var(--ink)}
-#menu.home .play:hover,#menu.home .play:focus{background:#ffe06a}
+#menu.home .btn{pointer-events:auto;margin:0;border-radius:5px;padding:0 14px;min-height:max(44px,5.4vmin);font-size:clamp(17px,2.9vmin,34px);white-space:nowrap}
+#menu.home .play,#menu.home .more{position:absolute;left:calc(var(--sl) + 6px);width:min(46vw,max(320px,60vh))}
+#menu.home .play{bottom:calc(var(--sb) + max(60px,7.2vmin));min-height:clamp(54px,10vmin,116px);font-size:clamp(36px,6.8vmin,82px);background:var(--sun);box-shadow:0 5px 0 var(--hot),0 9px 0 var(--ink)}
+#menu.home .play:hover{background:#ffe06a}
 #menu.home .more{bottom:calc(var(--sb) + 4px);display:flex;flex-wrap:nowrap;gap:8px}
 #menu.home .more .btn,#menu.home .panel>.btn.sec{background:#161422e0;color:#fff;box-shadow:0 4px 0 #0b0a14;flex:1 1 auto}
 #menu.home .more .btn:hover,#menu.home .more .btn:focus{background:#2c2947}

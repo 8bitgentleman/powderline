@@ -64,6 +64,7 @@ node test/exits.js         # every rail lets you off: ridden to its end, hands o
 node test/stuck.js         # nobody gets stuck: plain riders on phone controls, never more than 4 crashes running at one spot (course ids as arguments)
 node test/movers.js        # movers: sluice, drawbridge, geyser, portcullis act as their state says; carts on rails; bots finish
 node tools/thumbs.js       # course-select card scenes -> src/73_thumbs_data.js (rerun after changing a scene or its models)
+node tools/title.js        # start screen sprites -> src/74_title_art.js (rerun after changing Kiko or its landmarks)
 python3 -m http.server 8765   # then open http://localhost:8765/  (.claude/launch.json "powderline")
 ```
 
