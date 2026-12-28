@@ -256,6 +256,10 @@ body.pad #menu.home .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none
 #m-bar .nx{flex:0 0 max(48px,calc(var(--u) * .09));font-size:20px;padding:0}
 #m-bar #m-ride{min-height:max(48px,calc(var(--u) * .11));background:var(--hot);text-shadow:0 3px 0 #161422,2px 0 0 #161422,-2px 0 0 #161422,0 -2px 0 #161422;font:900 max(30px,calc(var(--u) * .07))/1 'Saira Extra Condensed',sans-serif;text-transform:uppercase}
 #m-bar button:hover{filter:brightness(1.18)}#m-bar button:focus-visible,body.pad #m-bar button:focus{outline:3px solid var(--sun);outline-offset:2px}#m-bar button:focus{outline-color:var(--sun)}
+/* after a finish (79_home.js): the sign carries the result, and the buttons say what is next */
+#m-sign.fin .top{display:flex;justify-content:space-between;gap:1em;font-size:1.05em}#m-sign.fin .best{margin-top:.3em}#m-sign.fin .best .t{font-size:1.75em;line-height:1}
+#m-bar.fin #m-ride{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 12px;flex:1 1 62%}#m-bar.fin #m-ride small{font:700 13px/1 'Barlow Semi Condensed',system-ui,sans-serif;text-shadow:none;text-transform:none}
+#m-bar.fin #m-ride span{font-size:.8em;line-height:.95}#m-bar.fin #m-again{flex:0 0 30%;font-size:19px}
 #menu.riding #m-bar{visibility:hidden}#menu.riding{cursor:default}
 #menu.tall #m-sign{left:50%;top:calc(var(--st) + 2px);min-width:0;translate:-50% 0}#menu.tall #m-sign .now,#menu.tall #m-sign .old{font-size:clamp(13px,4.1vw,26px);padding:.42em .65em .55em}
 #menu.tall #m-bar{left:var(--sl);right:var(--sr);top:auto;bottom:var(--sb);width:auto;max-width:640px;margin:auto}

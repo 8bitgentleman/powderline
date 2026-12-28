@@ -112,6 +112,7 @@ const GAME = {
     if (race) { raceStart(G, (Math.random() * 1e9) >>> 0); G.run = makeRun(C, W, { grid: RACE_GRID[0] }); }
     PLOG.start(G); // the play log (88_playlog.js, #log): off unless asked for
     G.ghost = !attract && !race && SAVE.set.ghost ? loadGhost(C.def.id) : null;
+    HOMEWARD.short(G);
     P.n = 0;
     this.stats = { bails: 0, biggest: '', biggestPts: 0, grind: 0, grindT0: null, air: 0, combo: 0 };
     interp(G, 1);
@@ -124,7 +125,7 @@ const GAME = {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
     if (where === 'play') { TITLE.drop(() => this.go('courses', 'drop')); return; } // Kiko jumps; the clouds hide the change
     if (where === 'race') {
-      if (this.state === 'menu' && MENU.screen === 'courses' && MTN.can(+arg)) { MTN.ride(+arg); return; } // the ride down the mountain is the loading screen
+      if (this.state === 'menu' && (MENU.screen === 'courses' || MENU.screen === 'home') && MTN.can(+arg)) { MTN.ride(+arg); return; } // the ride down the mountain is the loading screen
       if (this.built(+arg)) { this.begin(+arg); return; }
       // anywhere else (the dev lab, a deep link): a plain count
       const word = (p) => `Waxing <b>boards</b> ${Math.round(p * 100)}%`;
@@ -132,6 +133,9 @@ const GAME = {
       this.load(+arg, (p) => { const e = $('waxing'); if (e) e.innerHTML = word(p); }, () => this.begin(+arg, true)); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
+    if (where === 'again') { MTN.again(this.ci); return; }
+    if (where === 'standings') { MENU.results(HOMEWARD.res, true); return; }
+    if (where === 'homeward') { HOMEWARD.panel(); return; }
     if (where === 'records') { MENU.records(arg); return; }
     if (where === 'book') { MENU.book(); return; }
     if (where === 'relearn') { LESSON.reset(); MENU.settings(); return; }
@@ -176,7 +180,7 @@ const GAME = {
     const rec = recordRun(C, { time, splits: G.run.splits, mode: order ? 'race' : 'trial', place, bails: st.bails, score: r.score,
       trick: st.biggest ? { name: st.biggest, pts: st.biggestPts } : null, grind: st.grind, air: st.air, combo: st.combo });
     const lost = rec.lost ? { name: sectionNames(C)[rec.lost.k] || 'section ' + (rec.lost.k + 1), d: rec.lost.d } : null;
-    MENU.results({ time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: st.bails, biggest: st.biggest, grind: st.grind, order, lost });
+    HOMEWARD.go(G, { ci: this.ci, time, score: r.score, pb, pbScore: pbScore && r.score > 0, bails: st.bails, biggest: st.biggest, grind: st.grind, order, lost });
   },
 };
 
@@ -234,7 +238,7 @@ function handleEvents(G) {
     if (!play) { if (e.k === 'land') burst(r.x, r.y, r.z, e.hard ? 10 : 5, 70); continue; }
     LESSON.ev(e); BOOKS.ev(e); // trick teaching (82_teach.js)
     switch (e.k) {
-      case 'go': SFX.count(true); say('go', true); break;
+      case 'go': HOMEWARD.clock(G); SFX.count(true); say('go', true); break;
       case 'jump': haptic('pop'); SFX.jump(e.big); burst(r.x, r.y, r.z, 4, 40); if (e.big && e.tag === 'pop') HUD.send(); if (e.big && (e.tag === 'pop' || e.tag === '') && Math.random() < 0.25) say('flip'); break;
       case 'bounce': SFX.jump(true); if (e.blade) say('groomer', true); else if (Math.random() < 0.5) say('bounce'); burst(r.x, r.y, r.z, 8, 60); break;
       case 'scrape': haptic('land'); SFX.knock(); cam.shake = Math.max(cam.shake, 0.35); burst(r.x, r.y, r.z, 6, 60); break;
@@ -407,7 +411,7 @@ function frame(now) {
     G.time += dt;
     // attract mode: loop the demo run
     if (G.attract && (G.run.done || G.run.t > 200)) { GAME.start(GAME.ci, true); }
-    if (GAME.state === 'race' && G.run.done) { GAME.finishT -= dt; if (GAME.finishT <= 0) GAME.finish(); }
+    if (GAME.state === 'race' && G.run.done) { GAME.finishT -= dt; HOMEWARD.near(G); if (GAME.finishT <= 0 && (speedOf(G.run.rider) < 12 || GAME.finishT < -1.6)) GAME.finish(); }
   }
   interp(G, running ? GAME.acc / DT : 1);
   G.ghostPos = ghostAt(G);

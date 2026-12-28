@@ -11,12 +11,16 @@
 //   grab, drag { a }, drop, tap { x, y }   a hand on it: turn by a radians, let go; tap a slope beside to go there
 //   sign { r }                 where the name sign is, [x, y, w, h] in canvas pixels, for the pole to the start gate
 //   ride, prog { p }           push into the run; Kiko's place on the line follows p, how much of the course is built
+//   home { id, plate, ... }    the way back from a finish: the camera leaves Kiko in the finish corral, turns round over
+//                              him and looks back up the mountain (see homeIn). hurry: a tap to get there sooner
+//   again                      from the foot of the run: up on the lift, then into the gate at once, no ride down
 //   warm { id }, stop          get a course's colours ready, stop drawing
 // and says back:
 //   up            the first frame is on screen
 //   sel { id, dir }            another course is picked (dir: the side it came from, 0 none)
 //   at { p }                   how far down the line Kiko is, 0..1, while riding
 //   in                         he is at the end: start the run
+//   land, home                 the way back: he has landed at the foot of the run; the move is over
 //
 // The look: only the picked course's zone is in full colour, the rest is quiet and clouds close the sides. MTN_GEO holds
 // each course's real centre line, laid on the slopes at one shared scale (UNIT world units a cell) and turned to face
@@ -166,7 +170,9 @@ function mtnEngine(cv, post) {
       const tx = CEN + ax * lean(.96), ty = CEN + ay * lean(.96); kind = GIANT; box(tx, ty, z0 + HT - 2, 1, 1, 14, 0x1a1626); box(tx + 1, ty, z0 + HT + 5, 9, 3, 6, 0xff3d7f, 1); }
     for (let n = 0; n < 7600; n++) { const x = 4 + hash(n, 1, 2) * 248, y = 4 + hash(n, 3, 4) * 248, z = zAt(x, y), a = Math.atan2(y - CEN, x - CEN) / RAD; if (z < 7 || z > 70 || !clear(x, y, 4) || !free(x, y)) continue; const zn = zone(x, y); if (!TREEC[zn] || zn === 'glass' || zn === 'rime') continue; if (Math.abs(off(a, 'capital')) < 18 && Math.hypot(x - CEN, y - CEN) > 72) continue; if (noise(x / 9, y / 9, 12) < .56) continue; zid = zn; kind = SMALL; tree(x, y, z, 5 + (hash(n, 5, 6) * 5 | 0), TREEC[zn]); }
     let zmax = 0; for (let z = 0; z < ZTOP; z++) if (real[z].length) zmax = z;
-    return { H, runs, cutRuns, real, lights, zmax: zmax + 1 };
+    // the lowest and highest level drawn at each cell, so a close look only draws the slices it can see
+    const lo = new Uint8Array(N * N).fill(255), hi = new Uint8Array(N * N); real.forEach((L, z) => { for (const v of L) { if (z < lo[v[0]]) lo[v[0]] = z; hi[v[0]] = z; } });
+    return { H, runs, cutRuns, real, lights, zmax: zmax + 1, lo, hi };
   })();
   function mul(c, f) { return (Math.min(255, (c >> 16) * f) << 16) | (Math.min(255, (c >> 8 & 255) * f) << 8) | Math.min(255, (c & 255) * f); }
   const hex = (c) => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
@@ -208,8 +214,8 @@ function mtnEngine(cv, post) {
     for (const m of [-1, 1]) [[56, 88, 26, .8], [60, 62, 44, .85], [74, 100, 28, .95], [78, 74, 46, 1.05], [92, 96, 32, 1.05], [96, 62, 58, 1.05], [112, 100, 34, 1], [118, 72, 54, 1.05], [138, 92, 40, 1], [160, 80, 50, 1]].forEach(([a, r, z, k], n) => B.push([m * a, r + (m > 0 ? 4 : 0), z, k, (n + (m > 0 ? 2 : 0)) % 5]));
     return B; })();
   // view: { x, y, z (what sits at the screen point sx, sy), yaw, zoom, tod, zones, routes, fog, t }
-  const SQY = .56, LIFT = .95; // how far the ground is tipped towards you, and how tall a level is, in cells
-  function projector(v) { const c = Math.cos(v.yaw), s = Math.sin(v.yaw), Z = v.zoom; return (x, y, z) => { const dx = x - v.x, dy = y - v.y, zz = (z - v.z) * LIFT; return [v.sx + Z * (dx * c - dy * s), v.sy + Z * ((dx * s + dy * c) * SQY - zz)]; }; }
+  const SQ0 = .56, LIFT0 = .95; // how far the ground is tipped towards you, and how tall a level is, in cells (view.sqy, view.lift: another tilt)
+  function projector(v) { const c = Math.cos(v.yaw), s = Math.sin(v.yaw), Z = v.zoom, SQY = v.sqy || SQ0, LIFT = v.lift || LIFT0; return (x, y, z) => { const dx = x - v.x, dy = y - v.y, zz = (z - v.z) * LIFT; return [v.sx + Z * (dx * c - dy * s), v.sy + Z * ((dx * s + dy * c) * SQY - zz)]; }; }
   // The time of day can be between two: view.tod is a name, or weights such as { day: .3, night: .7 }.
   const weights = (t) => typeof t === 'string' ? { [t]: 1 } : t;
   const blendT = (W, f) => { let R = 0, G = 0, B = 0; for (const q in W) { const c = f(q), k = W[q]; R += (c >> 16) * k; G += (c >> 8 & 255) * k; B += (c & 255) * k; } return (Math.round(R) << 16) | (Math.round(G) << 8) | Math.round(B); };
@@ -218,18 +224,22 @@ function mtnEngine(cv, post) {
   function drawMountain(g, w, h, v) {
     const W = weights(v.tod), days = Object.keys(W).filter((q) => W[q] > .004).sort((a, b) => W[b] - W[a]); let sum = 0; const A = days.map((q) => { sum += W[q]; return [slices(q), W[q] / sum, q]; });
     const zones = v.zones.filter((q) => q.lit > 0).map((q) => ({ ...q, O: slices(GEO[q.id].tod, q.id) })), SOFT = 8;
-    const Z = v.zoom, c = Math.cos(v.yaw) * Z, s = Math.sin(v.yaw) * Z, P = projector(v);
+    const Z = v.zoom, c = Math.cos(v.yaw) * Z, s = Math.sin(v.yaw) * Z, P = projector(v), SQY = v.sqy || SQ0, LIFT = v.lift || LIFT0;
     g.imageSmoothingEnabled = false;
+    // close up: only the cells and slices on screen
+    let near = null, z0 = 0, z1 = M.zmax; if (Z > 5) { const r = Math.hypot(Math.max(v.sx, w - v.sx), Math.max(v.sy, h - v.sy) / SQY) / Z + 6 + 40 * LIFT / SQY, a = Math.max(0, Math.floor(v.x - r)), b = Math.max(0, Math.floor(v.y - r)), e = Math.min(N, Math.ceil(v.x + r)), f = Math.min(N, Math.ceil(v.y + r)); near = [a, b, e, f]; z0 = 255; z1 = 0;
+      for (let y = b; y < f; y++) for (let x = a; x < e; x++) { const k = y * N + x; if (M.hi[k] > z1) z1 = M.hi[k]; if (M.lo[k] < z0) z0 = M.lo[k]; } z1 = Math.min(M.zmax, z1 + 1); }
+    const put = (C) => { if (!near) { g.drawImage(C, C.x0 - v.x, C.y0 - v.y); return; } const a = Math.max(C.x0, near[0]), b = Math.max(C.y0, near[1]), W = Math.min(C.x0 + C.width, near[2]) - a, D = Math.min(C.y0 + C.height, near[3]) - b; if (W > 0 && D > 0) g.drawImage(C, a - C.x0, b - C.y0, W, D, a - v.x, b - v.y, W, D); };
     const fogAt = [], F = v.fog || 0; // the puffs' levels, by slice
     if (F > 0) { const S = days.map((q) => puffs(q)), c0 = Math.cos(v.yaw), s0 = Math.sin(v.yaw), T = v.t || 0; BANKS.forEach(([a, r, z, k, sh], n) => { const w = (90 + a + Math.sin(T * .13 + n * 1.7) * 2) * RAD, X = Math.cos(w) * r, Y = Math.sin(w) * r; // turned back into the map's own frame
       const x = CEN + X * c0 + Y * s0, y = CEN - X * s0 + Y * c0, g0 = clamp(F * 1.5 - hash(n, 7, 7) * .5), sz = k * smooth(g0); if (sz < .15) return; const z1 = Math.round(z + Math.sin(T * .4 + n) * 1.2) + 1; for (let q = 0; q < PUFF_H; q++) (fogAt[Math.max(0, z1 + q)] || (fogAt[Math.max(0, z1 + q)] = [])).push([x, y, z1 + q, sz, S.map((p) => p[sh][q])]); }); }
     const base = P(v.x, v.y, 0)[1], dy = Z * LIFT, reps = Math.max(1, Math.ceil(dy * .999)), yOf = (z) => Math.round(base - z * dy);
     const slab = (z, col) => { g.setTransform(c, s * SQY, -s, c * SQY, v.sx, base - z * dy); g.fillStyle = col; g.beginPath(); g.arc(CEN - v.x, CEN - v.y, 127, 0, 7); g.fill(); }; // what it stands on
     for (let k = -8; k < 0; k++) slab(k, hex(blendT(W, (q) => mulT(k > -3 ? 0x2f86b8 : 0x1c5c8c, q))));
-    for (let z = 0; z < M.zmax; z++) { const y0 = yOf(z), tall = Math.max(1, y0 - yOf(z + 1)); // as many times as it takes to reach the next slice
+    for (let z = z0; z < z1; z++) { const y0 = yOf(z), tall = Math.max(1, y0 - yOf(z + 1)); // as many times as it takes to reach the next slice
       for (let q = 0; q < tall; q++) { g.setTransform(c, s * SQY, -s, c * SQY, v.sx, y0 - q);
-        for (const [Q, al] of A) if (Q.s[z]) { g.globalAlpha = al; g.drawImage(Q.s[z], Q.s[z].x0 - v.x, Q.s[z].y0 - v.y); }
-        for (const { O, lit, out } of zones) if (O.s[z]) { const front = (lit2) => clamp((lit2 * (O.top + SOFT) - (O.top - z)) / SOFT), al = out ? 1 - front(1 - lit) : front(lit); if (al > 0) { g.globalAlpha = al; g.drawImage(O.s[z], O.s[z].x0 - v.x, O.s[z].y0 - v.y); } } g.globalAlpha = 1; }
+        for (const [Q, al] of A) if (Q.s[z]) { g.globalAlpha = al; put(Q.s[z]); }
+        for (const { O, lit, out } of zones) if (O.s[z]) { const front = (lit2) => clamp((lit2 * (O.top + SOFT) - (O.top - z)) / SOFT), al = out ? 1 - front(1 - lit) : front(lit); if (al > 0) { g.globalAlpha = al; put(O.s[z]); } } g.globalAlpha = 1; }
       if (fogAt[z]) for (const [x, y, zz, sz, ims] of fogAt[z]) { const [X, Y] = P(x, y, zz), q = Z * sz * PUFF_S / 2; g.setTransform(1, 0, 0, 1, 0, 0); for (let e = 0; e < reps; e++) ims.forEach((im, i) => { g.globalAlpha = A[i][1]; g.drawImage(im, Math.round(X - q), Math.round(Y - q * SQY - e), Math.round(2 * q), Math.round(2 * q * SQY)); }); g.globalAlpha = 1; } }
     g.setTransform(1, 0, 0, 1, 0, 0);
     for (const { id, lit } of zones) { const gl = TOD[GEO[id].tod].glow * lit; if (!gl) continue; g.globalCompositeOperation = 'lighter'; const sn = Math.sin(v.yaw), cs = Math.cos(v.yaw); for (const [x, y, z, col, r, zn] of M.lights) { if (zn !== id) continue; const f = ((x - CEN) * sn + (y - CEN) * cs) / 40; if (f < 0) continue; const [px, py] = P(x, y, z), R = r * Z; g.globalAlpha = gl * Math.min(1, f) * .5; g.drawImage(glowSprite(col), px - R, py - R * .8, 2 * R, 1.6 * R); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -281,12 +291,13 @@ function mtnEngine(cv, post) {
   const ease = (a, b, t) => smooth(clamp((t - a) / (b - a)));
   const gateOf = (id) => { const [x, y, z] = M.runs[id][0]; return { th: Math.atan2(y - CEN, x - CEN), r: Math.hypot(x - CEN, y - CEN), z }; };
   const atGate = (id) => ({ ...gateOf(id), id, u: 1, open: 0, hook: 0, land: 9 });
+  const footOf = (id) => { const R = M.runs[id], [x, y, z] = R[R.length - 1]; return { th: Math.atan2(y - CEN, x - CEN), r: Math.hypot(x - CEN, y - CEN), z }; };
   function trip(k, id, face) { // face: the angle that will be at the front, never wrapped, so he goes round the same way as the mountain
     const b = gateOf(id); b.th = nearTo(b.th, face);
     const a = { th: k.th, r: k.r, z: k.z }; if (Math.abs(b.th - a.th) > Math.PI) a.th = nearTo(a.th, b.th);
     const dz = b.z - a.z, far = Math.abs(b.th - a.th), moving = k.u < 1;
     // the lift is only for a short hop that starts at a gate: a cable strung half way round the mountain is a mess
-    return { ...k, th: a.th, id, a, b, mode: dz < -10 ? 'chute' : dz > 10 && !moving && far < 1.2 ? 'lift' : 'flip', moving, u: 0, T: clamp(.95 + far * .28, 1.05, 1.6), land: 0 };
+    return { ...k, foot: false, th: a.th, id, a, b, mode: dz < -10 ? 'chute' : dz > 10 && !moving && far < 1.2 ? 'lift' : 'flip', moving, u: 0, T: clamp(.95 + far * .28, 1.05, 1.6), land: 0 };
   }
   function pathAt(k, u) {
     const { a, b } = k, e = k.moving ? 1 - (1 - u) ** 2.2 : smooth(u), hop = Math.sin(Math.PI * u);
@@ -336,7 +347,7 @@ function mtnEngine(cv, post) {
   // Change course. Nothing is cut: the camera, Kiko, the light and the colour all head for the new one from wherever they
   // are now, so a second press half way through simply bends the move.
   function setCourse(id) {
-    if (S.ride) return;
+    if (S.ride || S.H) return;
     if (id === S.id) { S.yawT = S.v.yaw + wrap(target(id).yaw - S.v.yaw); return; }
     S.go = false; const turn = wrap(target(id).yaw - S.yawT), yaw = S.v.yaw;
     if (S.calm) { snap(); settle(id); if (S.held) S.v.yaw = S.yawT = yaw; }
@@ -374,12 +385,17 @@ function mtnEngine(cv, post) {
     const at = MTN_ROUND.indexOf(S.id), n = MTN_ROUND.length; // where to tap for the run either side
     S.pins = [at - 1, at + 1].map((q) => { const id = MTN_ROUND[(q + n) % n], p = M.runs[id][M.runs[id].length * .4 | 0], [x, y] = P(p[0], p[1], p[2] + 6); return { id, x, y }; });
     const [x, y] = P(...M.runs[S.id][0]); pole(x, y - 14); drawKiko(g, P, k, S.t, v.yaw);
-    if (S.go && k.u >= 1 && S.Z[S.id].b >= 1) { S.go = false; S.ride = { t: 0, p: S.p || 0, at: 0, said: -1 }; }
+    if (S.go && k.u >= 1 && S.Z[S.id].b >= 1) { S.go = false; S.ride = { t: 0, p: S.p || 0, at: 0, said: -1, quick: S.quick }; S.quick = false; }
   }
   // a frame of riding in: the same camera, pushed into the run. He keeps carving and hopping on the clock, so a slow part
   // of the build slows him down but never stops the picture.
   function rideIn(dt) {
     const Q = S.ride, id = S.id, R = M.runs[id], [cx, cy, cz] = cam(), Z = scale(), v = S.v; Q.t += dt;
+    if (Q.quick && Q.p >= 1) { // a run that is already built: straight into its gate
+      const k = ease(0, .6, Q.t), r = R[0], zm = Math.exp(lerp(Math.log(v.zoom * cz), Math.log(9 * Z), k)), P = projector({ ...v, zoom: v.zoom * cz, sx: Math.round(S.w * cx), sy: Math.round(S.h * cy) }), p = P(...r); sky(g, S.w, S.h, GEO[id].tod);
+      const P2 = drawMountain(g, S.w, S.h, { x: r[0], y: r[1], z: r[2], sx: lerp(p[0], S.w / 2, k), sy: lerp(p[1], S.h * .6, k), yaw: v.yaw, zoom: zm, tod: GEO[id].tod, fog: 1 - k, t: S.t, zones: [{ id, lit: 1 }], routes: [{ id, a: 0, b: 1 }] });
+      const q = P2(...r); rider(g, FR.crouch, q[0], q[1] - 12, 1); if (Q.t >= .6 && !Q.over) { Q.over = true; post({ k: 'in' }); } return;
+    }
     if (Q.t > .55) Q.at = Math.min(Q.p >= 1 ? 1 : .97, Q.at + Math.min(dt / .85, Math.max(0, Q.p - Q.at) * (1 - Math.exp(-dt * 5)) + (Q.p >= 1 ? dt * .5 : .012 * dt * (1 - Q.at))));
     const k = S.calm ? 1 : ease(.1, 1.1, Q.t), ride = Q.at, pi = Math.min(R.length - 1, Math.floor(ride * R.length)), here = R[pi], mid = R[R.length >> 1], to = (q) => lerp(mid[q], here[q], .7), tod = GEO[id].tod;
     sky(g, S.w, S.h, tod);
@@ -391,6 +407,49 @@ function mtnEngine(cv, post) {
     if (!S.calm) snowfall(g, S.w, S.h, S.t);
     const said = Math.floor(ride * 100); if (said !== Q.said) { Q.said = said; post({ k: 'at', p: ride }); }
     if (ride >= 1 && !Q.over) { Q.over = true; post({ k: 'in' }); }
+  }
+  // ---- the way back from a finish ----
+  // One move with no cut, all of it hung on Kiko's spot. plate is the game's own picture of the finish, much wider than
+  // the screen and without Kiko. It lies on the snow at the foot of his run, so at t = 0 the screen looks just as the game
+  // left it. He jumps; the camera goes up with him, the picture breaks up into the mountain's blocks, and because the game
+  // looks downhill and the mountain looks uphill the camera comes round half a turn while it is overhead. Then it tips
+  // back to the level select's own view, he lands, and the line he rode lights up from his feet to the start gate.
+  //   m: { id, calm, plate, px, py (his spot on it), sq (how far the game tips the ground), q (canvas pixels a game unit),
+  //        cell (game units a mountain cell), x, y (his spot on the canvas), kiko, kx, ky (his picture and its spot) }
+  const HOME = { JUMP: .2, LAND: 2.15, END: 2.75, BLOCK: 13 }; // s; BLOCK: game units a block of the picture breaks into
+  function homeStart(m) {
+    const R = M.runs[m.id], n = R.length, a = R[Math.max(0, n - 14)], b = R[n - 1], T = target(m.id), yaw0 = -Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const c = document.createElement('canvas'); c.width = m.plate.width; c.height = m.plate.height; const pg = c.getContext('2d'); pg.drawImage(m.plate, 0, 0);
+    // the order its blocks go in: from the outside in, raggedly
+    const B = [], D = HOME.BLOCK; for (let y = 0; y < c.height; y += D) for (let x = 0; x < c.width; x += D) { const d = Math.hypot(x + D / 2 - m.px, (y + D / 2 - m.py) / m.sq) / (Math.min(c.width, c.height / m.sq) * .62); B.push([1 - clamp(d * .72 + (hash(x / D, y / D, 77) - .5) * .5, 0, 1), x, y]); }
+    B.sort((p, q) => p[0] - q[0]);
+    S.H = { ...m, t: 0, rate: 1, c, pg, B, at: 0, f: b, yaw0, yaw1: yaw0 + wrap(T.yaw - yaw0), res: 1 };
+    S.k = { ...footOf(m.id), id: m.id, u: 1, open: 0, hook: 0, land: 9, foot: true }; S.k.th = nearTo(S.k.th, Math.PI / 2 - S.yawT);
+    S.Z = { [m.id]: { lit: 1, a: 1, b: 1 } }; S.arm = 0;
+  }
+  function homeIn(dt) {
+    const H = S.H, id = S.id, T = target(id), [cx, cy, cz] = cam(), Z1 = T.zoom * cz, f = H.f; H.t += dt * H.rate; const t = H.t;
+    const end = projector({ x: T.x, y: T.y, z: T.z, yaw: T.yaw, sx: Math.round(S.w * cx), sy: Math.round(S.h * cy), zoom: Z1 })(...f); // where his spot is in the level select's view
+    const Z0 = H.q * H.cell, up = ease(HOME.JUMP, 2.2, t), zoom = Math.exp(lerp(Math.log(Z0), Math.log(Z1), up)), yaw = lerp(H.yaw0, H.yaw1, ease(.55, 2.1, t));
+    const over = ease(HOME.JUMP, .9, t), tip = ease(1.05, 2.25, t), sqy = lerp(lerp(H.sq, .97, over), SQ0, tip), lift = lerp(.1, LIFT0, tip);
+    const sx = lerp(H.x, end[0], up), sy = lerp(H.y, end[1], up);
+    // the picture first at the game's own fineness, then at the mountain's, changed while everything is moving
+    const whole = zoom / Z0 > .62, res = whole ? 3 : 1; if (H.res !== res) { H.res = res; cv.width = S.w * res; cv.height = S.h * res; }
+    const v = { x: f[0], y: f[1], z: f[2], yaw, zoom: zoom * res, sqy, lift, sx: sx * res, sy: sy * res, tod: GEO[id].tod, fog: ease(1.5, 2.4, t), t: S.t, zones: [{ id, lit: 1 }], routes: [] };
+    const line = ease(HOME.LAND, HOME.END, t); if (t > 1.75) v.routes.push({ id, a: Math.min(.985, 1 - line), b: 1 });
+    let P = projector(v); if (!whole) { sky(g, S.w, S.h, v.tod); P = drawMountain(g, S.w, S.h, v); }
+    // the game's picture, lying on the snow
+    const gone = clamp((t - .5) / .85); while (H.at < H.B.length && H.B[H.at][0] < gone * 1.02) { const [, x, y] = H.B[H.at++]; H.pg.clearRect(x, y, HOME.BLOCK, HOME.BLOCK); }
+    if (gone < 1) { const k = v.zoom / H.cell, c = Math.cos(yaw - H.yaw0) * k, s = Math.sin(yaw - H.yaw0) * k; g.imageSmoothingEnabled = false; g.setTransform(c, sqy * s, -s / H.sq, sqy * c / H.sq, v.sx, v.sy); g.drawImage(H.c, -H.px, -H.py); g.setTransform(1, 0, 0, 1, 0, 0); }
+    // Kiko: the game's own picture of him until he springs, then his turning frames
+    const j = clamp((t - HOME.JUMP) / (HOME.LAND - HOME.JUMP)), hop = Math.sin(Math.PI * j), X = v.sx, Y = v.sy;
+    if (t < HOME.LAND) {
+      const wd = Math.max(3, Math.round((9 - 4 * hop) * res * lerp(1.5, 1, up))); g.fillStyle = '#161422'; g.globalAlpha = .28; for (let q = -2; q <= 2; q++) { const l = wd * Math.sqrt(1 - q * q / 7); g.fillRect(Math.round(X - l), Math.round(Y + q * res), Math.round(2 * l), res); } g.globalAlpha = 1;
+      if (t < HOME.JUMP) { const sq = 1 - .22 * Math.sin(Math.PI * clamp(t / HOME.JUMP)), k = H.q * res; g.imageSmoothingEnabled = false; g.drawImage(H.kiko, X - H.kx * k, Y - H.ky * k * sq, H.kiko.width * k, H.kiko.height * k * sq); }
+      else { const k = res * lerp(H.ks || 1, 1, up) * (1 + .55 * hop), F = KIKO[FR.spin[0] + Math.floor(clamp(j * 1.02, 0, .999) * 18) % 12], w = Math.round(50 * k); g.imageSmoothingEnabled = false; g.drawImage(F, Math.round(X - w * .48), Math.round(Y - (12 + 34 * hop) * res - w * .48), w, w); }
+      if (t > HOME.JUMP && t < .75) for (let n = 0; n < 16; n++) { const q = (t - HOME.JUMP) / .55, a = hash(n, 1, 9) * TAU, r = (6 + 34 * q * (.5 + hash(n, 2, 9))) * res; g.fillStyle = n % 3 ? '#fff' : '#cfe3f5'; const d = (q < .6 ? 3 : 2) * res; g.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r * .6 - Math.sin(Math.PI * q) * 9 * res), d, d); }
+    } else { if (!H.down) { H.down = true; S.k.land = 0; post({ k: 'land' }); } S.k.land += dt; drawKiko(g, P, S.k, S.t, yaw); }
+    if (t >= HOME.END) { S.H = null; S.Z = { [id]: { lit: 1, a: 0, b: 1 } }; S.v = T; S.vel = {}; post({ k: 'home' }); }
   }
   // get the other courses' colours ready while nothing moves, nearest first
   let idle = 0;
@@ -406,19 +465,25 @@ function mtnEngine(cv, post) {
     if (!S.on) return; next(loop);
     if (now - last < 14 || !S.w) return; // 60 a second is plenty
     const dt = Math.min(.1, (now - last) / 1000); last = now; S.t += dt;
-    if (S.ride) rideIn(dt); else pick(dt);
+    if (S.H) homeIn(dt); else if (S.ride) rideIn(dt); else pick(dt);
     if (S.old) { S.old.a -= dt / .4; if (S.old.a > 0) { g.globalAlpha = S.old.a; g.drawImage(S.old.c, 0, 0); g.globalAlpha = 1; } else S.old = null; }
     if (S.first) { S.first = false; post({ k: 'up' }); }
-    idle = !S.ride && !S.held && S.k.u >= 1 && S.k.land > .6 ? idle + dt : 0; if (idle > .12) { idle = 0; ready(); }
+    idle = !S.ride && !S.H && !S.held && S.k.u >= 1 && S.k.land > .6 ? idle + dt : 0; if (idle > .12) { idle = 0; ready(); }
   }
   const DO = {
-    size(m) { cv.width = S.w = m.w; cv.height = S.h = m.h; S.wide = m.wide; if (S.on && S.id) { last = 0; S.old = null; } },
+    size(m) { S.w = m.w; S.h = m.h; { const q = S.H ? S.H.res : 1; cv.width = S.w * q; cv.height = S.h * q; } S.wide = m.wide; if (S.on && S.id) { last = 0; S.old = null; } },
     warm(m) { const t = GEO[m.id].tod; slices(t); puffs(t); slices(t, m.id); },
     open(m) {
-      S.calm = m.calm; settle(m.id); S.held = false; S.old = null; S.first = true; S.p = 0;
+      if (S.H) { S.H = null; cv.width = S.w; cv.height = S.h; } S.calm = m.calm; settle(m.id); S.held = false; S.old = null; S.first = true; S.p = 0;
       if (m.drop && !m.calm) { const b = { ...S.k }; S.k = { ...S.k, a: { th: b.th, r: b.r, z: b.z + 120 }, b: { th: b.th, r: b.r, z: b.z }, z: b.z + 120, mode: 'chute', sky: true, moving: false, u: 0, T: 2.3, land: 0, open: 1 }; S.Z[m.id] = { lit: 1, a: 0, b: 0 }; S.arm = 0; }
       if (!S.on) { S.on = true; last = performance.now() - 16; next(loop); }
     },
+    home(m) {
+      DO.open({ id: m.id, calm: m.calm }); if (m.calm) { S.k = { ...S.k, ...footOf(m.id), foot: true }; S.k.th = nearTo(S.k.th, Math.PI / 2 - S.yawT); post({ k: 'land' }); post({ k: 'home' }); return; }
+      homeStart(m);
+    },
+    hurry() { if (S.H) S.H.rate = 2.4; },
+    again() { if (!S.k.foot) { S.go = true; return; } S.k = trip(S.k, S.id, Math.PI / 2 - S.yawT); S.k.T = .95; S.go = S.quick = true; S.p = 0; },
     stop() { S.on = false; },
     set(m) { setCourse(m.id); }, step(m) { const n = MTN_ROUND.length; setCourse(MTN_ROUND[(MTN_ROUND.indexOf(S.id) + m.d + n) % n]); },
     sign(m) { S.sign = m.r; },
@@ -428,7 +493,7 @@ function mtnEngine(cv, post) {
     drop() { if (!S.held) return; S.held = false; setCourse(S.id); },
     tap(m) { let b, bd = 26 * Math.max(1, scale()); for (const p of S.pins) { const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; b = p.id; } } if (b) setCourse(b); },
     // Ride while still on the move: hurry, then go
-    ride() { S.held = false; S.go = true; S.p = 0; if (S.id) setCourse(S.id); },
+    ride() { S.held = false; S.go = true; S.quick = false; S.p = 0; if (S.k.foot) { S.k = trip(S.k, S.id, Math.PI / 2 - S.yawT); } if (S.id) setCourse(S.id); },
     prog(m) { S.p = m.p; if (S.ride) S.ride.p = m.p; },
   };
   return { msg: (m) => DO[m.k](m), S, M };

@@ -5,6 +5,9 @@
 //   MTN.open(how)     the level select, on the last run picked. how: 'drop' = Kiko comes down on his parachute (the start
 //                     screen's Play), 'mode' = same screen again, focus on the mode buttons
 //   MTN.ride(i)       push into course i's run while GAME.load builds it, then start it
+//   MTN.home(i, m, on)  back from a finish: m is what the engine's home wants (79_home.js takes the pictures), on(k) hears
+//                     'up' (the mountain covers the game), 'land', 'home' and 'pick' (another run was picked)
+//   MTN.again(i)      ride the same run again, straight into its gate
 //   MTN.key(dir)      left / right from the keyboard or a controller; true if it was used
 //   MTN.sync()        called whenever the menu changes: puts the mountain away when nothing on screen wants it
 //   MTN.warm()        start the engine early, behind the start screen, so Play finds it ready
@@ -16,7 +19,7 @@ const MTN = (() => {
   const inkOn = (q) => (q >> 16) * 0.3 + (q >> 8 & 255) * 0.59 + (q & 255) * 0.11 < 135 ? '#fff' : '#161422';
   const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cid = (i) => COURSES[i].id, num = (id) => COURSES.findIndex((c) => c.id === id);
-  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2;
+  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2, hear = null;
 
   // ---- the engine: on a worker if we can, else here ----
   function canvas() { const c = document.createElement('canvas'); c.id = 'mtn'; c.className = 'hide'; if (cv) cv.replaceWith(c); else $('menu').before(c); return (cv = c); }
@@ -42,9 +45,10 @@ const MTN = (() => {
     here = true; E = mtnEngine(cv, got);
     if (up) { cv.classList.remove('hide'); size(); send({ k: 'open', id, calm: calm() }); if (riding) { send({ k: 'ride' }); send({ k: 'prog', p: riding.p }); } }
   }
-  const send = (m) => { if (w) w.postMessage(m); else if (E) E.msg(m); };
+  const send = (m, give) => { if (w) w.postMessage(m, give || []); else if (E) E.msg(m); };
   function got(m) {
-    if (m.k === 'sel') { id = m.id; SAVE.set.run = id; saveNow(); SFX.ui(); sign(m.dir); bar(); }
+    if (hear && (m.k === 'up' || m.k === 'land' || m.k === 'home')) hear(m.k);
+    if (m.k === 'sel') { id = m.id; if (hear && !riding) { hear('pick'); hear = null; open('keep'); } SAVE.set.run = id; saveNow(); SFX.ui(); sign(m.dir); bar(); }
     else if (m.k === 'at') { const e = $('m-pct'); if (e) e.textContent = 'Loading ' + Math.round(m.p * 100) + '%'; }
     else if (m.k === 'in' && riding) { riding.in = true; go(); }
   }
@@ -57,7 +61,7 @@ const MTN = (() => {
     send({ k: 'size', w: cw, h: ch, wide }); hang();
   }
   // where the sign ends up, for the pole that ties it to the start gate
-  function hang() { const f = $('m-sign'); if (!f) return; const r = f.getBoundingClientRect(), o = $('wrap').getBoundingClientRect(); send({ k: 'sign', r: [(r.left - o.left) / px, (r.top - o.top) / px, r.width / px, r.height / px].map(Math.round) }); }
+  function hang() { const f = $('m-sign'); if (!f) return send({ k: 'sign', r: null }); const r = { left: 0, top: 0, width: f.offsetWidth, height: f.offsetHeight }; for (let e = f; e && e !== $('wrap'); e = e.offsetParent) { r.left += e.offsetLeft; r.top += e.offsetTop; } if (MENU.el.classList.contains('tall')) r.left -= r.width / 2; const o = { left: 0, top: 0 }, _ = $('wrap').getBoundingClientRect(); send({ k: 'sign', r: [(r.left - o.left) / px, (r.top - o.top) / px, r.width / px, r.height / px].map(Math.round) }); }
 
   // ---- the sign and the buttons ----
   function words(k) {
@@ -87,7 +91,7 @@ const MTN = (() => {
   function open(how) {
     const md = SAVE.set.mode === 'trial' ? 'trial' : 'race', keep = up && !riding && cv && !cv.classList.contains('gone');
     if (!keep) id = MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first';
-    riding = null; start(); clearTimeout(gone); cv.classList.remove('hide', 'gone'); up = true;
+    riding = null; hear = null; start(); clearTimeout(gone); cv.classList.remove('hide', 'gone'); up = true;
     MENU.set(`<h1 class="sr">Pick a run</h1><div id="m-sign" role="status"></div>
       <div id="m-bar"><div id="m-dots" aria-hidden="true"></div>
         <div class="go"><button class="nx" data-step="-1" aria-label="Previous run">◀</button><button id="m-ride" data-go="race">Ride</button><button class="nx" data-step="1" aria-label="Next run">▶</button></div>
@@ -100,15 +104,27 @@ const MTN = (() => {
   }
   const step = (d) => send({ k: 'step', d });
   function key(dir) {
-    if (MENU.screen !== 'courses' || (dir !== 'left' && dir !== 'right')) return false;
+    if ((MENU.screen !== 'courses' && !(MENU.screen === 'home' && $('m-bar'))) || (dir !== 'left' && dir !== 'right')) return false;
     const a = document.activeElement; if (PAD.active && a && a.closest && a.closest('.low')) return false; // a stick walks along the bottom row
     step(dir === 'left' ? -1 : 1); return true;
+  }
+
+  // ---- back from a finish ----
+  function home(i, m, on) {
+    id = SAVE.set.run = cid(i); saveNow(); riding = null; start(); clearTimeout(gone); up = true; cv.style.visibility = 'hidden'; cv.classList.remove('hide', 'gone');
+    MENU.set('', 'home'); size();
+    hear = (k) => { if (k === 'up') requestAnimationFrame(() => { cv.style.visibility = ''; on(k); }); else on(k); };
+    const o = { k: 'home', id, calm: calm(), ...m, x: m.x / px, y: m.y / px, q: m.q / px }; send(o, w ? [m.plate, m.kiko] : null);
+  }
+  function again(i) {
+    if (!GAME.built(i)) return ride(i);
+    riding = { i, p: 1, in: false, built: true }; MENU.screen = 'ride'; MENU.el.classList.add('riding'); send({ k: 'again' }); send({ k: 'prog', p: 1 }); SFX.jump(false);
   }
 
   // ---- riding in ----
   function ride(i) {
     if (riding) return;
-    if (cid(i) !== id) { id = cid(i); send({ k: 'open', id, calm: calm() }); }
+    const from = hear; hear = null; if (cid(i) !== id) { id = cid(i); send(from ? { k: 'set', id } : { k: 'open', id, calm: calm() }); }
     riding = { i, p: 0, in: false, built: false }; MENU.screen = 'ride'; MENU.el.classList.add('riding'); sign(0); send({ k: 'ride' }); SFX.jump(false);
     const R = riding, done = () => { if (riding !== R) return; R.p = 1; R.built = true; send({ k: 'prog', p: 1 }); go(); setTimeout(() => { if (riding === R) { R.in = true; go(); } }, 6000); }; // never hang on the picture
     GAME.load(i, (p) => { if (riding === R) { R.p = p; send({ k: 'prog', p: p * 0.97 }); } }, done);
@@ -116,9 +132,9 @@ const MTN = (() => {
   function go() { const R = riding; if (!R || !R.in || !R.built) return; riding = null; GAME.begin(R.i, true); }
 
   function sync() {
-    const s = MENU.screen, want = up && (s === 'courses' || s === 'ride' || (s === 'records' && GAME.state === 'menu'));
-    MENU.el.classList.toggle('mtn', s === 'courses' || s === 'ride'); if (s !== 'ride') MENU.el.classList.remove('riding');
-    MENU.el.classList.toggle('dim', s === 'records' && want);
+    const s = MENU.screen, want = up && (s === 'courses' || s === 'ride' || s === 'home' || s === 'standings' || (s === 'records' && GAME.state === 'menu'));
+    MENU.el.classList.toggle('mtn', s === 'courses' || s === 'ride' || s === 'home'); if (s !== 'ride') MENU.el.classList.remove('riding');
+    MENU.el.classList.toggle('dim', (s === 'records' || s === 'standings') && want);
     if (!up || want) return;
     up = false; riding = null; const fade = GAME.state === 'race'; cv.classList.add(fade ? 'gone' : 'hide'); // the race shows through as it fades
     clearTimeout(gone); gone = setTimeout(() => { if (!up) { cv.classList.add('hide'); send({ k: 'stop' }); } }, fade ? 450 : 0);
@@ -127,7 +143,7 @@ const MTN = (() => {
   // ---- a hand on the mountain: drag it round, tap the slope beside ----
   function init() {
     const el = MENU.el; let x = null, far = 0;
-    el.addEventListener('pointerdown', (e) => { if (MENU.screen !== 'courses' || e.target.closest('button') || !e.isPrimary) return; x = e.clientX; far = 0; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointerdown', (e) => { if (MENU.screen === 'home') send({ k: 'hurry' }); if ((MENU.screen !== 'courses' && !(MENU.screen === 'home' && $('m-bar'))) || e.target.closest('button') || !e.isPrimary) return; x = e.clientX; far = 0; el.setPointerCapture(e.pointerId); });
     el.addEventListener('pointermove', (e) => {
       if (x == null || !e.isPrimary) return; const d = e.clientX - x; x = e.clientX;
       if (far < 8 && (far += Math.abs(d)) >= 8) send({ k: 'grab' });
@@ -140,7 +156,8 @@ const MTN = (() => {
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     addEventListener('resize', () => { if (up) size(); });
     addEventListener('keydown', (e) => {
-      if (MENU.screen !== 'courses') return;
+      if (MENU.screen === 'home' && !$('m-bar')) send({ k: 'hurry' });
+      if (MENU.screen !== 'courses' && !(MENU.screen === 'home' && $('m-bar'))) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); key(e.key === 'ArrowLeft' ? 'left' : 'right'); }
       else if (e.key === 'Escape') GAME.go('title');
     });
@@ -149,5 +166,5 @@ const MTN = (() => {
     if (!SRC && !late) { setTimeout(() => { if (MENU.screen === 'title') warm(true); }, 2500); return; } // the page has to stop for it: wait until the logo has landed
     start(); if (w) send({ k: 'warm', id: MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first' });
   }
-  return { open, ride, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can: (i) => !!(COURSES[i] && MTN_SPOT[COURSES[i].id] && MTN_GEO[COURSES[i].id]), dbg: () => ({ E, w, id, riding, px }) };
+  return { open, ride, home, again, hang, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can: (i) => !!(COURSES[i] && MTN_SPOT[COURSES[i].id] && MTN_GEO[COURSES[i].id]), dbg: () => ({ E, w, id, riding, px }) };
 })();

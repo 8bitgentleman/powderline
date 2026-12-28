@@ -377,11 +377,15 @@ const MENU = {
     this.set(`<div class="logo disp" style="font-size:64px">Paused</div>${note}<div style="margin-top:18px">
       <button class="btn disp" data-go="resume">Resume</button><button class="btn sec disp" data-go="rewind">Back to last spot</button><button class="btn sec disp" data-go="race" data-arg="${GAME.ci}">Restart</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="book">Trick book</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}<button class="btn sec disp" data-go="courses">Quit</button></div>`, 'pause');
   },
-  results(res) {
-    const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
-    // the medal the screen shows, then "New record!" for a new best (no Pro clip yet: Pro says gold)
+  // the medal the screen shows, then "New record!" for a new best (no Pro clip yet: Pro says gold)
+  resultsSay(res, md) {
     if (md) say([, 'bronze', 'silver', 'gold', 'gold'][md], true);
-    if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results') say('record', true); }, 1200); else say('record', true); }
+    if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results' || MENU.screen === 'home') say('record', true); }, 1200); else say('record', true); }
+  },
+  // over: the whole table, opened from the mountain after a finish (79_home.js)
+  results(res, over) {
+    const par = GAME.par(GAME.ci), md = medalFor(res.time, par), c = COURSES[GAME.ci];
+    if (!over) this.resultsSay(res, md);
     const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
     const lost = res.lost ? ` You lost the most in <b>${res.lost.name}</b> (+${res.lost.d.toFixed(1)} s on your best there).` : '';
     const nextMedal = md < 4 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: <b style="color:var(--sun)">${(res.time - par[md + 1]).toFixed(1)} s</b> to find.${lost}</div>` : `<div class="tag">Faster than the pro line. The mountain is yours.${lost}</div>`;
@@ -396,6 +400,6 @@ const MENU = {
       ${nextMedal}
       <div class="row rstat"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">GRIND</span>${res.grind ? res.grind.toFixed(1) + ' s' : '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
       ${table}
-      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
+      ${over ? '<button class="btn disp" data-go="homeward">Back</button>' : `<button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Runs</button>`}`, over ? 'standings' : 'results');
   },
 };
