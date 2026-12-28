@@ -49,16 +49,18 @@ for new files; pick the slot by what the file needs at load time.
 | 64 | `src/64_paint_worker.js` | paints the ground on a second thread (`paintAway`); falls back to `paintAhead` in 60 |
 | 70 | `src/70_audio.js` | procedural WebAudio SFX and music; `say(id)` plays announcer clips |
 | 72 | `src/72_voice_data.js` | **generated** base64 MP3 clips (`VOICE_DATA`, `VOICE_TEXT`). See [voice.md](voice.md) |
-| 73 | `src/73_thumbs_data.js` | **generated** by `tools/thumbs.js`: `COURSE_THUMBS`, one 256x144 PNG data URL per course, the side-on scene on its Pick a run card. See [tools.md](tools.md#course-thumbnails-toolsthumbsjs) |
 | 74 | `src/74_title_art.js` | **generated** by `tools/title.js`: `TITLE_ART`, the start screen's sprites (logo letters, Kiko from behind, the ledge, clouds, landmarks). See [tools.md](tools.md#start-screen-art-toolstitlejs) |
 | 75 | `src/75_title.js` | the start screen: `TITLE.show / drop / back / hide / tick`, on its own canvas (`#title`). Play makes Kiko jump and the clouds hide the change of screen. Drawn by `menuFrame()` in `90_main.js`; its buttons are `MENU.title` |
+| 76 | `src/76_mtn_data.js` | **generated** by `tools/mountain.js`: course centre lines, landmark voxels and Kiko's frames for the mountain |
+| 77 | `src/77_mtn.js` | the mountain: `mtnEngine(canvas, post)` draws the level select and the ride in. No page and no game state in it, so it runs on a worker (this file and 76 as text). `MTN_SPOT` says which side each course is on. Its messages are listed at the top |
+| 78 | `src/78_mtn_host.js` | the page's half: `MTN.open / ride / key / sync / warm`, the name sign, buttons, dragging. See [the loading screen](#menus-and-the-loading-screen) |
 | 80 | `src/80_ui.js` | save (`SAVE`, `localStorage`), HUD, menus (title, courses, help, settings, pause, results), medals. HUD v2 (v0.35.0): run strip `#h-strip` is a mostly vertical line with a few bends (`stripShape`) carrying rival dots, segmented hype bar, loud stamps (`#h-stomp` STOMPED under the callout, `#h-airL/R` AIR! pops, `#h-send` SEND IT, `#h-boost` BOOST stack), `#h-edge` tag for the nearest off-screen rival, place number only |
 | 82 | `src/82_teach.js` | trick teaching: input mode (key/pad/touch), the How to ride card, first-run kicker lessons, the trick book. See [controls.md](controls.md#teaching-tricks-src82_teachjs-v0360) |
 | 85 | `src/85_touch.js` | touch mode switch, haptics and the two-thumb gestures; `touchGesture()` is pure. See [controls.md](controls.md) |
 | 86 | `src/86_easytouch.js` | the default phone controls: steering slider, BOOST, JUMP / TRICK; `ezRead()` is pure |
 | 84 | `src/84_keys.js` | keyboard steering: `keySteer()` eases the board straight when no arrow is held; pure. See [controls.md](controls.md#keyboard) |
 | 87 | `src/87_pad.js` | game controllers: `padPoll()` once a frame, `padRead()` is pure, glyphs, rumble, menu focus. See [controls.md](controls.md#controllers-src87_padjs) |
-| 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, attract-mode bot, interpolation, ghost playback, the rAF `frame` loop, `boot` |
+| 90 | `src/90_main.js` | input (`readInput`), the `GAME` state machine, building a course a slice at a time (`GAME.load`), interpolation, ghost playback, the rAF `frame` loop, `boot` |
 | | `src/shell.html` | HTML, CSS and HUD/menu markup |
 
 ## Data flow
@@ -140,3 +142,21 @@ COURSES[i] (script string)
 `localStorage` key `powderline.v1` (bests, settings `SAVE.set`), ghosts under
 `powderline.ghost.<courseId>`. `applySettings()` pushes settings into audio, FX and touch.
 `localStorage.clear()` resets everything.
+
+## Menus and the loading screen
+
+No course is built until one is ridden: `frame()` hands every frame to `menuFrame()` while a menu is up, and `GAME.G` is
+null until the first run. The start screen (`TITLE`) and the level select (`MTN`) each have a canvas under `#menu`.
+
+Pressing Ride calls `MTN.ride(i)`: the camera pushes into the run and Kiko's place on the line is how much of the course is
+built. Three things keep that moving:
+
+- **The mountain is drawn by a worker** that owns the canvas (`transferControlToOffscreen`). Without worker canvases, or if
+  the worker breaks, `mtnEngine` runs on the page instead. `#mtn=here` in the address forces that, to test it.
+- **`GAME.load` builds in turns** of 30 ms (20 without the worker). `buildWorld` runs with `BAKE_LATER` set, so `bakeModel`
+  only notes what to bake; the bakes are then worked off through `bakeSteps`, which can stop inside a model. Same pixels.
+- What is left in one piece is `buildCourse` + `buildWorld` without the bakes (0.3 to 1.2 s in the cloud, a fraction of that
+  on a real computer) and the first `renderFrame`. The worker draws through both.
+
+Nothing is built ahead while you browse: a built course holds 120 to 330 MB (Winter Capital about 890) and none is let go.
+Lab courses and deep links are not on the mountain, so they get a plain `Waxing boards n%`.

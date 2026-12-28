@@ -37,6 +37,7 @@ on 8765). Images: project files `leaderboard/`.
   best time of each section, best trick score / biggest trick / longest grind (s) / longest air (s) / biggest combo,
   races and wins. Old saves seed the top five with the existing best run.
 - Sections: split gate to split gate, named after the room they start in (`sectionNames`).
-- Screens: Pick a run cards (medal badge, best time, four medal tiles, time to the next medal, best race place,
-  tricks), Records (`MENU.records(ci)`, tabs per course), Results (medal tiles, time to the next medal, the section
+- Screens: The level select's name sign (medal badge, best time, time to the next medal) and its dots (one a course, in the
+  colour of your medal); Records (`MENU.records(ci)`, tabs per
+  course, four medal tiles, best race place, totals), Results (medal tiles, time to the next medal, the section
   where the run lost most against your best). No awards screen and no "#N of M runs" (Matt: players won't like it).

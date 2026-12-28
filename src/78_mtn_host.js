@@ -20,13 +20,16 @@ const MTN = (() => {
 
   // ---- the engine: on a worker if we can, else here ----
   function canvas() { const c = document.createElement('canvas'); c.id = 'mtn'; c.className = 'hide'; if (cv) cv.replaceWith(c); else $('menu').before(c); return (cv = c); }
+  const SRC = (() => { // the engine's text for the worker; '' where a worker can't draw (or #mtn=here, to test that)
+    const a = PW_SRC.indexOf('// ==== ' + '76_mtn_data.js ===='), b = PW_SRC.indexOf('// ==== ' + '78_mtn_host.js ====');
+    return a >= 0 && b > a && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && HTMLCanvasElement.prototype.transferControlToOffscreen && !/[?#&]mtn=here\b/.test(location.href) ? PW_SRC.slice(a, b) : '';
+  })();
   function start() {
     if (w || E) return;
     canvas();
-    const a = PW_SRC.indexOf('// ==== ' + '76_mtn_data.js ===='), b = PW_SRC.indexOf('// ==== ' + '78_mtn_host.js ====');
-    if (a >= 0 && b > a && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && cv.transferControlToOffscreen && !/[?#&]mtn=here\b/.test(location.href)) {
+    if (SRC) {
       try {
-        w = new Worker(URL.createObjectURL(new Blob([PW_PRE + PW_SRC.slice(a, b) + '\nmtnServe();\n'], { type: 'text/javascript' })));
+        w = new Worker(URL.createObjectURL(new Blob([PW_PRE + SRC + '\nmtnServe();\n'], { type: 'text/javascript' })));
         w.onmessage = (e) => got(e.data); w.onerror = (e) => { e.preventDefault(); local('error: ' + e.message); };
         const o = cv.transferControlToOffscreen(); w.postMessage({ canvas: o }, [o]); here = false; return;
       } catch (e) { local(String(e)); return; }
@@ -142,6 +145,9 @@ const MTN = (() => {
       else if (e.key === 'Escape') GAME.go('title');
     });
   }
-  function warm() { start(); if (w) send({ k: 'warm', id: MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first' }); }
+  function warm(late) {
+    if (!SRC && !late) { setTimeout(() => { if (MENU.screen === 'title') warm(true); }, 2500); return; } // the page has to stop for it: wait until the logo has landed
+    start(); if (w) send({ k: 'warm', id: MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first' });
+  }
   return { open, ride, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can: (i) => !!(COURSES[i] && MTN_SPOT[COURSES[i].id] && MTN_GEO[COURSES[i].id]), dbg: () => ({ E, w, id, riding, px }) };
 })();
