@@ -171,7 +171,7 @@ Going right from First Tracks on the level select runs from easy to hard (Matt, 
 | 4 | Pocket Peak | Advanced | 0.88 |
 | 5 | Hoodoo | Advanced | 0.88 |
 | 6 | Neon Couloir | Expert | 0.87 |
-| 7 | Ice Coast | Intermediate | 2.06 |
+| 7 | Ice Coast | Expert (was Intermediate, Matt 2026-12-28) | 2.06 |
 | 8 | Lantern Rampart | Expert | 2.68 |
 | 9 | Winter Capital | Expert | 2.50 |
 | 10 | Rime Temple | Expert | 3.21 |
