@@ -18,6 +18,8 @@ const real = COURSES.filter((c) => !/^lab/.test(c.id));
 for (const c of real) ok(MTN_SPOT[c.id] && MTN_GEO[c.id] && MTN_GEO[c.id].tod === c.tod && E.M.runs[c.id].length > 30, c.id + ' is not on the mountain (MTN_SPOT, then node tools/mountain.js)');
 ok(MTN_ROUND.length === real.length, 'the round visits ' + MTN_ROUND.length + ' of ' + real.length);
 
+ok(MTN_ROUND.join(' ') === 'first lampline glass pocket hoodoo couloir coast lantern capital rime', 'not from easy to hard (docs/course_method.md): ' + MTN_ROUND.join(' '));
+
 E.msg({ k: 'size', w: 180, h: 360, wide: false }); E.msg({ k: 'open', id: 'first', drop: true }); run(1);
 ok(said[0] && said[0].k === 'up' && S.k.z > E.M.runs.first[0][2] + 10, 'the drop: he should still be in the air after 1 s'); run(3); rest('drop');
 for (const d of [1, -1]) { const seen = []; for (let i = 0; i < MTN_ROUND.length; i++) { E.msg({ k: 'step', d }); seen.push(S.id); run(3.2); rest('step ' + d); } ok(new Set(seen).size === MTN_ROUND.length && S.id === 'first', 'the arrows do not go right round: ' + seen); }

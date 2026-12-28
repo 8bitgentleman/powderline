@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.68.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | the runs are rearranged round the mountain: right from First Tracks goes from easy to hard, as measured; Ice Coast's label is now Expert |
   | v0.67.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | new start screen (Kiko on the edge above the clouds, Play drops into the mountain); the level select is one voxel mountain instead of cards; pressing Ride rides down it while the course builds, and the picture keeps moving; the title no longer waits for a course to be built |
   | v0.66.4 | (Pages, on merge) | PR from `claude/project-thread-hc4o1e` | nobody gets stuck: crash twice at one spot and you are put back in a lane that runs clear past it, four times and you are put just past it (every course); a crevasse fall puts you back in line with its kicker; Lantern Rampart's Gatehouse Hall can be read and ridden: half the columns and beams, hazard feet, screens turned across the aisle, rail bars later on their rails; `test/stuck.js` |
   | v0.66.3 | (Pages, on merge) | PR from `claude/project-thread-5wbvnn` | results on phones: the standings are a dark card with even columns that fits the screen, points earned under each time and score, no sideways scroll; sections read by their real names (Pond Loop, not Lp_pond) |
@@ -66,7 +67,6 @@ _Checked against the code for v0.13.0 (2026-12-13). Sections below are history a
 
 **Only Matt can do these (by hand):**
 - [ ] Mountain and loading (v0.67.0): on the Android phone and on Safari, does the mountain turn smoothly, and does Kiko keep riding while a course loads? Only headless Chromium has been checked.
-- [ ] Arrow order on the mountain: round it as now, easy to hard, or move the courses so that going round is easy to hard (`MTN_SPOT`, `src/77_mtn.js`)?
 - [ ] Slider and buttons + quiet screen (v0.62.0): play it on the Android phone. Is the slider too twitchy or too slow, are the buttons where your thumb lands, does BOOST feel fast enough without the shake?
 - [ ] Keyboard steering (v0.63.0): the board straightens when you let go of the arrow. Does it feel like help or like it fights you, above all on long diagonals, forks and lining up rails? Strength is `KEYEASE.EASE` in `src/84_keys.js`.
 - [ ] Marks (v0.65.0): do the side arrows say "go round" at speed, and does tapping jump on the red arrows feel right on rails? Too many arrows anywhere?
