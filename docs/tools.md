@@ -252,12 +252,27 @@ For Matt (and anyone driving the game by hand): a hidden dev mode inside the gam
 - New course tokens, props and rooms need no change here: targets come from `C.F` and `roomsOf`, props from
   `PROPS` and `PROP_TOK`.
 
+## Start screen art (`tools/title.js`)
+
+`node tools/title.js` renders the start screen's sprites from the game's own models (with `tools/thumbs/render.js`) into
+`src/74_title_art.js`. Rerun it after changing Kiko, the pagoda, the lighthouse, the glass wing or the hoodoo tower.
+Names starting `w` / `p` are the landscape / portrait sizes. The letter shapes are in `tools/title/glyphs.json` (the logo
+font sampled 30 cells tall). This renderer mirrors lettering painted on a model, so flip a model that carries words.
+
+## The mountain's data (`tools/mountain.js`)
+
+`node tools/mountain.js` writes `src/76_mtn_data.js` for the level select: each course's centre line (61 points), the
+landmarks (the game's models, shrunk and turned; the list is in the tool) and Kiko's frames. About 4 s, pure node. Rerun it
+after adding or reshaping a course or changing a listed model. A new course needs a side of the mountain first (`MTN_SPOT`
+in `src/77_mtn.js`), then a giant landmark (`G(...)` in its landmark section). `node test/mtn.js` says what is missing.
+
 ## Course thumbnails (`tools/thumbs.js`)
 
-The Pick a run cards show one small invented scene per course: a side-on (horizontal camera) voxel diorama built from
+The course cards had one small invented scene each until v0.67.0, when the mountain replaced them; the scenes and the
+renderer stay for docs and as the source of sprites (`tools/title.js` and `tools/mountain.js` use it). Each is a side-on (horizontal camera) voxel diorama built from
 that course's own models, with Kiko doing the course's move. `node tools/thumbs.js [id ...]` renders them (~1 s each,
-pure node, no browser) into `src/73_thumbs_data.js` (generated and committed, like the voice data) and
-`build/thumbs/<id>.png` (as shipped) and `<id>@4x.png` (to look at). The build does not run it: rerun it after you
+pure node, no browser) into
+`build/thumbs/<id>.png` and `<id>@4x.png` (to look at). The build does not run it: rerun it after you
 change a scene or a model a scene uses, and commit the data file. A course with no scene file gets no picture.
 
 - `tools/thumbs/load.js` runs the game's `src/` up to `6x_` in a node vm (as `course-map.js` does) for `MODEL_DEFS`,

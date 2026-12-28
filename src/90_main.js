@@ -67,8 +67,37 @@ const GAME = {
     return this._courses[i];
   },
   world(i) { const c = this.course(i); if (!c.W) c.W = buildWorld(c.C); return c.W; },
+  built(i) { const c = this._courses[i]; return !!(c && c.W && !c.busy); },
+  // Build course i a slice at a time, so the page keeps drawing and answering. prog(0..1) as it goes, done() at the end.
+  // Laying the course out and placing its scenery is one block; most of the time is baking its models at every angle
+  // (bakeSteps, vendor/10_stack.js), and that is what gets cut up.
+  *building(i) {
+    if (this.built(i)) return;
+    yield 0;
+    const c = this.course(i); yield 0.03;
+    c.busy = true; BAKE_LATER = [];
+    let q; try { this.world(i); } finally { q = BAKE_LATER; BAKE_LATER = null; }
+    const cost = ([m, N]) => 2000 + N * m.n * m.sw * m.sh; let all = 0, at = 0; for (const e of q) all += cost(e);
+    for (const e of q) { yield 0.08 + 0.92 * at / all; for (const u of bakeSteps(e[0], e[1])) yield 0.08 + 0.92 * (at + cost(e) * u) / all; at += cost(e); }
+    c.busy = false;
+  },
+  load(i, prog, done) {
+    const job = this.building(i), turn = MTN.here ? 20 : 30, ch = new MessageChannel(); // ms at a time
+    const wait = () => { if (MTN.here && document.visibilityState !== 'hidden') requestAnimationFrame(() => ch.port2.postMessage(0)); else ch.port2.postMessage(0); };
+    ch.port1.onmessage = () => {
+      const t0 = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t0 < turn);
+      if (r.done) { ch.port1.close(); done(); } else { prog(r.value); wait(); }
+    };
+    wait();
+  },
+  // into the run. first: draw a frame before the menu goes, so what the start shows is baked
+  begin(i, first) {
+    this.start(i, false); if (first) renderFrame(this.G, 0);
+    this.state = 'race'; MENU.hide(); auMusic(true);
+    const f = this.onBegin; this.onBegin = null; if (f) f();
+  },
   start(i, attract) {
-    this.ci = i;
+    this.ci = i; TITLE.hide();
     const C = this.course(i).C, W = this.world(i);
     // knocked-over props stand back up for a new run
     for (let o = 0; o < W.ofl.length; o++) W.ofl[o] &= ~OB_GONE;
@@ -93,26 +122,31 @@ const GAME = {
   },
   go(where, arg) {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
-    if (where === 'race') { // a new course's world is built (and what the start shows baked) behind a word on screen
-      const fresh = !this._courses[+arg] || !this._courses[+arg].W;
-      const go = (first) => { this.start(+arg, false); if (first) renderFrame(this.G, 0); this.state = 'race'; MENU.hide(); auMusic(true); };
-      if (!fresh) { go(); return; }
-      MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading'); setTimeout(() => go(true), 30); return; }
+    if (where === 'play') { TITLE.drop(() => this.go('courses', 'drop')); return; } // Kiko jumps; the clouds hide the change
+    if (where === 'race') {
+      if (this.state === 'menu' && MENU.screen === 'courses' && MTN.can(+arg)) { MTN.ride(+arg); return; } // the ride down the mountain is the loading screen
+      if (this.built(+arg)) { this.begin(+arg); return; }
+      // anywhere else (the dev lab, a deep link): a plain count
+      const word = (p) => `Waxing <b>boards</b> ${Math.round(p * 100)}%`;
+      MENU.set(`<div class="logo disp" id="waxing" style="font-size:44px">${word(0)}</div>`, 'loading');
+      this.load(+arg, (p) => { const e = $('waxing'); if (e) e.innerHTML = word(p); }, () => this.begin(+arg, true)); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
     if (where === 'records') { MENU.records(arg); return; }
     if (where === 'book') { MENU.book(); return; }
     if (where === 'relearn') { LESSON.reset(); MENU.settings(); return; }
-    if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
+    if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses('mode'); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
-      if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
-      if (where === 'courses') { // the medal times are usually ridden by now (53_pars.js); if not, wait for them
-        if (parsReady()) { MENU.courses(); return; }
-        MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading');
-        parsWhen(() => { if (MENU.screen === 'loading') MENU.courses(); }); return; }
-      MENU[where]();
+      if (where === 'courses' || where === 'title') this.toMenu();
+      MENU[where](arg);
     }
+  },
+  // out of a run and into the menus, which have their own backdrop (menuFrame): the run behind stops
+  toMenu() {
+    if (this.state === 'menu') return;
+    if (this.G && PLOG.run) PLOG.end(this.G, 'quit');
+    this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide');
   },
   // back to the last spot you were cleanly on the run (the off-course respawn, on demand):
   // pause menu, Q / Backspace, the pad's View/Select, and the touch ↺ that shows when you're stuck
@@ -323,12 +357,22 @@ function frameWork(ms) {
   if (!FRAME_CAP.cap && FRAME_CAP.work > 7) FRAME_CAP.cap = true;
   else if (FRAME_CAP.cap && FRAME_CAP.work < 5) FRAME_CAP.cap = false;
 }
+// The menus' frame: no course is built or drawn behind them (until v0.67.0 a bot rode First Tracks there, so the game
+// built that course before it could show its title). The start screen and the level select draw themselves.
+const menuShowing = () => GAME.state === 'menu' && !!MENU.screen;
+function menuFrame(dt) {
+  padPoll(dt);
+  if (typeof TITLE !== 'undefined') TITLE.tick(dt);
+  if (GAME.G) auRider(GAME.G.run.rider, false, GAME.G.rgz);
+  auTick(); sayTick();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (FRAME_CAP.cap && GAME.drawn && now - GAME.drawn < 11) return;
   GAME.drawn = now;
   const w0 = performance.now();
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
+  if (menuShowing()) { menuFrame(dt); return; }
   const G = GAME.G; if (!G) return;
   padPoll(dt);
   const running = GAME.state === 'race' || GAME.state === 'results' || GAME.state === 'menu';
@@ -411,8 +455,8 @@ function boot() {
   }
   addEventListener('touchstart', () => { auInit(); inputMode('touch'); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
-  GAME.start(0, true);
-  MENU.title();
+  MTN.init(); MENU.title();
+  setTimeout(() => MTN.warm(), 600); // once the start screen is up
   requestAnimationFrame(frame);
 }
 boot();

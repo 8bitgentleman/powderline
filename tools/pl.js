@@ -264,10 +264,10 @@ async function withGame(a, fn) {
   // the game loop must not run by itself: we step it
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; try { localStorage.clear(); } catch (e) {} });
   await page.goto('file://' + htmlPath(a), { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.G, null, { timeout: 60000 });
+  await page.waitForFunction(() => typeof GAME !== 'undefined' && MENU.screen, null, { timeout: 60000 });
   await page.addScriptTag({ content: PLX_SRC });
   // a mock layer monkey-patches the game: reload before the next shot
-  page.fresh = async () => { await page.goto('file://' + htmlPath(a), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.G, null, { timeout: 60000 }); await page.addScriptTag({ content: PLX_SRC }); };
+  page.fresh = async () => { await page.goto('file://' + htmlPath(a), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => typeof GAME !== 'undefined' && MENU.screen, null, { timeout: 60000 }); await page.addScriptTag({ content: PLX_SRC }); };
   try { return await fn(page); }
   catch (e) { if (errs.length) console.error('page errors:', errs.slice(0, 5).join(' | ')); throw e; }
   finally { await browser.close(); }

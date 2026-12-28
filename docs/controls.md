@@ -227,3 +227,12 @@ holding a steer into the slope at the start no longer trips it.
 Matt didn't know tuck existed (his play logs: 2-5% of the snow tucked, on a pad). Now: the pad auto-tucks like
 touch; the How to ride card has a Tuck row for every input; the first lesson (before POP) is TUCK, taught on the snow
 and done after 3 s tucked; a cyan TUCK pill by the speed shows while you are tucked.
+
+## The level select
+
+| | Keyboard | Controller | Touch or mouse |
+|---|---|---|---|
+| Next run round the mountain | Left / Right | d-pad or stick left / right | the arrows, tap the slope beside, or drag the mountain |
+| Ride | Enter | A | RIDE |
+| Bottom row (Back, Race / Time trial, Records) | Tab | down, then left / right | tap |
+| Back to the title | Esc | B | Back |

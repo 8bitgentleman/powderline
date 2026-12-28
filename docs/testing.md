@@ -72,7 +72,7 @@ can be seen in time, `test/human.js` for what hands can do.
 `botInput(C, r, skill, mem)` in `50_sim.js`, skill `'clean'` (no tricks, safe lines) or `'pro'`
 (tricks, hype boost). They plan rail lines (`botRailPlan`, `botRailLat`), steer by the leading board
 end, steer round solid props, jump cracks they drift toward, and stay out of secret lanes. The same
-bot drives the attract mode behind the menus. Medal pars (`GAME.par` in `90_main.js`) are derived
+bot rides for the tools and the dev lab. Medal pars (`GAME.par` in `90_main.js`) are derived
 from bot times, so any course or physics change moves the medals. The pro beats the clean bot by
 20–27%: gold needs tricks and boost, silver is a clean run.
 

@@ -285,41 +285,22 @@ const GAME_VERSION = '@@VERSION@@';
 const MENU = {
   el: null, screen: '',
   init() { this.el = $('menu'); },
-  hide() { this.el.classList.add('hide'); this.screen = ''; },
+  hide() { this.el.classList.add('hide'); this.screen = ''; MTN.sync(); },
   set(html, screen) {
-    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
+    this.el.classList.remove('hide'); this.el.classList.toggle('home', screen === 'title'); this.el.classList.toggle('sky', screen !== 'title' && TITLE.up); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen; MTN.sync();
     const first = this.el.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true });
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
     padHints();
   },
   title() {
-    this.set(`<div class="logo disp">Powder<b>line</b></div>
-      <div class="tag">${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][COURSES.length] || COURSES.length} runs down the mountains. Go big, land clean, and burn your HYPE to beat the clock.</div>
-      <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
+    // the scene (Kiko, clouds, the logo) is 75_title.js. .logo is the words for screen readers and the long-press target
+    // over the drawn letters (89_dev.js); coming back from the level select, the clouds cover the change
+    if (this.screen === 'courses' && !TITLE.up) return TITLE.back(() => { this.screen = ''; this.title(); });
+    TITLE.show();
+    this.set(`<h1 class="logo">Powderline</h1>
+      <button class="btn disp play" data-go="play">Play</button><div class="more"><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}</div>`, 'title');
   },
-  courses() {
-    let gold = 0, silver = 0, wins = 0;
-    const cards = COURSES.map((c, i) => {
-      const b = SAVE.best[c.id], R = SAVE.runs[c.id] || {}, par = GAME.par(i), t = b ? b.t : null, md = medalFor(t, par);
-      if (md >= 3) gold++; if (md >= 2) silver++; wins += R.wins || 0;
-      const chips = (b && b.place ? `<span class="chip on pix">🏁 BEST ${ordinal(b.place).toUpperCase()}</span>` : '') + (b && b.score ? `<span class="chip pix">TRICKS ${b.score.toLocaleString()}</span>` : '');
-      const pic = COURSE_THUMBS[c.id]; // a side-on scene of the course (73_thumbs_data.js, tools/thumbs.js)
-      return `<div class="card" tabindex="0" data-go="race" data-arg="${i}">
-        ${pic ? `<img class="thumb" src="${pic}" alt="">` : ''}<h3 class="disp">${c.name}</h3><div class="d pix">${c.diff.toUpperCase()} · ${c.tod.toUpperCase()}</div>
-        ${t != null ? `<div class="big">${medalBadge(md)}<span class="t disp m${md}">${fmtTime(t)}</span></div>` : `<div class="s">${c.blurb}</div>`}
-        ${medalTiles(par, t)}
-        ${t != null ? `<div class="gap disp">${nextMedalLine(par, t)}</div>` : ''}
-        ${chips ? `<div class="chips">${chips}</div>` : ''}
-      </div>`;
-    }).join('');
-    const md = SAVE.set.mode === 'trial' ? 'trial' : 'race', n = COURSES.length;
-    const modes = `<div class="modes"><button class="btn${md === 'race' ? '' : ' sec'} disp" data-go="mode" data-arg="race">Race</button><button class="btn${md === 'trial' ? '' : ' sec'} disp" data-go="mode" data-arg="trial">Time trial</button></div>
-      <div class="tag">${md === 'race' ? 'Five rivals ride with you: Pip, Bram, Sela, Moz and Dot. Each picks its own lines.' : 'Just you, the clock and your best-run ghost.'}</div>`;
-    const sum = `<div class="sum"><div><b class="m3">★ ${gold}/${n}</b>Gold</div><div><b class="m2">● ${silver}/${n}</b>Silver+</div><div><b style="color:var(--sun)">${wins}</b>Race wins</div></div>`;
-    // header in one band (logo left, totals right) so four cards fit an artifact frame without much scrolling
-    this.set(`<div class="chead"><div class="logo disp">Pick a <b>run</b></div>${sum}</div>${modes}<div class="cards c${n}">${cards}</div><button class="btn sec disp" data-go="records" data-arg="0">Records</button><button class="btn sec disp" data-go="title">Back</button>`, 'courses');
-    const pn = this.el.querySelector('.panel'); pn.classList.add('wide', 'cpick'); pn.scrollTop = 0;
-  },
+  courses(how) { MTN.open(how); }, // the mountain (78_mtn_host.js)
   // per-course records: top five runs, best of each section, medal times, bests
   records(ci) {
     ci = +ci || 0;
@@ -347,7 +328,10 @@ const MENU = {
       stat('LONGEST AIR', R.air ? R.air.toFixed(1) + ' s' : '—'),
       stat('RACES', R.races ? (R.wins || 0) + (R.wins === 1 ? ' win' : ' wins') : '—', R.races ? 'of ' + R.races + (b.place ? ' · best ' + ordinal(b.place) : '') : ''),
     ].join('');
-    this.set(`<div class="logo disp" style="font-size:54px">Your <b>records</b></div><div class="tabs">${tabs}</div>
+    let gold = 0, silver = 0, wins = 0; const n = COURSES.length;
+    COURSES.forEach((k, i) => { const q = SAVE.best[k.id], m = q ? medalFor(q.t, GAME.par(i)) : 0; if (m >= 3) gold++; if (m >= 2) silver++; wins += (SAVE.runs[k.id] || {}).wins || 0; });
+    const sum = `<div class="sum"><div><b class="m3">★ ${gold}/${n}</b>Gold</div><div><b class="m2">● ${silver}/${n}</b>Silver+</div><div><b style="color:var(--sun)">${wins}</b>Race wins</div></div>`;
+    this.set(`<div class="chead"><div class="logo disp" style="font-size:54px">Your <b>records</b></div>${sum}</div><div class="tabs">${tabs}</div>
       <div class="grid2"><div class="boxx"><h4>TOP RUNS${R.n ? ' · ' + R.n + ' RUNS RIDDEN' : ''}</h4>${table}${splits}</div>
       <div><div class="boxx"><h4>MEDAL TIMES${b.t != null ? ' · YOUR BEST ' + fmtTime(b.t) : ''}</h4>${medalTiles(par, b.t, true)}${b.t != null ? `<div class="gap disp">${nextMedalLine(par, b.t)}</div>` : ''}</div>
       <div class="boxx" style="margin-top:12px"><h4>BESTS</h4><div class="stats">${bests}</div></div></div></div>

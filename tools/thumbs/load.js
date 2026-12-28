@@ -12,5 +12,5 @@ const fakeCanvas=()=>{const cv={width:0,height:0,style:{}};const ctx=new Proxy({
 class ImageData{constructor(d,w,h){this.data=d;this.width=w;this.height=h}}
 const sb={console,Math,performance,ImageData,document:{createElement:fakeCanvas},API:null};
 vm.createContext(sb);
-vm.runInContext(files.map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nAPI={MODEL_DEFS,Vox,vRail,vKicker,COURSES,vRider,hashf,mulberry32,shadeCol,PROPS:typeof PROPS!=="undefined"?PROPS:null};',sb);
+vm.runInContext(files.map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nAPI={buildCourse,MODEL_DEFS,Vox,vRail,vKicker,COURSES,vRider,hashf,mulberry32,shadeCol,PROPS:typeof PROPS!=="undefined"?PROPS:null};',sb);
 module.exports=sb.API;
