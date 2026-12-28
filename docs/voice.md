@@ -76,6 +76,7 @@ The music is one synthesised 8-bar loop at 128 bpm (about 15 s: kick, snare, hat
 drops a tone for bars 5 to 8, and a triangle lead on odd bars), the same on every course. It plays only
 during a run, and the announcer ducks it. No music is generated offline.
 
-Default levels (v0.46.1, Matt: too loud): SFX 65%, music 60%, voice 65% of the bus gains (sfx 0.8,
-music 0.3, voice 1.1). A save from before then that still sits at 100% on a slider takes the new default
-once (`set.audio2` marks the move); a level the player chose is kept.
+Default levels: SFX 65%, music 60%, voice 30% of the bus gains (sfx 0.8, music 0.3, voice 1.1). v0.46.1
+lowered all three from 100% (Matt: too loud), and the voice was halved again from 65% later (Matt, 2026-12-28).
+A save that still sits on an old default (100% from before v0.46.1, or 65% voice) takes the new default once
+(`set.audio2`, `set.audio3` mark the moves); any other level the player chose is kept.

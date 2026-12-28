@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.68.1 | (Pages, on merge) | PR 56 | the announcer's default volume halves, 65% to 30%; a save still on the old 65% moves down once |
   | v0.68.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | the runs are rearranged round the mountain: right from First Tracks goes from easy to hard, as measured; Ice Coast's label is now Expert |
   | v0.67.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | new start screen (Kiko on the edge above the clouds, Play drops into the mountain); the level select is one voxel mountain instead of cards; pressing Ride rides down it while the course builds, and the picture keeps moving; the title no longer waits for a course to be built |
   | v0.66.4 | (Pages, on merge) | PR from `claude/project-thread-hc4o1e` | nobody gets stuck: crash twice at one spot and you are put back in a lane that runs clear past it, four times and you are put just past it (every course); a crevasse fall puts you back in line with its kicker; Lantern Rampart's Gatehouse Hall can be read and ridden: half the columns and beams, hazard feet, screens turned across the aisle, rail bars later on their rails; `test/stuck.js` |

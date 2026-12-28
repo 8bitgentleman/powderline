@@ -7,10 +7,12 @@ const SAVE = (() => {
   // saves from before the records screen: the best run becomes the first entry of its top five
   for (const id in d.best) { const b = d.best[id]; if (b.t != null && !d.runs[id]) d.runs[id] = { n: 1, top: [{ t: b.t, mode: '', place: 0, bails: null, score: b.score || 0, d: null }], sec: b.splits ? sectionTimes(b.splits, b.t) : [] }; }
   // audio defaults were 100% until v0.46.1, too loud (Matt). A save from before then that still sits at 100 never
-  // moved that slider, so it takes the new default; a level the player set themselves is kept.
-  const AUD = { sfx: 0.65, music: 0.6, voice: 0.65 };
+  // moved that slider, so it takes the new default; a level the player set themselves is kept. The announcer
+  // was halved again later (Matt, 2026-12-28): a save still on the old 65% voice default moves down the same way.
+  const AUD = { sfx: 0.65, music: 0.6, voice: 0.3 };
   if (d.set && !d.set.audio2) for (const k in AUD) if (d.set[k] === 1) d.set[k] = AUD[k];
-  d.set = Object.assign({ mute: false, sfx: AUD.sfx, music: AUD.music, voice: AUD.voice, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true, hud: 'quiet' }, d.set, { audio2: true });
+  if (d.set && !d.set.audio3 && d.set.voice === 0.65) d.set.voice = AUD.voice;
+  d.set = Object.assign({ mute: false, sfx: AUD.sfx, music: AUD.music, voice: AUD.voice, fx: 1, ghost: true, haptics: true, touchSens: 1, mode: 'race', rivals: 'pro', catchup: true, depth: true, hud: 'quiet' }, d.set, { audio2: true, audio3: true });
   // phone controls (v0.62.0): the slider and buttons for everyone, except a save that had asked for the classic buttons
   if (!d.set.touchMode) d.set.touchMode = d.set.touchButtons ? 'classic' : 'easy';
   return d;
