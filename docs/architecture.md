@@ -159,4 +159,7 @@ built. Three things keep that moving:
   on a real computer) and the first `renderFrame`. The worker draws through both.
 
 Nothing is built ahead while you browse: a built course holds 120 to 330 MB (Winter Capital about 890) and none is let go.
-Lab courses and deep links are not on the mountain, so they get a plain `Waxing boards n%`.
+**Next run** on the results screen follows the mountain's easy-to-hard order (`MTN.next`) and rides in the same way: the mountain
+fades in at the course just ridden and Kiko travels to the next gate. Any mountain course that still has to be built gets it too,
+wherever it's started from. Retry and Restart start at once. Lab courses are not on the mountain, so they get a plain
+`Waxing boards n%`.

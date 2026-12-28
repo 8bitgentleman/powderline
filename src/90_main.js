@@ -125,9 +125,12 @@ const GAME = {
     if (where === 'fs') { if (!FS.ok()) return FS.help(); FS.toggle(); setTimeout(() => { if (MENU.screen === 'title') MENU.title(); else if (MENU.screen === 'pause') MENU.pause(); }, 250); return; }
     if (where === 'play') { TITLE.drop(() => this.go('courses', 'drop')); return; } // Kiko jumps; the clouds hide the change
     if (where === 'race') {
-      if (this.state === 'menu' && (MENU.screen === 'courses' || MENU.screen === 'home') && MTN.can(+arg)) { MTN.ride(+arg); return; } // the ride down the mountain is the loading screen
+      // the ride down the mountain is the loading screen: from the level select, on to another run from the results, or
+      // any time a course still has to be built. Retry and Restart start at once.
+      const onto = this.state === 'results' && +arg !== this.ci;
+      if (MTN.can(+arg) && (MENU.screen === 'courses' || MENU.screen === 'ride' || MENU.screen === 'home' || onto || !this.built(+arg))) { MTN.ride(+arg, onto ? this.ci : +arg); return; }
       if (this.built(+arg)) { this.begin(+arg); return; }
-      // anywhere else (the dev lab, a deep link): a plain count
+      // a lab course has no place on the mountain: a plain count
       const word = (p) => `Waxing <b>boards</b> ${Math.round(p * 100)}%`;
       MENU.set(`<div class="logo disp" id="waxing" style="font-size:44px">${word(0)}</div>`, 'loading');
       this.load(+arg, (p) => { const e = $('waxing'); if (e) e.innerHTML = word(p); }, () => this.begin(+arg, true)); return; }

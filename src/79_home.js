@@ -28,6 +28,7 @@ const HOMEWARD = (() => {
   }
   function near(G) {
     if (GAME.finishT > 1.3 || !MTN.can(GAME.ci)) return;
+    if (O.G !== G) { O.G = G; MTN.ready(GAME.ci); }
     const t0 = performance.now(), C = G.C, w = V.W * WIDE / 2, up = (V.ay + V.H * (TALL - 1) / 2) / SQ, dn = (V.H * (1 + (TALL - 1) / 2) - V.ay) / SQ, ca = Math.cos(cam.ang), sa = Math.sin(cam.ang), L = [];
     for (let a = -dn; a <= up; a += 90) for (let b = -w; b <= w; b += 90) L.push([Math.hypot(a, b), Math.floor((cam.x + ca * a - sa * b) / CS), Math.floor((cam.y + sa * a + ca * b) / CS)]);
     L.sort((p, q) => p[0] - q[0]);
@@ -50,15 +51,14 @@ const HOMEWARD = (() => {
     if (k === 'up') { GAME.state = 'menu'; SFX.jump(true); }
     else if (k === 'land') { SFX.stomp(2); haptic('hard'); panel(true); MENU.resultsSay(O.res, medalFor(O.res.time, GAME.par(O.res.ci))); }
   }
-  const nextOf = (ci) => { const n = MTN_ROUND.length, k = MTN_ROUND[(MTN_ROUND.indexOf(COURSES[ci].id) + 1) % n]; return COURSES.findIndex((c) => c.id === k); };
   function panel(fresh) {
-    const res = O.res, ci = res.ci, c = COURSES[ci], P = MTN_SPOT[c.id], par = GAME.par(ci), md = medalFor(res.time, par), nx = nextOf(ci), me = res.order ? res.order.findIndex((e) => e.you) : -1;
+    const res = O.res, ci = res.ci, c = COURSES[ci], P = MTN_SPOT[c.id], par = GAME.par(ci), md = medalFor(res.time, par), nx = MTN.next(ci), me = res.order ? res.order.findIndex((e) => e.you) : -1;
     const col = '#' + P.col.toString(16).padStart(6, '0'), ink = (P.col >> 16) * 0.3 + (P.col >> 8 & 255) * 0.59 + (P.col & 255) * 0.11 < 135 ? '#fff' : '#161422';
     MENU.set(`<h1 class="sr">${c.name}: result</h1><div id="m-sign" class="fin" role="status" style="background:${col}"><div class="now" style="background:${col};color:${ink}">
         <div class="top"><span>${c.name}</span>${res.pb ? '<span>New best</span>' : ''}</div>
         <div class="disp">${me < 0 ? (md ? MEDALS[md] : 'Finished') : me === 0 ? 'You win!' : ordinal(me + 1) + ' place'}</div>
         <div class="best">${medalBadge(md)}<span class="t">${fmtTime(res.time)}</span></div><div class="best"><span>${nextMedalLine(par, res.time)}</span></div></div></div>
-      <div id="m-bar" class="fin"><div class="go"><button id="m-ride" data-go="race" data-arg="${nx}"><small>Next run</small><span>${COURSES[nx].name}</span></button><button id="m-again" data-go="again">Ride again</button></div>
+      <div id="m-bar" class="fin"><div class="go">${nx < 0 ? '<button id="m-ride" data-go="courses"><span>All runs</span></button>' : `<button id="m-ride" data-go="race" data-arg="${nx}"><small>Next run</small><span>${COURSES[nx].name}</span></button>`}<button id="m-again" data-go="again">Ride again</button></div>
         <div class="low"><button data-go="standings">${res.order ? 'Standings' : 'Details'}</button><button data-go="courses">All runs</button></div></div>`, 'home');
     $('m-ride').focus({ preventScroll: true }); MTN.hang();
     if (!fresh || !$('m-sign').animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
