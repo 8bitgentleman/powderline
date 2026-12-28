@@ -382,7 +382,7 @@ const MENU = {
     // the medal the screen shows, then "New record!" for a new best (no Pro clip yet: Pro says gold)
     if (md) say([, 'bronze', 'silver', 'gold', 'gold'][md], true);
     if (res.pb) { if (md) setTimeout(() => { if (MENU.screen === 'results') say('record', true); }, 1200); else say('record', true); }
-    const next = GAME.ci + 1 < COURSES.length ? `<button class="btn sec disp" data-go="race" data-arg="${GAME.ci + 1}">Next run</button>` : '';
+    MTN.ready(GAME.ci); const on = MTN.next(GAME.ci), next = on >= 0 ? `<button class="btn sec disp" data-go="race" data-arg="${on}">Next run</button>` : '';
     const lost = res.lost ? ` You lost the most in <b>${res.lost.name}</b> (+${res.lost.d.toFixed(1)} s on your best there).` : '';
     const nextMedal = md < 4 ? `<div class="tag">${MEDALS[md + 1]} is ${fmtTime(par[md + 1])}: <b style="color:var(--sun)">${(res.time - par[md + 1]).toFixed(1)} s</b> to find.${lost}</div>` : `<div class="tag">Faster than the pro line. The mountain is yours.${lost}</div>`;
     const O = res.order, me = O ? O.findIndex(e => e.you) : -1;

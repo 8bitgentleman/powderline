@@ -4,9 +4,12 @@
 //
 //   MTN.open(how)     the level select, on the last run picked. how: 'drop' = Kiko comes down on his parachute (the start
 //                     screen's Play), 'mode' = same screen again, focus on the mode buttons
-//   MTN.ride(i)       push into course i's run while GAME.load builds it, then start it
+//   MTN.ride(i, from) push into course i's run while GAME.load builds it, then start it. Off the level select the mountain
+//                     comes up first; from: the course just ridden, so Kiko travels from its gate to the new one
+//   MTN.next(i)       the course after i, easy to hard as on the level select; -1 after the last (and for lab courses)
 //   MTN.key(dir)      left / right from the keyboard or a controller; true if it was used
 //   MTN.sync()        called whenever the menu changes: puts the mountain away when nothing on screen wants it
+//   MTN.ready(i)      get it ready behind the results of course i
 //   MTN.warm()        start the engine early, behind the start screen, so Play finds it ready
 //
 // The engine runs on a worker with the canvas handed over to it, so it keeps moving while the page builds a course. Where
@@ -16,7 +19,7 @@ const MTN = (() => {
   const inkOn = (q) => (q >> 16) * 0.3 + (q >> 8 & 255) * 0.59 + (q & 255) * 0.11 < 135 ? '#fff' : '#161422';
   const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cid = (i) => COURSES[i].id, num = (id) => COURSES.findIndex((c) => c.id === id);
-  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2;
+  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2, shown = null;
 
   // ---- the engine: on a worker if we can, else here ----
   function canvas() { const c = document.createElement('canvas'); c.id = 'mtn'; c.className = 'hide'; if (cv) cv.replaceWith(c); else $('menu').before(c); return (cv = c); }
@@ -46,6 +49,7 @@ const MTN = (() => {
   function got(m) {
     if (m.k === 'sel') { id = m.id; SAVE.set.run = id; saveNow(); SFX.ui(); sign(m.dir); bar(); }
     else if (m.k === 'at') { const e = $('m-pct'); if (e) e.textContent = 'Loading ' + Math.round(m.p * 100) + '%'; }
+    else if (m.k === 'up') { const f = shown; shown = null; if (f) f(); } // the first picture is drawn
     else if (m.k === 'in' && riding) { riding.in = true; go(); }
   }
 
@@ -106,13 +110,25 @@ const MTN = (() => {
   }
 
   // ---- riding in ----
-  function ride(i) {
+  function ride(i, from) {
     if (riding) return;
-    if (cid(i) !== id) { id = cid(i); send({ k: 'open', id, calm: calm() }); }
+    let trip = false; const cold = MENU.screen !== 'courses';
+    if (cold) { // from the results screen, or a link straight to a course
+      trip = from !== i && can(from); SAVE.set.run = cid(trip ? from : i); GAME.toMenu(); TITLE.hide(); open();
+    }
+    if (trip) send({ k: 'set', id: cid(i) }); // Kiko goes over there, then rides; the engine's 'sel' brings the sign along
+    else if (cid(i) !== id) { id = cid(i); send({ k: 'open', id, calm: calm() }); }
     riding = { i, p: 0, in: false, built: false }; MENU.screen = 'ride'; MENU.el.classList.add('riding'); sign(0); send({ k: 'ride' }); SFX.jump(false);
     const R = riding, done = () => { if (riding !== R) return; R.p = 1; R.built = true; send({ k: 'prog', p: 1 }); go(); setTimeout(() => { if (riding === R) { R.in = true; go(); } }, 6000); }; // never hang on the picture
-    GAME.load(i, (p) => { if (riding === R) { R.p = p; send({ k: 'prog', p: p * 0.97 }); } }, done);
+    const load = () => GAME.load(i, (p) => { if (riding === R) { R.p = p; send({ k: 'prog', p: p * 0.97 }); } }, done);
+    if (!cold) { load(); return; }
+    // The first thing a build does is hold the page for a second or so: let the mountain get on screen before that, or it's black
+    // (until then the canvas stays see-through, so the run just ridden fades into it).
+    cv.classList.add('gone'); let off = false; const once = () => { if (!off) { off = true; cv.classList.remove('gone'); setTimeout(load, 60); } };
+    shown = () => requestAnimationFrame(() => requestAnimationFrame(once)); setTimeout(once, 2500);
   }
+  const can = (i) => !!(COURSES[i] && MTN_SPOT[COURSES[i].id] && MTN_GEO[COURSES[i].id]);
+  const next = (i) => { const k = can(i) ? MTN_ROUND.indexOf(cid(i)) : -1; return k < 0 || k + 1 >= MTN_ROUND.length ? -1 : num(MTN_ROUND[k + 1]); };
   function go() { const R = riding; if (!R || !R.in || !R.built) return; riding = null; GAME.begin(R.i, true); }
 
   function sync() {
@@ -123,6 +139,9 @@ const MTN = (() => {
     up = false; riding = null; const fade = GAME.state === 'race'; cv.classList.add(fade ? 'gone' : 'hide'); // the race shows through as it fades
     clearTimeout(gone); gone = setTimeout(() => { if (!up) { cv.classList.add('hide'); send({ k: 'stop' }); } }, fade ? 450 : 0);
   }
+
+  // behind the results: the course just ridden, ready to draw for Next run
+  function ready(i) { if (SRC && can(i)) { start(); if (w) for (const k of [i, next(i)]) if (k >= 0) send({ k: 'warm', id: cid(k) }); } }
 
   // ---- a hand on the mountain: drag it round, tap the slope beside ----
   function init() {
@@ -149,5 +168,5 @@ const MTN = (() => {
     if (!SRC && !late) { setTimeout(() => { if (MENU.screen === 'title') warm(true); }, 2500); return; } // the page has to stop for it: wait until the logo has landed
     start(); if (w) send({ k: 'warm', id: MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first' });
   }
-  return { open, ride, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can: (i) => !!(COURSES[i] && MTN_SPOT[COURSES[i].id] && MTN_GEO[COURSES[i].id]), dbg: () => ({ E, w, id, riding, px }) };
+  return { open, ride, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can, next, ready, dbg: () => ({ E, w, id, riding, px }) };
 })();
