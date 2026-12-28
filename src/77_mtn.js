@@ -23,21 +23,23 @@
 // downhill. The slopes themselves are a stack of flat slices, turned and lifted a pixel a level like the game's props.
 
 // Where each course is: th the side of the mountain in degrees (0 east, 90 south), r its start's distance from the summit,
-// its colour, and the few words on its sign. The order round the mountain follows from th (MTN_ROUND).
+// its colour, and the few words on its sign. The order round the mountain follows from th (MTN_ROUND): to the right of
+// First Tracks it goes from easy to hard (Matt, 2026-12-28), as measured with test/human.js (docs/course_method.md).
+// The little peak, the bay, the ice floes and the boats move with their course; rerun tools/mountain.js after moving one.
 const MTN_SPOT = {
   first: { th: 62, r: 24, col: 0xff7a1a, hook: 'Wide and forgiving' },
-  glass: { th: 184, r: 19, col: 0xb36bff, hook: 'Wallride the glass wings' },
-  couloir: { th: 308, r: 22, col: 0xff3d7f, hook: 'Steep, narrow, lit up' },
-  pocket: { th: 27, r: 42, col: 0x1aa88f, hook: 'Summit to village, fast' },
-  hoodoo: { th: 347, r: 36, col: 0xe8512a, hook: 'Red-rock cliff drops' },
-  lampline: { th: 116, r: 21, col: 0xffb52e, hook: 'Carve a lamp-lit trench' },
-  lantern: { th: 151, r: 33, col: 0xe8283f, hook: 'Ride the old wall' },
-  coast: { th: 222, r: 46, col: 0x2f8fd8, hook: 'Down to the frozen sea' },
-  capital: { th: 86, r: 50, col: 0x7a5cff, hook: 'Race a frozen city' },
-  rime: { th: 264, r: 19, col: 0x2a50c8, hook: 'Drop into the ice temple' },
+  lampline: { th: 26, r: 21, col: 0xffb52e, hook: 'Carve a lamp-lit trench' },
+  glass: { th: 350, r: 19, col: 0xb36bff, hook: 'Wallride the glass wings' },
+  pocket: { th: 314, r: 42, col: 0x1aa88f, hook: 'Summit to village, fast' },
+  hoodoo: { th: 278, r: 36, col: 0xe8512a, hook: 'Red-rock cliff drops' },
+  couloir: { th: 242, r: 22, col: 0xff3d7f, hook: 'Steep, narrow, lit up' },
+  coast: { th: 206, r: 46, col: 0x2f8fd8, hook: 'Down to the frozen sea' },
+  lantern: { th: 170, r: 33, col: 0xe8283f, hook: 'Ride the old wall' },
+  capital: { th: 134, r: 50, col: 0x7a5cff, hook: 'Race a frozen city' },
+  rime: { th: 98, r: 19, col: 0x2a50c8, hook: 'Drop into the ice temple' },
 };
 // the courses in order round the mountain, from First Tracks, each next one to the right of the last
-const MTN_ROUND = Object.keys(MTN_SPOT).sort((a, b) => ((62 - MTN_SPOT[a].th + 360) % 360) - ((62 - MTN_SPOT[b].th + 360) % 360));
+const MTN_ROUND = Object.keys(MTN_SPOT).sort((a, b) => ((MTN_SPOT.first.th - MTN_SPOT[a].th + 360) % 360) - ((MTN_SPOT.first.th - MTN_SPOT[b].th + 360) % 360));
 
 function mtnEngine(cv, post) {
   const GEO = MTN_GEO, HEROES = MTN_HEROES, SPOT = MTN_SPOT;
@@ -67,10 +69,10 @@ function mtnEngine(cv, post) {
   const TOP = 0, WALL = 1, FOOT = 2, GIANT = 3, SMALL = 4, SEA = 5;
   const M = (() => {
     const F = new Float32Array(N * N), at = (x, y) => clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1);
-    const pk = { x: CEN + 42 * KS * Math.cos(27 * RAD), y: CEN + 42 * KS * Math.sin(27 * RAD) };
+    const pk = { x: CEN + SPOT.pocket.r * KS * Math.cos(SPOT.pocket.th * RAD), y: CEN + SPOT.pocket.r * KS * Math.sin(SPOT.pocket.th * RAD) }, off = (a, id) => ((a - SPOT[id].th) % 360 + 540) % 360 - 180; // off: degrees round from a course's side
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const dx = x - CEN, dy = y - CEN, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy);
-      const edge = 116 + 11 * (noise(3 + 2.2 * Math.cos(a), 3 + 2.2 * Math.sin(a), 5) - 0.5) * 2 - 11 * Math.exp(-(((a / RAD - 92) / 9) ** 2)); // a bay by the city
+      const edge = 116 + 11 * (noise(3 + 2.2 * Math.cos(a), 3 + 2.2 * Math.sin(a), 5) - 0.5) * 2 - 11 * Math.exp(-(((off(a / RAD, 'capital') - 6) / 9) ** 2)); // a bay by the city
       const fa = 1 + .07 * Math.cos(a * 5 + .6) + .05 * Math.cos(a * 9 + 2), u = clamp(1 - r / edge), us = clamp(1 - r * fa / edge);
       let h = u > 0 ? 3 * clamp(u * 12) + 36 * u + 78 * Math.pow(us, 1.95) : 0;
       const ridge = 1 - Math.abs(noise(x / 17, y / 17, 9) * 2 - 1); h += (ridge - 0.55) * 16 * clamp(u * 3.2) * clamp((r - 12) / 22) + (noise(x / 6, y / 6, 4) - 0.5) * 4 * clamp(u * 5) * clamp(r / 30);
@@ -94,7 +96,7 @@ function mtnEngine(cv, post) {
     for (const id in runs) for (const p of runs[id]) p[2] = H[at(p[0], p[1])];
     // the zone a spot belongs to: the nearest side by angle, with a ragged edge
     const zone = (x, y) => { const dx = x - CEN, dy = y - CEN, r = Math.hypot(dx, dy) + (noise(x / 7, y / 7, 15) - .5) * 14; if (r < 20) return 'top'; const a = Math.atan2(dy, dx) / RAD + (noise(x / 8, y / 8, 21) - .5) * 16; let b, bd = 999;
-      for (const id of ORDER) { if (id === 'capital' && r < 44 || id === 'pocket' && r < 32) continue; if (id === 'first' && r > 82) continue; let d = Math.abs(((a - SPOT[id].th) % 360 + 540) % 360 - 180); if (id === 'capital') d -= 9; if (d < bd) { bd = d; b = id; } } return b; };
+      for (const id of ORDER) { if (id === 'capital' && r < 44 || id === 'pocket' && r < 32) continue; const d = Math.abs(off(a, id)) - (id === 'capital' ? 6 : 0); if (d < bd) { bd = d; b = id; } } return b; };
     // voxels, slice by slice: [cell, colour, emissive, zone, kind]
     const real = []; for (let z = 0; z < ZTOP; z++) real.push([]);
     let zid = 'top', kind = TOP; const lights = [], light = (a) => lights.push([...a, zid]);
@@ -105,7 +107,7 @@ function mtnEngine(cv, post) {
       const nb = (i, j) => { const u = x + i, v = y + j; return u < 0 || v < 0 || u >= N || v >= N ? 0 : H[v * N + u]; };
       if (h === 1) { zid = 'sea'; kind = SEA; // sea: shallow rings by the shore, floes off the north-west
         let d = 99; for (let q = 1; q < 9 && d === 99; q++) for (const [i, j] of [[q, 0], [-q, 0], [0, q], [0, -q], [q * .7, q * .7], [-q * .7, q * .7], [q * .7, -q * .7], [-q * .7, -q * .7]]) if (nb(Math.round(i), Math.round(j)) > 1) { d = q; break; }
-        const a = Math.atan2(y - CEN, x - CEN) / RAD, ice = a < -95 && a > -178 && noise(x / 4, y / 4, 31) > 0.5;
+        const a = Math.atan2(y - CEN, x - CEN) / RAD, ice = Math.abs(off(a, 'coast')) < 42 && noise(x / 4, y / 4, 31) > 0.5;
         const c = ice ? (hash(x >> 1, y >> 1, 3) < .2 ? 0xd4e8f6 : 0xf0f8ff) : d < 3 ? 0x7fd4ea : d < 6 ? 0x4fb4dc : 0x3796c8; set(x, y, 0, c); continue; }
       const gx = F[at(x + 1, y)] - F[at(x - 1, y)], gy = F[at(x, y + 1)] - F[at(x, y - 1)], sl = Math.hypot(gx, gy) / 2, lit = -(gx + gy) * -0.18;
       const lo = Math.min(nb(1, 0), nb(-1, 0), nb(0, 1), nb(0, -1)), zn = zone(x, y), Z0 = ZONE[zn], ter = (h - 2) / TER | 0;
@@ -142,27 +144,27 @@ function mtnEngine(cv, post) {
     const by = side, G = (key, id, f, d, o) => hero(key, ...by(id, f, d), Object.assign({ zone: id, giant: 1, sink: .5 }, o)), S = (key, id, f, d, o) => hero(key, ...by(id, f, d), Object.assign({ zone: id }, o)), small = (id) => { zid = id; kind = SMALL; };
     G('g_first', 'first', .7, 25, { sink: .35 }); S('fch1', 'first', .9, -15); S('fch1', 'first', .45, -14);
     G('g_glass', 'glass', .66, -31); S('wing2', 'glass', .3, 15); S('wing1', 'glass', .9, 22);
-    G('g_couloir', 'couloir', .5, 32, { gr: 34 }); S('frame', 'couloir', .85, -20); S('neonc', 'couloir', .25, -16, { gr: 16 });
-    { const [x, y] = by('pocket', 0, 0), th = 27 * RAD; hero('g_pocket', x - 9 * Math.cos(th), y - 9 * Math.sin(th), { zone: 'pocket', giant: 1, sink: .3 }); } S('gonda', 'pocket', .5, 17); S('tent', 'pocket', .95, -14); S('pch', 'pocket', .95, 17);
+    G('g_couloir', 'couloir', .5, 25, { gr: 34 }); S('frame', 'couloir', .85, -20); S('neonc', 'couloir', .25, -16, { gr: 16 });
+    { const [x, y] = by('pocket', 0, 0), th = SPOT.pocket.th * RAD; hero('g_pocket', x - 9 * Math.cos(th), y - 9 * Math.sin(th), { zone: 'pocket', giant: 1, sink: .3 }); } S('gonda', 'pocket', .5, 17); S('tent', 'pocket', .95, -14); S('pch', 'pocket', .95, 17);
     G('g_hoodoo', 'hoodoo', .5, 19); G('g_hoodoo2', 'hoodoo', .72, -20); S('hd0', 'hoodoo', .95, 16);
     G('g_lampline', 'lampline', .88, 13, { glow: 0xffc870, gr: 34 }); for (let f = .1; f < .85; f += .18) for (const d of [-7, 7]) if (!(f > .7 && d > 0)) S('lampb', 'lampline', f, d, { glow: 0xffb050, gr: 11 }); S('lch1', 'lampline', .72, -17, { glow: 0xffc870 }); S('lch2', 'lampline', .95, -18, { glow: 0xffc870 });
     G('g_lantern', 'lantern', .6, -28, { gr: 24 }); S('lant', 'lantern', .95, 17, { glow: 0xff9a3a, gr: 26 }); S('wtower', 'lantern', .3, 11, { glow: 0xff8a3a });
     { small('lantern'); let last = 0; for (let f = 0; f <= .8; f += .005) { const [x, y] = by('lantern', f, 9), z = zAt(x, y), T = z + 8; for (let j = 0; j < 4; j++) box(x, y + j - 1, z - 3, 3, 1, T - z + 3, 0x8a7478); if ((++last) % 5 < 2) box(x, y - 1, T, 2, 1, 2, 0xb8a4a4); } }
     G('g_coast', 'coast', .82, 25, { glow: 0xffe9a8, gr: 40 }); S('quay', 'coast', .62, -15); S('quay2', 'coast', .84, -16);
-    for (const [k, th, r] of [['trawl', 207, 121], ['trawl2', 236, 122]]) hero(k, CEN + r * Math.cos(th * RAD), CEN + r * Math.sin(th * RAD), { z: 1, float: 1, zone: 'coast' });
-    G('g_rime', 'rime', .66, 31, { glow: 0x7fd8ff }); for (let f = .12; f < 1; f += .2) for (const d of [-10, 10]) if (!(f > .4 && d > 0)) S('pillar', 'rime', f, d);
+    for (const [k, th, r] of [['trawl', SPOT.coast.th - 15, 121], ['trawl2', SPOT.coast.th + 14, 122]]) hero(k, CEN + r * Math.cos(th * RAD), CEN + r * Math.sin(th * RAD), { z: 1, float: 1, zone: 'coast' });
+    G('g_rime', 'rime', .97, 23, { glow: 0x7fd8ff }); for (let f = .12; f < 1; f += .2) for (const d of [-10, 10]) if (!(f > .4 && d > 0)) S('pillar', 'rime', f, d);
     // Winter Capital: three giant towers over a low city
     const tower = (X, Y, w, d, h, c, on, big) => { zid = 'capital'; kind = big ? GIANT : SMALL; X = Math.round(X); Y = Math.round(Y); const z = flat(X, Y, w, d); plinth(X, Y, w, d, z); box(X, Y, z, w, d, h, c);
       for (let k = 2; k < h - 2; k += 3) for (let q = 0; q < Math.max(w, d); q++) if (q % 3) for (const [a, b] of [[q, 0], [q, d - 1], [0, q], [w - 1, q]]) if (a < w && b < d) for (let u = 0; u < 2; u++) set(X + a, Y + b, z + k + u, on, big ? 0 : 1);
       box(X, Y, z + h, w, d, 1, 0xf4f8fd); if (big) { box(X + (w >> 1), Y + (d >> 1), z + h, 1, 1, 12, 0x1a1626); set(X + (w >> 1), Y + (d >> 1), z + h + 12, 0xff3d7f, 1); } light([X + w / 2, Y + d, z + h / 2, on, big ? 24 : 12]); HC.push([X + w / 2, Y + d / 2, w]); };
-    for (const [f, d, w, h, c, on, big] of [[.5, 15, 11, 62, 0x5a4a98, 0xffd76a, 1], [.3, 27, 9, 46, 0x3f4a8a, 0x7fe8ff, 1], [.35, -13, 9, 24, 0x7a4a98, 0xff8ad8, 1], [.95, 13, 7, 16, 0x4a5488, 0xffd76a], [.98, -26, 7, 14, 0x6a4a88, 0x7fe8ff]]) { const [x, y] = by('capital', f, d); tower(x - w / 2, y - w / 2, w, w, h, c, on, big); }
+    for (const [f, d, w, h, c, on, big] of [[.5, 15, 11, 62, 0x5a4a98, 0xffd76a, 1], [.3, 27, 9, 46, 0x3f4a8a, 0x7fe8ff, 1], [.35, -13, 9, 24, 0x7a4a98, 0xff8ad8, 1], [.8, -15, 7, 20, 0x4a5488, 0xffd76a], [.98, -26, 7, 14, 0x6a4a88, 0x7fe8ff]]) { const [x, y] = by('capital', f, d); tower(x - w / 2, y - w / 2, w, w, h, c, on, big); }
     zid = 'top'; kind = WALL;
     // the horn: a crooked spire that leans out over the island, so you always know which way you face
     { const z0 = zAt(CEN, CEN) - 12, HT = 50, lean = (t) => 20 * t * t, ax = Math.cos(70 * RAD), ay = Math.sin(70 * RAD); const rad = (t, a) => Math.max(.8, 15 * Math.pow(1 - t, .8) * (1 + .13 * Math.cos(a * 3 + 1 + t * 2) + .07 * Math.cos(a * 7)));
       for (let k = 0; k < HT; k++) { const st = Math.floor(k / TER) * TER, t = st / HT, cx = CEN + ax * lean(t), cy = CEN + ay * lean(t), tn = (st + TER) / HT, nx = CEN + ax * lean(tn), ny = CEN + ay * lean(tn); for (let j = -18; j <= 40; j++) for (let i = -18; i <= 40; i++) { const x = CEN + i, y = CEN + j, d = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx), R = rad(t, a); if (d > R) continue; if (d < R - 3.2 && k % TER < TER - 1) continue;
           const q = k % TER, lit = -(Math.cos(a) + Math.sin(a)); kind = q === TER - 1 && d <= R - 1.1 ? TOP : q === 0 ? FOOT : WALL; let c = q === TER - 1 ? (d > R - 1.1 ? ZONE.top.l[(k / TER | 0) % 4 === 0 ? 1 : 0] : ZONE.top.t[lit > .3 ? 0 : lit > -.7 ? 1 : 2]) : mul(q === 0 ? ZONE.top.w[2] : q === 1 ? ZONE.top.w[3] : ZONE.top.t[q === 2 ? 3 : 1], lit > 0 ? 1.03 : lit > -.8 ? .9 : .76); set(x, y, z0 + k, c); } }
       const tx = CEN + ax * lean(.96), ty = CEN + ay * lean(.96); kind = GIANT; box(tx, ty, z0 + HT - 2, 1, 1, 14, 0x1a1626); box(tx + 1, ty, z0 + HT + 5, 9, 3, 6, 0xff3d7f, 1); }
-    for (let n = 0; n < 7600; n++) { const x = 4 + hash(n, 1, 2) * 248, y = 4 + hash(n, 3, 4) * 248, z = zAt(x, y), a = Math.atan2(y - CEN, x - CEN) / RAD; if (z < 7 || z > 70 || !clear(x, y, 4) || !free(x, y)) continue; const zn = zone(x, y); if (!TREEC[zn] || zn === 'glass' || zn === 'rime') continue; if (a > 68 && a < 104 && Math.hypot(x - CEN, y - CEN) > 72) continue; if (noise(x / 9, y / 9, 12) < .56) continue; zid = zn; kind = SMALL; tree(x, y, z, 5 + (hash(n, 5, 6) * 5 | 0), TREEC[zn]); }
+    for (let n = 0; n < 7600; n++) { const x = 4 + hash(n, 1, 2) * 248, y = 4 + hash(n, 3, 4) * 248, z = zAt(x, y), a = Math.atan2(y - CEN, x - CEN) / RAD; if (z < 7 || z > 70 || !clear(x, y, 4) || !free(x, y)) continue; const zn = zone(x, y); if (!TREEC[zn] || zn === 'glass' || zn === 'rime') continue; if (Math.abs(off(a, 'capital')) < 18 && Math.hypot(x - CEN, y - CEN) > 72) continue; if (noise(x / 9, y / 9, 12) < .56) continue; zid = zn; kind = SMALL; tree(x, y, z, 5 + (hash(n, 5, 6) * 5 | 0), TREEC[zn]); }
     let zmax = 0; for (let z = 0; z < ZTOP; z++) if (real[z].length) zmax = z;
     return { H, runs, cutRuns, real, lights, zmax: zmax + 1 };
   })();
