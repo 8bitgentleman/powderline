@@ -414,7 +414,7 @@ function frame(now) {
     G.time += dt;
     // attract mode: loop the demo run
     if (G.attract && (G.run.done || G.run.t > 200)) { GAME.start(GAME.ci, true); }
-    if (GAME.state === 'race' && G.run.done) { GAME.finishT -= dt; HOMEWARD.near(G); if (GAME.finishT <= 0 && (speedOf(G.run.rider) < 12 || GAME.finishT < -1.6)) GAME.finish(); }
+    if (GAME.state === 'race' && G.run.done) { GAME.finishT -= dt; HOMEWARD.near(G); if (GAME.finishT <= 0 && (speedOf(G.run.rider) < 60 || GAME.finishT < -1.6)) GAME.finish(); }
   }
   interp(G, running ? GAME.acc / DT : 1);
   G.ghostPos = ghostAt(G);

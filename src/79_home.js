@@ -18,12 +18,12 @@ const HOMEWARD = (() => {
   // draw the game once, wider than the screen, with Kiko left out. Same camera, same scale, so it fits over the last frame
   function plate(G) {
     const keep = {}; for (const k of ['W', 'H', 'ay', 'ctx', 'cv', 'sh', 'shx', 'lt', 'ltx']) keep[k] = V[k];
-    const ax = Math.round(V.W * (WIDE - 1) / 2), ay = Math.round(V.H * (TALL - 1) / 2), c = makeCanvas(V.W + 2 * ax, V.H + 2 * ay), gx = G.rx, gh = G.ghostPos, cb = G.chunkBudget;
+    const ax = Math.round(V.W * (WIDE - 1) / 2), ay = Math.round(V.H * (TALL - 1) / 2), c = makeCanvas(V.W + 2 * ax, V.H + 2 * ay), gh = G.ghostPos, cb = G.chunkBudget;
     cam.shake = cam.sx = cam.sy = 0;
     V.W = c.width; V.H = c.height; V.ay = keep.ay + ay; V.cv = null; V.ctx = c.getContext('2d', { alpha: false }); V.ctx.imageSmoothingEnabled = false;
     V.sh = makeCanvas(V.W, V.H); V.shx = V.sh.getContext('2d'); V.lt = makeCanvas(V.W, V.H); V.ltx = V.lt.getContext('2d');
-    G.rx = gx + 1e5; G.ghostPos = null; G.chunkBudget = 1e6;
-    try { renderFrame(G, 0); } finally { Object.assign(V, keep); G.rx = gx; G.ghostPos = gh; G.chunkBudget = cb; }
+    G.noMe = true; G.ghostPos = null; G.chunkBudget = 1e6;
+    try { renderFrame(G, 0); } finally { Object.assign(V, keep); G.noMe = false; G.ghostPos = gh; G.chunkBudget = cb; }
     return { c, ax, ay };
   }
   function near(G) {
@@ -40,7 +40,7 @@ const HOMEWARD = (() => {
     interp(G, 1); G.ghostPos = null; updateCam(G, 0, false); cam.shake = 0; cam.punch = 0; cam.sx = cam.sy = 0; camMatrix();
     const p = plate(G); camMatrix();
     const x = scrX(G.rx, G.ry), y = scrY(G.rx, G.ry) - zLift(G.rz), K = 72, full = makeCanvas(V.W, V.H), k = makeCanvas(K, K);
-    drawRider(full.getContext('2d'), 'player', G.rx, G.ry, G.rz, G.ra, 0, 'ride', 1, true, 0); k.getContext('2d').drawImage(full, Math.round(x) - K / 2, Math.round(y) - 52, K, K, 0, 0, K, K);
+    drawRider(full.getContext('2d'), 'player', G.rx, G.ry, G.rz, G.ra, 0, 'ride', 1, false, 0); k.getContext('2d').drawImage(full, Math.round(x) - K / 2, Math.round(y) - 52, K, K, 0, 0, K, K);
     const C = G.C, hw = C.hw[clamp(Math.round(C.finishS / STEP), 0, C.n - 1)], off = parseFloat(V.cv.style.left) || 0; // the game's canvas hangs a pixel off the corner
     Promise.all([createImageBitmap(p.c), createImageBitmap(k)]).then(([plate, kiko]) => {
       O.ms = performance.now() - t0;

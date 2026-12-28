@@ -733,7 +733,7 @@ function renderFrame(G, dt) {
   }
   const nObj = n;
   const rsx = scrX(G.rx, G.ry), rsy = scrY(G.rx, G.ry);
-  _item[n] = -1; _dx[n] = rsx; _dy[n] = rsy; _key[n] = rsy + 3 + (G.rz - G.rgz > 0.5 ? 40 : 0) + (G.rz - G.rgz > 30 ? 41 : 0); _ord[n] = n; n++;
+  if (!G.noMe) { _item[n] = -1; _dx[n] = rsx; _dy[n] = rsy; _key[n] = rsy + 3 + (G.rz - G.rgz > 0.5 ? 40 : 0) + (G.rz - G.rgz > 30 ? 41 : 0); _ord[n] = n; n++; } // noMe: a picture without the player (79_home.js)
   const gh = G.ghostPos;
   if (gh) { _item[n] = -2; _dx[n] = scrX(gh.x, gh.y); _dy[n] = scrY(gh.x, gh.y); _key[n] = _dy[n] + 3 + (gh.z - gh.gz > 0.5 ? 40 : 0); _ord[n] = n; n++; }
   // rivals (52_rivals.js): drawn like the player, in their own colours, between steps like the player
@@ -786,7 +786,7 @@ function renderFrame(G, dt) {
   // the rider's shadow stays on the ground (or on the kicker) under them: that is what sells the height
   // (over a canyon it falls on the floor far below, or out of sight under a lip: 61_depth.js)
   const dsh = G.C.holes && G.C.holes.length ? depthShadowAt(G) : null;
-  if (fallP < 0.3 && dsh) { if (dsh.show) drawStackShadowLive(sx2, riderModel('player', pose), dsh.x, dsh.y, G.ra + cam.phi, 0, dsh.k * 0.85); }
+  if (G.noMe) { /* nobody there */ } else if (fallP < 0.3 && dsh) { if (dsh.show) drawStackShadowLive(sx2, riderModel('player', pose), dsh.x, dsh.y, G.ra + cam.phi, 0, dsh.k * 0.85); }
   else if (fallP < 0.3) drawStackShadowLive(sx2, riderModel('player', pose), rsx, rsy - zLift(G.rgz), G.ra + cam.phi, 0, (1 - Math.min(0.3, (G.rz - G.rgz) / 500)) * fallK);
   if (rvs) for (const d of rvD) if (d) drawStackShadowLive(sx2, riderModel(d.look, d.pose), d.sx, d.sy - zLift(d.gz), d.a + cam.phi, 0, 1 - Math.min(0.3, (d.z - d.gz) / 500));
   ctx.globalAlpha = tod.shadow; ctx.drawImage(V.sh, 0, 0); ctx.globalAlpha = 1;
@@ -839,7 +839,7 @@ function renderFrame(G, dt) {
   // overpasses: walls, parapets, and the deck redrawn over whoever is passing underneath
   if (G.C.over.length) drawOverpasses(G, r, gh, 1);
   // the rider shows faintly through trees in front
-  if (fallP < 0 && !zb) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
+  if (fallP < 0 && !zb && !G.noMe) drawRider(ctx, 'player', G.rx, G.ry, G.rz, spinA, G.rflip, pose, 0.28, false, G.rz - G.rgz);
   // --- light ---
   if (tod.amb) {
     // soft night light (59_light.js): the same sources drawn in headroom, soft-capped and dithered

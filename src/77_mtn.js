@@ -416,7 +416,7 @@ function mtnEngine(cv, post) {
   // back to the level select's own view, he lands, and the line he rode lights up from his feet to the start gate.
   //   m: { id, calm, plate, px, py (his spot on it), sq (how far the game tips the ground), q (canvas pixels a game unit),
   //        cell (game units a mountain cell), x, y (his spot on the canvas), kiko, kx, ky (his picture and its spot) }
-  const HOME = { JUMP: .2, LAND: 2.15, END: 2.75, BLOCK: 13 }; // s; BLOCK: game units a block of the picture breaks into
+  const HOME = { JUMP: .2, LAND: 2.15, END: 2.75, BLOCK: 26 }; // s; BLOCK: game units a block of the picture breaks into
   function homeStart(m) {
     const R = M.runs[m.id], n = R.length, a = R[Math.max(0, n - 14)], b = R[n - 1], T = target(m.id), yaw0 = -Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]);
     const c = document.createElement('canvas'); c.width = m.plate.width; c.height = m.plate.height; const pg = c.getContext('2d'); pg.drawImage(m.plate, 0, 0);
@@ -446,7 +446,7 @@ function mtnEngine(cv, post) {
     if (t < HOME.LAND) {
       const wd = Math.max(3, Math.round((9 - 4 * hop) * res * lerp(1.5, 1, up))); g.fillStyle = '#161422'; g.globalAlpha = .28; for (let q = -2; q <= 2; q++) { const l = wd * Math.sqrt(1 - q * q / 7); g.fillRect(Math.round(X - l), Math.round(Y + q * res), Math.round(2 * l), res); } g.globalAlpha = 1;
       if (t < HOME.JUMP) { const sq = 1 - .22 * Math.sin(Math.PI * clamp(t / HOME.JUMP)), k = H.q * res; g.imageSmoothingEnabled = false; g.drawImage(H.kiko, X - H.kx * k, Y - H.ky * k * sq, H.kiko.width * k, H.kiko.height * k * sq); }
-      else { const k = res * lerp(H.ks || 1, 1, up) * (1 + .55 * hop), F = KIKO[FR.spin[0] + Math.floor(clamp(j * 1.02, 0, .999) * 18) % 12], w = Math.round(50 * k); g.imageSmoothingEnabled = false; g.drawImage(F, Math.round(X - w * .48), Math.round(Y - (12 + 34 * hop) * res - w * .48), w, w); }
+      else { const k = res * lerp(.8, 1, up) * (1 + .55 * hop), F = KIKO[FR.spin[0] + Math.floor(clamp(j * 1.02, 0, .999) * 18) % 12], w = Math.round(50 * k); g.imageSmoothingEnabled = false; g.drawImage(F, Math.round(X - w * .48), Math.round(Y - (12 + 34 * hop) * res - w * .48), w, w); }
       if (t > HOME.JUMP && t < .75) for (let n = 0; n < 16; n++) { const q = (t - HOME.JUMP) / .55, a = hash(n, 1, 9) * TAU, r = (6 + 34 * q * (.5 + hash(n, 2, 9))) * res; g.fillStyle = n % 3 ? '#fff' : '#cfe3f5'; const d = (q < .6 ? 3 : 2) * res; g.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r * .6 - Math.sin(Math.PI * q) * 9 * res), d, d); }
     } else { if (!H.down) { H.down = true; S.k.land = 0; post({ k: 'land' }); } S.k.land += dt; drawKiko(g, P, S.k, S.t, yaw); }
     if (t >= HOME.END) { S.H = null; S.Z = { [id]: { lit: 1, a: 0, b: 1 } }; S.v = T; S.vel = {}; post({ k: 'home' }); }

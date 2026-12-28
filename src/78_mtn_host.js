@@ -88,7 +88,7 @@ const MTN = (() => {
     was.animate([{ transform: 'none' }, { transform: `translateX(${-dir * w0}px)` }], { ...T, fill: 'forwards' }).onfinish = () => was.remove();
   }
   function bar() {
-    const go = $('m-ride'); if (!go) return; go.dataset.arg = num(id);
+    const go = $('m-ride'); if (!go || !$('m-dots')) return; go.dataset.arg = num(id);
     $('m-dots').innerHTML = MTN_ROUND.map((k) => { const b = SAVE.best[k], md = b && parsReady() ? medalFor(b.t, GAME.par(num(k))) : 0; return `<i class="d${md}${k === id ? ' on' : ''}"${k === id ? ` style="background:${hexOf(MTN_SPOT[k].col)}"` : ''}></i>`; }).join('');
   }
 
