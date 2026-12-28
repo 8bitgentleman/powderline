@@ -216,6 +216,22 @@ body.in-pad .in-k,body.in-touch .in-k{display:none}body.in-pad .in-p,body.in-tou
 #ez-tip.at-pill{left:calc(var(--sl) + 16px);bottom:calc(var(--sb) + 94px)}#ez-tip.at-boost,#ez-tip.at-jump{right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 134px)}
 #ez-tip.at-jump{border-color:var(--sun)}#ez-tip.at-boost{border-color:var(--hot)}
 @media(orientation:portrait){#ez-pill{left:var(--sl);width:min(164px,calc(100vw - var(--sl) - var(--sr) - 186px))}#ez-boost{right:var(--sr);width:98px;height:98px}#ez-jump{right:calc(var(--sr) + 104px);width:74px;height:74px}#ez-jump span{font-size:19px}#ez-tip.at-pill{left:var(--sl)}#ez-tip.at-boost,#ez-tip.at-jump{right:var(--sr);bottom:calc(var(--sb) + 126px)}}
+/* the start screen (75_title.js): its canvas sits under the menu, and over it while the clouds cross */
+#title{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}#title.over{z-index:6;pointer-events:none}
+#menu{transition:opacity .25s}body.leaving #menu{opacity:0;pointer-events:none}
+#menu.home{background:none}
+#menu.home .panel{position:absolute;inset:0;width:auto;max-height:none;padding:0;overflow:visible;pointer-events:none}
+#menu.home .logo{position:absolute;left:8%;right:8%;top:8%;height:28%;color:transparent;text-shadow:none;font-size:20px;pointer-events:auto;overflow:hidden}
+#menu.home .btn{pointer-events:auto;margin:0;border-radius:5px;padding:0 14px;min-height:44px;font-size:clamp(17px,2.4vmin,24px);white-space:nowrap}
+#menu.home .play,#menu.home .more{position:absolute;left:calc(var(--sl) + 6px);width:min(46vw,420px)}
+#menu.home .play{bottom:calc(var(--sb) + 60px);min-height:clamp(54px,9.5vmin,84px);font-size:clamp(36px,6.4vmin,58px);background:var(--sun);box-shadow:0 5px 0 var(--hot),0 9px 0 var(--ink)}
+#menu.home .play:hover,#menu.home .play:focus{background:#ffe06a}
+#menu.home .more{bottom:calc(var(--sb) + 4px);display:flex;flex-wrap:nowrap;gap:8px}
+#menu.home .more .btn,#menu.home .panel>.btn.sec{background:#161422e0;color:#fff;box-shadow:0 4px 0 #0b0a14;flex:1 1 auto}
+#menu.home .more .btn:hover,#menu.home .more .btn:focus{background:#2c2947}
+#menu.home .panel>.btn.sec{position:absolute;right:var(--sr);top:var(--st)}
+@media(orientation:portrait){#menu.home .play,#menu.home .more{left:var(--sl);right:var(--sr);width:auto}#menu.home .ver{display:none}#menu.home .play{min-height:66px;font-size:44px;bottom:calc(var(--sb) + 62px)}}
+body.pad #menu.home .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none;bottom:calc(var(--sb) + 22px)}
 /* menus */
 #menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(79,216,255,.18),rgba(11,16,32,.82) 60%)}
 #menu .ver{position:absolute;right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 2px);font-size:12px;letter-spacing:.06em;color:#fff;opacity:.55;text-shadow:var(--ol);font-variant-numeric:tabular-nums;pointer-events:none}
@@ -363,6 +379,7 @@ body.pad #menu .padbar{display:flex}
   <div id="t-hint" class="box pix hide"></div>
   <div id="t-pause" class="pix">II</div><div id="t-rew" class="pix"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 3.5v5h5"/></svg></div><div id="t-fs" class="pix">&#9974;</div>
 </div>
+<canvas id="title" class="hide"></canvas>
 <div id="menu"></div>
 </div>
 <script>

@@ -287,15 +287,18 @@ const MENU = {
   init() { this.el = $('menu'); },
   hide() { this.el.classList.add('hide'); this.screen = ''; },
   set(html, screen) {
-    this.el.classList.remove('hide'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
+    this.el.classList.remove('hide'); this.el.classList.toggle('home', screen === 'title'); this.el.innerHTML = '<div class="panel">' + html + '</div>' + (screen === 'title' || screen === 'pause' ? '<div class="ver">' + GAME_VERSION + '</div>' : '') + '<div class="padbar pix"></div>'; this.screen = screen;
     const first = this.el.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true });
     this.el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { auInit(); SFX.ui(); GAME.go(b.dataset.go, b.dataset.arg); }));
     padHints();
   },
   title() {
-    this.set(`<div class="logo disp">Powder<b>line</b></div>
-      <div class="tag">${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][COURSES.length] || COURSES.length} runs down the mountains. Go big, land clean, and burn your HYPE to beat the clock.</div>
-      <button class="btn disp" data-go="courses">Ride</button><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}`, 'title');
+    // the scene (Kiko, clouds, the logo) is 75_title.js. .logo is the words for screen readers and the long-press target
+    // over the drawn letters (89_dev.js); coming back from the level select, the clouds cover the change
+    if (this.screen === 'courses' && !TITLE.up) return TITLE.back(() => { this.screen = ''; this.title(); });
+    TITLE.show();
+    this.set(`<h1 class="logo">Powderline</h1>
+      <button class="btn disp play" data-go="play">Play</button><div class="more"><button class="btn sec disp" data-go="help">Controls</button><button class="btn sec disp" data-go="settings">Settings</button>${FS_BTN()}</div>`, 'title');
   },
   courses() {
     let gold = 0, silver = 0, wins = 0;
