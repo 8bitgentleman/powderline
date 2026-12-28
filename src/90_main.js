@@ -106,13 +106,19 @@ const GAME = {
     if (where === 'mode') { SAVE.set.mode = arg; saveNow(); MENU.courses(); return; }
     if (where === 'back') { if (this.state === 'paused') return MENU.pause(); return MENU.title(); }
     if (where === 'title' || where === 'courses' || where === 'help' || where === 'settings') {
-      if (where === 'courses' || where === 'title') { if (this.state !== 'menu') { this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide'); this.start(0, true); } }
+      if (where === 'courses' || where === 'title') this.toMenu();
       if (where === 'courses') { // the medal times are usually ridden by now (53_pars.js); if not, wait for them
         if (parsReady()) { MENU.courses(); return; }
         MENU.set('<div class="logo disp" style="font-size:44px">Waxing <b>boards</b>…</div>', 'loading');
         parsWhen(() => { if (MENU.screen === 'loading') MENU.courses(); }); return; }
       MENU[where]();
     }
+  },
+  // out of a run and into the menus, which have their own backdrop (menuFrame): the run behind stops
+  toMenu() {
+    if (this.state === 'menu') return;
+    if (this.G && PLOG.run) PLOG.end(this.G, 'quit');
+    this.state = 'menu'; HUD.show(false); TOUCH_EL.classList.add('hide');
   },
   // back to the last spot you were cleanly on the run (the off-course respawn, on demand):
   // pause menu, Q / Backspace, the pad's View/Select, and the touch ↺ that shows when you're stuck
@@ -323,12 +329,22 @@ function frameWork(ms) {
   if (!FRAME_CAP.cap && FRAME_CAP.work > 7) FRAME_CAP.cap = true;
   else if (FRAME_CAP.cap && FRAME_CAP.work < 5) FRAME_CAP.cap = false;
 }
+// The menus' frame: no course is built or drawn behind them (until v0.67.0 a bot rode First Tracks there, so the game
+// built that course before it could show its title). The start screen and the level select draw themselves.
+const menuShowing = () => GAME.state === 'menu' && !!MENU.screen;
+function menuFrame(dt) {
+  padPoll(dt);
+  if (typeof TITLE !== 'undefined') TITLE.tick(dt);
+  if (GAME.G) auRider(GAME.G.run.rider, false, GAME.G.rgz);
+  auTick(); sayTick();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (FRAME_CAP.cap && GAME.drawn && now - GAME.drawn < 11) return;
   GAME.drawn = now;
   const w0 = performance.now();
   const dt = clamp((now - (GAME.last || now)) / 1000, 0, 0.1); GAME.last = now;
+  if (menuShowing()) { menuFrame(dt); return; }
   const G = GAME.G; if (!G) return;
   padPoll(dt);
   const running = GAME.state === 'race' || GAME.state === 'results' || GAME.state === 'menu';
@@ -411,7 +427,6 @@ function boot() {
   }
   addEventListener('touchstart', () => { auInit(); inputMode('touch'); if (!TOUCH.used) { TOUCH.used = true; padHints(); if (GAME.state === 'race') TOUCH_EL.classList.remove('hide'); } }, { passive: true });
   addEventListener('pointerdown', () => auInit());
-  GAME.start(0, true);
   MENU.title();
   requestAnimationFrame(frame);
 }
