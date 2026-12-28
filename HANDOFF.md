@@ -22,6 +22,7 @@ record the outcome here in a few lines and put the how-it-works detail in the ma
 - **Versions** (game version shown bottom-right on title and pause; see docs/publishing.md):
   | Game | Artifact version | Commit | What |
   |---|---|---|---|
+  | v0.68.2 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | Next run on the results screen rides in over the mountain instead of "Waxing boards", and follows the easy-to-hard order |
   | v0.68.1 | (Pages, on merge) | PR 56 | the announcer's default volume halves, 65% to 30%; a save still on the old 65% moves down once |
   | v0.68.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | the runs are rearranged round the mountain: right from First Tracks goes from easy to hard, as measured; Ice Coast's label is now Expert |
   | v0.67.0 | (Pages, on merge) | PR from `claude/project-thread-wkyw7k` | new start screen (Kiko on the edge above the clouds, Play drops into the mountain); the level select is one voxel mountain instead of cards; pressing Ride rides down it while the course builds, and the picture keeps moving; the title no longer waits for a course to be built |
