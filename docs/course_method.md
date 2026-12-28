@@ -157,3 +157,26 @@ What the mock-ups fake in `tools/mockup/layer.js` and the rebuild has to make re
 - `tools/mockup/` — the throwaway in-engine mock-up harness (before/after frames per room); see its README.
 - The design docs: [courses/first.md](courses/first.md), [courses/glass.md](courses/glass.md),
   [courses/couloir.md](courses/couloir.md).
+
+## How hard each course is, and the order on the mountain
+
+Going right from First Tracks on the level select runs from easy to hard (Matt, 2026-12-28). Measured on v0.67.0 with
+`SKILL=clean RUNS=20 node test/human.js` at `LEVEL=novice`, `decent` and `average` (60 rides a course):
+
+| Order | Course | Label in the menu | Crashes a minute |
+|---|---|---|---|
+| 1 | First Tracks | Beginner | 0.84 (first because it is the opener) |
+| 2 | Lampline | Intermediate | 0.72 |
+| 3 | Glasswing Ridge | Intermediate | 0.68 |
+| 4 | Pocket Peak | Advanced | 0.88 |
+| 5 | Hoodoo | Advanced | 0.88 |
+| 6 | Neon Couloir | Expert | 0.87 |
+| 7 | Ice Coast | Intermediate | 2.06 |
+| 8 | Lantern Rampart | Expert | 2.68 |
+| 9 | Winter Capital | Expert | 2.50 |
+| 10 | Rime Temple | Expert | 3.21 |
+
+Near ties are settled by `test/stuck.js` (plain riders on phone controls: Lampline 2.4 crashes a ride and Glasswing 4.9,
+Lantern 7.7 and Capital 13.1), then the label. Pocket, Hoodoo and Couloir are level; Pocket is not beside Couloir because
+Couloir's neon sign would stand in front of Pocket's start. To move a course, change its `th` in `MTN_SPOT`
+(`src/77_mtn.js`), rerun `node tools/mountain.js`, and look at it and both neighbours.
