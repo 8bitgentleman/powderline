@@ -396,6 +396,6 @@ const MENU = {
       ${nextMedal}
       <div class="row rstat"><div><span class="pix">TRICK SCORE</span>${res.score.toLocaleString()}${res.pbScore ? ' ★' : ''}</div><div><span class="pix">BEST TRICK</span>${res.biggest || '—'}</div><div><span class="pix">GRIND</span>${res.grind ? res.grind.toFixed(1) + ' s' : '—'}</div><div><span class="pix">BAILS</span>${res.bails}</div></div>
       ${table}
-      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Runs</button>`, 'results');
+      <button class="btn disp" data-go="race" data-arg="${GAME.ci}">Retry</button>${next}<button class="btn sec disp" data-go="records" data-arg="${GAME.ci}">Records</button><button class="btn sec disp" data-go="courses">Mountain</button>`, 'results');
   },
 };
