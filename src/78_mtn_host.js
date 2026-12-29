@@ -16,17 +16,13 @@
 //   MTN.warm()        start the engine early, behind the start screen, so Play finds it ready
 //
 // The engine runs on a worker with the canvas handed over to it, so it keeps moving while the page builds a course. Where
-// that isn't possible it runs here, and GAME.load works in shorter turns to leave it time (MTN.here). In an app's built-in
-// browser on Android (a WebView: the Claude app, links opened inside other apps) a canvas handed to a worker shows as plain
-// white (Matt's phone, 2026-12-29) and nothing tells the page so. There the worker sends each frame over as a picture
-// instead (SEND), which needs the short turns too. #mtn=send tries that anywhere.
+// that isn't possible it runs here, and GAME.load works in shorter turns to leave it time (MTN.here).
 const MTN = (() => {
   const LV = { Beginner: 1, Intermediate: 2, Advanced: 3, Expert: 4 }, hexOf = (c) => '#' + c.toString(16).padStart(6, '0');
   const inkOn = (q) => (q >> 16) * 0.3 + (q >> 8 & 255) * 0.59 + (q & 255) * 0.11 < 135 ? '#fff' : '#161422';
-  const SEND = /[?#&]mtn=send\b/.test(location.href) || (/Android/.test(navigator.userAgent) && (/; ?wv\)|Version\/\d/.test(navigator.userAgent) || window.top !== window || !window.chrome));
   const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cid = (i) => COURSES[i].id, num = (id) => COURSES.findIndex((c) => c.id === id);
-  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2, hear = null, shown = null, pics = null;
+  let cv = null, w = null, E = null, here = false, up = false, id = '', riding = null, gone = 0, px = 2, hear = null, shown = null;
 
   // ---- the engine: on a worker if we can, else here ----
   function canvas() { const c = document.createElement('canvas'); c.id = 'mtn'; c.className = 'hide'; if (cv) cv.replaceWith(c); else $('menu').before(c); return (cv = c); }
@@ -39,9 +35,8 @@ const MTN = (() => {
     canvas();
     if (SRC) {
       try {
-        w = new Worker(URL.createObjectURL(new Blob([PW_PRE + (SEND ? 'self.requestAnimationFrame = null;\n' : '') + SRC + '\nmtnServe();\n'], { type: 'text/javascript' })));
+        w = new Worker(URL.createObjectURL(new Blob([PW_PRE + SRC + '\nmtnServe();\n'], { type: 'text/javascript' })));
         w.onmessage = (e) => got(e.data); w.onerror = (e) => { e.preventDefault(); local('error: ' + e.message); };
-        if (SEND) { pics = cv.getContext('bitmaprenderer', { alpha: false }); w.postMessage({ send: true }); here = true; return; }
         const o = cv.transferControlToOffscreen(); w.postMessage({ canvas: o }, [o]); here = false; return;
       } catch (e) { local(String(e)); return; }
     }
@@ -55,7 +50,6 @@ const MTN = (() => {
   }
   const send = (m, give) => { if (w) w.postMessage(m, give || []); else if (E) E.msg(m); };
   function got(m) {
-    if (m.k === 'pic') { pics.transferFromImageBitmap(m.b); requestAnimationFrame(() => { if (w) w.postMessage({ k: 'got' }); }); return; }
     if (hear && (m.k === 'up' || m.k === 'land' || m.k === 'home')) hear(m.k);
     if (m.k === 'sel') { id = m.id; if (hear && !riding) { hear('pick'); hear = null; open('keep'); } SAVE.set.run = id; saveNow(); SFX.ui(); sign(m.dir); bar(); }
     else if (m.k === 'at') { const e = $('m-pct'); if (e) e.textContent = 'Loading ' + Math.round(m.p * 100) + '%'; }

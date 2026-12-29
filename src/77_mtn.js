@@ -45,7 +45,7 @@ const MTN_SPOT = {
 // the courses in order round the mountain, from First Tracks, each next one to the right of the last
 const MTN_ROUND = Object.keys(MTN_SPOT).sort((a, b) => ((MTN_SPOT.first.th - MTN_SPOT[a].th + 360) % 360) - ((MTN_SPOT.first.th - MTN_SPOT[b].th + 360) % 360));
 
-function mtnEngine(cv, post, flip) { // flip: called when a frame is drawn, before 'up' is said
+function mtnEngine(cv, post) {
   const GEO = MTN_GEO, HEROES = MTN_HEROES, SPOT = MTN_SPOT;
   const N = 256, CEN = 128, TER = 5, ZTOP = 200, UNIT = 735, KS = 1.23; // KS: the island against its first draft
   const hash = (x, y, s) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -467,7 +467,7 @@ function mtnEngine(cv, post, flip) { // flip: called when a frame is drawn, befo
     const dt = Math.min(.1, (now - last) / 1000); last = now; S.t += dt;
     if (S.H) homeIn(dt); else if (S.ride) rideIn(dt); else pick(dt);
     if (S.old) { S.old.a -= dt / .4; if (S.old.a > 0) { g.globalAlpha = S.old.a; g.drawImage(S.old.c, 0, 0); g.globalAlpha = 1; } else S.old = null; }
-    if (flip) flip(); if (S.first) { S.first = false; post({ k: 'up' }); }
+    if (S.first) { S.first = false; post({ k: 'up' }); }
     idle = !S.ride && !S.H && !S.held && S.k.u >= 1 && S.k.land > .6 ? idle + dt : 0; if (idle > .12) { idle = 0; ready(); }
   }
   const DO = {
@@ -501,10 +501,6 @@ function mtnEngine(cv, post, flip) { // flip: called when a frame is drawn, befo
 
 // the worker's side: made of this file and the data, so it knows nothing else (78_mtn_host.js starts it)
 function mtnServe() {
-  let E = null, free = 2; const q = [];
-  // send: the page can't show a canvas that a worker draws on (in-app browsers), so each frame goes over as a picture. At
-  // most two are on their way at once: a busy page skips frames, it never gets a queue of old ones
-  const over = () => { const cv = new OffscreenCanvas(1, 1), out = new OffscreenCanvas(1, 1), g = out.getContext('2d', { alpha: false }); let must = true; const say = (o) => { if (o.k === 'up') must = true; self.postMessage(o); };
-    return mtnEngine(cv, say, () => { if (!free && !must) return; must = false; if (free) free--; if (out.width !== cv.width || out.height !== cv.height) { out.width = cv.width; out.height = cv.height; } g.drawImage(cv, 0, 0); const b = out.transferToImageBitmap(); self.postMessage({ k: 'pic', b }, [b]); }); };
-  self.onmessage = (e) => { const m = e.data; if (m.k === 'got') { free = Math.min(2, free + 1); return; } if (m.send) { E = over(); q.splice(0).forEach(E.msg); } else if (m.canvas) { E = mtnEngine(m.canvas, (o) => self.postMessage(o)); q.splice(0).forEach(E.msg); } else if (E) E.msg(m); else q.push(m); };
+  let E = null; const q = [];
+  self.onmessage = (e) => { const m = e.data; if (m.canvas) { E = mtnEngine(m.canvas, (o) => self.postMessage(o)); q.splice(0).forEach(E.msg); } else if (E) E.msg(m); else q.push(m); };
 }
