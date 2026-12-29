@@ -136,7 +136,7 @@ const GAME = {
       this.load(+arg, (p) => { const e = $('waxing'); if (e) e.innerHTML = word(p); }, () => this.begin(+arg, true)); return; }
     if (where === 'resume') { this.state = 'race'; MENU.hide(); return; }
     if (where === 'rewind') { this.state = 'race'; MENU.hide(); this.rewind(); return; }
-    if (where === 'again') { MTN.again(this.ci); return; }
+    if (where === 'again') { this.begin(this.ci, true); return; }
     if (where === 'standings') { MENU.results(HOMEWARD.res, true); return; }
     if (where === 'homeward') { HOMEWARD.panel(); return; }
     if (where === 'records') { MENU.records(arg); return; }

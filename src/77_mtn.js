@@ -13,7 +13,6 @@
 //   ride, prog { p }           push into the run; Kiko's place on the line follows p, how much of the course is built
 //   home { id, plate, ... }    the way back from a finish: the camera leaves Kiko in the finish corral, turns round over
 //                              him and looks back up the mountain (see homeIn). hurry: a tap to get there sooner
-//   again                      from the foot of the run: up on the lift, then into the gate at once, no ride down
 //   warm { id }, stop          get a course's colours ready, stop drawing
 // and says back:
 //   up            the first frame is on screen
@@ -385,17 +384,12 @@ function mtnEngine(cv, post) {
     const at = MTN_ROUND.indexOf(S.id), n = MTN_ROUND.length; // where to tap for the run either side
     S.pins = [at - 1, at + 1].map((q) => { const id = MTN_ROUND[(q + n) % n], p = M.runs[id][M.runs[id].length * .4 | 0], [x, y] = P(p[0], p[1], p[2] + 6); return { id, x, y }; });
     const [x, y] = P(...M.runs[S.id][0]); pole(x, y - 14); drawKiko(g, P, k, S.t, v.yaw);
-    if (S.go && k.u >= 1 && S.Z[S.id].b >= 1) { S.go = false; S.ride = { t: 0, p: S.p || 0, at: 0, said: -1, quick: S.quick }; S.quick = false; }
+    if (S.go && k.u >= 1 && S.Z[S.id].b >= 1) { S.go = false; S.ride = { t: 0, p: S.p || 0, at: 0, said: -1 }; }
   }
   // a frame of riding in: the same camera, pushed into the run. He keeps carving and hopping on the clock, so a slow part
   // of the build slows him down but never stops the picture.
   function rideIn(dt) {
     const Q = S.ride, id = S.id, R = M.runs[id], [cx, cy, cz] = cam(), Z = scale(), v = S.v; Q.t += dt;
-    if (Q.quick && Q.p >= 1) { // a run that is already built: straight into its gate
-      const k = ease(0, .6, Q.t), r = R[0], zm = Math.exp(lerp(Math.log(v.zoom * cz), Math.log(9 * Z), k)), P = projector({ ...v, zoom: v.zoom * cz, sx: Math.round(S.w * cx), sy: Math.round(S.h * cy) }), p = P(...r); sky(g, S.w, S.h, GEO[id].tod);
-      const P2 = drawMountain(g, S.w, S.h, { x: r[0], y: r[1], z: r[2], sx: lerp(p[0], S.w / 2, k), sy: lerp(p[1], S.h * .6, k), yaw: v.yaw, zoom: zm, tod: GEO[id].tod, fog: 1 - k, t: S.t, zones: [{ id, lit: 1 }], routes: [{ id, a: 0, b: 1 }] });
-      const q = P2(...r); rider(g, FR.crouch, q[0], q[1] - 12, 1); if (Q.t >= .6 && !Q.over) { Q.over = true; post({ k: 'in' }); } return;
-    }
     if (Q.t > .55) Q.at = Math.min(Q.p >= 1 ? 1 : .97, Q.at + Math.min(dt / .85, Math.max(0, Q.p - Q.at) * (1 - Math.exp(-dt * 5)) + (Q.p >= 1 ? dt * .5 : .012 * dt * (1 - Q.at))));
     const k = S.calm ? 1 : ease(.1, 1.1, Q.t), ride = Q.at, pi = Math.min(R.length - 1, Math.floor(ride * R.length)), here = R[pi], mid = R[R.length >> 1], to = (q) => lerp(mid[q], here[q], .7), tod = GEO[id].tod;
     sky(g, S.w, S.h, tod);
@@ -483,7 +477,6 @@ function mtnEngine(cv, post) {
       homeStart(m);
     },
     hurry() { if (S.H) S.H.rate = 2.4; },
-    again() { if (!S.k.foot) { S.go = true; return; } S.k = trip(S.k, S.id, Math.PI / 2 - S.yawT); S.k.T = .95; S.go = S.quick = true; S.p = 0; },
     stop() { S.on = false; },
     set(m) { setCourse(m.id); }, step(m) { const n = MTN_ROUND.length; setCourse(MTN_ROUND[(MTN_ROUND.indexOf(S.id) + m.d + n) % n]); },
     sign(m) { S.sign = m.r; },
@@ -493,7 +486,7 @@ function mtnEngine(cv, post) {
     drop() { if (!S.held) return; S.held = false; setCourse(S.id); },
     tap(m) { let b, bd = 26 * Math.max(1, scale()); for (const p of S.pins) { const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; b = p.id; } } if (b) setCourse(b); },
     // Ride while still on the move: hurry, then go
-    ride() { S.held = false; S.go = true; S.quick = false; S.p = 0; if (S.k.foot) { S.k = trip(S.k, S.id, Math.PI / 2 - S.yawT); } if (S.id) setCourse(S.id); },
+    ride() { S.held = false; S.go = true; S.p = 0; if (S.k.foot) { S.k = trip(S.k, S.id, Math.PI / 2 - S.yawT); } if (S.id) setCourse(S.id); },
     prog(m) { S.p = m.p; if (S.ride) S.ride.p = m.p; },
   };
   return { msg: (m) => DO[m.k](m), S, M };

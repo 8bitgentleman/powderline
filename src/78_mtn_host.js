@@ -9,7 +9,6 @@
 //   MTN.next(i)       the course after i, easy to hard as on the level select; -1 after the last (and for lab courses)
 //   MTN.home(i, m, on)  back from a finish: m is what the engine's home wants (79_home.js takes the pictures), on(k) hears
 //                     'up' (the mountain covers the game), 'land', 'home' and 'pick' (another run was picked)
-//   MTN.again(i)      ride the same run again, straight into its gate
 //   MTN.key(dir)      left / right from the keyboard or a controller; true if it was used
 //   MTN.sync()        called whenever the menu changes: puts the mountain away when nothing on screen wants it
 //   MTN.ready(i)      get it ready behind the results of course i
@@ -120,10 +119,6 @@ const MTN = (() => {
     hear = (k) => { if (k === 'up') requestAnimationFrame(() => { cv.style.visibility = ''; on(k); }); else on(k); };
     const o = { k: 'home', id, calm: calm(), ...m, x: m.x / px, y: m.y / px, q: m.q / px }; send(o, w ? [m.plate, m.kiko] : null);
   }
-  function again(i) {
-    if (!GAME.built(i)) return ride(i);
-    riding = { i, p: 1, in: false, built: true }; MENU.screen = 'ride'; MENU.el.classList.add('riding'); send({ k: 'again' }); send({ k: 'prog', p: 1 }); SFX.jump(false);
-  }
 
   // ---- riding in ----
   function ride(i, from) {
@@ -152,7 +147,7 @@ const MTN = (() => {
     MENU.el.classList.toggle('mtn', s === 'courses' || s === 'ride' || s === 'home'); if (s !== 'ride') MENU.el.classList.remove('riding');
     MENU.el.classList.toggle('dim', (s === 'records' || s === 'standings') && want);
     if (!up || want) return;
-    up = false; riding = null; const fade = GAME.state === 'race'; cv.classList.add(fade ? 'gone' : 'hide'); // the race shows through as it fades
+    up = false; riding = hear = null; const fade = GAME.state === 'race'; cv.classList.add(fade ? 'gone' : 'hide'); // the race shows through as it fades
     clearTimeout(gone); gone = setTimeout(() => { if (!up) { cv.classList.add('hide'); send({ k: 'stop' }); } }, fade ? 450 : 0);
   }
 
@@ -185,5 +180,5 @@ const MTN = (() => {
     if (!SRC && !late) { setTimeout(() => { if (MENU.screen === 'title') warm(true); }, 2500); return; } // the page has to stop for it: wait until the logo has landed
     start(); if (w) send({ k: 'warm', id: MTN_SPOT[SAVE.set.run] ? SAVE.set.run : 'first' });
   }
-  return { open, ride, home, again, hang, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can, next, ready, dbg: () => ({ E, w, id, riding, px }) };
+  return { open, ride, home, hang, key, sync, init, warm, get here() { return here; }, get up() { return up; }, can, next, ready, dbg: () => ({ E, w, id, riding, px }) };
 })();
