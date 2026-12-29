@@ -134,7 +134,7 @@ const MTN = (() => {
   function sync() {
     const s = MENU.screen, want = up && (s === 'courses' || s === 'ride' || (s === 'records' && GAME.state === 'menu'));
     MENU.el.classList.toggle('mtn', s === 'courses' || s === 'ride'); if (s !== 'ride') MENU.el.classList.remove('riding');
-    MENU.el.classList.toggle('dim', s === 'records' && want);
+    MENU.el.classList.toggle('solid', s === 'records' && want);
     if (!up || want) return;
     up = false; riding = null; const fade = GAME.state === 'race'; cv.classList.add(fade ? 'gone' : 'hide'); // the race shows through as it fades
     clearTimeout(gone); gone = setTimeout(() => { if (!up) { cv.classList.add('hide'); send({ k: 'stop' }); } }, fade ? 450 : 0);
