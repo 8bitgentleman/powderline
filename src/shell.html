@@ -236,7 +236,8 @@ body.pad #menu.home .padbar{left:auto;right:calc(var(--sr) + 4px);transform:none
    a flag tied to the start gate: at the top on a tall window, down the left with the buttons under it on a wide one */
 #mtn{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;transition:opacity .4s}#mtn.gone{opacity:0;pointer-events:none}
 #menu.mtn{display:block;background:none;touch-action:none;cursor:grab;--u:min(100vh,56vw)}#menu.mtn:active{cursor:grabbing}
-#menu.dim{background:rgba(11,16,32,.88)}
+/* Records over the mountain: nearly solid, so the bright slope doesn't show through the tables. Not called .dim, which fades text */
+#menu.solid{background:rgba(11,16,32,.96)}
 #menu.mtn .panel{position:absolute;inset:0;width:auto;max-height:none;padding:0;overflow:hidden;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #m-sign{position:absolute;left:max(3vw,var(--sl));top:26%;min-width:calc(var(--u) * .59);overflow:hidden;box-shadow:0 0 0 max(3px,calc(var(--u) * .0055)) #161422;white-space:nowrap}
