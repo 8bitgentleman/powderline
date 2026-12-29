@@ -117,7 +117,7 @@ function mtnEngine(cv, post) {
       if (zn === 'hoodoo' && noise(x / 5, y / 5, 8) > .62) t = 0xfff4ea;
       if (near[k] < 2.4) t = 0xffffff; else if (near[k] < 3.4) t = 0xdce8f5;
       if (lo < h) { const idx = ter % 4 === 0 ? 1 : 0; t = Z0.l[idx]; }
-      const lo8 = Math.min(lo, nb(1, 1), nb(-1, 1), nb(1, -1), nb(-1, -1));
+      let lo8 = h; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) lo8 = Math.min(lo8, nb(i, j)); // walls three cells thick: a turned slice skips rows, and a thin wall shows slits
       for (let z = Math.max(1, Math.min(lo8 - TER - 1, h - 1)); z < h; z++) { const q = (z - 2) % TER; let c;
         if (z === h - 1) c = t; else { const f = (lit > 0 ? 1 : lit > -.7 ? .86 : .72);
           const qq = (q < 0 ? 0 : q) + (0), b = qq < 2 ? mix(Z0.w[qq], Z0.t[2], .3) : qq === 2 ? Z0.w[3] : Z0.t[qq === 3 ? 3 : 1]; c = mul(b, f); }
@@ -133,9 +133,21 @@ function mtnEngine(cv, post) {
       for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) if (i === 0 || j === 0 || i === w - 1 || j === d - 1) if ((i + j) % 2 && hash(i + x, j + y, 7) < .75) set(x + i, y + j, z + 1, 0xffd76a, 1);
       for (let k = 0; k * 2 < d + 1; k++) box(x, y + k, z + h + k, w, Math.max(1, d - 2 * k), 1, s ? roof : (i, j) => (hash(x + i, y + j, k) < .75 ? 0xffffff : roof)); if (hash(x, y, 2) < .5) light([x + w / 2, y + d, z + 1, 0xffc65a, 6]); };
     const side = (id, f, d) => { const P = runs[id], i = clamp(Math.round(f * (P.length - 1)), 2, P.length - 3), a = P[i - 2], b = P[i + 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [P[i][0] - (b[1] - a[1]) / L * d, P[i][1] + (b[0] - a[0]) / L * d]; };
+    // A landmark's data is only its skin, one voxel thick. A turned slice is drawn smaller than it is, so some of its rows fall
+    // between pixels, the same ones on every level, and a thin skin showed upright slits. So each level gets filled in behind
+    // the skin, FILL voxels deep, in the skin's own colours. What the level's skin closes off is inside. Sheets (signs, wings, roofs) have no inside, so
+    // everything also gets a second voxel on its back, [bx, by] towards the middle of the island. hero()'s `open` is for a
+    // lattice: its girders close a ring too, but you are meant to see through it, so it gets no filling.
+    const FILL = 3, inside = (m, b, F, bx, by) => { const S = 2 * m.R + 3, L = Array.from({ length: m.h }, () => new Int32Array(S * S)), out = [];
+      for (let i = 0; i < b.length; i += 4) L[b.charCodeAt(i + 2)][(b.charCodeAt(i + 1) + 1) * S + b.charCodeAt(i) + 1] = 1 + b.charCodeAt(i + 3);
+      L.forEach((G, z) => { const open = [0]; G[0] = -1; while (open.length) { const k = open.pop(), x = k % S; for (const q of [x ? k - 1 : -1, x < S - 1 ? k + 1 : -1, k - S, k + S]) if (q >= 0 && q < S * S && !G[q]) { G[q] = -1; open.push(q); } }
+        if (F) for (let k = 0; k < S * S; k++) { if (G[k]) continue; let c = 0, bd = F * F + 1; for (let j = -F; j <= F; j++) for (let i = -F; i <= F; i++) { const X = k % S + i, Y = (k / S | 0) + j, d = i * i + j * j; if (d < bd && X >= 0 && Y >= 0 && X < S && Y < S && G[Y * S + X] > 0) { bd = d; c = G[Y * S + X]; } } if (c) out.push([k % S - 1 - m.R, (k / S | 0) - 1 - m.R, z, m.pal[c - 1]]); } });
+      for (let i = 0; i < b.length; i += 4) { const X = b.charCodeAt(i) + bx, Y = b.charCodeAt(i + 1) + by, z = b.charCodeAt(i + 2); if (L[z][(Y + 1) * S + X + 1] < 0) out.push([X - m.R, Y - m.R, z, m.pal[b.charCodeAt(i + 3)]]); }
+      return out; };
     const HC = []; const hero = (key, x, y, o = {}) => { zid = o.zone || 'sea'; kind = o.giant ? GIANT : SMALL; const m = HEROES[key], b = atob(m.d), n = b.length; x = Math.round(x); y = Math.round(y); const R = m.R, foot = new Set(); for (let i = 0; i < n; i += 4) if (b.charCodeAt(i + 2) < (o.giant ? 5 : 2)) foot.add((b.charCodeAt(i) - R) + ',' + (b.charCodeAt(i + 1) - R)); { const X = {}, Y = {}; for (const f of foot) { const [i, j] = f.split(',').map(Number); (X[j] = X[j] || []).push(i); (Y[i] = Y[i] || []).push(j); } for (const j in X) for (let i = Math.min(...X[j]); i <= Math.max(...X[j]); i++) if (!Y[i] || (+j >= Math.min(...Y[i]) && +j <= Math.max(...Y[i]))) foot.add(i + ',' + j); } let z = 0; const zs = []; for (const f of foot) { const [i, j] = f.split(',').map(Number); zs.push(zAt(x + i, y + j)); } zs.sort((p, q) => p - q); z = o.z != null ? o.z : zs[Math.floor(zs.length * (o.sink == null ? .75 : o.sink))] || zAt(x, y);
       if (!o.float) for (const f of foot) { const [i, j] = f.split(',').map(Number); for (let q = zAt(x + i, y + j); q < z; q++) set(x + i, y + j, q, ZONE[o.zone || 'top'].t[q === z - 1 ? 0 : 2 + ((q - 2) / TER & 1)]); }
-      let lit = 0, lx = 0, ly = 0, lz = 0, lc = 0; for (let i = 0; i < n; i += 4) { const c = m.pal[b.charCodeAt(i + 3)], X = x + b.charCodeAt(i) - R, Y = y + b.charCodeAt(i + 1) - R, Zz = z + b.charCodeAt(i + 2); set(X, Y, Zz, c & 0xffffff, c > 0xffffff); if (c > 0xffffff) { lit++; lx += X; ly += Y; lz += Zz; lc = c & 0xffffff; } }
+      const face = Math.atan2(y - CEN, x - CEN); let lit = 0, lx = 0, ly = 0, lz = 0, lc = 0; for (let i = 0; i < n; i += 4) { const c = m.pal[b.charCodeAt(i + 3)], X = x + b.charCodeAt(i) - R, Y = y + b.charCodeAt(i + 1) - R, Zz = z + b.charCodeAt(i + 2); set(X, Y, Zz, c & 0xffffff, c > 0xffffff); if (c > 0xffffff) { lit++; lx += X; ly += Y; lz += Zz; lc = c & 0xffffff; } }
+      for (const [i, j, k, c] of inside(m, b, o.open ? 0 : FILL, Math.round(-Math.cos(face)), Math.round(-Math.sin(face)))) set(x + i, y + j, z + k, c & 0xffffff, c > 0xffffff);
       if (lit > 6) light([lx / lit, ly / lit, lz / lit, o.glow || lc, o.gr || 14]); HC.push([x, y, R * .8]); return z; };
     const free = (x, y) => HC.every(([a, b, r]) => Math.hypot(a - x, b - y) > r);
     const TREEC = { lantern: [0xc23a2c, 0x9a2a28], lampline: [0x3a6a50, 0x2a5040], coast: [0x3a6a7a, 0x2a5060], first: [0x3a8a62, 0x286a4a], pocket: [0x2f8f80, 0x1f6f68], glass: [0x4ab4c4, 0x2f8fa4], rime: [0x4a5cc0, 0x3444a0], top: [0x2f6e58, 0x24563f] };
@@ -144,7 +156,7 @@ function mtnEngine(cv, post) {
     const by = side, G = (key, id, f, d, o) => hero(key, ...by(id, f, d), Object.assign({ zone: id, giant: 1, sink: .5 }, o)), S = (key, id, f, d, o) => hero(key, ...by(id, f, d), Object.assign({ zone: id }, o)), small = (id) => { zid = id; kind = SMALL; };
     G('g_first', 'first', .7, 25, { sink: .35 }); S('fch1', 'first', .9, -15); S('fch1', 'first', .45, -14);
     G('g_glass', 'glass', .66, -31); S('wing2', 'glass', .3, 15); S('wing1', 'glass', .9, 22);
-    G('g_couloir', 'couloir', .5, 25, { gr: 34 }); S('frame', 'couloir', .85, -20); S('neonc', 'couloir', .25, -16, { gr: 16 });
+    G('g_couloir', 'couloir', .5, 25, { gr: 34 }); S('frame', 'couloir', .85, -20, { open: 1 }); S('neonc', 'couloir', .25, -16, { gr: 16 });
     { const [x, y] = by('pocket', 0, 0), th = SPOT.pocket.th * RAD; hero('g_pocket', x - 9 * Math.cos(th), y - 9 * Math.sin(th), { zone: 'pocket', giant: 1, sink: .3 }); } S('gonda', 'pocket', .5, 17); S('tent', 'pocket', .95, -14); S('pch', 'pocket', .95, 17);
     G('g_hoodoo', 'hoodoo', .5, 19); G('g_hoodoo2', 'hoodoo', .72, -20); S('hd0', 'hoodoo', .95, 16);
     G('g_lampline', 'lampline', .88, 13, { glow: 0xffc870, gr: 34 }); for (let f = .1; f < .85; f += .18) for (const d of [-7, 7]) if (!(f > .7 && d > 0)) S('lampb', 'lampline', f, d, { glow: 0xffb050, gr: 11 }); S('lch1', 'lampline', .72, -17, { glow: 0xffc870 }); S('lch2', 'lampline', .95, -18, { glow: 0xffc870 });

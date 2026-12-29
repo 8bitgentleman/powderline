@@ -2,6 +2,7 @@
 // a line and landmarks; the arrows go right round; a drag of any size settles on one lit course facing you; pressing
 // again, dragging or riding mid-move never leaves it half way; the ride waits for the build and ends once.
 'use strict';
+const THIN = 0.12;
 const fs = require('fs'), path = require('path'), vm = require('vm'), LOAD = require('./_load.js');
 const src = (f) => fs.readFileSync(path.join(LOAD.ROOT, 'src', f), 'utf8');
 const frames = []; let now = 1000, said = [];
@@ -19,6 +20,11 @@ for (const c of real) ok(MTN_SPOT[c.id] && MTN_GEO[c.id] && MTN_GEO[c.id].tod ==
 ok(MTN_ROUND.length === real.length, 'the round visits ' + MTN_ROUND.length + ' of ' + real.length);
 
 ok(MTN_ROUND.join(' ') === 'first lampline glass pocket hoodoo couloir coast lantern capital rime', 'not from easy to hard (docs/course_method.md): ' + MTN_ROUND.join(' '));
+
+// no see-through slits: every landmark's walls and the mountain's own are at least two voxels deep. A lone skin voxel has
+// nothing touching it on either axis of the map; the lighthouse shaft is solid across.
+{ const N = 256, count = (z, id) => { const at = new Set(E.M.real[z].filter((v) => v[3] === id && v[4] === 3).map((v) => v[0])); return [...at].filter((k) => !at.has(k + N) && !at.has(k - N)).length / (at.size || 1); };
+  for (const id of ['coast', 'glass', 'couloir', 'hoodoo', 'rime']) { const zs = E.M.real.map((L, z) => z).filter((z) => E.M.real[z].filter((v) => v[3] === id && v[4] === 3).length > 30); const thin = zs.reduce((a, z) => a + count(z, id), 0) / zs.length; if (process.env.V) console.log(id, zs.length, thin.toFixed(3)); ok(zs.length > 10 && thin < THIN, id + ': its landmark is one voxel thin (' + thin.toFixed(2) + '), slits will show'); } }
 
 E.msg({ k: 'size', w: 180, h: 360, wide: false }); E.msg({ k: 'open', id: 'first', drop: true }); run(1);
 ok(said[0] && said[0].k === 'up' && S.k.z > E.M.runs.first[0][2] + 10, 'the drop: he should still be in the air after 1 s'); run(3); rest('drop');
